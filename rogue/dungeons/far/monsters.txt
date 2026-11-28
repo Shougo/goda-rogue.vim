@@ -118,7 +118,11 @@
 #              away (not under 1); 予防 and 毒よけ ward it off
 #   吸収:C:N   C% of its blows that hit drain N HP instead, defense aside,
 #              and heal it as much as it took
-#   レベル:C:N  C% of its blows that hit take N levels from the player
+#   レベル:C:N  C% of its attacks next to the player take N levels from it
+#              instead of a blow, never missing
+#   冷気:R:C:D  as 炎, a breath of cold: D damage, and the player slow
+#   毒息:R:C:D:S  as 炎, a breath of venom: D damage, and S of the
+#              player's strength (予防 and 毒よけ ward that off)
 #   状態:C:S:W:T  C% of its actions bring a state to the player for T turns
 #              (W 0: blind, sees only next to it; 1: asleep; 2: confused;
 #              3: its attack or its defense down, at random, 30%, longer
@@ -184,6 +188,26 @@ ryuu1	龍	若龍	1	30	9	7	8	通常	-	ドラゴン	炎:0:50:20	75	道具:8	-
 ryuu2	龍	龍	2	60	15	11	24	通常	-	ドラゴン	炎:1:25:30	75	道具:12	-
 ryuu3	龍	古龍	3	96	22	15	70	通常	-	ドラゴン	炎:10:10:30	75	道具:16	-
 ryuu4	龍	龍帝	4	145	30	22	200	通常	-	ドラゴン	炎:99:10:40	75	道具:16	-
+tokage1	蜥	蜥蜴	1	12	4	2	5	倍速	-	ドラゴン	-	-	道具:3	-
+tokage2	蜥	大蜥蜴	2	26	7	4	14	倍速	-	ドラゴン	-	-	道具:4	-
+tokage3	蜥	岩蜥蜴	3	42	10	6	40	倍速	-	ドラゴン	-	-	道具:6	-
+tokage4	蜥	蜥蜴王	4	62	14	8	120	倍速	-	ドラゴン	-	-	道具:8	-
+mizuchi1	蛟	蛟	1	22	6	4	6	通常	-	ドラゴン 水棲	引き寄せ:3:25:1	-	道具:3	-
+mizuchi2	蛟	大蛟	2	46	11	7	18	通常	-	ドラゴン 水棲	引き寄せ:5:25:1	-	道具:4	-
+mizuchi3	蛟	水蛟	3	74	16	10	55	通常	-	ドラゴン 水棲	引き寄せ:10:25:1	-	道具:6	-
+mizuchi4	蛟	蛟王	4	110	22	14	165	通常	-	ドラゴン 水棲	引き寄せ:0:25:1	-	道具:8	-
+yokuryu1	翼	翼竜	1	22	7	4	6	通常	-	ドラゴン 浮遊	桂馬:4	-	道具:3	-
+yokuryu2	翼	大翼竜	2	46	12	7	18	通常	-	ドラゴン 浮遊	桂馬:7	-	道具:4	-
+yokuryu3	翼	嵐翼竜	3	74	17	10	52	通常	-	ドラゴン 浮遊	桂馬:10	-	道具:6	-
+yokuryu4	翼	翼竜王	4	110	24	13	156	通常	-	ドラゴン 浮遊	桂馬:14	-	道具:8	-
+hyouryu1	氷	氷竜	1	28	8	7	8	通常	-	ドラゴン	冷気:0:50:15	-	道具:3	-
+hyouryu2	氷	大氷竜	2	58	14	10	24	通常	-	ドラゴン	冷気:0:35:22	-	道具:4	-
+hyouryu3	氷	凍竜	3	92	20	14	70	通常	-	ドラゴン	冷気:1:25:28	-	道具:6	-
+hyouryu4	氷	氷竜王	4	140	28	20	200	通常	-	ドラゴン	冷気:1:25:35	-	道具:8	-
+dokuryu1	毒	毒竜	1	28	8	6	8	通常	-	ドラゴン	毒息:0:50:12:1	-	道具:3	-
+dokuryu2	毒	大毒竜	2	58	14	10	24	通常	-	ドラゴン	毒息:0:35:18:1	-	道具:4	-
+dokuryu3	毒	腐竜	3	92	20	14	70	通常	-	ドラゴン	毒息:1:25:24:2	-	道具:6	-
+dokuryu4	毒	毒竜王	4	140	28	20	200	通常	-	ドラゴン	毒息:1:25:30:2	-	道具:8	-
 touzoku1	盗	盗人	1	8	3	1	3	通常	-	-	盗み:100:0:0:0	-	お金:100	-
 touzoku2	盗	盗賊	2	20	6	4	10	通常	-	-	盗み:100:1:1:0	-	道具:100	-
 touzoku3	盗	大盗賊	3	32	9	6	30	倍速	-	-	盗み:100:1:2:0	-	道具:100	-

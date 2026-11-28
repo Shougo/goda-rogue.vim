@@ -169,10 +169,10 @@ func (g *Game) abilityText(a Ability) string {
 	case AbilityPoison:
 		return fmt.Sprintf("殴りが当たると%d%%で、ちからを%d下げる", v[0], v[1])
 	case AbilityLevelDrain:
-		return fmt.Sprintf("殴りが当たると%d%%で、レベルを%d下げる", v[0], v[1])
+		return fmt.Sprintf("隣から%d%%で、殴る代わりにレベルを%d下げる（外れない）", v[0], v[1])
 	case AbilityDrain:
 		return fmt.Sprintf("殴りが当たると%d%%で、防御に関係なくHPを%d吸い取る", v[0], v[1])
-	case AbilityBreath:
+	case AbilityBreath, AbilityFrost, AbilityVenom:
 		var from string
 		switch {
 		case v[0] == 0:
@@ -183,6 +183,12 @@ func (g *Game) abilityText(a Ability) string {
 			from = "フロアのどこからでも"
 		default:
 			from = fmt.Sprintf("%dマス以内から壁ごしにも", v[0])
+		}
+		switch a.Name {
+		case AbilityFrost:
+			return from + fmt.Sprintf("%d%%で冷気を吐く（ダメージ%d、防御力は関係ない。当たると鈍足）", v[1], v[2])
+		case AbilityVenom:
+			return from + fmt.Sprintf("%d%%で毒の息を吐く（ダメージ%d、防御力は関係ない。当たるとちから-%d）", v[1], v[2], v[3])
 		}
 		return from + fmt.Sprintf("%d%%で炎を吐く（ダメージ%d、防御力は関係ない）", v[1], v[2])
 	case AbilityShoot:

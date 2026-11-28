@@ -478,6 +478,12 @@ func (g *Game) workOutDistances(to Point, swim bool) []int {
 func (g *Game) hitPlayer(m *Monster) {
 	r := g.Dungeon.Rules
 	name := g.seenName(m)
+	if a, ok := m.ability(AbilityLevelDrain); ok && g.rng.IntN(100) < a.Values[0] {
+		// Its special attack, instead of the blow: it never misses.
+		g.say(name + "は経験を吸い取った！")
+		g.levelDown(a.Values[1])
+		return
+	}
 	if !hits(g.rng, int(math.Round(float64(r.MonsterHitRate)*(1-g.sealShare(SealDodge))))) {
 		g.say(name + "の攻撃は外れた。")
 		return
@@ -503,10 +509,6 @@ func (g *Game) hitPlayer(m *Monster) {
 	if a, ok := m.ability(AbilityPoison); ok && g.rng.IntN(100) < a.Values[0] && !g.poisonWarded() {
 		g.say("毒が回った。")
 		g.loseStrength(a.Values[1])
-	}
-	if a, ok := m.ability(AbilityLevelDrain); ok && g.rng.IntN(100) < a.Values[0] && g.PlayerLevel > 1 {
-		g.say(name + "に経験を吸い取られた！")
-		g.levelDown(a.Values[1])
 	}
 	if g.sealChance(SealCounter) {
 		g.say("反撃した！")

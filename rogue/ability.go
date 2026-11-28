@@ -173,9 +173,15 @@ const (
 	// drains so much HP instead, defense aside, and heals it as much
 	// (蛭, Shougo 2026-11-29).
 	AbilityDrain AbilityName = "吸収"
-	// AbilityLevelDrain: by a chance (a percent), a blow of it that hits
-	// takes so many levels from the player (貘, Shougo 2026-11-29).
+	// AbilityLevelDrain: by a chance (a percent), instead of a blow, it
+	// takes so many levels from the player, never missing (貘, Shougo
+	// 2026-11-29: a special attack of its own).
 	AbilityLevelDrain AbilityName = "レベル"
+	// AbilityFrost and AbilityVenom are breaths as AbilityBreath, not of
+	// fire: the cold makes the player slow (氷), the venom takes so much
+	// of its strength (毒; 予防 and 毒よけ ward it off).
+	AbilityFrost AbilityName = "冷気"
+	AbilityVenom AbilityName = "毒息"
 )
 
 // MagicEffect is an effect of the bolt of AbilityMagic.
@@ -296,6 +302,8 @@ var abilityDefs = map[AbilityName]abilityDef{
 	AbilityPoison:     {[]string{"chance %", "strength"}, []int{1, 1}, []int{100, 9}, 0},
 	AbilityDrain:      {[]string{"chance %", "HP"}, []int{1, 1}, []int{100, 999}, 0},
 	AbilityLevelDrain: {[]string{"chance %", "levels"}, []int{1, 1}, []int{100, 9}, 0},
+	AbilityFrost:      {[]string{"reach", "chance %", "damage"}, []int{0, 1, 1}, []int{breathFloor, 100, 999}, 0},
+	AbilityVenom:      {[]string{"reach", "chance %", "damage", "strength"}, []int{0, 1, 1, 1}, []int{breathFloor, 100, 999, 9}, 0},
 	AbilityBreath:     {[]string{"reach", "chance %", "damage"}, []int{0, 1, 1}, []int{breathFloor, 100, 999}, 0},
 }
 
@@ -304,7 +312,7 @@ const maxReach = 20
 
 // abilityNames are the abilities in a fixed order, for the error that
 // lists them.
-var abilityNames = []AbilityName{AbilityAnger, AbilityCritical, AbilityErratic, AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityMimic, AbilitySteal, AbilitySplit, AbilityRot, AbilitySynthesis, AbilityCurse, AbilityHunger, AbilityStill, AbilityHold, AbilityBurn, AbilityHeal, AbilityCheer, AbilityRevive, AbilityExplode, AbilityPack, AbilityFlee, AbilityTrap, AbilityLong, AbilityBlink, AbilityKnight, AbilityInvisible, AbilityWalls, AbilityThrow, AbilityReflect, AbilityRuin, AbilityRust, AbilityAfflict, AbilityBreath, AbilityPoison, AbilityDrain, AbilityLevelDrain}
+var abilityNames = []AbilityName{AbilityAnger, AbilityCritical, AbilityErratic, AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityMimic, AbilitySteal, AbilitySplit, AbilityRot, AbilitySynthesis, AbilityCurse, AbilityHunger, AbilityStill, AbilityHold, AbilityBurn, AbilityHeal, AbilityCheer, AbilityRevive, AbilityExplode, AbilityPack, AbilityFlee, AbilityTrap, AbilityLong, AbilityBlink, AbilityKnight, AbilityInvisible, AbilityWalls, AbilityThrow, AbilityReflect, AbilityRuin, AbilityRust, AbilityAfflict, AbilityBreath, AbilityPoison, AbilityDrain, AbilityLevelDrain, AbilityFrost, AbilityVenom}
 
 // lineAbilities are the abilities that reach the player from afar along
 // a line, their reach their first number.
@@ -496,6 +504,12 @@ func (g *Game) reachAbility(m *Monster) bool {
 		return true
 	}
 	if a, ok := m.ability(AbilityPull); ok && g.pull(m, a) {
+		return true
+	}
+	if a, ok := m.ability(AbilityFrost); ok && g.breatheAt(m, a, AbilityFrost) {
+		return true
+	}
+	if a, ok := m.ability(AbilityVenom); ok && g.breatheAt(m, a, AbilityVenom) {
 		return true
 	}
 	if a, ok := m.ability(AbilityBreath); ok && g.breathe(m, a) {

@@ -9,6 +9,12 @@ const breathFloor = 99
 // and its chance says so; it says whether it did. The player is never
 // next to it (it bites then).
 func (g *Game) breathe(m *Monster, a Ability) bool {
+	return g.breatheAt(m, a, AbilityBreath)
+}
+
+// breatheAt is m breathing the breath kind (AbilityBreath, AbilityFrost
+// or AbilityVenom) on the player, as breathe.
+func (g *Game) breatheAt(m *Monster, a Ability, kind AbilityName) bool {
 	if m.breathWait > 0 {
 		m.breathWait--
 		return false
@@ -41,7 +47,21 @@ func (g *Game) breathe(m *Monster, a Ability) bool {
 	if sameRoom && onLine {
 		m.breathWait = 0
 	}
-	g.say(fmt.Sprintf("%sは炎を吐いた！", g.seenName(m)))
-	g.burnPlayer(a.Values[2], m)
+	switch kind {
+	case AbilityFrost:
+		g.say(fmt.Sprintf("%sは冷気を吐いた！", g.seenName(m)))
+		if !g.playerHurt(a.Values[2], m) {
+			g.afflict(MagicSlow)
+		}
+	case AbilityVenom:
+		g.say(fmt.Sprintf("%sは毒の息を吐いた！", g.seenName(m)))
+		if !g.playerHurt(a.Values[2], m) && !g.poisonWarded() {
+			g.say("毒が回った。")
+			g.loseStrength(a.Values[3])
+		}
+	default:
+		g.say(fmt.Sprintf("%sは炎を吐いた！", g.seenName(m)))
+		g.burnPlayer(a.Values[2], m)
+	}
 	return true
 }

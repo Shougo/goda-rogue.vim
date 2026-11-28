@@ -1,6 +1,9 @@
 package rogue
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // TestDrainBlow: a blow of 蛭 that drains takes so much HP, defense
 // aside, and heals it as much; on another monster too.
@@ -78,5 +81,40 @@ func TestLevelDrain(t *testing.T) {
 	g.hitPlayer(m)
 	if g.PlayerLevel != 1 {
 		t.Errorf("level %d from 1", g.PlayerLevel)
+	}
+}
+
+// TestColdAndVenom: a breath of cold makes the player slow; one of
+// venom takes its strength.
+func TestColdAndVenom(t *testing.T) {
+	for _, c := range []struct {
+		id   string
+		kind AbilityName
+	}{{"hyouryu1", AbilityFrost}, {"dokuryu1", AbilityVenom}} {
+		g, r := roomGame(t, 8, 3)
+		g.Player = Point{r.X, r.Y}
+		g.HP, g.MaxHP = 100, 100
+		str := g.CurrentStrength()
+		m := place(g, kind(c.id), Point{r.X + 4, r.Y})
+		a, _ := m.ability(c.kind)
+		// (A copy: the kind's values stay as they are.)
+		a.Values = slices.Clone(a.Values)
+		a.Values[1] = 100
+		if !g.breatheAt(m, a, c.kind) {
+			t.Fatalf("%s: no breath", c.id)
+		}
+		if g.HP != 100-a.Values[2] {
+			t.Errorf("%s: HP %d", c.id, g.HP)
+		}
+		switch c.kind {
+		case AbilityFrost:
+			if g.Slowed == 0 {
+				t.Error("cold: not slow")
+			}
+		case AbilityVenom:
+			if g.CurrentStrength() != str-a.Values[3] {
+				t.Errorf("venom: strength %d, was %d", g.CurrentStrength(), str)
+			}
+		}
 	}
 }

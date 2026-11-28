@@ -1644,7 +1644,7 @@ func (b *Bot) reachAt(g *Game, m *Monster) (string, []string) {
 // a knight's move away (the eagles: the bots waited for one that hit them
 // to death, never coming), one that strikes two tiles away.
 func strikesFromAfar(m *Monster) bool {
-	for _, a := range []AbilityName{AbilityShoot, AbilityMagic, AbilityKnight, AbilityLong, AbilityBreath} {
+	for _, a := range []AbilityName{AbilityShoot, AbilityMagic, AbilityKnight, AbilityLong, AbilityBreath, AbilityFrost, AbilityVenom} {
 		if _, ok := m.ability(a); ok {
 			return true
 		}
