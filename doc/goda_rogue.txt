@@ -468,7 +468,9 @@ turn [{direction}]                                           *goda-rogue-turn*
 		player that it can attack: again and again, each of them in
 		turn, clockwise.  It costs no turn.  Until the next action,
 		the line the player faces is highlighted to the first wall
-		(GodaRogueFacing): the axis of a throw, an arrow or a staff.
+		(GodaRogueFacing): the axis of a throw, an arrow or a staff;
+		past the 10 tiles a throw or an arrow flies, in another
+		color (GodaRogueFacingFar).
 
 wait                                                         *goda-rogue-wait*
 		Let a turn pass (and restore HP).
@@ -693,7 +695,9 @@ GodaRogueTrap		A trap the player has found.
 GodaRogueWater		The waterways.
 GodaRogueFacing		The tile the player faces: its background, over the
 			highlight of what is there.  After turning, the
-			whole line the player faces (|goda-rogue-turn|).
+			whole line the player faces (|goda-rogue-turn|),
+			as far as a throw or an arrow flies (10 tiles).
+GodaRogueFacingFar	The rest of that line, past the 10 tiles.
 GodaRogueOldMessage	The messages of the actions before the last one.
 GodaRogueTitle		The title of the result screen.
 GodaRogueHP		The HP bar of the top line (a background): its

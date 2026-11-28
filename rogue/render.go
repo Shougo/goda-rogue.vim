@@ -37,6 +37,9 @@ const (
 	// hlFacing is the tile the player faces (and attacks), over its own
 	// highlight.
 	hlFacing = "GodaRogueFacing"
+	// hlFacingFar is the axis past throwRange: where a throw or an
+	// arrow does not reach (Shougo 2026-11-29, as Shiren 6 shows it).
+	hlFacingFar = "GodaRogueFacingFar"
 	// hlOldMessage is a message of an action before the last one.
 	hlOldMessage = "GodaRogueOldMessage"
 	// The HP bar of the top line: its filled part (hlHPLow when HP is
@@ -182,11 +185,16 @@ func (g *Game) renderMap(s *Screen, viewW, viewH int) {
 		return
 	}
 	// The axis: on in the facing direction, over creatures, to the first
-	// wall or the first tile not seen.
+	// wall or the first tile not seen; past throwRange, in another
+	// color.
 	f := g.Player.Add(d)
-	for p := f; g.Level.At(p).Open() && g.IsSeen(p); p = p.Add(d) {
-		if p != f && in(p) {
+	for p, i := f, 1; g.Level.At(p).Open() && g.IsSeen(p); p, i = p.Add(d), i+1 {
+		switch {
+		case p == f || !in(p):
+		case i <= throwRange:
 			s.Highlights[hlFacing] = append(s.Highlights[hlFacing], span(p))
+		default:
+			s.Highlights[hlFacingFar] = append(s.Highlights[hlFacingFar], span(p))
 		}
 	}
 }

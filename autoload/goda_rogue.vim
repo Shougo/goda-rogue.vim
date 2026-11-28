@@ -14,7 +14,7 @@ let s:root = expand('<sfile>:p:h:h', 1)
 let s:ns = has('nvim') ? nvim_create_namespace('goda-rogue') : 0
 
 " Highlights over the others (the background of the tile the player faces).
-let s:over = #{GodaRogueFacing: 1}
+let s:over = #{GodaRogueFacing: 1, GodaRogueFacingFar: 1}
 
 " The windows beside the game (a popup in Vim, a floating window in Neovim):
 " the mini-map ("map") and the items carried ("items"), by name, and their
@@ -85,7 +85,7 @@ let s:colors = #{
       \   wall: ['73', '#5fafaf'], floor: ['240', '#585858'],
       \   safe: ['180', '#d7af87'], stairs: ['220', '#ffd700'],
       \   trap: ['208', '#ff8700'], water: ['33', '#0087ff'],
-      \   facing: ['238', '#444444'],
+      \   facing: ['238', '#444444'], facingfar: ['235', '#262626'],
       \   hp: ['34', '#00af00'], hplow: ['160', '#d70000'],
       \   hpempty: ['238', '#444444'],
       \   ranks: [['77', '#5fd75f'], ['69', '#5f87ff'],
@@ -95,7 +95,7 @@ let s:colors = #{
       \   wall: ['30', '#008787'], floor: ['250', '#bcbcbc'],
       \   safe: ['130', '#af5f00'], stairs: ['136', '#af8700'],
       \   trap: ['166', '#d75f00'], water: ['25', '#005faf'],
-      \   facing: ['253', '#dadada'],
+      \   facing: ['253', '#dadada'], facingfar: ['255', '#eeeeee'],
       \   hp: ['71', '#5faf5f'], hplow: ['160', '#d70000'],
       \   hpempty: ['252', '#d0d0d0'],
       \   ranks: [['28', '#008700'], ['25', '#005faf'],
@@ -117,6 +117,8 @@ function! s:highlights() abort
   endfor
   " The tile the player faces: a background over the highlight of the tile.
   call s:highlight('GodaRogueFacing', c.facing, '', 'bg')
+  " The axis past the reach of a throw or an arrow.
+  call s:highlight('GodaRogueFacingFar', c.facingfar, '', 'bg')
   highlight default link GodaRogueOldMessage Comment
   highlight default link GodaRogueTitle Title
   highlight default link GodaRogueHungry WarningMsg

@@ -20,7 +20,7 @@ func TestAxis(t *testing.T) {
 	if want < r.W-1 {
 		t.Fatalf("only %d tiles to the right", want)
 	}
-	if got := len(s.Highlights[hlFacing]); got != want {
+	if got := len(s.Highlights[hlFacing]) + len(s.Highlights[hlFacingFar]); got != want {
 		t.Errorf("axis of %d tiles, want %d", got, want)
 	}
 	// Gone at the next action.
@@ -29,5 +29,21 @@ func TestAxis(t *testing.T) {
 	}
 	if got := len(g.Render(Size{200, 60}).Highlights[hlFacing]); got != 1 {
 		t.Errorf("after waiting: %d tiles", got)
+	}
+}
+
+// TestAxisReach: the axis past the tiles a throw or an arrow reaches is
+// in another color.
+func TestAxisReach(t *testing.T) {
+	g, r := roomGame(t, 16, 3)
+	g.Player = Point{r.X, r.Y + 1}
+	g.look()
+	if err := g.Do("turn", []string{"right"}); err != nil {
+		t.Fatal(err)
+	}
+	s := g.Render(Size{200, 60})
+	// The facing tile and throwRange-1 more, then the rest of the room.
+	if near, far := len(s.Highlights[hlFacing]), len(s.Highlights[hlFacingFar]); near != throwRange || far < r.W-1-throwRange {
+		t.Errorf("%d tiles near, %d far (room %d wide)", near, far, r.W)
 	}
 }
