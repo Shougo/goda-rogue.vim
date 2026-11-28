@@ -6,6 +6,11 @@
 
 " The version of this Vim script that the binary goes with (ScriptVersion of
 " its Go side): goda.vim refuses a binary of another one, and builds it again.
+" An update builds the binary again anyway (its sources are newer:
+" goda#outdated()), so it is bumped with ScriptVersion only when an older
+" binary would go wrong without saying so: a request or a function of this
+" script whose arguments or results changed, or a function removed. A new
+" method needs no bump: an older binary says "unknown method".
 let s:version = #{version: 8, module: 'github.com/Shougo/goda-rogue.vim'}
 
 " The repository: the Go module of the binary.
@@ -59,7 +64,8 @@ function! s:replay_dir() abort
 endfunction
 
 " The binary is built from this repository by goda.vim, into the cache
-" directory, when there is none or it is of another version; with
+" directory, when there is none, its sources are newer (an update, or the
+" dungeons changed), or it is of another version; with
 " g:goda_rogue#binary the user builds it, and g:goda_rogue#config_dir is a
 " copy of the repository to build instead (other dungeons, say). The binary
 " has no "status" to ask: it has no configuration that can be invalid.

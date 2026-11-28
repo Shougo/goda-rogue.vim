@@ -36,8 +36,8 @@ the dungeons to show how they play, and to compare with your run.
 
 - Vim 9.1 or Neovim 0.11
 - Go 1.26 (to build the binary)
-- [goda.vim](https://github.com/Shougo/goda.vim) (one with the `dir`
-  option of `goda#configured#new()`)
+- [goda.vim](https://github.com/Shougo/goda.vim) 0.14.2 or later (to build
+  the binary again by itself after an update)
 
 ## Usage
 

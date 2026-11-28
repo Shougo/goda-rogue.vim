@@ -24,8 +24,13 @@ import (
 const PluginName = "rogue"
 
 // ScriptVersion is the version of the Vim script (autoload/goda_rogue.vim)
-// this binary goes with (sdk.ScriptVersioner). Bump it with s:version there
-// when they no longer work together.
+// this binary goes with (sdk.ScriptVersioner): goda.vim refuses a binary of
+// another one and builds it again. An update builds the binary again anyway
+// (goda#outdated() of goda.vim), so bump it with s:version there only when
+// an older binary would go wrong without saying so: a request or a function
+// of the Vim script whose arguments or results changed, or a function
+// removed. A new method needs no bump: an older binary says "unknown
+// method".
 const ScriptVersion = 8
 
 // Plugin serves the game.
