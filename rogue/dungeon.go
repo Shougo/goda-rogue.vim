@@ -35,6 +35,11 @@ import (
 //	                   those of their kind, by floor (a table)
 //	guaranteed_items.txt  items that surely appear on one floor of a range
 //	                   (a table, optional)
+//	monster_tables.txt  monster tables, by name (表), for houses.txt (a
+//	                   table, optional)
+//	houses.txt         the special monster houses: their names, floors,
+//	                   weights and monster tables (敵表) (a table,
+//	                   optional)
 //	seals.txt          the seals of weapons and shields (a table)
 //	fake_names.txt     the names of unidentified items, by kind (a table)
 //	shops.txt          the shops (a table)
@@ -69,7 +74,11 @@ type Dungeon struct {
 	Rules       Rules
 	Monsters    []*MonsterDef
 	MonsterRows []FloorRow
-	Items       []*ItemDef
+	// MonsterTables are the monster tables, by name (monster_tables.txt;
+	// specialhouse.go), and Houses the kinds of special monster houses.
+	MonsterTables map[string][]FloorRow
+	Houses        []HouseDef
+	Items         []*ItemDef
 	// ItemTables are the item tables, by name (itemtable.go).
 	ItemTables map[string]*ItemTable
 	// Guaranteed are the items that surely appear on one floor of
@@ -135,6 +144,11 @@ type Rules struct {
 	// Relic is how rarely a weapon or a shield is a 神器 (relic.go): one
 	// in so many (0 for never).
 	Relic int
+	// SpecialHouse is the share (%) of the monster houses of the floors
+	// that are special, SpecialHouseScroll that of the scroll of 魔物部屋
+	// (rules.txt 特殊モンスターハウス, 特殊モンスターハウス（巻物）;
+	// specialhouse.go).
+	SpecialHouse, SpecialHouseScroll int
 	// Lucky is how rarely a scroll that luck makes better does more:
 	// one in so many (rules.txt ラッキー; 0 for never unless blessed;
 	// lucky.go).
@@ -810,7 +824,7 @@ func (l *loader) loadRules() {
 		"風1", "風2", "風3", "防御K", "主の命中", "敵の命中", "成長", "最初の仲間", "強敵ランク差",
 		"持ち物の数", "ひびの段階", "腕輪の傷みやすさ", "神器", "満腹度", "腹減りターン", "見つけた罠", "デバッグ",
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
-		"超過攻撃", "超過防御",
+		"超過攻撃", "超過防御", "特殊モンスターハウス", "特殊モンスターハウス（巻物）",
 	})
 	l.rules = rk
 	r := &d.Rules
@@ -904,6 +918,15 @@ func (l *loader) loadRules() {
 	}
 	if _, ok := rk["神器"]; ok {
 		r.Relic = l.keyInt("rules.txt", rk, "神器", 0)
+	}
+	// (Shiren's shares: a third of the houses of the floors, half of
+	// those of the scroll.)
+	r.SpecialHouse, r.SpecialHouseScroll = 33, 50
+	if _, ok := rk["特殊モンスターハウス"]; ok {
+		r.SpecialHouse = l.keyInt("rules.txt", rk, "特殊モンスターハウス", 0)
+	}
+	if _, ok := rk["特殊モンスターハウス（巻物）"]; ok {
+		r.SpecialHouseScroll = l.keyInt("rules.txt", rk, "特殊モンスターハウス（巻物）", 0)
 	}
 	if _, ok := rk["食料の呪い"]; ok {
 		r.CurseFood = l.keyInt("rules.txt", rk, "食料の呪い", 0)
@@ -1176,6 +1199,7 @@ func (l *loader) loadTables() {
 	// Shopkeepers and guards are not monsters of the floors.
 	d.MonsterRows = l.appearance("monster_table.txt", func(id string) bool { m := d.Monster(id); return m != nil && m.Kind == "" })
 	l.loadItemTables(d)
+	l.loadHouses(d)
 	l.checkDrops(d)
 	if _, err := fs.Stat(l.fsys, "guaranteed_items.txt"); err == nil {
 		for _, row := range l.table("guaranteed_items.txt", "開始", "終了", "ID") {

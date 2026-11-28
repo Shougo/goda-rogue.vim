@@ -142,7 +142,11 @@ anywhere in it; and a monster house, a room full of sleeping monsters
 and items, who all wake up when the player comes in.  In a big room, the
 house is the whole floor: its monsters wake up one by one, and when the
 player comes near.  The bigger the room of a monster house, the more it
-holds: a big room has some 20 monsters, 35 items and 20 traps.
+holds: a big room has some 20 monsters, 35 items and 20 traps.  In 奈落の
+洞窟 and 果ての洞窟, a third of the monster houses (half of those of the
+scroll of 魔物部屋) are special: of monsters of their kind, whatever the
+floor (ドラゴンハウス, 不死ハウス, ...), with the monsters of the floor
+around; the player is told its name on entering it.
 
                                                             *goda-rogue-shops*
 Some floors have a shop: a room of items for sale, with their prices,
@@ -840,7 +844,11 @@ The built-in dungeons:
 				it ranks up beyond (超過攻撃 and 超過防御,
 				optional, default 130 and 120; its max HP
 				stays, its name gets the level: 熊王2,
-				熊王3, ...),
+				熊王3, ...), the percents of the monster
+				houses that are special (特殊モンスターハウス,
+				default 33) and of those of the scroll of
+				魔物部屋 (特殊モンスターハウス（巻物）,
+				default 50), with houses.txt,
 				whether a trap the
 				player has found goes off (見つけた罠: 安全 or
 				発動), and, optional, whether runs may use
@@ -1216,6 +1224,17 @@ The built-in dungeons:
 				table: each row puts the item (ID) on one
 				floor of 開始 to 終了, the seed decides
 				which, on top of the items of the floor.
+	monster_tables.txt	Monster tables by name (optional), a table:
+				the table (表), the monster (ID) and its
+				weight (頻度) on the floors 開始 to 終了,
+				for the special monster houses.
+	houses.txt		The special monster houses (optional), a
+				table: ID, the name told on entering one
+				(名前), its floors (開始, 終了), its weight
+				among those of the floor (頻度), and the
+				monster table of its monsters (敵表), which
+				needs a monster on each of its floors.
+				Any table may serve several houses.
 	seals.txt		The seals of weapons and shields, a table:
 				印 is the kanji of a seal, 効果 what it does
 				(the comments of the built-in seals.txt tell

@@ -128,6 +128,13 @@ func TestDungeonErrors(t *testing.T) {
 		{"half-width glyph", func(m fstest.MapFS) {
 			m["items.txt"].Data = append(m["items.txt"].Data, "x\tx\tばつ\n"...)
 		}, `items.txt:`},
+		{"house of no table", func(m fstest.MapFS) {
+			m["houses.txt"] = &fstest.MapFile{Data: []byte("ID\t名前\t開始\t終了\t頻度\t敵表\nx\tXハウス\t1\t30\t1\tなし\n")}
+		}, `houses.txt:`},
+		{"house table short of floors", func(m fstest.MapFS) {
+			m["monster_tables.txt"] = &fstest.MapFile{Data: []byte("表\t開始\t終了\tID\t頻度\n鼠\t1\t10\tnezumi1\t1\n")}
+			m["houses.txt"] = &fstest.MapFile{Data: []byte("ID\t名前\t開始\t終了\t頻度\t敵表\nx\t鼠ハウス\t1\t30\t1\t鼠\n")}
+		}, `houses.txt:`},
 		{"unknown monster", func(m fstest.MapFS) {
 			m["monster_table.txt"].Data = append(m["monster_table.txt"].Data, "1\t3\tnobody\t1\n"...)
 		}, `monster_table.txt:`},

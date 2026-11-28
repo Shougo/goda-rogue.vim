@@ -83,6 +83,9 @@ type Game struct {
 	// houseFound says whether the player has entered it.
 	House      int
 	houseFound bool
+	// houseKind is the kind of the special monster house, nil for a
+	// plain one (specialhouse.go).
+	houseKind *HouseDef
 	// glinted are the rooms of the floor glintDepth where a relic was
 	// told of (relic.go).
 	glinted    map[int]bool
@@ -298,7 +301,7 @@ func (g *Game) newLevel(rng *rand.Rand) {
 	if c.Water > 0 && !g.Level.Maze && len(g.Level.Rooms) > 1 && rng.IntN(100) < c.Water {
 		g.Level.flood(rng)
 	}
-	g.House, g.houseFound = -1, false
+	g.House, g.houseFound, g.houseKind = -1, false, nil
 	g.Shop, g.selling = nil, nil
 	g.Seen = make([]bool, len(g.Level.Tiles))
 	g.Safe = make([]bool, len(g.Level.Tiles))

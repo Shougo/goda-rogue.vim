@@ -576,8 +576,9 @@ func (g *Game) monsterRoom() {
 		return
 	}
 	g.House, g.houseFound = i, true
+	g.houseKind = g.specialHouse(g.rng, g.Dungeon.Rules.SpecialHouseScroll)
 	g.stockHouse(g.rng, i, false)
-	g.say("モンスターハウスだ！")
+	g.say(g.houseName())
 }
 
 // curseCarried is the scroll of 呪い (Shougo, 2026-11-27: with 呪い力): n

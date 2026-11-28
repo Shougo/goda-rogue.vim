@@ -74,6 +74,7 @@ func (g *Game) fillHouse(rng *rand.Rand, rooms []int, start int) {
 		candidates = rooms
 	}
 	g.House = candidates[rng.IntN(len(candidates))]
+	g.houseKind = g.specialHouse(rng, g.Dungeon.Rules.SpecialHouse)
 	g.stockHouse(rng, g.House, true)
 }
 
@@ -88,7 +89,7 @@ func (g *Game) stockHouse(rng *rand.Rand, i int, traps bool) {
 		if !g.free(p) || chebyshev(p, g.Player) <= 2 {
 			continue
 		}
-		m := newMonster(d.Monster(pick(rng, d.MonsterRows, g.Depth)))
+		m := newMonster(d.Monster(pick(rng, g.houseRows(), g.Depth)))
 		m.Pos, m.Dozing, m.House = p, true, true
 		g.Monsters = append(g.Monsters, m)
 	}
@@ -131,7 +132,7 @@ const (
 func (g *Game) enterHouse() {
 	if g.House >= 0 && !g.houseFound && g.Level.RoomAt(g.Player) == g.House {
 		g.houseFound = true
-		g.say("モンスターハウスだ！")
+		g.say(g.houseName())
 	}
 }
 
