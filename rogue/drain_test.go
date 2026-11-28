@@ -1,0 +1,56 @@
+package rogue
+
+import "testing"
+
+// TestDrainBlow: a blow of 蛭 that drains takes so much HP, defense
+// aside, and heals it as much; on another monster too.
+func TestDrainBlow(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.MonsterHitRate = 100 })
+	g.HP, g.MaxHP = 50, 50
+	m := place(g, kind("hiru1"), g.Player.Add(Point{1, 0}))
+	m.Def = withDrain(m.Def, 100)
+	m.HP = 4
+	g.hitPlayer(m)
+	if g.HP != 30 || m.HP != m.MaxHP {
+		t.Errorf("HP %d, its HP %d/%d", g.HP, m.HP, m.MaxHP)
+	}
+	// The player with 10 HP left: drained to death, no more taken.
+	g.HP = 10
+	m.HP = 1
+	g.hitPlayer(m)
+	if g.Over == "" || m.HP != 11 {
+		t.Errorf("over %q, its HP %d", g.Over, m.HP)
+	}
+	// On another monster.
+	o := place(g, kind("nezumi4"), g.Player.Add(Point{0, 1}))
+	o.HP, o.MaxHP = 100, 100
+	m.HP = 1
+	g.hitMonster(m, o)
+	if o.HP != 80 || m.HP != 14 {
+		t.Errorf("its HP %d, the other's %d", m.HP, o.HP)
+	}
+}
+
+// withDrain returns def with the chance of its drain set to c.
+func withDrain(def *MonsterDef, c int) *MonsterDef {
+	d := *def
+	d.Abilities = nil
+	for _, a := range def.Abilities {
+		if a.Name == AbilityDrain {
+			a.Values = []int{c, a.Values[1]}
+		}
+		d.Abilities = append(d.Abilities, a)
+	}
+	return &d
+}
+
+// TestBotDrain: the bots reckon the drain in the damage of a blow.
+func TestBotDrain(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	m := place(g, kind("hiru1"), g.Player.Add(Point{1, 0}))
+	p := hitDamages(g, m)
+	if len(p) != 21 || p[20] <= 0.2 || p[20] >= 0.25 {
+		t.Errorf("damages %v", p)
+	}
+}

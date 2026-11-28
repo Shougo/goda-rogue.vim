@@ -482,6 +482,10 @@ func (g *Game) hitPlayer(m *Monster) {
 		g.say(name + "の攻撃は外れた。")
 		return
 	}
+	if a, ok := m.ability(AbilityDrain); ok && g.rng.IntN(100) < a.Values[0] {
+		g.drainPlayer(m, name, a.Values[1])
+		return
+	}
 	base := damage(g.rng, m.Attack, g.Defense(), r.DefenseK)
 	if m.Rage > 0 {
 		base = base * rageRate / 100
@@ -506,6 +510,22 @@ func (g *Game) hitPlayer(m *Monster) {
 	}
 }
 
+// drainPlayer is a blow of m (named name) that drains n HP of the player
+// (AbilityDrain), defense aside, and heals m as much as it took.
+func (g *Game) drainPlayer(m *Monster, name string, n int) {
+	n = min(g.weakened(n), g.HP)
+	g.HP -= n
+	m.HP = min(m.HP+n, m.MaxHP)
+	g.say(fmt.Sprintf("%sにHPを%d吸い取られた。", name, n))
+	g.event("hurt %d %s", n, m.Def.ID)
+	if g.HP <= 0 {
+		g.HP = 0
+		g.end(m.Name+"に倒された", false)
+		return
+	}
+	g.holdBy(m)
+}
+
 // hitMonster is an attack of a monster on another (an ally and an enemy).
 func (g *Game) hitMonster(a, m *Monster) {
 	m.Dozing = false
@@ -518,6 +538,21 @@ func (g *Game) hitMonster(a, m *Monster) {
 	if !hits(g.rng, rate) {
 		if shown {
 			g.say(a.Name + "の攻撃は外れた。")
+		}
+		return
+	}
+	if d, ok := a.ability(AbilityDrain); ok && g.rng.IntN(100) < d.Values[0] {
+		n := min(m.harm(d.Values[1]), max(m.HP, 0))
+		m.HP -= n
+		a.HP = min(a.HP+n, a.MaxHP)
+		m.Bound = 0
+		if shown {
+			g.say(fmt.Sprintf("%sは%sのHPを%d吸い取った。", a.Name, m.Name, n))
+		}
+		if m.HP > 0 {
+			g.wounded(m)
+		} else {
+			g.kill(m, a, false, shown)
 		}
 		return
 	}

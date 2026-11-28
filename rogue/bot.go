@@ -439,6 +439,17 @@ func hitDamages(g *Game, m *Monster) []float64 {
 		}
 		p = q
 	}
+	if a, ok := m.ability(AbilityDrain); ok {
+		// A share of the hits drain so much instead.
+		c, n := float64(a.Values[0])/100, a.Values[1]
+		q := make([]float64, max(len(p), n+1))
+		q[0] = p[0]
+		for d := 1; d < len(p); d++ {
+			q[d] += p[d] * (1 - c)
+		}
+		q[n] += (1 - p[0]) * c
+		p = q
+	}
 	return p
 }
 

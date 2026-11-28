@@ -116,6 +116,8 @@
 #              taken away first, one born with it makes it fail
 #   毒:C:N    C% of its blows that hit take N of the strength of the player
 #              away (not under 1); 予防 and 毒よけ ward it off
+#   吸収:C:N   C% of its blows that hit drain N HP instead, defense aside,
+#              and heal it as much as it took
 #   状態:C:S:W:T  C% of its actions bring a state to the player for T turns
 #              (W 0: blind, sees only next to it; 1: asleep; 2: confused;
 #              3: its attack or its defense down, at random, 30%, longer
@@ -344,6 +346,10 @@ sabimushi1	錆	錆虫	1	12	4	3	4	通常	-	-	サビ:50:1:0	-	道具:3	-
 sabimushi2	錆	大錆虫	2	26	7	5	12	通常	-	-	サビ:50:1:1	-	道具:4	-
 sabimushi3	錆	錆喰い	3	42	10	7	36	通常	-	-	サビ:50:2:2	-	道具:6	-
 sabimushi4	錆	錆王	4	62	14	10	108	通常	-	-	サビ:50:3:2	-	道具:8	-
+hiru1	蛭	蛭	1	14	4	2	5	通常	-	水棲	吸収:25:20	-	道具:3	-
+hiru2	蛭	大蛭	2	30	7	4	14	通常	-	水棲	吸収:25:30	-	道具:4	-
+hiru3	蛭	山蛭	3	48	10	6	40	通常	-	水棲	吸収:25:40	-	道具:6	-
+hiru4	蛭	血蛭	4	68	14	9	115	通常	-	水棲	吸収:25:50	-	道具:8	-
 fukurou1	梟	梟	1	12	4	3	4	通常	-	浮遊	状態:25:0:0:5	-	道具:3	-
 fukurou2	梟	大梟	2	26	7	5	12	通常	-	浮遊	状態:25:0:0:8	-	道具:4	-
 fukurou3	梟	闇梟	3	42	10	7	36	通常	-	浮遊	状態:25:1:0:12	-	道具:6	-
