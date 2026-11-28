@@ -504,6 +504,10 @@ func (g *Game) hitPlayer(m *Monster) {
 		g.say("毒が回った。")
 		g.loseStrength(a.Values[1])
 	}
+	if a, ok := m.ability(AbilityLevelDrain); ok && g.rng.IntN(100) < a.Values[0] && g.PlayerLevel > 1 {
+		g.say(name + "に経験を吸い取られた！")
+		g.levelDown(a.Values[1])
+	}
 	if g.sealChance(SealCounter) {
 		g.say("反撃した！")
 		g.hurt(m, n)

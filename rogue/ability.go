@@ -173,6 +173,9 @@ const (
 	// drains so much HP instead, defense aside, and heals it as much
 	// (蛭, Shougo 2026-11-29).
 	AbilityDrain AbilityName = "吸収"
+	// AbilityLevelDrain: by a chance (a percent), a blow of it that hits
+	// takes so many levels from the player (貘, Shougo 2026-11-29).
+	AbilityLevelDrain AbilityName = "レベル"
 )
 
 // MagicEffect is an effect of the bolt of AbilityMagic.
@@ -256,43 +259,44 @@ type abilityDef struct {
 }
 
 var abilityDefs = map[AbilityName]abilityDef{
-	AbilityAnger:     {[]string{"HP %", "attack %"}, []int{1, 100}, []int{99, 1000}, 0},
-	AbilityCritical:  {[]string{"chance %", "damage %"}, []int{1, 100}, []int{100, 1000}, 0},
-	AbilityErratic:   {[]string{"chance %"}, []int{1}, []int{100}, 0},
-	AbilityCharge:    {[]string{"reach", "damage"}, []int{2, 0}, []int{maxReach, 999}, 0},
-	AbilityPull:      {[]string{"reach", "chance %", "hit"}, []int{0, 1, 0}, []int{maxReach, 100, 1}, 0},
-	AbilityShoot:     {[]string{"reach", "chance %", "arrow", "pierce"}, []int{2, 1, 0, 0}, []int{maxReach, 100, 0, 1}, 3},
-	AbilityMagic:     {[]string{"reach", "chance %", "effects"}, []int{2, 1, 0}, []int{maxReach, 100, 0}, 3},
-	AbilityMimic:     {[]string{"depth", "stairs %", "shop %"}, []int{mimicShallow, 0, 0}, []int{mimicDeep, 100, 100}, 0},
-	AbilitySplit:     {[]string{"chance %"}, []int{1}, []int{100}, 0},
-	AbilityRot:       {[]string{"chance %", "onigiri", "any item"}, []int{1, 1, 0}, []int{100, 5, 1}, 0},
-	AbilitySynthesis: {[]string{"items", "suck %"}, []int{1, 0}, []int{9, 100}, 0},
-	AbilityStill:     {nil, nil, nil, 0},
-	AbilityHold:      {[]string{"chance %", "turns"}, []int{1, 1}, []int{100, 20}, 0},
-	AbilityBurn:      {nil, nil, nil, 0},
-	AbilityHeal:      {[]string{"chance %", "HP"}, []int{1, 1}, []int{100, 999}, 0},
-	AbilityCheer:     {[]string{"chance %"}, []int{1}, []int{100}, 0},
-	AbilityPack:      {[]string{"more"}, []int{1}, []int{8}, 0},
-	AbilityFlee:      {nil, nil, nil, 0},
-	AbilityLong:      {nil, nil, nil, 0},
-	AbilityBlink:     {[]string{"chance %"}, []int{1}, []int{100}, 0},
-	AbilityKnight:    {[]string{"damage"}, []int{1}, []int{999}, 0},
-	AbilityInvisible: {nil, nil, nil, 0},
-	AbilityWalls:     {nil, nil, nil, 0},
-	AbilityThrow:     {[]string{"reach", "chance %", "any"}, []int{2, 1, 0}, []int{maxReach, 100, 1}, 0},
-	AbilityReflect:   {[]string{"chance %", "what"}, []int{1, reflectStaffs}, []int{100, reflectAll}, 0},
-	AbilityRuin:      {[]string{"chance %", "what"}, []int{1, ruinStaff}, []int{100, ruinAny}, 0},
-	AbilityRust:      {[]string{"chance %", "rust", "how"}, []int{1, 1, rustOne}, []int{100, 9, rustOrSeal}, 0},
-	AbilityAfflict:   {[]string{"chance %", "sight", "what", "turns"}, []int{1, 0, afflictBlind, 1}, []int{100, 1, afflictMute, 99}, 0},
-	AbilityTrap:      {[]string{"chance %"}, []int{1}, []int{100}, 0},
-	AbilityRevive:    {[]string{"HP %"}, []int{1}, []int{100}, 0},
-	AbilityExplode:   {[]string{"HP %", "damage %"}, []int{1, 1}, []int{99, 100}, 0},
-	AbilityHunger:    {[]string{"chance %", "fullness", "max fullness"}, []int{1, 0, 0}, []int{100, 999, 999}, 0},
-	AbilityCurse:     {[]string{"chance %", "what", "items"}, []int{1, curseArms, 1}, []int{100, curseAny, 5}, 0},
-	AbilitySteal:     {[]string{"chance %", "what", "items", "equipped"}, []int{1, stealGold, 0, 0}, []int{100, stealItems, 5, 1}, 0},
-	AbilityPoison:    {[]string{"chance %", "strength"}, []int{1, 1}, []int{100, 9}, 0},
-	AbilityDrain:     {[]string{"chance %", "HP"}, []int{1, 1}, []int{100, 999}, 0},
-	AbilityBreath:    {[]string{"reach", "chance %", "damage"}, []int{0, 1, 1}, []int{breathFloor, 100, 999}, 0},
+	AbilityAnger:      {[]string{"HP %", "attack %"}, []int{1, 100}, []int{99, 1000}, 0},
+	AbilityCritical:   {[]string{"chance %", "damage %"}, []int{1, 100}, []int{100, 1000}, 0},
+	AbilityErratic:    {[]string{"chance %"}, []int{1}, []int{100}, 0},
+	AbilityCharge:     {[]string{"reach", "damage"}, []int{2, 0}, []int{maxReach, 999}, 0},
+	AbilityPull:       {[]string{"reach", "chance %", "hit"}, []int{0, 1, 0}, []int{maxReach, 100, 1}, 0},
+	AbilityShoot:      {[]string{"reach", "chance %", "arrow", "pierce"}, []int{2, 1, 0, 0}, []int{maxReach, 100, 0, 1}, 3},
+	AbilityMagic:      {[]string{"reach", "chance %", "effects"}, []int{2, 1, 0}, []int{maxReach, 100, 0}, 3},
+	AbilityMimic:      {[]string{"depth", "stairs %", "shop %"}, []int{mimicShallow, 0, 0}, []int{mimicDeep, 100, 100}, 0},
+	AbilitySplit:      {[]string{"chance %"}, []int{1}, []int{100}, 0},
+	AbilityRot:        {[]string{"chance %", "onigiri", "any item"}, []int{1, 1, 0}, []int{100, 5, 1}, 0},
+	AbilitySynthesis:  {[]string{"items", "suck %"}, []int{1, 0}, []int{9, 100}, 0},
+	AbilityStill:      {nil, nil, nil, 0},
+	AbilityHold:       {[]string{"chance %", "turns"}, []int{1, 1}, []int{100, 20}, 0},
+	AbilityBurn:       {nil, nil, nil, 0},
+	AbilityHeal:       {[]string{"chance %", "HP"}, []int{1, 1}, []int{100, 999}, 0},
+	AbilityCheer:      {[]string{"chance %"}, []int{1}, []int{100}, 0},
+	AbilityPack:       {[]string{"more"}, []int{1}, []int{8}, 0},
+	AbilityFlee:       {nil, nil, nil, 0},
+	AbilityLong:       {nil, nil, nil, 0},
+	AbilityBlink:      {[]string{"chance %"}, []int{1}, []int{100}, 0},
+	AbilityKnight:     {[]string{"damage"}, []int{1}, []int{999}, 0},
+	AbilityInvisible:  {nil, nil, nil, 0},
+	AbilityWalls:      {nil, nil, nil, 0},
+	AbilityThrow:      {[]string{"reach", "chance %", "any"}, []int{2, 1, 0}, []int{maxReach, 100, 1}, 0},
+	AbilityReflect:    {[]string{"chance %", "what"}, []int{1, reflectStaffs}, []int{100, reflectAll}, 0},
+	AbilityRuin:       {[]string{"chance %", "what"}, []int{1, ruinStaff}, []int{100, ruinAny}, 0},
+	AbilityRust:       {[]string{"chance %", "rust", "how"}, []int{1, 1, rustOne}, []int{100, 9, rustOrSeal}, 0},
+	AbilityAfflict:    {[]string{"chance %", "sight", "what", "turns"}, []int{1, 0, afflictBlind, 1}, []int{100, 1, afflictMute, 99}, 0},
+	AbilityTrap:       {[]string{"chance %"}, []int{1}, []int{100}, 0},
+	AbilityRevive:     {[]string{"HP %"}, []int{1}, []int{100}, 0},
+	AbilityExplode:    {[]string{"HP %", "damage %"}, []int{1, 1}, []int{99, 100}, 0},
+	AbilityHunger:     {[]string{"chance %", "fullness", "max fullness"}, []int{1, 0, 0}, []int{100, 999, 999}, 0},
+	AbilityCurse:      {[]string{"chance %", "what", "items"}, []int{1, curseArms, 1}, []int{100, curseAny, 5}, 0},
+	AbilitySteal:      {[]string{"chance %", "what", "items", "equipped"}, []int{1, stealGold, 0, 0}, []int{100, stealItems, 5, 1}, 0},
+	AbilityPoison:     {[]string{"chance %", "strength"}, []int{1, 1}, []int{100, 9}, 0},
+	AbilityDrain:      {[]string{"chance %", "HP"}, []int{1, 1}, []int{100, 999}, 0},
+	AbilityLevelDrain: {[]string{"chance %", "levels"}, []int{1, 1}, []int{100, 9}, 0},
+	AbilityBreath:     {[]string{"reach", "chance %", "damage"}, []int{0, 1, 1}, []int{breathFloor, 100, 999}, 0},
 }
 
 // maxReach is the farthest reach of an ability along a line.
@@ -300,7 +304,7 @@ const maxReach = 20
 
 // abilityNames are the abilities in a fixed order, for the error that
 // lists them.
-var abilityNames = []AbilityName{AbilityAnger, AbilityCritical, AbilityErratic, AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityMimic, AbilitySteal, AbilitySplit, AbilityRot, AbilitySynthesis, AbilityCurse, AbilityHunger, AbilityStill, AbilityHold, AbilityBurn, AbilityHeal, AbilityCheer, AbilityRevive, AbilityExplode, AbilityPack, AbilityFlee, AbilityTrap, AbilityLong, AbilityBlink, AbilityKnight, AbilityInvisible, AbilityWalls, AbilityThrow, AbilityReflect, AbilityRuin, AbilityRust, AbilityAfflict, AbilityBreath, AbilityPoison, AbilityDrain}
+var abilityNames = []AbilityName{AbilityAnger, AbilityCritical, AbilityErratic, AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityMimic, AbilitySteal, AbilitySplit, AbilityRot, AbilitySynthesis, AbilityCurse, AbilityHunger, AbilityStill, AbilityHold, AbilityBurn, AbilityHeal, AbilityCheer, AbilityRevive, AbilityExplode, AbilityPack, AbilityFlee, AbilityTrap, AbilityLong, AbilityBlink, AbilityKnight, AbilityInvisible, AbilityWalls, AbilityThrow, AbilityReflect, AbilityRuin, AbilityRust, AbilityAfflict, AbilityBreath, AbilityPoison, AbilityDrain, AbilityLevelDrain}
 
 // lineAbilities are the abilities that reach the player from afar along
 // a line, their reach their first number.

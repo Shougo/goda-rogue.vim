@@ -118,6 +118,7 @@
 #              away (not under 1); 予防 and 毒よけ ward it off
 #   吸収:C:N   C% of its blows that hit drain N HP instead, defense aside,
 #              and heal it as much as it took
+#   レベル:C:N  C% of its blows that hit take N levels from the player
 #   状態:C:S:W:T  C% of its actions bring a state to the player for T turns
 #              (W 0: blind, sees only next to it; 1: asleep; 2: confused;
 #              3: its attack or its defense down, at random, 30%, longer
@@ -350,6 +351,10 @@ hiru1	蛭	蛭	1	14	4	2	5	通常	-	水棲	吸収:25:20	-	道具:3	-
 hiru2	蛭	大蛭	2	30	7	4	14	通常	-	水棲	吸収:25:30	-	道具:4	-
 hiru3	蛭	山蛭	3	48	10	6	40	通常	-	水棲	吸収:25:40	-	道具:6	-
 hiru4	蛭	血蛭	4	68	14	9	115	通常	-	水棲	吸収:25:50	-	道具:8	-
+baku1	貘	貘	1	14	4	3	6	通常	-	-	レベル:25:1	-	道具:3	-
+baku2	貘	大貘	2	30	7	5	16	通常	-	-	レベル:35:1	-	道具:4	-
+baku3	貘	夢喰い	3	48	10	7	45	通常	-	-	レベル:25:2	-	道具:6	-
+baku4	貘	貘王	4	68	14	10	125	通常	-	-	レベル:35:2	-	道具:8	-
 fukurou1	梟	梟	1	12	4	3	4	通常	-	浮遊	状態:25:0:0:5	-	道具:3	-
 fukurou2	梟	大梟	2	26	7	5	12	通常	-	浮遊	状態:25:0:0:8	-	道具:4	-
 fukurou3	梟	闇梟	3	42	10	7	36	通常	-	浮遊	状態:25:1:0:12	-	道具:6	-

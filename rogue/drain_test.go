@@ -54,3 +54,29 @@ func TestBotDrain(t *testing.T) {
 		t.Errorf("damages %v", p)
 	}
 }
+
+// TestLevelDrain: a blow of 貘 that drains takes a level (two at the
+// higher ranks), not under 1.
+func TestLevelDrain(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.MonsterHitRate = 100 })
+	g.HP, g.MaxHP = 500, 500
+	g.levelUps()
+	for range 3 {
+		g.levelUp()
+	}
+	level := g.PlayerLevel
+	m := place(g, kind("baku3"), g.Player.Add(Point{1, 0}))
+	d := *m.Def
+	d.Abilities = []Ability{{Name: AbilityLevelDrain, Values: []int{100, 2}}}
+	m.Def = &d
+	g.hitPlayer(m)
+	if g.PlayerLevel != level-2 {
+		t.Errorf("level %d, was %d", g.PlayerLevel, level)
+	}
+	g.PlayerLevel = 1
+	g.hitPlayer(m)
+	if g.PlayerLevel != 1 {
+		t.Errorf("level %d from 1", g.PlayerLevel)
+	}
+}
