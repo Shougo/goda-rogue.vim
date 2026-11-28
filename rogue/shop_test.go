@@ -236,6 +236,24 @@ func checkThief(t *testing.T, g *Game) {
 	if guards < 2 {
 		t.Errorf("%d guards", guards)
 	}
+	// Shopkeepers around the stairs (as many as the free tiles there,
+	// four at most), waiting on the turn they came.
+	free := 0
+	for _, d := range around {
+		p := g.Stairs.Add(d)
+		if g.Level.At(p).Walkable() {
+			free++
+		}
+	}
+	stairs := 0
+	for _, m := range g.Monsters {
+		if m.Keeper && chebyshev(m.Pos, g.Stairs) == 1 && m.Spawned {
+			stairs++
+		}
+	}
+	if stairs == 0 || stairs > stairsGuards || stairs < min(free, stairsGuards)-2 {
+		t.Errorf("%d shopkeepers by the stairs (%d free tiles)", stairs, free)
+	}
 }
 
 func TestAttackKeeper(t *testing.T) {

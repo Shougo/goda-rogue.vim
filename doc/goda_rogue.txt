@@ -155,8 +155,10 @@ one for each door at least.  Picking an item up puts it on the bill: each
 shopkeeper then stands in its door at once, and walking into one asks
 to pay.  An item put down in the shop can be sold for half its price.
 Leaving the shop without paying (a warp, a pit, a door left free) is
-stealing: the shopkeepers get angry, and
-guards come after the thief.  The stronger the shopkeepers (their rank,
+stealing: the shopkeepers get angry,
+guards come after the thief, and up to four more shopkeepers stand around
+the stairs (they do not act on that turn: a thief on the stairs can still
+go down).  The stronger the shopkeepers (their rank,
 their number), the harder it is; deep shops sell rarer items.  The
 attack button facing a calm shopkeeper talks to it, as walking into it
 does (no turn); hurting one (a thrown item, a staff) is stealing too.

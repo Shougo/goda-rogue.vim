@@ -309,6 +309,7 @@ func (g *Game) steal() {
 	}
 	g.closeShop()
 	def := g.Shop.Def
+	g.guardStairs(def.Keeper)
 	if def.Guard == nil {
 		return
 	}
@@ -318,6 +319,35 @@ func (g *Game) steal() {
 		}
 	}
 	g.say("番犬が放たれた！")
+}
+
+// stairsGuards is how many shopkeepers stand around the stairs at most
+// when the player becomes a thief.
+const stairsGuards = 4
+
+// guardStairs puts up to stairsGuards angry shopkeepers of def on the
+// tiles around the stairs with no creature (Shougo 2026-11-29, as Shiren
+// 6's 盗賊番: some four, fewer with monsters there). They do not act on
+// the turn they come: a thief on the stairs can still go down.
+func (g *Game) guardStairs(def *MonsterDef) {
+	if def == nil || g.Stairs == (Point{-1, -1}) {
+		return
+	}
+	n := 0
+	for _, d := range around {
+		p := g.Stairs.Add(d)
+		if n >= stairsGuards || !g.Level.At(p).Walkable() || g.occupied(p) || p == g.Player {
+			continue
+		}
+		m := newMonster(def)
+		m.Pos, m.Spawned = p, true
+		m.Keeper, m.Angry, m.Hunter, m.waits = true, true, true, true
+		g.Monsters = append(g.Monsters, m)
+		n++
+	}
+	if n > 0 {
+		g.say("階段の周りに店主が現れた！")
+	}
 }
 
 // spawnNear puts a monster of def on a tile with no creature a few tiles
