@@ -6,7 +6,7 @@
 
 " The version of this Vim script that the binary goes with (ScriptVersion of
 " its Go side): goda.vim refuses a binary of another one, and builds it again.
-let s:version = #{version: 7, module: 'github.com/Shougo/goda-rogue.vim'}
+let s:version = #{version: 8, module: 'github.com/Shougo/goda-rogue.vim'}
 
 " The repository: the Go module of the binary.
 let s:root = expand('<sfile>:p:h:h', 1)
@@ -308,6 +308,8 @@ function! s:start_game(options) abort
     call s:print_error(v:exception)
     return
   endtry
+  " A new run: the memo of the last one goes.
+  call delete(s:memo_path('run'))
   call s:draw(screen)
 endfunction
 
@@ -320,6 +322,26 @@ function! s:resume() abort
     return
   endtry
   call s:draw(screen)
+endfunction
+
+" Open the memo {which} in a window under the game: "run" (the default),
+" of the run, kept while it is suspended and gone when a new run starts,
+" or "all", kept for every run.  It is written when its window is left.
+function! goda_rogue#memo(which = 'run') abort
+  if a:which !=# 'run' && a:which !=# 'all'
+    call s:print_error('goda_rogue#memo(): "run" or "all": ' . a:which)
+    return
+  endif
+  let path = s:memo_path(a:which)
+  call mkdir(fnamemodify(path, ':h'), 'p')
+  execute 'botright 10split' fnameescape(path)
+  setlocal bufhidden=wipe noswapfile
+  autocmd! goda-rogue * <buffer>
+  autocmd goda-rogue BufLeave,WinLeave <buffer> silent! update
+endfunction
+
+function! s:memo_path(which) abort
+  return s:data_dir() . (a:which ==# 'all' ? '/memo.txt' : '/run_memo.txt')
 endfunction
 
 " Suspend the run: it is kept in its replay file, and goda_rogue#start()

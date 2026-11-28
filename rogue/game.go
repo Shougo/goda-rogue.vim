@@ -571,6 +571,12 @@ func (g *Game) Do(action string, args []string) error {
 		g.nameKind(strings.Join(args, " "))
 		return nil
 	}
+	if action == "monsters" {
+		// Neither does the list of the monsters of the floor.
+		g.beginAction()
+		g.showBestiary()
+		return nil
+	}
 	if action == "catalog" {
 		// Reading the catalog costs no turn.
 		g.beginAction()

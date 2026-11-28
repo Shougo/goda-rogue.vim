@@ -249,6 +249,9 @@ There are no default mappings: map the actions in the game buffer.
 	  nnoremap <buffer> f <Cmd>call goda_rogue#do('shoot')<CR>
 	  nnoremap <buffer> x <Cmd>call goda_rogue#do('look')<CR>
 	  nnoremap <buffer> c <Cmd>call goda_rogue#do('catalog')<CR>
+	  nnoremap <buffer> e <Cmd>call goda_rogue#do('monsters')<CR>
+	  nnoremap <buffer> w <Cmd>call goda_rogue#memo()<CR>
+	  nnoremap <buffer> W <Cmd>call goda_rogue#memo('all')<CR>
 	  nnoremap <buffer> m <Cmd>call goda_rogue#do('map')<CR>
 	  nnoremap <buffer> I <Cmd>call goda_rogue#do('items')<CR>
 	  nnoremap <buffer> M <Cmd>call goda_rogue#do('log')<CR>
@@ -321,6 +324,15 @@ goda_rogue#suspend()
 		Suspend the run: it is kept, and |goda_rogue#start()| offers
 		to resume it, even in another session of the editor.  The
 		same as the action "suspend".
+
+                                                           *goda_rogue#memo()*
+goda_rogue#memo([{which}])
+		Open a memo in a window under the game, to write what to
+		keep in mind.  {which} is "run" (the default): the memo of
+		the run, kept while it is suspended, and gone when a new
+		run starts; or "all": kept for every run.  It is written
+		when its window is left.  The files are "run_memo.txt" and
+		"memo.txt" in |g:goda_rogue#data_dir|.
 
                                                     *goda_rogue#save_replay()*
 goda_rogue#save_replay([{name} [, {file}]])
@@ -541,6 +553,10 @@ catalog                                                   *goda-rogue-catalog*
 		the kinds of that price, once the player was in a shop
 		with them), and the kinds not identified yet, with their
 		prices.  It costs no turn.
+
+monsters                                                 *goda-rogue-monsters*
+		Show the names of the monsters that appear on this floor
+		(monster_table.txt), as a guide would.  It costs no turn.
 
 map                                                           *goda-rogue-map*
 		Show or hide the mini-map (|goda-rogue-mini-map|).  It costs

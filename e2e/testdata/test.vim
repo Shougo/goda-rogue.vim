@@ -160,6 +160,23 @@ function! s:start() abort
   let first = getline(1, '$')
   call goda_rogue#start(#{dungeon: 'cave', seed: 'e2e'})
   call s:check('same seed', getline(1, '$'), first)
+
+  " The memos: written when their window is left; the run's goes with a
+  " new run, the other stays.
+  let game = winnr()
+  for [which, text] in [['run', 'run note'], ['all', 'every note']]
+    call goda_rogue#memo(which)
+    call setline(1, text)
+    execute game . 'wincmd w'
+  endfor
+  let dir = fnamemodify(goda_rogue#last_replay(), ':h')
+  call s:check('run memo', readfile(dir . '/run_memo.txt'), ['run note'])
+  call s:check('memo', readfile(dir . '/memo.txt'), ['every note'])
+  only
+
+  call goda_rogue#start(#{dungeon: 'cave', seed: 'e2e'})
+  call s:check('run memo gone', filereadable(dir . '/run_memo.txt'), 0)
+  call s:check('memo kept', readfile(dir . '/memo.txt'), ['every note'])
 endfunction
 
 " A stand-in for the selection UI: it keeps the prompt and the function to

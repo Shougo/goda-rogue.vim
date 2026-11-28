@@ -1,0 +1,26 @@
+package rogue
+
+import "fmt"
+
+// showBestiary shows the names of the monsters that appear on this floor
+// (monster_table.txt; any answer closes it), in the order of the table:
+// what a player would look up in a guide (Shougo 2026-11-29, as
+// siren_helper shows; the names only). It costs no turn.
+func (g *Game) showBestiary() {
+	var names []string
+	seen := map[string]bool{}
+	for _, r := range g.Dungeon.MonsterRows {
+		if g.Depth < r.First || g.Depth > r.Last || r.Weight <= 0 || seen[r.ID] {
+			continue
+		}
+		seen[r.ID] = true
+		if def := g.Dungeon.Monster(r.ID); def != nil {
+			names = append(names, def.Name)
+		}
+	}
+	if len(names) == 0 {
+		g.say("この階に出るモンスターはいない。")
+		return
+	}
+	g.Prompt = &Prompt{Title: fmt.Sprintf("この階に出るモンスター（%dF）", g.Depth), Choices: names, kind: promptInfo}
+}

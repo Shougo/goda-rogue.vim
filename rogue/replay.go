@@ -85,7 +85,7 @@ type ReplayAction struct {
 // the game (looking and choosing too), not those that only show it.
 func recorded(action string) bool {
 	switch action {
-	case "redraw", "log", "map", "items", "catalog":
+	case "redraw", "log", "map", "items", "catalog", "monsters":
 		return false
 	}
 	return true
