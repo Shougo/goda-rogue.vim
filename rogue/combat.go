@@ -19,6 +19,12 @@ func damage(rng *rand.Rand, attack, defense, k int) int {
 	return max(int(d+0.5), 1)
 }
 
+// MeanDamage is the mean damage of an attack of attack on a defense of
+// defense (damage without its randomness), for cmd/analyze.
+func MeanDamage(attack, defense, k int) float64 {
+	return max(float64(attack)*float64(k)/float64(k+defense), 1)
+}
+
 // hits says whether an attack of a hit rate (in percent) hits.
 func hits(rng *rand.Rand, rate int) bool { return rng.IntN(100) < rate }
 

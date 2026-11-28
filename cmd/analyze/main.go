@@ -14,6 +14,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"runtime"
 	"slices"
@@ -34,6 +35,7 @@ func main() {
 	tsv := flag.Bool("tsv", false, "print one line a run, tab-separated, instead of the summary")
 	look := flag.Bool("look", false, "the bots look ahead at the hopeless moments (Bot.LookAhead)")
 	trace := flag.Int("trace", -1, "a run: print each choice of the first of the bots in run N (of -seed), instead of the summary")
+	blows := flag.Bool("blows", false, "print, for each floor, the player on arriving and the blows to kill its monsters and to be killed by them, instead of the summary")
 	compare := flag.String("compare", "", "a replay file: print where the first of the bots would have done another kind of thing than its player, instead of playing")
 	flag.Parse()
 	if *compare != "" {
@@ -85,6 +87,10 @@ func main() {
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "analyze:", err)
 			os.Exit(1)
+		}
+		if *blows {
+			printBlows(os.Stdout, d, s, rs)
+			continue
 		}
 		if *tsv {
 			for _, r := range rs {
@@ -385,4 +391,60 @@ func top(m map[string]int, n int) []string {
 		return keys[i] < keys[j]
 	})
 	return keys[:min(n, len(keys))]
+}
+
+// printBlows prints, for each floor, the player of the runs rs on
+// arriving there (the mean level, max HP, attack and defense) and, by the
+// mean damage and the hit rates, against the monsters of the floor
+// weighted by how often they appear: the player's blows to kill one
+// (kill), the turns of one's attacks to kill the player from its max HP
+// (die), the share of the max HP one costs (kill / die, a percent), and
+// the worst kind by that share. It leaves out the special abilities
+// (breath, critical blows, rage...): only the blows.
+func printBlows(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotRun) {
+	r := d.Rules
+	fmt.Fprintf(w, "bot %v\n", s)
+	fmt.Fprintln(w, "floor\treached\tlevel\tmaxhp\tatk\tdef\tkill\tdie\tcost%\tworst\tworst_cost%")
+	for f := 1; f <= d.Floors; f++ {
+		var n, level, maxHP, atk, def float64
+		for _, run := range rs {
+			for _, fl := range run.Floors {
+				if fl.Depth == f {
+					n++
+					level += float64(fl.Level)
+					maxHP += float64(fl.MaxHP)
+					atk += float64(fl.Attack)
+					def += float64(fl.Defense)
+					break
+				}
+			}
+		}
+		if n == 0 {
+			continue
+		}
+		level, maxHP, atk, def = level/n, maxHP/n, atk/n, def/n
+		defs, weights := d.FloorKinds(f)
+		var sum, kill, die, cost, worstCost float64
+		worst := "-"
+		for i, m := range defs {
+			k := math.Ceil(float64(m.HP)/rogue.MeanDamage(int(atk+0.5), m.Defense, r.DefenseK)) / (float64(r.PlayerHitRate) / 100)
+			dd := math.Ceil(maxHP/rogue.MeanDamage(m.Attack, int(def+0.5), r.DefenseK)) / (float64(r.MonsterHitRate) / 100 * m.Attacks())
+			if m.Attack == 0 {
+				dd = math.Inf(1)
+			}
+			c := k / dd * 100
+			wt := float64(weights[i])
+			sum += wt
+			kill += wt * k
+			if !math.IsInf(dd, 1) {
+				die += wt * dd
+			}
+			cost += wt * c
+			if c > worstCost {
+				worstCost, worst = c, m.Name
+			}
+		}
+		fmt.Fprintf(w, "%d\t%.0f\t%.1f\t%.0f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%s\t%.1f\n",
+			f, n, level, maxHP, atk, def, kill/sum, die/sum, cost/sum, worst, worstCost)
+	}
 }

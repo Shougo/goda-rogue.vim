@@ -24,3 +24,38 @@ func (g *Game) showBestiary() {
 	}
 	g.Prompt = &Prompt{Title: fmt.Sprintf("この階に出るモンスター（%dF）", g.Depth), Choices: names, kind: promptInfo}
 }
+
+// FloorKinds are the kinds of monsters that appear on the floor f
+// (monster_table.txt), in the order of the table, with how often each
+// appears (its weights added up), for cmd/floors and cmd/analyze.
+func (d *Dungeon) FloorKinds(f int) ([]*MonsterDef, []int) {
+	var defs []*MonsterDef
+	var weights []int
+	at := map[string]int{}
+	for _, r := range d.MonsterRows {
+		if f < r.First || f > r.Last || r.Weight <= 0 {
+			continue
+		}
+		if i, ok := at[r.ID]; ok {
+			weights[i] += r.Weight
+			continue
+		}
+		if m := d.Monster(r.ID); m != nil {
+			at[r.ID] = len(defs)
+			defs = append(defs, m)
+			weights = append(weights, r.Weight)
+		}
+	}
+	return defs, weights
+}
+
+// Attacks is how many times a turn the monster attacks at most.
+func (m *MonsterDef) Attacks() float64 {
+	switch m.Speed {
+	case SpeedSlow:
+		return 0.5
+	case SpeedDouble:
+		return 2
+	}
+	return 1
+}

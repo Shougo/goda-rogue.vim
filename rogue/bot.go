@@ -2530,16 +2530,22 @@ type BotRun struct {
 	Risk, FightRisk float64
 }
 
-// BotFloor is a floor of a bot's run: on arriving, and the items picked
-// up and used on it, by category.
+// BotFloor is a floor of a bot's run: on arriving (the turn, HP, level,
+// attack and defense), and the items picked up and used on it, by
+// category.
 type BotFloor struct {
 	Depth, Turn, HP, MaxHP int
+	Level, Attack, Defense int
 	Picked, Used           map[Category]int
 }
 
 // newBotFloor returns the floor g is on, as the player arrives.
 func newBotFloor(g *Game) BotFloor {
-	return BotFloor{g.Depth, g.Turn, g.HP, g.MaxHP, map[Category]int{}, map[Category]int{}}
+	return BotFloor{
+		Depth: g.Depth, Turn: g.Turn, HP: g.HP, MaxHP: g.MaxHP,
+		Level: g.PlayerLevel, Attack: g.Attack(), Defense: g.Defense(),
+		Picked: map[Category]int{}, Used: map[Category]int{},
+	}
 }
 
 // unfairTurns are the turns after arriving on a floor in which a death

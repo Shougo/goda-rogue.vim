@@ -45,23 +45,7 @@ func main() {
 
 // floor is the line of the floor f.
 func floor(d *rogue.Dungeon, f int, names bool) []string {
-	weights := map[string]int{}
-	var ids []string
-	for _, r := range d.MonsterRows {
-		if f < r.First || f > r.Last || r.Weight <= 0 {
-			continue
-		}
-		if _, ok := weights[r.ID]; !ok {
-			ids = append(ids, r.ID)
-		}
-		weights[r.ID] += r.Weight
-	}
-	var defs []*rogue.MonsterDef
-	for _, id := range ids {
-		if m := d.Monster(id); m != nil {
-			defs = append(defs, m)
-		}
-	}
+	defs, weights := d.FloorKinds(f)
 	line := []string{fmt.Sprint(f), fmt.Sprint(len(defs))}
 	for _, get := range []func(*rogue.MonsterDef) int{
 		func(m *rogue.MonsterDef) int { return m.HP },
@@ -81,10 +65,10 @@ func floor(d *rogue.Dungeon, f int, names bool) []string {
 		line = append(line, fmt.Sprint(v[0]), fmt.Sprint(v[len(v)/2]), fmt.Sprint(v[len(v)-1]))
 	}
 	var w, hp, atk int
-	for _, m := range defs {
-		w += weights[m.ID]
-		hp += weights[m.ID] * m.HP
-		atk += weights[m.ID] * m.Attack
+	for i, m := range defs {
+		w += weights[i]
+		hp += weights[i] * m.HP
+		atk += weights[i] * m.Attack
 	}
 	if w == 0 {
 		line = append(line, "-", "-")
