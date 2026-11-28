@@ -161,7 +161,8 @@ func TestOrders(t *testing.T) {
 	// The prompt tells its status.
 	g.Do("look", nil)
 	g.Do("choose", []string{"0"})
-	if want := fmt.Sprintf("鼠：ランク1  通常  仲間 Lv1  HP %d/%d  命令：ついてきて", a.HP, a.MaxHP); g.Prompt == nil || g.Prompt.Title != want {
+	if want := fmt.Sprintf("鼠：ランク1  通常  仲間 Lv1  HP %d/%d  攻撃 %d  防御 %d  経験値 0（次まで %d）  命令：ついてきて",
+		a.HP, a.MaxHP, a.Attack, a.Defense, g.Dungeon.Growth[a.Def.Growth][0].EXP); g.Prompt == nil || g.Prompt.Title != want {
 		t.Fatalf("prompt %+v, want the title %q", g.Prompt, want)
 	}
 	g.Prompt = nil

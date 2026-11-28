@@ -101,13 +101,17 @@ func (g *Game) lookAt(n int) {
 	msg := fmt.Sprintf("%s：ランク%d  %s", m.Name, m.Rank, speedNames[m.Speed])
 	switch {
 	case m.Ally:
-		msg += fmt.Sprintf("  仲間 Lv%d  HP %d/%d  命令：%s", m.Level, m.HP, m.MaxHP, m.order())
+		msg += fmt.Sprintf("  仲間 Lv%d  HP %d/%d  攻撃 %d  防御 %d  %s  命令：%s", m.Level, m.HP, m.MaxHP, m.Attack, m.Defense,
+			expText(m.Gained, g.Dungeon.Growth[m.Def.Growth], m.Level), m.order())
 	case m.Keeper && !m.Angry:
 		msg += "  店主"
 	case m.Angry, m.Enraged:
 		msg += "  怒っている"
 	case m.Dozing:
 		msg += "  眠っている"
+	}
+	if !m.Ally {
+		msg += fmt.Sprintf("  HP %d/%d  攻撃 %d  防御 %d  経験値 %d", m.HP, m.MaxHP, m.Attack, m.Defense, m.EXP)
 	}
 	for _, name := range m.States.names("封印") {
 		msg += "  " + name

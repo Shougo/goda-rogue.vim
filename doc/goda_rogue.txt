@@ -162,7 +162,9 @@ In a shop that trades, the inventory shows what the shop pays for each
 item (売), and the description of an item shows its price; for an item
 not identified, it also shows the kinds it may be by that price (the
 kinds of its category of the same price, not identified yet), as a player
-who knows the prices would reckon.
+who knows the prices would reckon.  Each upgrade value of a weapon or a
+shield adds 5% to its price (a minus takes 5% off), and so does each charge
+of a staff and each room of a pot: the price tells them too.
 
                                                             *goda-rogue-traps*
 Traps are hidden on the floors, more in a monster house, never at the
@@ -538,9 +540,11 @@ look                                                         *goda-rogue-look*
 		Choose one of the monsters, items and found traps the
 		player sees, the nearest first, with where it is ("右5
 		上2"), to read about it: the rank and the speed of a
-		monster, whether it is asleep, its states (混乱, 鈍足, 睡眠,
-		封印), what its abilities do and what the dungeon says of it
-		(monsters.txt 説明), the level, HP and order of an ally; the
+		monster, its HP, attack, defense and EXP (of an ally: its
+		EXP and the EXP to its next level), whether it is asleep,
+		its states (混乱, 鈍足, 睡眠, 封印), what its abilities do
+		and what the dungeon says of it (monsters.txt 説明), the
+		level and order of an ally; the
 		kind of a trap and what it does.  Looking at an ally then
 		asks what to tell it (ついてきて, 自由に, 待って).  It costs
 		no turn.
@@ -741,7 +745,8 @@ The background of the tile the player faces (and attacks) is
 The top line shows what matters all the time: the floor, the level, HP with a
 bar, the fullness, and the gold.  Then the window shows the part of the floor
 around the player that fits.  Under the map are the status line (the attack,
-the defense and the strength (now / max: poison lowers it under its max), the
+the defense, the EXP and the EXP to the next level, the strength (now /
+max: poison lowers it under its max), the
 items carried (of how many at most), the turn and the turns on this floor, the
 steps, the play time (as of the last action), the direction the player faces
 as an arrow, the seed, and the turns until the next wind once it has blown)

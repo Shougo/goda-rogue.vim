@@ -1302,10 +1302,19 @@ func (g *Game) visibleEnemies() []*Monster {
 	return ms
 }
 
+// expText is the EXP exp of one at level of growth, with the EXP to
+// its next level (none at the last).
+func expText(exp int, growth []GrowthRow, level int) string {
+	if level-1 < len(growth) {
+		return fmt.Sprintf("経験値 %d（次まで %d）", exp, max(growth[level-1].EXP-exp, 0))
+	}
+	return fmt.Sprintf("経験値 %d", exp)
+}
+
 // Status is the status line, under the map.
 func (g *Game) Status() string {
-	s := fmt.Sprintf("攻撃 %d  防御 %d  ちから %d/%d  持ち物 %d/%d  ターン %d（この階 %d）  歩数 %d  時間 %s  向き %s  シード %s",
-		g.Attack(), g.Defense(), g.CurrentStrength(), g.MaxStrength+g.braceletStrength()+g.cursePower(),
+	s := fmt.Sprintf("攻撃 %d  防御 %d  %s  ちから %d/%d  持ち物 %d/%d  ターン %d（この階 %d）  歩数 %d  時間 %s  向き %s  シード %s",
+		g.Attack(), g.Defense(), expText(g.EXP, g.Dungeon.Growth[g.Dungeon.Rules.Growth], g.PlayerLevel), g.CurrentStrength(), g.MaxStrength+g.braceletStrength()+g.cursePower(),
 		len(g.Inventory), g.Dungeon.Rules.Capacity, g.Turn, g.FloorTurns, g.Steps,
 		playTime(g.PlayTime()), directionArrows[g.Facing], g.Seed)
 	if w := g.Dungeon.Rules.WindTurns; g.Wind > 0 && g.Wind < len(w) {

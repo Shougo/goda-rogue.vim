@@ -210,6 +210,18 @@ func TestChangingPots(t *testing.T) {
 	if sword.Upgrade != 3 || shield.Upgrade != 1 {
 		t.Errorf("upgrade %d, %d", sword.Upgrade, shield.Upgrade)
 	}
+	// A staff: its charges (not under 0).
+	staff := carry(g, "fukitobashi", 0)
+	staff.Charges = 2
+	g.putIn(pot(g, "kyoukatsubo", 3), staff)
+	if staff.Charges != 3 {
+		t.Errorf("stronger: charges %d", staff.Charges)
+	}
+	staff.Charges = 0
+	g.putIn(pot(g, "jakkatsubo", 3), staff)
+	if staff.Charges != 0 {
+		t.Errorf("weaker: charges %d", staff.Charges)
+	}
 	p = pot(g, "kankin", 3)
 	grass = carry(g, "otogiri", 0)
 	g.putIn(p, grass)

@@ -1,7 +1,9 @@
 package rogue
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -27,5 +29,41 @@ func TestBestiary(t *testing.T) {
 	}
 	if !slices.Equal(g.Prompt.Choices, want) || !slices.Contains(want, "鼠") || slices.Contains(want, "大鼠") {
 		t.Errorf("names %q, want %q", g.Prompt.Choices, want)
+	}
+}
+
+// TestPriceUnits: an upgrade value, a charge of a staff or a room of a
+// pot adds 5% to the price (a minus takes it off).
+func TestPriceUnits(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	sword := carry(g, "tetsuken", 0)
+	base := price(sword)
+	sword.Upgrade = 2
+	if p := price(sword); p != base*110/100 {
+		t.Errorf("+2: %d, base %d", p, base)
+	}
+	sword.Upgrade = -2
+	if p := price(sword); p != base*90/100 {
+		t.Errorf("-2: %d, base %d", p, base)
+	}
+	staff := carry(g, "fukitobashi", 0)
+	staff.Charges = 0
+	base = price(staff)
+	staff.Charges = 3
+	if p := price(staff); p != base*115/100 {
+		t.Errorf("3 charges: %d, base %d", p, base)
+	}
+}
+
+// TestLookStats: looking at an enemy tells its HP, attack, defense and
+// EXP.
+func TestLookStats(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	m := place(g, kind("nezumi2"), Point{r.X + 1, r.Y})
+	g.Do("look", nil)
+	g.Do("choose", []string{"0"})
+	want := fmt.Sprintf("HP %d/%d  攻撃 %d  防御 %d  経験値 %d", m.HP, m.MaxHP, m.Attack, m.Defense, m.EXP)
+	if !strings.Contains(strings.Join(g.Log, "\n"), want) && (g.Prompt == nil || !strings.Contains(g.Prompt.Title, want)) {
+		t.Errorf("no %q in %q / %+v", want, g.Log, g.Prompt)
 	}
 }

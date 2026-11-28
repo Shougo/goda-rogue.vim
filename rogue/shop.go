@@ -57,6 +57,15 @@ func price(it *Item) int {
 		return it.Def.Price * max(it.Count, 1)
 	}
 	p := it.Def.Price * relicPrice(it) / 100
+	// 5% more for each upgrade value of a weapon or a shield (less for a
+	// minus), each charge of a staff and each room of a pot (as Asuka's:
+	// the price tells them, Shougo 2026-11-29).
+	switch it.Def.Category {
+	case CategoryWeapon, CategoryShield:
+		p = max(p*(100+unitRate*it.Upgrade)/100, min(p, 1))
+	case CategoryStaff, CategoryPot:
+		p = p * (100 + unitRate*it.Charges) / 100
+	}
 	switch {
 	case it.Cursed:
 		return p * curseRate / 100
@@ -65,6 +74,10 @@ func price(it *Item) int {
 	}
 	return p
 }
+
+// unitRate is how much (in %) an upgrade value, a charge or a room of a
+// pot adds to the price.
+const unitRate = 5
 
 // sellPrice is what a shop pays for it.
 func sellPrice(it *Item) int { return price(it) / 2 }
