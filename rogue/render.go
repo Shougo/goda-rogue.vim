@@ -86,6 +86,11 @@ type Screen struct {
 	Next    string `json:"next,omitempty"`
 	Dungeon string `json:"dungeon,omitempty"`
 	Seed    string `json:"seed,omitempty"`
+	// Alert says that an enemy came into sight during the action: the
+	// Vim script drops the keys typed ahead and stops for a moment (a
+	// held key of 足踏み would walk the player into it, as Asuka's
+	// players were spared by a tool).
+	Alert bool `json:"alert,omitempty"`
 }
 
 // Minimap is the floor, reduced: one half-width ASCII character a tile.

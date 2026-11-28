@@ -284,6 +284,17 @@ func (p *Plugin) do(action string, args []string) (err error) {
 	return nil
 }
 
+// newEnemy says whether the player sees an enemy now that it did not
+// see among seen.
+func newEnemy(g *Game, seen []*Monster) bool {
+	for _, m := range g.visibleEnemies() {
+		if !slices.Contains(seen, m) {
+			return true
+		}
+	}
+	return false
+}
+
 // suspend writes that the run is suspended, and ends it.
 func (p *Plugin) suspend() error {
 	if p.rec == nil {
@@ -499,6 +510,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 					return sdk.Generic(screen)
 				}
 			}
+			seen, turn := p.game.visibleEnemies(), p.game.Turn
 			if err := p.do(action, args); err != nil {
 				return nil, err
 			}
@@ -506,6 +518,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 				return nil, fmt.Errorf("no game")
 			}
 			screen := p.game.Render(size)
+			screen.Alert = p.game.Turn != turn && p.game.Over == "" && newEnemy(p.game, seen)
 			if action == "log" {
 				// The whole log, for the Vim script to show in a buffer.
 				screen.Log = slices.Clone(p.game.Log)

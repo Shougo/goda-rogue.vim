@@ -628,6 +628,15 @@ g:goda_rogue#debug
 		|v:true| enables the debug mode (|goda-rogue-debug|) in the
 		runs started from now on.  Default: |v:false|.
 
+                                                     *g:goda_rogue#alert_wait*
+g:goda_rogue#alert_wait
+		When an enemy comes into sight during an action, the keys
+		typed ahead are dropped, and the game stops for so many
+		milliseconds, dropping the keys typed meanwhile too: a held
+		key (of the action "wait", say) does not walk the player on
+		into it.  0: no stop (the keys typed ahead are still
+		dropped); negative: neither.  Default: 300.
+
                                                        *g:goda_rogue#data_dir*
 g:goda_rogue#data_dir
 		The directory of the replay file of the last run

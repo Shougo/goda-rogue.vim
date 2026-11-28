@@ -99,6 +99,7 @@ func (s States) names(sealed string) []string {
 	}{
 		{s.Confused > 0, "混乱"}, {s.Slowed > 0, "鈍足"}, {s.Hasted > 0, "倍速"},
 		{s.Asleep > 0, "睡眠"}, {s.Sealed, sealed}, {s.Blind > 0, "目つぶし"}, {s.Bound > 0, "かなしばり"}, {s.Zowa > 0, "同士討ち"}, {s.Unhurt > 0, "無敵"},
+		{s.Rage > 0, "怒り"}, {s.Invisible, "透明"},
 	} {
 		if st.on {
 			ns = append(ns, st.name)

@@ -55,15 +55,32 @@ func TestPriceUnits(t *testing.T) {
 	}
 }
 
-// TestLookStats: looking at an enemy tells its HP, attack, defense and
-// EXP.
+// TestLookStats: looking at an enemy tells its max HP, attack, defense,
+// EXP and states.
 func TestLookStats(t *testing.T) {
 	g, r := roomGame(t, 6, 3)
 	m := place(g, kind("nezumi2"), Point{r.X + 1, r.Y})
+	m.HP = 3
+	m.Confused, m.Rage = 5, 5
 	g.Do("look", nil)
 	g.Do("choose", []string{"0"})
-	want := fmt.Sprintf("HP %d/%d  攻撃 %d  防御 %d  経験値 %d", m.HP, m.MaxHP, m.Attack, m.Defense, m.EXP)
+	// Its max HP, and its states.
+	want := fmt.Sprintf("HP %d  攻撃 %d  防御 %d  経験値 %d  状態：混乱 怒り", m.MaxHP, m.Attack, m.Defense, m.EXP)
 	if !strings.Contains(strings.Join(g.Log, "\n"), want) && (g.Prompt == nil || !strings.Contains(g.Prompt.Title, want)) {
 		t.Errorf("no %q in %q / %+v", want, g.Log, g.Prompt)
+	}
+}
+
+// TestNewEnemy: an enemy that came into sight is new; one seen before is
+// not.
+func TestNewEnemy(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	m := place(g, kind("nezumi1"), Point{r.X + 3, r.Y})
+	seen := g.visibleEnemies()
+	if !slices.Contains(seen, m) || newEnemy(g, seen) {
+		t.Fatalf("seen %v", seen)
+	}
+	if !newEnemy(g, nil) {
+		t.Error("not new from nothing")
 	}
 }

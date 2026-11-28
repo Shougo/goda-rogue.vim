@@ -13,6 +13,9 @@ execute 'set runtimepath^=' . fnameescape($GODA_ROGUE_DIR)
 let g:goda_rogue#binary = $GODA_ROGUE_BINARY
 " The replays go to a temporary directory.
 let g:goda_rogue#data_dir = tempname()
+" No reading of the keys typed ahead when an enemy comes into sight: in
+" silent mode, getchar() reads the script's input.
+let g:goda_rogue#alert_wait = -1
 
 function! s:check(name, got, want) abort
   if a:got !=# a:want

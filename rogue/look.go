@@ -111,10 +111,11 @@ func (g *Game) lookAt(n int) {
 		msg += "  眠っている"
 	}
 	if !m.Ally {
-		msg += fmt.Sprintf("  HP %d/%d  攻撃 %d  防御 %d  経験値 %d", m.HP, m.MaxHP, m.Attack, m.Defense, m.EXP)
+		// (Its max HP: Shougo 2026-11-29.)
+		msg += fmt.Sprintf("  HP %d  攻撃 %d  防御 %d  経験値 %d", m.MaxHP, m.Attack, m.Defense, m.EXP)
 	}
-	for _, name := range m.States.names("封印") {
-		msg += "  " + name
+	if names := m.States.names("封印"); len(names) > 0 {
+		msg += "  状態：" + strings.Join(names, " ")
 	}
 	for _, a := range m.Def.Attrs {
 		msg += "  " + a

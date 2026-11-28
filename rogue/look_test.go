@@ -73,7 +73,7 @@ func TestLookAbilities(t *testing.T) {
 	m := place(g, &def, Point{r.X + 2, r.Y})
 	m.Sealed, m.Confused = true, 3
 	msg := look(g)
-	for _, want := range []string{"  混乱  封印", "（封印中）直線上10マス以内から50%で杖を振る（混乱、鈍足、レベル-1）。", "杖を持った魔物。"} {
+	for _, want := range []string{"  状態：混乱 封印", "（封印中）直線上10マス以内から50%で杖を振る（混乱、鈍足、レベル-1）。", "杖を持った魔物。"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("message %q, want %q", msg, want)
 		}

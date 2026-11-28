@@ -636,6 +636,9 @@ function! goda_rogue#do(action, ...) abort
     return
   endtry
   call s:draw(screen)
+  if get(screen, 'alert', v:false)
+    call s:alert()
+  endif
   " The run is over, and the player chose what comes next.
   let next = get(screen, 'next', '')
   if next ==# 'retry'
@@ -646,6 +649,24 @@ function! goda_rogue#do(action, ...) abort
     call goda_rogue#start(options)
   elseif next ==# 'dungeons'
     call goda_rogue#start()
+  endif
+endfunction
+
+" An enemy came into sight: drop the keys typed ahead (a held key), and
+" stop for g:goda_rogue#alert_wait milliseconds, dropping those typed
+" meanwhile too.
+function! s:alert() abort
+  let wait = get(g:, 'goda_rogue#alert_wait', 300)
+  if wait < 0
+    return
+  endif
+  redraw
+  while getchar(0) isnot# 0
+  endwhile
+  if wait > 0
+    execute 'sleep' wait . 'm'
+    while getchar(0) isnot# 0
+    endwhile
   endif
 endfunction
 
