@@ -80,7 +80,7 @@ func main() {
 		styles = append(styles, s)
 	}
 	if *tsv {
-		fmt.Println("bot\tseed\tdepth\tcause\tover\tturns\tlevel\tkills\tdamage\tunfair")
+		fmt.Println("bot\tseed\tdepth\tcause\tover\tturns\tlevel\tkills\tdamage\tunfair\tfight_risk\trisk")
 	}
 	for _, s := range styles {
 		rs, err := play(d, s, *seed, *runs, *actions, *jobs, *look)
@@ -94,8 +94,8 @@ func main() {
 		}
 		if *tsv {
 			for _, r := range rs {
-				fmt.Printf("%v\t%s\t%d\t%s\t%s\t%d\t%d\t%d\t%d\t%v\n",
-					s, r.Seed, r.Depth, r.Cause, r.Over, r.Turns, r.Level, r.Kills, r.Damage, r.Unfair)
+				fmt.Printf("%v\t%s\t%d\t%s\t%s\t%d\t%d\t%d\t%d\t%v\t%.2f\t%.2f\n",
+					s, r.Seed, r.Depth, r.Cause, r.Over, r.Turns, r.Level, r.Kills, r.Damage, r.Unfair, r.FightRisk, r.Risk)
 			}
 			continue
 		}
