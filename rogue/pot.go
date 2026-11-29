@@ -98,6 +98,10 @@ func (g *Game) putIn(pot, it *Item) {
 		g.say(g.Name(it) + "は底から抜けて消えた。")
 		return
 	}
+	if isIncense(pot.Def.Effect) {
+		g.burnIncense(pot, it)
+		return
+	}
 	switch pot.Def.Effect {
 	case EffectAppraise, EffectStronger, EffectWeaker, EffectCash, EffectChange,
 		EffectBlessPot, EffectCursePot, EffectClearPot, EffectSlotPot, EffectMendPot, EffectSleepPot, EffectSmokePot:

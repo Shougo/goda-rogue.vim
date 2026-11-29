@@ -88,7 +88,7 @@ func (g *Game) breatheFire(n int) {
 // attack down does not lower it.
 func (g *Game) burnMonster(m *Monster, n int) {
 	g.provoke(m)
-	n = m.harm(n)
+	n = g.fireHarm(m, n)
 	m.HP -= n
 	m.Bound = 0
 	m.Dozing = false
@@ -104,6 +104,10 @@ func (g *Game) burnMonster(m *Monster, n int) {
 // onigiri carried are grilled. It says whether the player fell.
 func (g *Game) burnPlayer(n int, m *Monster) bool {
 	g.say("炎に包まれた！")
+	if g.scented(EffectIncenseFire) {
+		g.say("しかし、炎は効かなかった。")
+		return false
+	}
 	if s := g.sealShare(SealFireGuard); s > 0 && n > 0 {
 		n = max(int(math.Round(float64(n)*(1-s))), 1)
 	}

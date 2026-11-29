@@ -555,7 +555,7 @@ func (g *Game) charge(m *Monster, a Ability) bool {
 			return true
 		}
 		f.Dozing = false
-		n = f.harm(n)
+		n = g.harm(f, n)
 		f.HP -= n
 		// (A blow frees it of かなしばり.)
 		f.Bound = 0
@@ -684,7 +684,7 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 		}
 		p = p.Add(d)
 		if p == g.Player {
-			if !hits(g.rng, r.MonsterThrowRate) {
+			if !hits(g.rng, r.MonsterThrowRate) || g.scented(EffectIncenseDodge) {
 				g.say("矢は当たらなかった。")
 				continue
 			}
@@ -710,14 +710,14 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 			return true
 		}
 		f.Dozing = false
-		if !hits(g.rng, r.MonsterThrowRate) {
+		if !hits(g.rng, r.MonsterThrowRate) || g.scented(EffectIncenseDodge) {
 			if shown {
 				g.say(def.Name + "は" + f.Name + "に当たらなかった。")
 			}
 			continue
 		}
 		n := damage(g.rng, attack, f.Defense, r.DefenseK)
-		n = f.harm(n)
+		n = g.harm(f, n)
 		f.HP -= n
 		// (A blow frees it of かなしばり.)
 		f.Bound = 0

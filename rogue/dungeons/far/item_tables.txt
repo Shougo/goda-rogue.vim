@@ -577,3 +577,14 @@
 よろず	1	99	kyuushuuzue	1
 床	1	99	michibikizue	1
 よろず	1	99	michibikizue	1
+# The pots of incense (extra_items.txt).
+床	3	99	mamorikou	1
+床	3	99	semekou	1
+床	3	99	taienkou	1
+床	3	99	mikawashikou	1
+床	3	99	mekubarikou	1
+よろず	3	99	mamorikou	1
+よろず	3	99	semekou	1
+よろず	3	99	taienkou	1
+よろず	3	99	mikawashikou	1
+よろず	3	99	mekubarikou	1

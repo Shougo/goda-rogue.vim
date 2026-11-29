@@ -1166,6 +1166,11 @@ The built-in dungeons:
 				  壺: 保存 合成 全回復 普通 底抜け 鑑定
 				      強化 弱化 換金 変化 祝福の壺 呪いの壺
 				      解呪 印の壺 修理 眠りの壺 煙
+				      守りの香 攻めの香 耐炎耐爆の香
+				      身かわしの香 目配りの香
+				      (お香: what is put in burns, and the
+				      incense works on every creature of
+				      the floor for 150 turns)
 				A bracelet with a 印 (and no 効果) has the
 				ability of the seal while worn, at the
 				strength an item is born with (seals.txt
@@ -1210,6 +1215,10 @@ The built-in dungeons:
 				The cracks are shown in the inventory
 				([ひび1]).  値段 is the price in shops (of
 				one arrow); a shop buys for half of it.
+	extra_items.txt		Items added to those of items.txt (optional),
+				a table of the same columns: a dungeon on
+				another (元) adds its own, the items.txt of
+				the other left as it is.
 	category_tables.txt	The item tables, a table: 表 is the name of
 				a table, 種類 a kind of items and 頻度 its
 				weight on the floors 開始 to 終了.  A table

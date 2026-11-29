@@ -383,10 +383,14 @@ func sendsBack(m *Monster, what int) bool {
 // piercing arrow, and what a mirror sent back, are not dodged (their
 // callers do not ask). It says whether the player dodged.
 func (g *Game) dodgeThrown(it *Item) bool {
-	if !g.sealChance(SealDodgeThrown) {
+	switch {
+	case g.scented(EffectIncenseDodge):
+		g.say(g.Name(it) + "は当たらなかった。")
+	case g.sealChance(SealDodgeThrown):
+		g.say(g.Name(it) + "を身をかわしてよけた！")
+	default:
 		return false
 	}
-	g.say(g.Name(it) + "を身をかわしてよけた！")
 	if it.Def.Category == CategoryPot {
 		g.smash(it, g.Player)
 	} else {

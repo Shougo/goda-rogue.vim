@@ -37,7 +37,7 @@ func (g *Game) slash(n int) {
 		}
 		m.Dozing = false
 		g.provoke(m)
-		k := m.harm(n)
+		k := g.harm(m, n)
 		m.HP -= k
 		// (A blow frees it of かなしばり.)
 		m.Bound = 0

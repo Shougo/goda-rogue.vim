@@ -328,7 +328,7 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		}
 		say(m.Name + "は爆発に巻き込まれた。")
 	case TrapPoison:
-		n = m.harm(n)
+		n = g.harm(m, n)
 		m.HP -= n
 		// (A blow frees it of かなしばり.)
 		m.Bound = 0

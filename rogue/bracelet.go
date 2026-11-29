@@ -91,7 +91,7 @@ func (g *Game) blast() bool {
 // blastDamage is the damage n of an explosion on the player, halved with a
 // bracelet of 耐爆 (not under 1).
 func (g *Game) blastDamage(n int) int {
-	if g.Unhurt > 0 {
+	if g.Unhurt > 0 || g.scented(EffectIncenseFire) {
 		return 0
 	}
 	if n > 0 && g.wears(EffectBlastGuard) {
@@ -102,7 +102,7 @@ func (g *Game) blastDamage(n int) int {
 	if s := g.sealShare(SealBlastGuard); s > 0 && n > 0 {
 		n = max(int(math.Round(float64(n)*(1-s))), 1)
 	}
-	return n
+	return g.scentedDamage(n)
 }
 
 // clumsy is what the player threw or shot missing m, with a bracelet of

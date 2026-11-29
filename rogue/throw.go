@@ -59,7 +59,7 @@ func (g *Game) throwItem(it *Item) {
 			g.clumsy(thrown, m)
 			return
 		}
-		if !hits(g.rng, r.PlayerThrowRate) {
+		if !hits(g.rng, r.PlayerThrowRate) || g.scented(EffectIncenseDodge) {
 			g.say(m.Name + "に当たらなかった。")
 			continue
 		}
@@ -175,7 +175,7 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 
 // hurt gives m n damage from the player.
 func (g *Game) hurt(m *Monster, n int) {
-	n = m.harm(g.weakening(n))
+	n = g.harm(m, g.weakening(n))
 	g.provoke(m)
 	m.HP -= n
 	// (A blow frees it of かなしばり.)

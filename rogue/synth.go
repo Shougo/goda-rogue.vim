@@ -52,7 +52,8 @@ func (g *Game) digest(m *Monster, it *Item) {
 // one too (not one in a pot); it says whether it did, instead of a blow.
 func (g *Game) suck(m *Monster) bool {
 	a, ok := m.ability(AbilitySynthesis)
-	if !ok || a.Values[1] == 0 || m.room() == 0 {
+	if !ok || a.Values[1] == 0 || m.room() == 0 || g.scented(EffectIncenseWatch) {
+		// (目配り: nothing taken.)
 		return false
 	}
 	var can []*Item

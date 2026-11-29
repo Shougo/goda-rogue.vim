@@ -420,7 +420,7 @@ func (g *Game) fling(m *Monster, d Point, byPlayer bool) {
 			m.Pos = next
 			continue
 		}
-		n := m.harm(blowAwayDamage)
+		n := g.harm(m, blowAwayDamage)
 		m.HP -= n
 		// (A blow frees it of かなしばり.)
 		m.Bound = 0

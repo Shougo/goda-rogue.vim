@@ -112,7 +112,11 @@ type Game struct {
 	// NoPickup says that the player picks nothing up for the floor (the
 	// scroll of 手ぶら).
 	NoPickup bool
-	sprung   bool
+	// Incense is the incense that fills the floor (incense.go), for
+	// IncenseTurns turns more.
+	Incense      Effect
+	IncenseTurns int
+	sprung       bool
 	// heldBy is the monster that holds the player (AbilityHold), while
 	// Stuck; nil for a snare.
 	heldBy *Monster
@@ -281,6 +285,8 @@ func (g *Game) newLevel(rng *rand.Rand) {
 	g.FloorTurns, g.Wind, g.Lit, g.Dark, g.Seer = 0, 0, false, false, false
 	// Weakness (仙) passes with the floor, and the ward of 予防.
 	g.AttackDown, g.DefenseDown, g.Prevent, g.NoPickup = 0, 0, false, false
+	// (And the incense.)
+	g.Incense, g.IncenseTurns = "", 0
 	// (The seal of the mouth is for the floor.)
 	g.Sealed = false
 	c := g.Dungeon.counts(g.Depth)
@@ -833,7 +839,7 @@ func (g *Game) blow(m *Monster, share float64, ahead bool) {
 	if s := g.sealShare(SealDesperate); s > 0 && g.HP*3 <= g.MaxHP {
 		n = int(math.Round(float64(n) * (1 + s)))
 	}
-	n = m.harm(g.weakening(n))
+	n = g.harm(m, g.weakening(n))
 	m.HP -= n
 	// (A blow frees it of かなしばり.)
 	m.Bound = 0
@@ -998,6 +1004,7 @@ func (g *Game) tick(rest bool) {
 		}
 	}
 	g.zowaPasses()
+	g.incensePasses()
 	g.Turn++
 	if rest && g.HP < g.MaxHP && g.Fullness > 0 {
 		g.regen++
@@ -1340,6 +1347,9 @@ func (g *Game) Status() string {
 	}
 	if g.NoPickup {
 		s += "  手ぶら"
+	}
+	if g.IncenseTurns > 0 {
+		s += fmt.Sprintf("  %s(%d)", incenseNames[g.Incense], g.IncenseTurns)
 	}
 
 	if g.Debugged {

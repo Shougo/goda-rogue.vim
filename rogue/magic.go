@@ -173,7 +173,7 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 			g.say(name + "は" + f.Name + "になった。")
 		}
 	case MagicPoison:
-		n := f.harm(poisonDamage)
+		n := g.harm(f, poisonDamage)
 		f.HP -= n
 		f.Bound = 0
 		f.Attack = max(f.Attack/2, 1)

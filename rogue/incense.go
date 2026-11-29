@@ -1,0 +1,108 @@
+package rogue
+
+import "math"
+
+// Incense (お香, Shougo 2026-11-29, as in Shiren 5 and 6): a pot of
+// incense burns what is put in it, which is gone with its room in the
+// pot, and its scent works on every creature of the floor, the player,
+// its allies and the monsters alike, for incenseTurns turns or until the
+// player leaves the floor. Burning the same incense again does not make
+// it last longer; another incense takes its place.
+
+// incenseTurns is how long an incense lasts.
+const incenseTurns = 150
+
+// The incenses (items.txt 効果 of a pot).
+const (
+	// EffectIncenseGuard: every blow and every damage does half (rounded
+	// up).
+	EffectIncenseGuard Effect = "守りの香"
+	// EffectIncenseAttack: every damage does twice as much.
+	EffectIncenseAttack Effect = "攻めの香"
+	// EffectIncenseFire: no fire and no explosion hurts anyone.
+	EffectIncenseFire Effect = "耐炎耐爆の香"
+	// EffectIncenseDodge: nothing thrown or shot hits anyone.
+	EffectIncenseDodge Effect = "身かわしの香"
+	// EffectIncenseWatch: nothing is stolen, nothing dropped, nothing
+	// sucked in by a monster of synthesis.
+	EffectIncenseWatch Effect = "目配りの香"
+)
+
+// incenses are the effects of the pots of incense.
+var incenses = []Effect{EffectIncenseGuard, EffectIncenseAttack, EffectIncenseFire, EffectIncenseDodge, EffectIncenseWatch}
+
+// incenseNames are the incenses as the status line shows them.
+var incenseNames = map[Effect]string{
+	EffectIncenseGuard:  "守りの香",
+	EffectIncenseAttack: "攻めの香",
+	EffectIncenseFire:   "耐炎耐爆の香",
+	EffectIncenseDodge:  "身かわしの香",
+	EffectIncenseWatch:  "目配りの香",
+}
+
+// isIncense says whether e is the effect of a pot of incense.
+func isIncense(e Effect) bool {
+	for _, i := range incenses {
+		if i == e {
+			return true
+		}
+	}
+	return false
+}
+
+// burnIncense is it put in the pot of incense pot: it burns, and the
+// incense of the pot fills the floor.
+func (g *Game) burnIncense(pot, it *Item) {
+	pot.Charges--
+	e := pot.Def.Effect
+	g.say(g.Name(it) + "は燃えて、" + incenseNames[e] + "が立ちこめた。")
+	g.identify(pot)
+	if g.Incense == e && g.IncenseTurns > 0 {
+		// (The same again lasts no longer: from the first.)
+		return
+	}
+	g.Incense, g.IncenseTurns = e, incenseTurns
+}
+
+// scented says whether the incense e fills the floor.
+func (g *Game) scented(e Effect) bool { return g.IncenseTurns > 0 && g.Incense == e }
+
+// incensePasses is a turn of the incense.
+func (g *Game) incensePasses() {
+	if g.IncenseTurns > 0 {
+		if g.IncenseTurns--; g.IncenseTurns == 0 {
+			g.say(incenseNames[g.Incense] + "の香りが消えた。")
+			g.Incense = ""
+		}
+	}
+}
+
+// scentedDamage is the damage n anyone takes under the incense: half
+// with 守り (rounded up), twice with 攻め.
+func (g *Game) scentedDamage(n int) int {
+	switch {
+	case n <= 0:
+		return n
+	case g.scented(EffectIncenseGuard):
+		return int(math.Ceil(float64(n) / 2))
+	case g.scented(EffectIncenseAttack):
+		return 2 * n
+	}
+	return n
+}
+
+// harm is the damage n m takes: its states (無敵), and the incense.
+func (g *Game) harm(m *Monster, n int) int { return g.scentedDamage(m.harm(n)) }
+
+// fireHarm is the damage n of fire or an explosion m takes: none with
+// 耐炎耐爆.
+func (g *Game) fireHarm(m *Monster, n int) int {
+	if g.scented(EffectIncenseFire) {
+		return 0
+	}
+	return g.harm(m, n)
+}
+
+// unstealable says whether nothing can be stolen from the player now
+// (目配り).
+func (g *Game) unstealable() bool { return g.scented(EffectIncenseWatch) }

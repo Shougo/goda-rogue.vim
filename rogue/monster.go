@@ -548,7 +548,7 @@ func (g *Game) hitMonster(a, m *Monster) {
 		return
 	}
 	if d, ok := a.ability(AbilityDrain); ok && g.rng.IntN(100) < d.Values[0] {
-		n := min(m.harm(d.Values[1]), max(m.HP, 0))
+		n := min(g.harm(m, d.Values[1]), max(m.HP, 0))
 		m.HP -= n
 		a.HP = min(a.HP+n, a.MaxHP)
 		m.Bound = 0
@@ -563,7 +563,7 @@ func (g *Game) hitMonster(a, m *Monster) {
 		return
 	}
 	n, _ := g.critical(a, damage(g.rng, a.Attack, m.Defense, r.DefenseK), shown)
-	n = m.harm(n)
+	n = g.harm(m, n)
 	m.HP -= n
 	// (A blow frees it of かなしばり.)
 	m.Bound = 0
@@ -692,7 +692,7 @@ const leakChance = 10
 // leak is the player, wearing a bracelet of drops, letting an item fall
 // at its feet now and then: one carried, not equipped nor for sale.
 func (g *Game) leak() {
-	if !g.wears(EffectDrops) || g.rng.IntN(100) >= leakChance {
+	if !g.wears(EffectDrops) || g.scented(EffectIncenseWatch) || g.rng.IntN(100) >= leakChance {
 		return
 	}
 	var its []*Item

@@ -72,7 +72,7 @@ func (g *Game) weakened(n int) int {
 		// 絶好調: full HP takes less (not under 1).
 		n = max(int(math.Round(float64(n)*(1-s))), 1)
 	}
-	return n
+	return g.scentedDamage(n)
 }
 
 // cushioned is the damage n of a blow of a monster on the player, less

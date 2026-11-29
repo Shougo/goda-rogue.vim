@@ -29,6 +29,9 @@ import (
 //	                   arrows there are, how many items a pot holds,
 //	                   印 the seal a weapon or a shield is born with,
 //	                   印数 how many seals it can have)
+//	extra_items.txt    items added to those of items.txt, as a table of
+//	                   the same columns (optional: a dungeon on another
+//	                   adds its own, the other's items.txt left as it is)
 //	category_tables.txt  the item tables: the weights of the kinds of
 //	                   items, by floor (a table; 表 is the table)
 //	item_tables.txt    the item tables: the weights of the items among
@@ -475,7 +478,8 @@ var effects = map[Category][]Effect{
 	CategoryFood:  {EffectFood, EffectRotten, EffectGrilled},
 	CategoryPot: {EffectKeep, EffectSynthesis, EffectHealPot, EffectPlain, EffectBottomless,
 		EffectAppraise, EffectStronger, EffectWeaker, EffectCash, EffectChange,
-		EffectBlessPot, EffectCursePot, EffectClearPot, EffectSlotPot, EffectMendPot, EffectSleepPot, EffectSmokePot},
+		EffectBlessPot, EffectCursePot, EffectClearPot, EffectSlotPot, EffectMendPot, EffectSleepPot, EffectSmokePot,
+		EffectIncenseGuard, EffectIncenseAttack, EffectIncenseFire, EffectIncenseDodge, EffectIncenseWatch},
 }
 
 // FloorRow is a row of an appearance table: id appears on the floors
@@ -1097,7 +1101,14 @@ var oldSealEffects = map[SealEffect]SealEffect{"ハラヘラズ": SealNoHunger}
 // loadItems reads the items.
 func (l *loader) loadItems() {
 	d := l.d
-	for _, row := range l.table("items.txt", "ID", "字", "名前", "種類") {
+	rows := l.table("items.txt", "ID", "字", "名前", "種類")
+	// extra_items.txt (optional) adds items to those of items.txt: a
+	// dungeon on another (元) adds its own, the items.txt of the other
+	// left as it is.
+	if _, err := fs.Stat(l.fsys, extraItems); err == nil {
+		rows = append(rows, l.table(extraItems, "ID", "字", "名前", "種類")...)
+	}
+	for _, row := range rows {
 		it := &ItemDef{ID: row.cols["ID"], Glyph: l.glyph(row, "字"), Name: row.cols["名前"]}
 		c := Category(row.cols["種類"])
 		if !slices.Contains(categories, c) {
@@ -1158,6 +1169,9 @@ func (l *loader) loadItems() {
 		d.Items = append(d.Items, it)
 	}
 }
+
+// extraItems is the file of the items a dungeon adds to items.txt.
+const extraItems = "extra_items.txt"
 
 // loadFakeNames reads the fake names of the kinds not identified.
 func (l *loader) loadFakeNames() {

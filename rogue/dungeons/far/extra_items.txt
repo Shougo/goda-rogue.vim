@@ -1,0 +1,12 @@
+# The items added to those of the cave (items.txt, 元): the pots of
+# incense (お香, as in Shiren 5 and 6). What is put in one burns, gone
+# with its room, and the incense works on every creature of the floor,
+# the player too, for 150 turns or until the player leaves the floor
+# (incense.go). Only in 奈落 and 果て: the cave keeps its items (and the
+# hash of its runs).
+ID	字	名前	種類	強さ	効果	ひび	回数	印	印数	値段
+mamorikou	壺	守りのお香	壺	0	守りの香	0	2-4	-	0	1500
+semekou	壺	攻めのお香	壺	0	攻めの香	0	2-4	-	0	1500
+taienkou	壺	耐炎耐爆のお香	壺	0	耐炎耐爆の香	0	2-4	-	0	1500
+mikawashikou	壺	身かわしのお香	壺	0	身かわしの香	0	2-4	-	0	1500
+mekubarikou	壺	目配りのお香	壺	0	目配りの香	0	2-4	-	0	1500
