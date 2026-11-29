@@ -584,7 +584,5 @@
 よろず	3	50	mekubarikou	1
 床	3	50	yamabikokou	1
 床	3	50	shikaikou	1
-床	3	50	juuryokukou	1
 よろず	3	50	yamabikokou	1
 よろず	3	50	shikaikou	1
-よろず	3	50	juuryokukou	1

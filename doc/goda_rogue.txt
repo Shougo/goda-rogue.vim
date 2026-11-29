@@ -1175,7 +1175,8 @@ The built-in dungeons:
 				      解呪 印の壺 修理 眠りの壺 煙
 				      守りの香 攻めの香 耐炎耐爆の香
 				      身かわしの香 目配りの香 山彦の香
-				      視界不良の香 重力の香
+				      視界不良の香 重力の香 (no built-in
+				      dungeon has a pot of it yet)
 				      (お香: what is put in burns, and the
 				      incense works on every creature of
 				      the floor for 150 turns)

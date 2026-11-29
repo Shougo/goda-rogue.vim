@@ -34,6 +34,8 @@ const (
 	// EffectIncenseGravity: no one is warped, and no one floats (重力):
 	// the bracelet of 浮遊 does nothing, the floating monsters keep off
 	// the water.
+	// (Not in 奈落 nor 果て: Shougo 2026-11-29, of little use there; for a
+	// dungeon of traps.)
 	EffectIncenseGravity Effect = "重力の香"
 )
 
