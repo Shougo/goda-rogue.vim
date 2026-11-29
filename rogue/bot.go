@@ -80,9 +80,9 @@ type Bot struct {
 	// risks remembers whether fights one on one are dangerous.
 	risks map[riskKey]bool
 	// lastRisk is the chance of dying of the fight with the enemies
-	// next to the player at its last choice (0 with none); fightRisk at
-	// the first choice of this fight (since the player last had no enemy
-	// next to it).
+	// that can attack the player (attackers) at its last choice (0 with
+	// none); fightRisk at the first choice of this fight (since the
+	// player last had no enemy next to it).
 	lastRisk, fightRisk float64
 	// worst remembers worstTurn.
 	worst map[worstKey]int
@@ -125,7 +125,7 @@ func (b *Bot) Next(g *Game) (string, []string) {
 	b.track(g)
 	b.pacing(g)
 	g.meet()
-	if b.lastRisk = deathChance(g, b.adjacent(g)); b.lastRisk == 0 {
+	if b.lastRisk = deathChance(g, b.attackers(g)); b.lastRisk == 0 {
 		b.fightRisk = 0
 	} else if b.fightRisk == 0 {
 		b.fightRisk = b.lastRisk
@@ -383,7 +383,7 @@ func killTurns(g *Game, m *Monster) float64 {
 	// hitting by the hit rate.
 	blow := max(float64(g.Attack())*k/(k+float64(m.Defense)), 1)
 	blows := math.Ceil(float64(m.MaxHP)/blow - 1e-9)
-	return blows * 100 / float64(max(r.PlayerHitRate, 1))
+	return drainTurns(g, m, blows*100/float64(max(r.PlayerHitRate, 1)))
 }
 
 // killedFoe returns m as a foe attacking from the turn first until the
@@ -409,25 +409,8 @@ func hitDamages(g *Game, m *Monster) []float64 {
 		// A rust bug never attacks.
 		return []float64{1}
 	}
-	r := g.Dungeon.Rules
-	hit := float64(r.MonsterHitRate) / 100
-	c := float64(m.Attack) * float64(r.DefenseK) / float64(r.DefenseK+g.Defense())
-	const lo, hi = 0.875, 1.125
-	top := max(int(c*hi+0.5), 1)
-	p := make([]float64, top+1)
-	p[0] = 1 - hit
-	for n := 0; n <= top; n++ {
-		// c*f+0.5 in [n, n+1): f in [(n-0.5)/c, (n+0.5)/c).
-		from, to := lo, hi
-		if c > 0 {
-			from, to = max((float64(n)-0.5)/c, lo), min((float64(n)+0.5)/c, hi)
-		} else if n > 0 {
-			continue
-		}
-		if to > from {
-			p[max(n, 1)] += hit * (to - from) / (hi - lo)
-		}
-	}
+	p := damageChances(g, m.Attack, float64(g.Dungeon.Rules.MonsterHitRate)/100)
+	top := len(p) - 1
 	if a, ok := m.ability(AbilityCritical); ok {
 		// A share of the hits do more.
 		c := float64(a.Values[0]) / 100
@@ -449,6 +432,32 @@ func hitDamages(g *Game, m *Monster) []float64 {
 		}
 		q[n] += (1 - p[0]) * c
 		p = q
+	}
+	return p
+}
+
+// damageChances returns the chances of the damage of an attack of attack
+// on the player, by the damage (index 0 a miss), by the combat formula: a
+// hit rate hit, then a damage spread evenly over +-1/8, rounded, at least
+// 1.
+func damageChances(g *Game, attack int, hit float64) []float64 {
+	r := g.Dungeon.Rules
+	c := float64(attack) * float64(r.DefenseK) / float64(r.DefenseK+g.Defense())
+	const lo, hi = 0.875, 1.125
+	top := max(int(c*hi+0.5), 1)
+	p := make([]float64, top+1)
+	p[0] = 1 - hit
+	for n := 0; n <= top; n++ {
+		// c*f+0.5 in [n, n+1): f in [(n-0.5)/c, (n+0.5)/c).
+		from, to := lo, hi
+		if c > 0 {
+			from, to = max((float64(n)-0.5)/c, lo), min((float64(n)+0.5)/c, hi)
+		} else if n > 0 {
+			continue
+		}
+		if to > from {
+			p[max(n, 1)] += hit * (to - from) / (hi - lo)
+		}
 	}
 	return p
 }
@@ -494,14 +503,19 @@ func fightDeath(g *Game, ms []*Monster, hp, delay int) float64 {
 	})
 	foes := make([]foe, len(ms))
 	t := float64(delay)
+	held := heldShare(g, ms)
 	for i, m := range ms {
 		a := arrival(g, m)
 		first := a + 1
 		if held := max(m.Asleep, m.Confused); held > 0 {
 			first = max(a, delay+held) + 1
 		}
-		t = max(t, float64(a)) + killTurns(g, m)
+		t = max(t, float64(a)) + killTurns(g, m)*held
 		foes[i] = killedFoe(g, m, first, t)
+		// From afar, it attacks before it comes (botfar.go).
+		if f, ok := farFoe(g, m, 0); ok {
+			foes = append(foes, f)
+		}
 	}
 	return deathDP(g, hp, foes)
 }
@@ -533,7 +547,7 @@ func (b *Bot) threats(g *Game) []*Monster {
 	for _, m := range g.visibleEnemies() {
 		// (Not a thief that fled with its loot: it keeps away, and the
 		// bots stepped to a shop and back, seeing it from one tile.)
-		if d := chebyshev(m.Pos, g.Player); d > 1 && d <= comeReach && !m.Dozing && !m.Fled {
+		if d := chebyshev(m.Pos, g.Player); d > 1 && (d <= comeReach && !m.Dozing && !m.Fled || farHits(g, m) != nil) {
 			ms = append(ms, m)
 		}
 	}
@@ -554,10 +568,11 @@ func oneByOneDeath(g *Game, ms []*Monster, hp int) float64 {
 	slices.SortStableFunc(ms, func(a, c *Monster) int {
 		return cmpFloat(killTurns(g, a), killTurns(g, c))
 	})
+	held := heldShare(g, ms)
 	sum := 1.0
 	for _, m := range ms {
 		first := int(math.Ceil(sum)) + 1
-		sum += killTurns(g, m)
+		sum += killTurns(g, m) * held
 		foes = append(foes, killedFoe(g, m, first, sum))
 	}
 	return deathDP(g, hp, foes)
@@ -584,6 +599,11 @@ func fleeDeath(g *Game, ms []*Monster, hp, turns int, step Point) float64 {
 		return deathDP(g, hp, foes)
 	}
 	for _, m := range ms {
+		if f, ok := farFoe(g, m, turns); ok {
+			// It keeps attacking from afar while the player walks in
+			// its reach (botfar.go).
+			foes = append(foes, f)
+		}
 		if a, ok := m.ability(AbilityKnight); ok {
 			// It jumps after the player and swoops on it every turn
 			// (the bots walked away from an eagle under its blows,
@@ -720,7 +740,7 @@ func (b *Bot) dangerous(g *Game, ms []*Monster) bool {
 // or one in sight. (The cache of dangerous keeps no place: a monster
 // reckoned far away must not count as harmless next to the player.)
 func oneOnOneDeath(g *Game, m *Monster) float64 {
-	f := killedFoe(g, m, 1, killTurns(g, m))
+	f := killedFoe(g, m, 1, killTurns(g, m)*heldShare(g, []*Monster{m}))
 	return deathDP(g, g.HP, []foe{f})
 }
 
@@ -745,7 +765,7 @@ type riskKey struct {
 func (b *Bot) danger(g *Game) (string, []string) {
 	near := b.adjacent(g)
 	ms := b.threats(g)
-	if len(near) == 0 && len(ms) < swarm {
+	if len(near) == 0 && len(ms) < swarm && !slices.ContainsFunc(ms, func(m *Monster) bool { return farHits(g, m) != nil }) {
 		return "", nil
 	}
 	fight := fightDeath(g, ms, g.HP, 0)
@@ -2525,8 +2545,9 @@ type BotRun struct {
 	// and the room left in pots of healing).
 	Heals, HealsLeft int
 	// Risk is the chance of dying the bot reckoned at its last choice,
-	// of the fight with the enemies next to the player (0 with none: a
-	// death by surprise); FightRisk at the first choice of that fight.
+	// of the fight with the enemies that can attack the player (0 with
+	// none: a death by surprise); FightRisk at the first choice of that
+	// fight.
 	Risk, FightRisk float64
 }
 
