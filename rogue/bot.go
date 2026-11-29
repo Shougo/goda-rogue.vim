@@ -46,7 +46,13 @@ type Bot struct {
 	// gave the action, and the answers to a danger it weighed (analyze
 	// -trace).
 	Trace func(string)
-	rng   *rand.Rand
+	// GearAt, if set, is the upgrade the weapon and the shield worn get
+	// at least on arriving on each floor (PlayBot): to measure the later
+	// floors with the gear a player has there (analyze -gear). The bots
+	// merge far less than a player: they do not learn what pots are by
+	// trying them.
+	GearAt func(depth int) int
+	rng    *rand.Rand
 	// plan is what to answer to the prompts it opened: an item of the
 	// inventory, then a command.
 	plan []botStep
@@ -2594,6 +2600,7 @@ const unfairTurns = 10
 func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	g := NewGame(d, seed)
 	r := BotRun{Seed: seed, Style: b.Style, Picked: map[Category]int{}, Used: map[Category]int{}}
+	b.upgradeGear(g)
 	r.Floors = append(r.Floors, newBotFloor(g))
 	for r.Actions < maxActions && g.Over == "" {
 		hp, depth, pots := g.HP, g.Depth, potHeals(g)
@@ -2607,6 +2614,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 			r.Heals++
 		}
 		if g.Depth != depth && g.Over == "" {
+			b.upgradeGear(g)
 			r.Floors = append(r.Floors, newBotFloor(g))
 		}
 		if g.Over != "" && !g.Cleared && (cause(g) == "monster" || cause(g) == "trap") {
@@ -2628,6 +2636,20 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	}
 	r.HealsLeft += potHeals(g)
 	return r, nil
+}
+
+// upgradeGear raises the upgrade of the weapon and the shield worn to
+// b.GearAt of the floor, if lower, as merging would (known then).
+func (b *Bot) upgradeGear(g *Game) {
+	if b.GearAt == nil {
+		return
+	}
+	up := b.GearAt(g.Depth)
+	for _, c := range []Category{CategoryWeapon, CategoryShield} {
+		if it := g.equipped(c); it != nil && it.Upgrade < up {
+			it.Upgrade, it.Known = up, true
+		}
+	}
 }
 
 // potHeals is the room left in the pots of healing carried.

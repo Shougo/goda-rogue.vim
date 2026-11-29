@@ -88,3 +88,24 @@ func TestKeptMaterials(t *testing.T) {
 		t.Errorf("the two best: a %v, +2 %v, +1 %v", !useless(g, a), !useless(g, b2), !useless(g, b3))
 	}
 }
+
+// TestUpgradeGear: with GearAt, the weapon and the shield worn get the
+// upgrade of the floor if theirs is lower (and are known then); one
+// higher is left, as is the gear carried.
+func TestUpgradeGear(t *testing.T) {
+	g, _ := roomGame(t, 6, 4)
+	b := NewBot(BotCareful, 1)
+	b.GearAt = func(depth int) int { return 3 }
+	katana := carry(g, "katana", 0)
+	katana.Equipped, katana.Upgrade, katana.Known = true, -1, false
+	spare := carry(g, "kaishin", 0)
+	b.upgradeGear(g)
+	if katana.Upgrade != 3 || !katana.Known || spare.Upgrade != 0 {
+		t.Errorf("worn %+d (known %v), carried %+d", katana.Upgrade, katana.Known, spare.Upgrade)
+	}
+	katana.Upgrade = 5
+	b.upgradeGear(g)
+	if katana.Upgrade != 5 {
+		t.Errorf("worn %+d, want +5", katana.Upgrade)
+	}
+}

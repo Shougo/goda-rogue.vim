@@ -37,7 +37,13 @@ func main() {
 	trace := flag.Int("trace", -1, "a run: print each choice of the first of the bots in run N (of -seed), instead of the summary")
 	blows := flag.Bool("blows", false, "print, for each floor, the player on arriving and the blows to kill its monsters and to be killed by them, instead of the summary")
 	compare := flag.String("compare", "", "a replay file: print where the first of the bots would have done another kind of thing than its player, instead of playing")
+	gear := flag.String("gear", "", "the upgrade of the weapon and the shield worn, at least, by floor: floor:upgrade pairs separated by commas, in between by a straight line from 0 at 1F (Bot.GearAt); \"25:3,50:8,99:20\" is what a player merges (2026-11-29)")
 	flag.Parse()
+	gearAt, err := parseGear(*gear)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "analyze:", err)
+		os.Exit(2)
+	}
 	if *compare != "" {
 		style, ok := rogue.BotStyles[strings.Split(*bots, ",")[0]]
 		if !ok {
@@ -66,7 +72,7 @@ func main() {
 			os.Exit(2)
 		}
 		b := rogue.NewBot(s, uint64(*trace))
-		b.LookAhead = *look
+		b.LookAhead, b.GearAt = *look, gearAt
 		fmt.Println(rogue.TraceBot(d, runSeed(*seed, *trace), b, *actions, func(l string) { fmt.Println(l) }))
 		return
 	}
@@ -83,7 +89,7 @@ func main() {
 		fmt.Println("bot\tseed\tdepth\tcause\tover\tturns\tlevel\tkills\tdamage\tunfair\tfight_risk\trisk")
 	}
 	for _, s := range styles {
-		rs, err := play(d, s, *seed, *runs, *actions, *jobs, *look)
+		rs, err := play(d, s, *seed, *runs, *actions, *jobs, *look, gearAt)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "analyze:", err)
 			os.Exit(1)
@@ -104,7 +110,7 @@ func main() {
 }
 
 // play plays n runs of d by bots of style s, jobs at once.
-func play(d *rogue.Dungeon, s rogue.BotStyle, seed string, n, actions, jobs int, look bool) ([]rogue.BotRun, error) {
+func play(d *rogue.Dungeon, s rogue.BotStyle, seed string, n, actions, jobs int, look bool, gearAt func(int) int) ([]rogue.BotRun, error) {
 	rs := make([]rogue.BotRun, n)
 	errs := make([]error, n)
 	next := make(chan int)
@@ -113,7 +119,7 @@ func play(d *rogue.Dungeon, s rogue.BotStyle, seed string, n, actions, jobs int,
 		wg.Go(func() {
 			for i := range next {
 				b := rogue.NewBot(s, uint64(i))
-				b.LookAhead = look
+				b.LookAhead, b.GearAt = look, gearAt
 				rs[i], errs[i] = rogue.PlayBot(d, runSeed(seed, i), b, actions)
 			}
 		})
@@ -129,6 +135,32 @@ func play(d *rogue.Dungeon, s rogue.BotStyle, seed string, n, actions, jobs int,
 		}
 	}
 	return rs, nil
+}
+
+// parseGear returns the upgrade by floor of spec, pairs floor:upgrade
+// separated by commas, the floors rising: in between by a straight line,
+// from 0 at 1F, and as the last pair after it. Nil for "".
+func parseGear(spec string) (func(int) int, error) {
+	if spec == "" {
+		return nil, nil
+	}
+	floors, ups := []int{1}, []int{0}
+	for _, pair := range strings.Split(spec, ",") {
+		var f, up int
+		if _, err := fmt.Sscanf(pair, "%d:%d", &f, &up); err != nil || f <= floors[len(floors)-1] {
+			return nil, fmt.Errorf("-gear: %q: want floor:upgrade, the floors rising from 2", pair)
+		}
+		floors, ups = append(floors, f), append(ups, up)
+	}
+	return func(depth int) int {
+		for i := 1; i < len(floors); i++ {
+			if depth <= floors[i] {
+				a, b := floors[i-1], floors[i]
+				return int(math.Round(float64(ups[i-1]) + float64(ups[i]-ups[i-1])*float64(depth-a)/float64(b-a)))
+			}
+		}
+		return ups[len(ups)-1]
+	}, nil
 }
 
 // runSeed returns the seed of the run i of the runs of the prefix seed:
