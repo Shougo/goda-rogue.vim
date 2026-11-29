@@ -20,17 +20,22 @@ func (b *Bot) synthesize(g *Game) (string, []string) {
 		return "", nil
 	}
 	room := pot.Charges - len(pot.Contents)
-	if len(pot.Contents) == 0 {
+	// The base: the first weapon or shield in it (an item put in to try
+	// the pot may lie before it, merging with nothing).
+	var base *Item
+	for _, it := range pot.Contents {
+		if c := it.Def.Category; c == CategoryWeapon || c == CategoryShield {
+			base = it
+			break
+		}
+	}
+	if base == nil {
 		for _, c := range []Category{CategoryWeapon, CategoryShield} {
-			base := g.equipped(c)
-			if room >= 2 && base != nil && !base.Cursed && b.material(g, base) != nil {
-				return b.putIn(pot, base)
+			worn := g.equipped(c)
+			if room >= 2 && worn != nil && !worn.Cursed && b.material(g, worn) != nil {
+				return b.putIn(pot, worn)
 			}
 		}
-		return "", nil
-	}
-	base := pot.Contents[0]
-	if c := base.Def.Category; c != CategoryWeapon && c != CategoryShield {
 		return "", nil
 	}
 	if m := b.material(g, base); m != nil && room > 0 {
@@ -53,9 +58,107 @@ func (b *Bot) material(g *Game, base *Item) *Item {
 		if it.Def.Seal != "" {
 			seals++
 		}
-		return seals > 0 && len(base.Seals) < base.slots() || it.Known && it.Upgrade > 0
+		// (An upgrade value not known: in the mean, more than 0. A player
+		// merges those too.)
+		return seals > 0 && len(base.Seals) < base.slots() || it.Known && it.Upgrade > 0 || !it.Known
 	})
 }
+
+// materialsKept is how many weapons, and how many shields, weaker than
+// the one worn the bots carry as materials to merge.
+const materialsKept = 2
+
+// isMaterial says whether it, a weapon or a shield, may bring something
+// to a merge: an upgrade value not known or above 0, an ability born
+// with, or seals; not one known to be cursed.
+func isMaterial(it *Item) bool {
+	return !it.curseKnown() && (!it.Known || it.Upgrade > 0 || it.Def.Seal != "" || len(it.Seals) > 0)
+}
+
+// keptMaterial says whether the bots keep it, a weapon or a shield weaker
+// than the one worn, as a material: one of the materialsKept best of its
+// category carried (on the floor: better than the worst of them).
+func keptMaterial(g *Game, it *Item) bool {
+	if !isMaterial(it) {
+		return false
+	}
+	better := 0
+	for _, o := range g.Inventory {
+		if o != it && !o.Equipped && !o.ForSale && o.Def.Category == it.Def.Category && isMaterial(o) && materialWorth(o) >= materialWorth(it) {
+			better++
+		}
+	}
+	return better < materialsKept
+}
+
+// meanUpgrade is the mean upgrade value of a weapon or a shield on the
+// floors, as the bots reckon one not known (+0.37 on the floors of 果て).
+const meanUpgrade = 0.4
+
+// upgradeOf is the upgrade value of it as the bot reckons: known, or the
+// mean and what it merged into it.
+func upgradeOf(it *Item) float64 {
+	if it.Known {
+		return float64(it.Upgrade)
+	}
+	return meanUpgrade + it.guess
+}
+
+// materialWorth is what a material is worth to the bots, as a price: its
+// upgrade value (upgradeOf), and its seals.
+func materialWorth(it *Item) float64 {
+	up := max(upgradeOf(it), 0)
+	n := len(it.Seals)
+	if it.Def.Seal != "" {
+		n++
+	}
+	// (Low: a grass of healing is worth more than a weapon of +0.4,
+	// and the cave's bots that swapped them died more.)
+	return 50 + 150*up + 150*float64(n)
+}
+
+// keptPot says whether the bots keep it, an empty pot: one known to be
+// of synthesis or of incense. (Carrying the pots not known, to try
+// them, cost the cave's bots a tenth of their clears: their room and
+// the items put in to try them.)
+func keptPot(g *Game, it *Item) bool {
+	e := it.Def.Effect
+	return g.identified[it.Def.ID] && (e == EffectSynthesis || isIncense(e))
+}
+
+// probePot puts the item the bot holds cheapest in a pot whose kind it
+// does not know, with no enemy in sight: putting in tells what a pot is,
+// as a player tries one. Not equipment, a pot nor an item it would miss.
+func (b *Bot) probePot(g *Game) (string, []string) {
+	if len(g.visibleEnemies()) > 0 || g.HP*2 < g.MaxHP {
+		return "", nil
+	}
+	pot := carried(g, func(it *Item) bool {
+		return it.Def.Category == CategoryPot && !it.ForSale && !g.identified[it.Def.ID] && len(it.Contents) == 0 && !it.curseKnown()
+	})
+	if pot == nil {
+		return "", nil
+	}
+	var fuel *Item
+	low := float64(probeWorth)
+	for _, it := range g.Inventory {
+		c := it.Def.Category
+		if it.ForSale || it.Equipped || c == CategoryPot || c == CategoryWeapon || c == CategoryShield || c == CategoryBracelet {
+			continue
+		}
+		if w := b.worth(g, it, false); w < low {
+			fuel, low = it, w
+		}
+	}
+	if fuel == nil {
+		return "", nil
+	}
+	return b.putIn(pot, fuel)
+}
+
+// probeWorth is the most an item put in a pot to try it is worth to the
+// bot.
+const probeWorth = 100
 
 // breakPot throws pot at a wall next to the player, facing one first
 // (facing costs no turn); with no wall next to it, ahead.
@@ -70,4 +173,104 @@ func (b *Bot) breakPot(g *Game, pot *Item) (string, []string) {
 		}
 	}
 	return b.use(pot, commandThrow)
+}
+
+// feedSynth throws materials at a monster of synthesis in sight on one of
+// the player's lines, with no other enemy near and HP to spare: first
+// the best material of a category (the base of the merge, swallowed
+// first), then the others of its category while it has room. Not the
+// weapon nor the shield worn: the monsters of synthesis hit hard, and
+// the bot fights them with what it wears; it picks up what they drop
+// (the base, merged), and wears it when it is worth more (strength:
+// guess). A player feeds them so, for merges no pot would give.
+func (b *Bot) feedSynth(g *Game) (string, []string) {
+	if g.HP*3 < g.MaxHP*2 {
+		return "", nil
+	}
+	var m *Monster
+	for _, e := range g.visibleEnemies() {
+		if e.room() > 0 && !e.Dozing && e.Asleep == 0 {
+			if _, ok := throwLine(g, e.Pos); ok && m == nil {
+				m = e
+				continue
+			}
+		}
+		if chebyshev(e.Pos, g.Player) <= comeReach && !e.Dozing {
+			// Another enemy near: no time for it.
+			return "", nil
+		}
+	}
+	if m == nil {
+		return "", nil
+	}
+	if d, _ := throwLine(g, m.Pos); g.MonsterAt(g.Player.Add(d)) != m {
+		// Something in the way first.
+		if f := g.MonsterAt(g.Player.Add(d)); f != nil {
+			return "", nil
+		}
+	}
+	if b.feeding == nil {
+		b.feeding = map[*Monster]*Item{}
+	}
+	base, fed := b.feeding[m]
+	var it *Item
+	if !fed {
+		if m.swallowed > 0 {
+			return "", nil
+		}
+		it = nil
+		// The category with the most materials (two at least): its best
+		// is the base.
+		for _, c := range []Category{CategoryWeapon, CategoryShield} {
+			var ms []*Item
+			for _, o := range g.Inventory {
+				if !o.ForSale && !o.Equipped && o.Def.Category == c && isMaterial(o) {
+					ms = append(ms, o)
+				}
+			}
+			if len(ms) < 2 {
+				continue
+			}
+			best := ms[0]
+			for _, o := range ms[1:] {
+				if float64(o.Def.Strength)+upgradeOf(o) > float64(best.Def.Strength)+upgradeOf(best) {
+					best = o
+				}
+			}
+			if it == nil {
+				it = best
+			}
+		}
+		if it == nil {
+			return "", nil
+		}
+		b.feeding[m] = it
+	} else {
+		it = carried(g, func(o *Item) bool {
+			return !o.Equipped && o != base && o.Def.Category == base.Def.Category && isMaterial(o)
+		})
+		if it == nil {
+			return "", nil
+		}
+	}
+	d := m.Pos.Sub(g.Player)
+	if name := directionName(Point{sign(d.X), sign(d.Y)}); g.Facing != name {
+		return "turn", []string{name}
+	}
+	if fed {
+		// (What it brings to the base, as the bot reckons.)
+		base.guess += upgradeOf(it)
+	}
+	return b.use(it, commandThrow)
+}
+
+// throwLine is the direction from the player to p, if what it throws
+// that way flies to p: on one of its lines within throwRange, next to it
+// too.
+func throwLine(g *Game, p Point) (Point, bool) {
+	if v := p.Sub(g.Player); chebyshev(p, g.Player) == 1 {
+		return v, g.clearFrom(g.Player, v)
+	}
+	d, _, ok := g.lineTo(g.Player, p, throwRange)
+	return d, ok
 }

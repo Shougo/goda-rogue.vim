@@ -70,6 +70,10 @@ type Item struct {
 	// Known says whether the player knows the upgrade value of a weapon
 	// or a shield, the charges of a staff.
 	Known bool
+	// guess is, for a weapon or a shield whose upgrade value the player
+	// does not know, what the bots reckon merges brought it: the upgrade
+	// values (or their mean) of what they merged into it (botsynth.go).
+	guess float64
 	// Cursed says whether it is cursed: once equipped, it does not come
 	// off (curse.go). The player knows by equipping or identifying it.
 	Cursed bool

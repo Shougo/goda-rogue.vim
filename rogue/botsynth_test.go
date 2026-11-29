@@ -32,3 +32,59 @@ func TestBotSynthesis(t *testing.T) {
 	}
 	t.Errorf("katana %+v, seals %v, carried %v; rules %q", katana.Equipped, katana.Seals, slices.Contains(g.Inventory, katana), rules)
 }
+
+// TestBotFeedsSynth: a bot that sees a monster of synthesis on its line,
+// with materials of a category (two at least), throws the best of them
+// first (the base), then the other, and reckons what it brought to the
+// base (guess); not the weapon it wears.
+func TestBotFeedsSynth(t *testing.T) {
+	g, m := synthGame(t, "gou2")
+	m.Asleep = 0
+	g.HP, g.MaxHP = 100, 100
+	worn := carry(g, "katana", 0)
+	worn.Equipped, worn.Known = true, true
+	weak := carry(g, "bokutou", 0)
+	strong := carry(g, "tetsuken", 0)
+	// (Picked up: their upgrade values not known.)
+	weak.Known, strong.Known = false, false
+	b := NewBot(BotCareful, 1)
+	for range 20 {
+		if len(m.belly) > 0 && m.swallowed >= 2 {
+			break
+		}
+		action, args := b.Next(g)
+		if err := g.Do(action, args); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(m.belly) == 0 || m.belly[0] != strong {
+		t.Fatalf("belly %v", m.belly)
+	}
+	if slices.Contains(g.Inventory, weak) || !worn.Equipped || !slices.Contains(g.Inventory, worn) {
+		t.Errorf("weak carried %v, worn %v", slices.Contains(g.Inventory, weak), worn.Equipped)
+	}
+	if strong.guess < meanUpgrade {
+		t.Errorf("guess %v", strong.guess)
+	}
+}
+
+// TestKeptMaterials: weaker weapons are kept as materials, the
+// materialsKept best; one known +0 with no seals is not.
+func TestKeptMaterials(t *testing.T) {
+	g, _ := roomGame(t, 6, 4)
+	worn := carry(g, "katana", 3)
+	worn.Equipped, worn.Known = true, true
+	a := carry(g, "bokutou", 0)
+	a.Known = false
+	plain := carry(g, "bokutou", 0)
+	if useless(g, a) || !useless(g, plain) {
+		t.Errorf("unknown kept %v, +0 known kept %v", !useless(g, a), !useless(g, plain))
+	}
+	b2 := carry(g, "bokutou", 2)
+	b2.Known = true
+	b3 := carry(g, "bokutou", 1)
+	b3.Known = true
+	if !useless(g, a) || useless(g, b2) || useless(g, b3) {
+		t.Errorf("the two best: a %v, +2 %v, +1 %v", !useless(g, a), !useless(g, b2), !useless(g, b3))
+	}
+}

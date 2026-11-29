@@ -79,6 +79,9 @@ type Bot struct {
 	stuck int
 	// risks remembers whether fights one on one are dangerous.
 	risks map[riskKey]bool
+	// feeding are the monsters of synthesis the bot feeds, and the base
+	// of the merge it threw first (botsynth.go).
+	feeding map[*Monster]*Item
 	// lastRisk is the chance of dying of the fight with the enemies
 	// that can attack the player (attackers) at its last choice (0 with
 	// none); fightRisk at the first choice of this fight (since the
@@ -141,7 +144,7 @@ func (b *Bot) Next(g *Game) (string, []string) {
 		return "move", []string{clockwise[b.rng.IntN(len(clockwise))]}
 	}
 	for i, rule := range []func(*Game) (string, []string){
-		b.heal, b.afflicted, b.fused, b.danger, b.shoot, b.fight, b.chase, b.await, b.eat, b.boost, b.equip, b.synthesize, b.identify, b.toShop, b.light,
+		b.heal, b.afflicted, b.fused, b.danger, b.feedSynth, b.shoot, b.fight, b.chase, b.await, b.eat, b.boost, b.equip, b.synthesize, b.probePot, b.identify, b.toShop, b.light,
 		b.tidy, b.trade, b.rest, b.leave, b.pick, b.explore,
 	} {
 		if action, args := rule(g); action != "" {
@@ -196,8 +199,8 @@ var ruleDanger = slices.Index(botRules, "危険に答える")
 // botRules are the names of the rules of Next, in their order: what the
 // bot is doing, for a reader (compare.go).
 var botRules = []string{
-	"回復する", "状態異常の敵や状態に答える", "爆発から離れる", "危険に答える", "矢を撃つ", "戦う", "離れて打つ敵を追う", "敵を待つ", "食べる", "強化する", "装備する",
-	"合成する", "識別する", "店で値段を見る", "あかりを使う", "不要品を置く", "入れ替える", "休む", "階段へ向かう", "拾いに行く", "探索する",
+	"回復する", "状態異常の敵や状態に答える", "爆発から離れる", "危険に答える", "合成の敵に投げる", "矢を撃つ", "戦う", "離れて打つ敵を追う", "敵を待つ", "食べる", "強化する", "装備する",
+	"合成する", "壺を試す", "識別する", "店で値段を見る", "あかりを使う", "不要品を置く", "入れ替える", "休む", "階段へ向かう", "拾いに行く", "探索する",
 }
 
 // answer answers the prompt of g by the plan, or cancels it.
@@ -1247,7 +1250,12 @@ func (b *Bot) worth(g *Game, it *Item, extra bool) float64 {
 		return 0
 	}
 	switch it.Def.Category {
-	case CategoryWeapon, CategoryShield, CategoryBracelet:
+	case CategoryWeapon, CategoryShield:
+		if worn := g.equipped(it.Def.Category); worn != nil && gearWorth(g, it) <= gearWorth(g, worn) {
+			return materialWorth(it)
+		}
+		return math.Inf(1)
+	case CategoryBracelet:
 		return math.Inf(1)
 	case CategoryFood:
 		if it.Def.Effect == EffectRotten {
@@ -1404,7 +1412,12 @@ func useless(g *Game, it *Item) bool {
 	switch c := it.Def.Category; c {
 	case CategoryWeapon, CategoryShield:
 		worn := g.equipped(c)
-		return worn != nil && worn != it && gearWorth(g, it) <= gearWorth(g, worn)
+		if worn == nil || worn == it || gearWorth(g, it) > gearWorth(g, worn) {
+			return false
+		}
+		// Weaker than the one worn: kept as a material to merge, a few
+		// (botsynth.go), as a player does.
+		return !keptMaterial(g, it)
 	case CategoryBracelet:
 		// One bracelet of regeneration (known) to heal, and one other
 		// to wear the rest of the time.
@@ -1434,7 +1447,9 @@ func useless(g *Game, it *Item) bool {
 			// Nothing stays in it: it is used up when it holds no more.
 			return it.Known && it.Charges <= 0
 		}
-		return len(it.Contents) == 0
+		// The pots of synthesis, of incense, and those not known yet
+		// (botsynth.go) are kept; the others when they hold something.
+		return len(it.Contents) == 0 && !keptPot(g, it)
 	case CategoryStaff:
 		// Waved empty.
 		return it.Known && it.Charges <= 0
@@ -2010,7 +2025,8 @@ func strength(it *Item) int {
 	if it.Known {
 		return it.Strength()
 	}
-	return it.Def.Strength
+	// (And what the bot reckons it merged into it.)
+	return it.Def.Strength + int(math.Round(it.guess))
 }
 
 // toShop walks into a shop it has seen, with no enemy in sight, to learn
