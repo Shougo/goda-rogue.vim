@@ -1,0 +1,58 @@
+name: Run report / 冒険の記録
+description: Send the replay of a run, cleared or not, for the balance of the dungeons. / ダンジョンの調整のために、冒険のリプレイを送る（クリアしていなくても）。
+labels: [run]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! The replays tell how far players get, with which gear, and
+        what defeats them: the bots cannot tell that for the later floors.
+        ありがとうございます。どこまで進めたか、どんな装備だったか、何に倒されたかが分かります。後半の階は Bot では測れません。
+
+        `:echo goda_rogue#save_replay()` saves the replay of the last run and
+        prints its path (the replays of older runs are in the directory
+        "replays" of `g:goda_rogue#data_dir`). GitHub does not take
+        `.replay` files: rename it to `.txt` (or zip several) before
+        attaching it.
+        `:echo goda_rogue#save_replay()` で最後の冒険のリプレイを保存し、そのパスを表示します（前の冒険のリプレイは `g:goda_rogue#data_dir` の "replays" にあります）。
+        GitHub は `.replay` を添付できないので、`.txt` に名前を変えるか、いくつかまとめて zip にしてから添付してください。
+  - type: dropdown
+    id: dungeon
+    attributes:
+      label: Dungeon / ダンジョン
+      options:
+        - はじまりの洞窟 (cave)
+        - 奈落の洞窟 (deep)
+        - 果ての洞窟 (far)
+        - Another / その他
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result / 結果
+      options:
+        - Cleared / 踏破した
+        - Fell / 倒れた
+        - Other / その他
+    validations:
+      required: true
+  - type: input
+    id: depth
+    attributes:
+      label: Floor reached / 到達階
+      placeholder: "30"
+    validations:
+      required: true
+  - type: textarea
+    id: replay
+    attributes:
+      label: Replay / リプレイ
+      description: Drop the replay file (renamed to .txt, or a zip) here. / リプレイ（.txt に名前を変えたもの、または zip）をここにドロップしてください。
+    validations:
+      required: true
+  - type: textarea
+    id: comment
+    attributes:
+      label: Comments / ひとこと
+      description: Too hard here, too easy there, a monster or an item that felt unfair... / どこが難しすぎた・易しすぎた、理不尽に感じた敵や道具など。

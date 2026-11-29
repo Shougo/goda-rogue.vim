@@ -120,16 +120,16 @@ To see how a dungeon plays, let bots play it many times:
 go run ./cmd/analyze -dungeon cave -runs 200
 ```
 
-## Reporting a bug
+## Reporting a bug, sending a run
 
-Please open an issue with:
+Please open an issue with the form "Bug report", or "Run report" to send
+the replay of a run (cleared or not): the replays tell how far players get
+and what defeats them, for the balance of the dungeons.
 
-- What happened, and what you expected.
-- The replay of the run: `:call goda_rogue#save_replay()` saves the
-  replay of the last run and returns its path (`:echo` it). Attach the
-  file: it replays the run exactly, with the seed and the version in it.
-- `:version` of Vim or Neovim, the OS, and the revision of goda.vim and of
-  goda-rogue.vim (`git rev-parse --short HEAD` in each).
+`:echo goda_rogue#save_replay()` saves the replay of the last run and prints
+its path: it replays the run exactly, with the seed and the version in it.
+GitHub does not take `.replay` files: rename it to `.txt` (or zip it) to
+attach it.
 
 Impressions are welcome too, as an issue or on social media.
 

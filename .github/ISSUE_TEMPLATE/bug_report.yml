@@ -1,0 +1,59 @@
+name: Bug report / バグ報告
+description: Something went wrong in the game. / ゲームでおかしなことが起きた。
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The replay of the run helps most: it replays the run exactly, with
+        the seed and the version in it.
+        リプレイがあると一番助かります。シードとバージョンが入っていて、同じ冒険をそのまま再生できます。
+
+        `:echo goda_rogue#save_replay()` saves the replay of the last run and
+        prints its path. GitHub does not take `.replay` files: rename it to
+        `.txt` (or zip it) before attaching it.
+        `:echo goda_rogue#save_replay()` で最後の冒険のリプレイを保存し、そのパスを表示します。
+        GitHub は `.replay` を添付できないので、`.txt` に名前を変えるか zip にしてから添付してください。
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened / 起きたこと
+      description: And what you expected. / 期待していたことも。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen / 再現手順
+      description: If you know. / 分かれば。
+  - type: textarea
+    id: replay
+    attributes:
+      label: Replay / リプレイ
+      description: Drop the replay file (renamed to .txt) here. / リプレイ（.txt に名前を変えたもの）をここにドロップしてください。
+  - type: textarea
+    id: messages
+    attributes:
+      label: Error messages / エラーメッセージ
+      description: "`:messages`, if any. / あれば `:messages` の内容。"
+      render: text
+  - type: input
+    id: editor
+    attributes:
+      label: Vim or Neovim, and its version / Vim か Neovim か、そのバージョン
+      placeholder: "Vim 9.1.1234 / NVIM v0.11.5"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS
+      placeholder: "Linux / macOS / Windows"
+    validations:
+      required: true
+  - type: input
+    id: revisions
+    attributes:
+      label: Revisions / リビジョン
+      description: "`git rev-parse --short HEAD` in goda-rogue.vim and in goda.vim. / goda-rogue.vim と goda.vim のそれぞれで。"
+      placeholder: "goda-rogue.vim abc1234, goda.vim def5678"
