@@ -59,7 +59,9 @@ func (g *Game) throwItem(it *Item) {
 			g.clumsy(thrown, m)
 			return
 		}
-		if !hits(g.rng, r.PlayerThrowRate) || g.scented(EffectIncenseDodge) {
+		// What the player throws at an ally never misses (Shougo
+		// 2026-11-29: a grass to heal it, say), but under 身かわし.
+		if !m.Ally && !hits(g.rng, r.PlayerThrowRate) || g.scented(EffectIncenseDodge) {
 			g.say(m.Name + "に当たらなかった。")
 			continue
 		}

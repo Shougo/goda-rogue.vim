@@ -152,3 +152,18 @@ func TestThrowHitRate(t *testing.T) {
 		t.Errorf("the cave throws at %d/%d, want 84/84", c.PlayerThrowRate, c.MonsterThrowRate)
 	}
 }
+
+// TestThrowAtAllyHits: what the player throws at an ally never misses,
+// even at a throwing hit rate of 0.
+func TestThrowAtAllyHits(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.PlayerThrowRate = 0 })
+	a := place(g, kind("nezumi1"), Point{r.X + 2, r.Y})
+	a.Ally = true
+	a.HP = 1
+	g.Facing = "right"
+	g.throwItem(carry(g, "yakusou", 0))
+	if a.HP == 1 {
+		t.Fatalf("missed the ally: %q", g.Message)
+	}
+}
