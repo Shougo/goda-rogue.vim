@@ -25,12 +25,13 @@ their rank is their color.
 > Japanese only.
 
 What there is: floors made from a seed (big rooms, mazes, monster houses,
-shops to buy from, sell to or steal from), 53 families of monsters in four
-ranks, weapons and shields with seals, up to two bracelets, grasses,
-scrolls, staffs, pots and food to identify, curses and blessings, traps,
-hunger, allies, and the wind that ends a run lingering on a floor. A run
-can be suspended and resumed, and watched again as a replay; bots play
-the dungeons to show how they play, and to compare with your run.
+shops to buy from, sell to or steal from), 61 families of monsters in up to
+four ranks (26 of them in はじまりの洞窟), weapons and shields with seals,
+up to two bracelets, grasses, scrolls, staffs, pots and food to identify,
+curses and blessings, traps, hunger, allies, and the wind that ends a run
+lingering on a floor. A run can be suspended and resumed, and watched again
+as a replay; bots play the dungeons to show how they play, and to compare
+with your run.
 
 ## Requirements
 
