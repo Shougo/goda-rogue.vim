@@ -5,7 +5,7 @@ import (
 	"math"
 )
 
-// The correction by depth (Shougo 2026-11-29, a trial): from the floor
+// The correction by depth (Shougo 2026-11-29): from the floor
 // Rules.DeepFrom, a monster of the floors born there, or ranking up
 // there, gets Rules.DeepRate % more max HP and attack, once more every
 // Rules.DeepEvery floors. The ranks of the families stay as monsters.txt
@@ -17,6 +17,12 @@ import (
 // stay the same over a band of floors (Shougo: the numbers must not
 // shift under the player unseen); the floor where it grows says so, and
 // looking at a monster shows its numbers and its correction.
+//
+// 奈落 and 果て correct the attack only (深さ補正の対象 攻撃): over 99
+// floors the upgrades the player gathers make its shield and its max HP
+// outgrow the attack of the deep monsters (30 at most): about 33 of
+// shield at 50F and 56 at 99F, if it merges all it finds. The blows to
+// kill a monster stay as they were.
 
 // deepShare is the correction on the floor depth, a percent (0: none).
 func (d *Dungeon) deepShare(depth int) int {
@@ -40,9 +46,11 @@ func (g *Game) deepen(m *Monster) *Monster {
 	if s == 0 || m.Ally || m.Def.Kind != "" {
 		return m
 	}
-	hp := g.deeper(m.MaxHP)
-	m.HP = max(int(math.Round(float64(m.HP)*float64(hp)/float64(m.MaxHP))), 1)
-	m.MaxHP = hp
+	if !g.Dungeon.Rules.DeepAttackOnly {
+		hp := g.deeper(m.MaxHP)
+		m.HP = max(int(math.Round(float64(m.HP)*float64(hp)/float64(m.MaxHP))), 1)
+		m.MaxHP = hp
+	}
 	m.Attack = g.deeper(m.Attack)
 	m.Deep = s
 	return m
@@ -52,6 +60,10 @@ func (g *Game) deepen(m *Monster) *Monster {
 // are stronger from there.
 func (g *Game) tellDeep() {
 	if s := g.Dungeon.deepShare(g.Depth); s > g.Dungeon.deepShare(g.Depth-1) {
-		g.say(fmt.Sprintf("ここから敵が強くなっている（HP・攻撃 +%d%%）。", s))
+		what := "HP・攻撃"
+		if g.Dungeon.Rules.DeepAttackOnly {
+			what = "攻撃"
+		}
+		g.say(fmt.Sprintf("ここから敵が強くなっている（%s +%d%%）。", what, s))
 	}
 }

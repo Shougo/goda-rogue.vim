@@ -114,7 +114,11 @@ func (g *Game) lookAt(n int) {
 		// (Its max HP: Shougo 2026-11-29.)
 		msg += fmt.Sprintf("  HP %d  攻撃 %d  防御 %d  経験値 %d", m.MaxHP, m.Attack, m.Defense, m.EXP)
 		if m.Deep > 0 {
-			msg += fmt.Sprintf("（深さ補正 +%d%%）", m.Deep)
+			what := ""
+			if g.Dungeon.Rules.DeepAttackOnly {
+				what = "攻撃 "
+			}
+			msg += fmt.Sprintf("（深さ補正 %s+%d%%）", what, m.Deep)
 		}
 	}
 	if names := m.States.names("封印"); len(names) > 0 {

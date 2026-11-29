@@ -171,6 +171,9 @@ type Rules struct {
 	// there get DeepRate % more max HP and attack, once more every
 	// DeepEvery floors (1 by default).
 	DeepFrom, DeepRate, DeepEvery int
+	// DeepAttackOnly says that the correction is of the attack only
+	// (rules.txt 深さ補正の対象 攻撃; HPと攻撃 by default).
+	DeepAttackOnly bool
 	// Capacity is how many items the player can carry.
 	Capacity int
 	// CrackStages is how many cracks a bracelet can have.
@@ -838,7 +841,7 @@ func (l *loader) loadRules() {
 		"持ち物の数", "ひびの段階", "腕輪の傷みやすさ", "神器", "満腹度", "腹減りターン", "見つけた罠", "デバッグ",
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
 		"超過攻撃", "超過防御", "特殊モンスターハウス", "特殊モンスターハウス（巻物）",
-		"深さ補正開始", "深さ補正", "深さ補正の間隔",
+		"深さ補正開始", "深さ補正", "深さ補正の間隔", "深さ補正の対象",
 	}
 	rk := l.keys("rules.txt", known)
 	// extra_rules.txt (optional) overrides keys of rules.txt: a dungeon on
@@ -873,6 +876,15 @@ func (l *loader) loadRules() {
 		r.DeepEvery = 1
 		if _, ok := rk["深さ補正の間隔"]; ok {
 			r.DeepEvery = l.keyInt("rules.txt", rk, "深さ補正の間隔", 1)
+		}
+		if ln, ok := rk["深さ補正の対象"]; ok {
+			switch ln.fields[1] {
+			case "攻撃":
+				r.DeepAttackOnly = true
+			case "HPと攻撃":
+			default:
+				l.errorf("rules.txt", ln.n, "深さ補正の対象: want 攻撃 or HPと攻撃, not %q", ln.fields[1])
+			}
 		}
 	}
 	r.Capacity = l.keyInt("rules.txt", rk, "持ち物の数", 1)

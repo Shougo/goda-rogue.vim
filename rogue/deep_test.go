@@ -72,4 +72,33 @@ func TestExtraRules(t *testing.T) {
 	if _, err := LoadDungeon(m, "x"); err == nil || !strings.Contains(err.Error(), "速さ") {
 		t.Errorf("unknown key: %v", err)
 	}
+	m["extra_rules.txt"].Data = []byte("深さ補正\t5\n深さ補正の対象\t防御\n")
+	if _, err := LoadDungeon(m, "x"); err == nil || !strings.Contains(err.Error(), "深さ補正の対象") {
+		t.Errorf("bad target: %v", err)
+	}
+}
+
+// TestDeepenAttackOnly: with 深さ補正の対象 攻撃, only the attack grows;
+// the floor and a look say so.
+func TestDeepenAttackOnly(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) {
+		r.DeepFrom, r.DeepRate, r.DeepEvery, r.DeepAttackOnly = 10, 10, 5, true
+	})
+	g.Depth = 15
+	def := kind("kuma1")
+	m := g.deepen(place(g, def, Point{r.X + 3, r.Y}))
+	if m.MaxHP != def.HP || m.Attack != g.deeper(def.Attack) || m.Attack == def.Attack {
+		t.Errorf("max HP %d of %d, attack %d of %d", m.MaxHP, def.HP, m.Attack, def.Attack)
+	}
+	g.sights, g.Message = []sight{{pos: m.Pos, monster: m}}, ""
+	g.lookAt(0)
+	if !strings.Contains(g.Message, "深さ補正 攻撃 +20%") {
+		t.Errorf("look: %q", g.Message)
+	}
+	g.Depth, g.Message = 19, ""
+	g.descend()
+	if !strings.Contains(g.Message, "攻撃 +30%") {
+		t.Errorf("not told: %q", g.Message)
+	}
 }
