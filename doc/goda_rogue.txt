@@ -234,7 +234,9 @@ goda.vim 0.14.2 or later).  Build it again yourself with |goda_rogue#build()|.
 ==============================================================================
 EXAMPLES                                                 *goda-rogue-examples*
 
-There are no default mappings: map the actions in the game buffer.
+There are no default mappings: map the actions in the game buffer
+(|goda-rogue-actions|).  With none of them mapped, a run that starts or
+resumes tells where these examples are.
 >vim
 	autocmd FileType goda-rogue call s:goda_rogue_settings()
 	function s:goda_rogue_settings() abort

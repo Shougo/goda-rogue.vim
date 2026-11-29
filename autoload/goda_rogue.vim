@@ -319,6 +319,16 @@ function! s:start_game(options) abort
   " A new run: the memo of the last one goes.
   call delete(s:memo_path('run'))
   call s:draw(screen)
+  call s:hint_mappings()
+endfunction
+
+" There are no default mappings: with none of the game mapped in its
+" buffer (a first run), tell where the examples are.
+function! s:hint_mappings() abort
+  if empty(filter(maplist(), {_, m -> m.buffer && get(m, 'rhs', '') =~# 'goda_rogue#'}))
+    echomsg '[goda-rogue] キーが割り当てられていません。'
+          \ . ':help goda-rogue-examples を見てください。'
+  endif
 endfunction
 
 function! s:resume() abort
@@ -330,6 +340,7 @@ function! s:resume() abort
     return
   endtry
   call s:draw(screen)
+  call s:hint_mappings()
 endfunction
 
 " Open the memo {which} in a window under the game: "run" (the default),

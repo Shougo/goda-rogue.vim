@@ -42,7 +42,9 @@ the dungeons to show how they play, and to compare with your run.
 ## Usage
 
 There are no default mappings: map the actions in the game buffer (its
-filetype is `goda-rogue`):
+filetype is `goda-rogue`). `:help goda-rogue-actions` lists the actions;
+with none mapped, the game tells where the examples are when it starts.
+For example:
 
 ```vim
 autocmd FileType goda-rogue call s:goda_rogue_settings()

@@ -125,6 +125,8 @@ function! s:start() abort
   unlet g:goda_rogue#prompt_func
   call s:check('filetype', &filetype, 'goda-rogue')
   call s:check('modifiable', &modifiable, 0)
+  " Nothing mapped: where the examples are.
+  call s:check('mappings hint', execute('messages') =~# 'goda-rogue-examples', 1)
 
   let width = winwidth(0) - getwininfo(win_getid())[0].textoff
   let tiles = min([width / 2, 66])
@@ -161,8 +163,12 @@ function! s:start() abort
   call s:check('dungeon floors', filter(copy(dungeons), 'v:val.id ==# "cave"')[0].floors, 30)
 
   let first = getline(1, '$')
+  messages clear
+  nnoremap <buffer> . <Cmd>call goda_rogue#do('wait')<CR>
   call goda_rogue#start(#{dungeon: 'cave', seed: 'e2e'})
   call s:check('same seed', getline(1, '$'), first)
+  call s:check('no mappings hint', execute('messages') =~# 'goda-rogue-examples', 0)
+  nunmap <buffer> .
 
   " The memos: written when their window is left; the run's goes with a
   " new run, the other stays.
