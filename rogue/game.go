@@ -264,6 +264,7 @@ func (g *Game) descend() {
 	g.grow()
 	g.Depth++
 	g.event("floor %d", g.Depth)
+	g.gearEvent()
 	// (One generator for the floor: the steps below draw from it in this
 	// order, which the seed of a run depends on.)
 	rng := g.floorRNG(g.Depth)

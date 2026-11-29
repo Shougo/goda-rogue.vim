@@ -406,3 +406,44 @@ func TestSamePath(t *testing.T) {
 		}
 	}
 }
+
+// TestGearEvent: arriving on a floor records the player and the gear
+// worn ("gear"); a replay made before that event, with none, replays
+// still (a suspended run resumes).
+func TestGearEvent(t *testing.T) {
+	g := NewGame(cave(), "gear")
+	if e := g.takeEvents(); len(e) != 2 || e[1] != "0 gear level=1 hp=15/15 attack=9 defense=0 weapon=- shield=-" {
+		t.Errorf("first floor: %q", e)
+	}
+	katana := carry(g, "katana", 3)
+	katana.Equipped, katana.Seals = true, []string{"会", "竜"}
+	g.descend()
+	var gear string
+	for _, e := range g.takeEvents() {
+		if strings.Contains(e, " gear ") {
+			gear = e
+		}
+	}
+	if want := fmt.Sprintf("weapon=katana,%d,+3,2 shield=-", katana.Strength()); !strings.HasSuffix(gear, want) {
+		t.Errorf("second floor: %q, want ending with %q", gear, want)
+	}
+
+	dir := t.TempDir()
+	p, path := recordedGame(t, dir, "old")
+	play(t, p, rand.New(rand.NewPCG(7, 7)), 400)
+	p.rec.Close()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), " gear level=") {
+		t.Fatalf("no gear event recorded:\n%s", b)
+	}
+	old := regexp.MustCompile(`(?m)^# \d+ gear .*\n`).ReplaceAllString(string(b), "")
+	if err := os.WriteFile(path, []byte(old), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := replayGame(path); err != nil {
+		t.Errorf("a replay without gear events: %v", err)
+	}
+}

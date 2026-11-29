@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -32,6 +33,7 @@ import (
 //	debug	1
 //	---
 //	# 0 floor 1
+//	# 0 gear level=1 hp=15/15 attack=9 defense=0 weapon=- shield=-
 //	1520	move	right
 //	3075	attack
 //	# 12 hurt 3 nezumi1
@@ -42,7 +44,8 @@ import (
 // separated by tabs. "suspend" marks where the run was suspended. The
 // lines "# turn event ..." after an action are what happened in it
 // (Game.event): ignored by replaying, they are checked against what
-// replaying makes, and can be read without replaying (analysis).
+// replaying makes (but uncheckedEvents), and can be read without
+// replaying (analysis).
 
 // ReplayFormat is the version of the format of the replay files.
 const ReplayFormat = 2
@@ -273,10 +276,48 @@ func (g *Game) replayAction(a ReplayAction) error {
 // checkEvents says whether the events recorded at the line are those
 // replaying made.
 func checkEvents(line int, recorded, made []string) error {
-	if strings.Join(recorded, "\n") == strings.Join(made, "\n") {
+	if strings.Join(checked(recorded), "\n") == strings.Join(checked(made), "\n") {
 		return nil
 	}
 	return fmt.Errorf("%w: line %d: events %q, replaying makes %q", ErrReplayMismatch, line, recorded, made)
+}
+
+// uncheckedEvents are the events not checked against replaying: added
+// after replays were made, which have none of them (a suspended run
+// resumes still).
+var uncheckedEvents = []string{"gear"}
+
+// checked is events but the unchecked ones.
+func checked(events []string) []string {
+	var out []string
+	for _, e := range events {
+		f := strings.Fields(e)
+		if len(f) < 2 || !slices.Contains(uncheckedEvents, f[1]) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// gearEvent records the player on arriving on a floor: the level, HP,
+// attack and defense, and the weapon and the shield worn (ID, strength,
+// upgrade and seals, or "-"):
+//
+//	12 gear level=8 hp=40/52 attack=17 defense=6 weapon=katana,12,+3,2 shield=-
+//
+// So the gear along a run reads from its replay without replaying it,
+// when the data of the dungeon has changed since (the strengths are
+// those of the data then).
+func (g *Game) gearEvent() {
+	worn := func(c Category) string {
+		it := g.equipped(c)
+		if it == nil {
+			return "-"
+		}
+		return fmt.Sprintf("%s,%d,%+d,%d", it.Def.ID, it.Strength(), it.Upgrade, len(it.Seals))
+	}
+	g.event("gear level=%d hp=%d/%d attack=%d defense=%d weapon=%s shield=%s",
+		g.PlayerLevel, g.HP, g.MaxHP, g.Attack(), g.Defense(), worn(CategoryWeapon), worn(CategoryShield))
 }
 
 // Recorder writes the replay file of a run as it goes.
