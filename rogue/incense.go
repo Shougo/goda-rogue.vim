@@ -26,18 +26,30 @@ const (
 	// EffectIncenseWatch: nothing is stolen, nothing dropped, nothing
 	// sucked in by a monster of synthesis.
 	EffectIncenseWatch Effect = "目配りの香"
+	// EffectIncenseEcho: every creature sends the bolts of staffs back
+	// (山彦): the player's at a monster, a monster's at the player.
+	EffectIncenseEcho Effect = "山彦の香"
+	// EffectIncenseFog: no one sees farther than next to it (視界不良).
+	EffectIncenseFog Effect = "視界不良の香"
+	// EffectIncenseGravity: no one is warped, and no one floats (重力):
+	// the bracelet of 浮遊 does nothing, the floating monsters keep off
+	// the water.
+	EffectIncenseGravity Effect = "重力の香"
 )
 
 // incenses are the effects of the pots of incense.
-var incenses = []Effect{EffectIncenseGuard, EffectIncenseAttack, EffectIncenseFire, EffectIncenseDodge, EffectIncenseWatch}
+var incenses = []Effect{EffectIncenseGuard, EffectIncenseAttack, EffectIncenseFire, EffectIncenseDodge, EffectIncenseWatch, EffectIncenseEcho, EffectIncenseFog, EffectIncenseGravity}
 
 // incenseNames are the incenses as the status line shows them.
 var incenseNames = map[Effect]string{
-	EffectIncenseGuard:  "守りの香",
-	EffectIncenseAttack: "攻めの香",
-	EffectIncenseFire:   "耐炎耐爆の香",
-	EffectIncenseDodge:  "身かわしの香",
-	EffectIncenseWatch:  "目配りの香",
+	EffectIncenseGuard:   "守りの香",
+	EffectIncenseAttack:  "攻めの香",
+	EffectIncenseFire:    "耐炎耐爆の香",
+	EffectIncenseDodge:   "身かわしの香",
+	EffectIncenseWatch:   "目配りの香",
+	EffectIncenseEcho:    "山彦の香",
+	EffectIncenseFog:     "視界不良の香",
+	EffectIncenseGravity: "重力の香",
 }
 
 // isIncense says whether e is the effect of a pot of incense.
@@ -106,3 +118,16 @@ func (g *Game) fireHarm(m *Monster, n int) int {
 // unstealable says whether nothing can be stolen from the player now
 // (目配り).
 func (g *Game) unstealable() bool { return g.scented(EffectIncenseWatch) }
+
+// floats says whether the player floats (the bracelet of 浮遊): not
+// under 重力.
+func (g *Game) floats() bool { return g.wears(EffectFloat) && !g.scented(EffectIncenseGravity) }
+
+// grounded says, under 重力, that a warp fails, and says so.
+func (g *Game) grounded() bool {
+	if g.scented(EffectIncenseGravity) {
+		g.say("重力の香りで、ワープしなかった。")
+		return true
+	}
+	return false
+}

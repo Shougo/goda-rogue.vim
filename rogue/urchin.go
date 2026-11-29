@@ -136,7 +136,8 @@ const (
 // bolt of a staff (staff), an arrow, or another item thrown. It says so.
 func (g *Game) reflects(m *Monster, what int) bool {
 	a, ok := m.ability(AbilityReflect)
-	if !ok || what > a.Values[1] || g.rng.IntN(100) >= a.Values[0] {
+	echo := what == reflectStaffs && g.scented(EffectIncenseEcho)
+	if !echo && (!ok || what > a.Values[1] || g.rng.IntN(100) >= a.Values[0]) {
 		return false
 	}
 	m.Dozing = false

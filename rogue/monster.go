@@ -147,8 +147,12 @@ func (g *Game) clearFrom(p, d Point) bool {
 // tile it leads to, whatever it is.)
 func (g *Game) passable(m *Monster, p Point) bool {
 	t := g.Level.At(p)
-	return t.Walkable() || t == TileWater && m.swims()
+	// (Under 重力, a floating one keeps off the water.)
+	return t.Walkable() || t == TileWater && m.swims() && !(g.scented(EffectIncenseGravity) && !m.aquatic())
 }
+
+// aquatic says whether m is of the water (水棲).
+func (m *Monster) aquatic() bool { return slices.Contains(m.Def.Attrs, AttrAquatic) }
 
 // swims says whether m goes over water: an aquatic or a floating one.
 func (m *Monster) swims() bool {
@@ -165,6 +169,10 @@ func (g *Game) occupied(p Point) bool {
 func (g *Game) sees(a, b Point) bool {
 	if chebyshev(a, b) <= 1 {
 		return true
+	}
+	if g.scented(EffectIncenseFog) {
+		// (視界不良: next to it only.)
+		return false
 	}
 	l := g.Level
 	if i := l.RoomAt(a); i >= 0 && l.Rooms[i].Around(b) {

@@ -381,7 +381,7 @@ func killTurns(g *Game, m *Monster) float64 {
 	k := float64(r.DefenseK)
 	// The blows it takes, each of the mean damage (at least 1), each
 	// hitting by the hit rate.
-	blow := max(float64(g.Attack())*k/(k+float64(m.Defense)), 1)
+	blow := max(float64(g.Attack())*k/(k+float64(m.Defense))*scentShare(g), 1)
 	blows := math.Ceil(float64(m.MaxHP)/blow - 1e-9)
 	return drainTurns(g, m, blows*100/float64(max(r.PlayerHitRate, 1)))
 }
@@ -442,7 +442,7 @@ func hitDamages(g *Game, m *Monster) []float64 {
 // 1.
 func damageChances(g *Game, attack int, hit float64) []float64 {
 	r := g.Dungeon.Rules
-	c := float64(attack) * float64(r.DefenseK) / float64(r.DefenseK+g.Defense())
+	c := float64(attack) * float64(r.DefenseK) / float64(r.DefenseK+g.Defense()) * scentShare(g)
 	const lo, hi = 0.875, 1.125
 	top := max(int(c*hi+0.5), 1)
 	p := make([]float64, top+1)
@@ -862,6 +862,7 @@ func (b *Bot) answers(g *Game, near, ms []*Monster) []botAnswer {
 			}
 		}
 	}
+	answers = append(answers, b.incenseAnswers(g, ms)...)
 	if pot, fuel, ok := b.healingPot(g); ok {
 		answers = append(answers, botAnswer{b.healPrice(g) + b.worth(g, fuel, false), fightDeath(g, ms, g.MaxHP, 1), pot, commandPutIn, nil, fuel, false, ""})
 	}
@@ -927,7 +928,7 @@ func (b *Bot) hopelessHeal(g *Game, answers []botAnswer, pick *botAnswer) *botAn
 	for i, a := range answers {
 		n := 0
 		switch {
-		case a.fuel != nil:
+		case a.fuel != nil && a.item.Def.Effect == EffectHealPot:
 			n = g.MaxHP
 		case a.command == commandDrink && a.item != nil && !a.unsure && a.item.Def.Effect == EffectHeal:
 			n = a.item.Def.Strength

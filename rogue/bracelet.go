@@ -38,6 +38,9 @@ func (g *Game) leap() bool {
 // warpAway sends the player to a tile of a room of the floor; leaving a
 // shop with what is not paid for is theft.
 func (g *Game) warpAway() {
+	if g.grounded() {
+		return
+	}
 	wasInShop := g.inShop(g.Player)
 	g.warp()
 	g.say("どこかへ飛ばされた。")
@@ -127,7 +130,7 @@ func (g *Game) clumsy(it *Item, m *Monster) {
 func (g *Game) standsOn(t Tile, p Point) bool {
 	switch t {
 	case TileWater:
-		return g.wears(EffectWaterWalk) || g.wears(EffectFloat)
+		return g.wears(EffectWaterWalk) || g.floats()
 	case TileRock:
 		return g.wears(EffectWalls) && p.X > 0 && p.Y > 0 && p.X < g.Level.W-1 && p.Y < g.Level.H-1
 	}

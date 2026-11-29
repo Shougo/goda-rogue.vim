@@ -588,3 +588,9 @@
 よろず	3	99	taienkou	1
 よろず	3	99	mikawashikou	1
 よろず	3	99	mekubarikou	1
+床	3	99	yamabikokou	1
+床	3	99	shikaikou	1
+床	3	99	juuryokukou	1
+よろず	3	99	yamabikokou	1
+よろず	3	99	shikaikou	1
+よろず	3	99	juuryokukou	1

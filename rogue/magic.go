@@ -14,6 +14,11 @@ func (g *Game) castAt(m *Monster, a Ability) bool {
 	g.say(m.Name + "は杖を振った！")
 	for p := m.Pos.Add(d); ; p = p.Add(d) {
 		if p == g.Player {
+			if g.scented(EffectIncenseEcho) {
+				g.say("魔法弾がはね返った！")
+				g.magicOn(m, e, Point{-d.X, -d.Y})
+				return true
+			}
 			if g.sealChance(SealReflect) {
 				g.say("盾が魔法弾をはね返した！")
 				g.magicOn(m, e, Point{-d.X, -d.Y})
@@ -33,6 +38,9 @@ func (g *Game) castAt(m *Monster, a Ability) bool {
 func (g *Game) magicOnPlayer(e MagicEffect, d Point, m *Monster) {
 	switch e {
 	case MagicWarp:
+		if g.grounded() {
+			return
+		}
 		if p, ok := g.freeTile(); ok {
 			g.say("ワープした。")
 			g.shove(p)
@@ -104,6 +112,9 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 	}
 	switch e {
 	case MagicWarp:
+		if g.grounded() {
+			return
+		}
 		if p, ok := g.freeTile(); ok {
 			say("はワープした。")
 			f.Pos = p

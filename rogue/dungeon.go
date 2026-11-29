@@ -487,7 +487,8 @@ var effects = map[Category][]Effect{
 	CategoryPot: {EffectKeep, EffectSynthesis, EffectHealPot, EffectPlain, EffectBottomless,
 		EffectAppraise, EffectStronger, EffectWeaker, EffectCash, EffectChange,
 		EffectBlessPot, EffectCursePot, EffectClearPot, EffectSlotPot, EffectMendPot, EffectSleepPot, EffectSmokePot,
-		EffectIncenseGuard, EffectIncenseAttack, EffectIncenseFire, EffectIncenseDodge, EffectIncenseWatch},
+		EffectIncenseGuard, EffectIncenseAttack, EffectIncenseFire, EffectIncenseDodge, EffectIncenseWatch,
+		EffectIncenseEcho, EffectIncenseFog, EffectIncenseGravity},
 }
 
 // FloorRow is a row of an appearance table: id appears on the floors

@@ -157,7 +157,7 @@ func (g *Game) stepOn(t *Trap) bool { return g.spring(t, false) }
 // off by itself with the rule 見つけた罠 安全, but stepping on it on
 // purpose (force) does. It says whether the trap went off.
 func (g *Game) spring(t *Trap, force bool) bool {
-	if !force && g.wears(EffectFloat) {
+	if !force && g.floats() {
 		// Floating over it: nothing.
 		g.use(EffectFloat)
 		return false
@@ -385,6 +385,9 @@ func (g *Game) trapDamage(n int, why string) bool {
 
 // warp sends the player to a free tile of a room of the floor.
 func (g *Game) warp() {
+	if g.grounded() {
+		return
+	}
 	var rooms []int
 	for i, r := range g.Level.Rooms {
 		if !r.Dummy {

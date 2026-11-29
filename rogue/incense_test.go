@@ -110,3 +110,55 @@ func TestIncenseWards(t *testing.T) {
 		t.Error("no incense: not sucked in")
 	}
 }
+
+// TestIncenseEchoFogGravity: under 山彦 any monster sends a bolt back
+// (not an arrow); under 視界不良 no one sees past the next tiles; under 重
+// 力 the player is not warped.
+func TestIncenseEchoFogGravity(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	m := place(g, kind("nezumi1"), Point{r.X + 3, r.Y})
+	g.Incense, g.IncenseTurns = EffectIncenseEcho, 10
+	if !g.reflects(m, reflectStaffs) || g.reflects(m, reflectArrows) {
+		t.Error("echo")
+	}
+	g.Incense = EffectIncenseFog
+	far := Point{r.X + 3, r.Y}
+	if g.Visible(far) || g.sees(m.Pos, g.Player) || !g.Visible(Point{r.X + 1, r.Y}) {
+		t.Error("fog")
+	}
+	g.Incense = EffectIncenseGravity
+	at := g.Player
+	g.warpAway()
+	if g.Player != at || !strings.Contains(g.Message, "ワープしなかった") {
+		t.Errorf("gravity: %v, %q", g.Player, g.Message)
+	}
+	g.IncenseTurns = 0
+	if !g.Visible(far) {
+		t.Error("no incense: not seen")
+	}
+}
+
+// TestBotBurnsIncense: a bot under the fire of a dragon from afar
+// reckons a known pot of 耐炎耐爆 an answer that lowers its chance of
+// dying; one of 守り changes little in a fight (both sides do half, the
+// fight lasts twice as long).
+func TestBotBurnsIncense(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.HP, g.MaxHP = 40, 40
+	m := place(g, kind("ryuu2"), Point{r.X + 5, r.Y + 2})
+	pot := incensePot(t, g, "taienkou")
+	g.identified[pot.Def.ID] = true
+	carry(g, "yakusou", 0)
+	b := NewBot(BotCareful, 0)
+	ms := []*Monster{m}
+	answers := b.incenseAnswers(g, ms)
+	if len(answers) != 1 || answers[0].item != pot || answers[0].fuel == nil {
+		t.Fatalf("answers %+v", answers)
+	}
+	if fight := fightDeath(g, ms, g.HP, 0); answers[0].chance >= fight {
+		t.Errorf("burnt %v, fight %v", answers[0].chance, fight)
+	}
+	if g.IncenseTurns != 0 {
+		t.Error("the reckoning left the incense on")
+	}
+}

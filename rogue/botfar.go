@@ -1,6 +1,9 @@
 package rogue
 
-import "slices"
+import (
+	"math"
+	"slices"
+)
 
 // The reckoning of the bots, for what does not come as a blow next to the
 // player (Shougo 2026-11-29): the attacks from afar (a breath, a shot, an
@@ -20,6 +23,10 @@ func farHits(g *Game, m *Monster) []float64 {
 		return nil
 	}
 	for _, kind := range []AbilityName{AbilityFrost, AbilityVenom, AbilityBreath} {
+		if kind == AbilityBreath && g.scented(EffectIncenseFire) {
+			// (耐炎耐爆: the fire does nothing.)
+			continue
+		}
 		if a, ok := m.ability(kind); ok && breathReaches(g, m, a) {
 			hits := make([]float64, max(a.Values[2], 1)+1)
 			hits[len(hits)-1] = 1
@@ -28,6 +35,10 @@ func farHits(g *Game, m *Monster) []float64 {
 	}
 	r := g.Dungeon.Rules
 	throwRate := float64(r.MonsterThrowRate) / 100
+	if g.scented(EffectIncenseDodge) {
+		// (身かわし: nothing thrown or shot hits.)
+		throwRate = 0
+	}
 	if a, ok := m.ability(AbilityShoot); ok {
 		if _, _, line := g.lineTo(m.Pos, g.Player, a.Values[0]); line && g.sees(m.Pos, g.Player) {
 			if def := g.Dungeon.Item(a.Item); def != nil {
@@ -191,4 +202,59 @@ func (b *Bot) attackers(g *Game) []*Monster {
 		}
 	}
 	return ms
+}
+
+// scentShare is the share of the damage the incense of the floor leaves:
+// half with 守り, twice with 攻め (a reckoning: the rounding aside).
+func scentShare(g *Game) float64 {
+	switch {
+	case g.scented(EffectIncenseGuard):
+		return 0.5
+	case g.scented(EffectIncenseAttack):
+		return 2
+	}
+	return 1
+}
+
+// incenseAnswers are the answers of burning a pot of incense the bot
+// knows, with the item it holds cheapest, at the enemies ms: the chance
+// of dying with the incense on the floor, the turn of burning taken.
+// (Not 目配り nor 視界不良, which change nothing of a fight it reckons; a
+// warp is no answer of its, so not 重力 either.)
+func (b *Bot) incenseAnswers(g *Game, ms []*Monster) []botAnswer {
+	var fuel *Item
+	low := math.Inf(1)
+	for _, it := range g.Inventory {
+		if it.ForSale || it.Equipped || it.Def.Category == CategoryPot {
+			continue
+		}
+		if w := b.worth(g, it, false); w < low {
+			fuel, low = it, w
+		}
+	}
+	if fuel == nil {
+		return nil
+	}
+	var answers []botAnswer
+	seen := map[Effect]bool{}
+	for _, pot := range g.Inventory {
+		e := pot.Def.Effect
+		if pot.Def.Category != CategoryPot || !isIncense(e) || seen[e] || !g.identified[pot.Def.ID] ||
+			pot.Known && pot.Charges <= 0 || g.scented(e) {
+			continue
+		}
+		switch e {
+		case EffectIncenseGuard, EffectIncenseAttack, EffectIncenseFire, EffectIncenseDodge:
+		default:
+			continue
+		}
+		seen[e] = true
+		was, turns := g.Incense, g.IncenseTurns
+		g.Incense, g.IncenseTurns = e, incenseTurns
+		chance := fightDeath(g, ms, g.HP, 1)
+		g.Incense, g.IncenseTurns = was, turns
+		cost := float64(pot.Def.Price)/float64(max(pot.Charges, 1)) + low
+		answers = append(answers, botAnswer{cost, chance, pot, commandPutIn, nil, fuel, false, ""})
+	}
+	return answers
 }

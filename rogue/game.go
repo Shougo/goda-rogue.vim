@@ -512,9 +512,9 @@ func (g *Game) IsSafe(p Point) bool {
 // floor; only next to it on a dark one.
 func (g *Game) Visible(p Point) bool {
 	switch {
-	case g.Lit && g.Blind == 0:
+	case g.Lit && g.Blind == 0 && !g.scented(EffectIncenseFog):
 		return true
-	case g.Dark, g.Blind > 0:
+	case g.Dark, g.Blind > 0, g.scented(EffectIncenseFog):
 		return chebyshev(g.Player, p) <= 1
 	}
 	return g.sees(g.Player, p)
