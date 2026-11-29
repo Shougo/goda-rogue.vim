@@ -274,6 +274,7 @@ func (g *Game) descend() {
 	g.look()
 	g.markSafe(g.Player)
 	g.say(fmt.Sprintf("%dF に着いた。", g.Depth))
+	g.tellDeep()
 	g.enterHouse()
 	g.relicGlint()
 	g.arriveWithMimics()
@@ -357,7 +358,7 @@ func (g *Game) populate(rng *rand.Rand, rooms []int, start int) {
 	c := d.counts(g.Depth)
 	for range between(rng, c.MinMonster, c.MaxMonster) {
 		pos := g.spot(rng, rooms)
-		m := newMonster(d.Monster(pick(rng, d.MonsterRows, g.Depth)))
+		m := g.deepen(newMonster(d.Monster(pick(rng, d.MonsterRows, g.Depth))))
 		m.Pos = pos
 		// Some of them doze (a third, or as monsters.txt 眠り says),
 		// but never in the player's room.
@@ -1099,7 +1100,7 @@ func (g *Game) spawn(def *MonsterDef) *Monster {
 	if !ok {
 		return nil
 	}
-	m := newMonster(def)
+	m := g.deepen(newMonster(def))
 	m.Pos = p
 	m.Spawned = true
 	g.Monsters = append(g.Monsters, m)

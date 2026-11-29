@@ -341,7 +341,7 @@ func (b *Bot) worstTurn(g *Game) int {
 		if r.First > g.Depth || g.Depth > r.Last || def == nil {
 			continue
 		}
-		m := newMonster(def)
+		m := g.deepen(newMonster(def))
 		n := len(hitDamages(g, m)) - 1
 		if m.Speed == SpeedDouble {
 			n *= 2
@@ -1465,7 +1465,7 @@ func (b *Bot) floorDanger(g *Game) float64 {
 			continue
 		}
 		total += r.Weight
-		if b.dangerous(g, []*Monster{newMonster(def)}) {
+		if b.dangerous(g, []*Monster{g.deepen(newMonster(def))}) {
 			bad += r.Weight
 		}
 	}

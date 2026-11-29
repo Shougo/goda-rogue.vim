@@ -18,7 +18,7 @@ func (g *Game) pack(m *Monster) []*Monster {
 		if !g.Level.At(p).Walkable() || !g.free(p) || p == g.Player {
 			continue
 		}
-		f := newMonster(m.Def)
+		f := g.deepen(newMonster(m.Def))
 		f.Pos, f.Dozing = p, m.Dozing
 		g.Monsters = append(g.Monsters, f)
 		ms = append(ms, f)

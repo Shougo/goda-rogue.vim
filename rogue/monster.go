@@ -56,6 +56,9 @@ type Monster struct {
 	Rank int
 	// Over is how many times it ranked up beyond rank 4 (over.go).
 	Over int
+	// Deep is the correction by depth of its max HP and attack, a percent
+	// (deep.go).
+	Deep int
 	Ally bool
 	// Order is what the player told it, an ally ("": OrderFollow).
 	Order   Order
@@ -651,7 +654,8 @@ func (g *Game) rankUp(m *Monster) {
 	}
 	m.Def, m.Name, m.Rank, m.Speed, m.Enraged = next, next.Name, next.Rank, next.Speed, false
 	m.HP = max(m.HP*next.HP/m.MaxHP, 1)
-	m.MaxHP, m.Attack, m.Defense = next.HP, next.Attack, next.Defense
+	m.MaxHP, m.Attack, m.Defense, m.Deep = next.HP, next.Attack, next.Defense, 0
+	g.deepen(m)
 }
 
 // wakeShare is the chance, a percent, that a monster asleep wakes as the

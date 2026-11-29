@@ -853,7 +853,14 @@ The built-in dungeons:
 				houses that are special (特殊モンスターハウス,
 				default 33) and of those of the scroll of
 				魔物部屋 (特殊モンスターハウス（巻物）,
-				default 50), with houses.txt,
+				default 50), with houses.txt, the
+				correction by depth (深さ補正開始, 深さ補正
+				and 深さ補正の間隔, optional, default none:
+				from the floor 深さ補正開始 the monsters
+				born or ranking up there get 深さ補正 % more
+				max HP and attack, once more every 深さ補正の
+				間隔 floors; the floor where it grows says
+				so),
 				whether a trap the
 				player has found goes off (見つけた罠: 安全 or
 				発動), and, optional, whether runs may use
@@ -1215,6 +1222,9 @@ The built-in dungeons:
 				The cracks are shown in the inventory
 				([ひび1]).  値段 is the price in shops (of
 				one arrow); a shop buys for half of it.
+	extra_rules.txt		Rules overriding those of rules.txt
+				(optional), key<TAB>value: a dungeon on
+				another (元) changes some of its rules.
 	extra_items.txt		Items added to those of items.txt (optional),
 				a table of the same columns: a dungeon on
 				another (元) adds its own, the items.txt of

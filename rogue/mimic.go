@@ -162,7 +162,7 @@ func (g *Game) appear(def *MonsterDef, at Point) *Monster {
 			return nil
 		}
 	}
-	m := newMonster(def)
+	m := g.deepen(newMonster(def))
 	m.Pos = at
 	g.Monsters = append(g.Monsters, m)
 	return m

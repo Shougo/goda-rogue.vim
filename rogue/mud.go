@@ -27,6 +27,8 @@ func (g *Game) split(m *Monster) {
 	m.HP /= 2
 	c := newMonster(m.Def)
 	c.Pos, c.HP, c.Spawned, c.Rank, c.Name = free[g.rng.IntN(len(free))], m.HP, true, m.Rank, m.Name
+	// (As corrected by the depth as the one it splits from.)
+	c.MaxHP, c.Attack, c.Deep = m.MaxHP, m.Attack, m.Deep
 	g.Monsters = append(g.Monsters, c)
 	g.say(m.Name + "が分裂した！")
 }

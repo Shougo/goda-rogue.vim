@@ -28,7 +28,7 @@ func (g *Game) overRank(m *Monster) {
 	}
 	m.Over++
 	r := g.Dungeon.Rules
-	m.Attack = overStat(m.Def.Attack, r.OverAttack, m.Over)
+	m.Attack = g.deeper(overStat(m.Def.Attack, r.OverAttack, m.Over))
 	m.Defense = overStat(m.Def.Defense, r.OverDefense, m.Over)
 	m.Name = m.Def.Name + strconv.Itoa(m.Over+1)
 }

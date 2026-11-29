@@ -20,6 +20,8 @@ import (
 //	                   and, for a built-in dungeon, its base (元): the
 //	                   dungeon whose files it uses for those it lacks
 //	rules.txt          the rules of the run (key<TAB>value)
+//	extra_rules.txt    rules overriding those of rules.txt (optional: a
+//	                   dungeon on another changes some of its rules)
 //	monsters.txt       the monsters (a table)
 //	monster_table.txt  which monsters appear on which floors (a table)
 //	items.txt          the items (a table; 種類 is their category, 強さ
@@ -163,6 +165,12 @@ type Rules struct {
 	// StrongerBy is how many ranks above the floor's the monster of the
 	// second wind is.
 	StrongerBy int
+	// DeepFrom, DeepRate and DeepEvery are the correction by depth
+	// (rules.txt 深さ補正開始, 深さ補正 and 深さ補正の間隔, optional;
+	// deep.go): from the floor DeepFrom, the monsters born or ranking up
+	// there get DeepRate % more max HP and attack, once more every
+	// DeepEvery floors (1 by default).
+	DeepFrom, DeepRate, DeepEvery int
 	// Capacity is how many items the player can carry.
 	Capacity int
 	// CrackStages is how many cracks a bracelet can have.
@@ -823,13 +831,23 @@ func (l *loader) loadHeader() {
 // loadRules reads the rules.
 func (l *loader) loadRules() {
 	d := l.d
-	rk := l.keys("rules.txt", []string{
+	known := []string{
 		"最大HP", "ちから", "回復ターン", "湧きターン", "最大モンスター数",
 		"風1", "風2", "風3", "防御K", "主の命中", "敵の命中", "成長", "最初の仲間", "強敵ランク差",
 		"持ち物の数", "ひびの段階", "腕輪の傷みやすさ", "神器", "満腹度", "腹減りターン", "見つけた罠", "デバッグ",
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
 		"超過攻撃", "超過防御", "特殊モンスターハウス", "特殊モンスターハウス（巻物）",
-	})
+		"深さ補正開始", "深さ補正", "深さ補正の間隔",
+	}
+	rk := l.keys("rules.txt", known)
+	// extra_rules.txt (optional) overrides keys of rules.txt: a dungeon on
+	// another (元) changes some rules, the rules.txt of the other left as
+	// it is.
+	if _, err := fs.Stat(l.fsys, extraRules); err == nil {
+		for k, v := range l.keys(extraRules, known) {
+			rk[k] = v
+		}
+	}
 	l.rules = rk
 	r := &d.Rules
 	r.PlayerHP = l.keyInt("rules.txt", rk, "最大HP", 1)
@@ -847,6 +865,15 @@ func (l *loader) loadRules() {
 	r.PlayerHitRate = l.keyInt("rules.txt", rk, "主の命中", 0)
 	r.MonsterHitRate = l.keyInt("rules.txt", rk, "敵の命中", 0)
 	r.StrongerBy = l.keyInt("rules.txt", rk, "強敵ランク差", 0)
+	// (Optional, as お金投げ: without them, no correction.)
+	if _, ok := rk["深さ補正"]; ok {
+		r.DeepFrom = l.keyInt("rules.txt", rk, "深さ補正開始", 1)
+		r.DeepRate = l.keyInt("rules.txt", rk, "深さ補正", 0)
+		r.DeepEvery = 1
+		if _, ok := rk["深さ補正の間隔"]; ok {
+			r.DeepEvery = l.keyInt("rules.txt", rk, "深さ補正の間隔", 1)
+		}
+	}
 	r.Capacity = l.keyInt("rules.txt", rk, "持ち物の数", 1)
 	r.CrackStages = l.keyInt("rules.txt", rk, "ひびの段階", 0)
 	r.Wear = l.keyInt("rules.txt", rk, "腕輪の傷みやすさ", 0)
@@ -1169,6 +1196,9 @@ func (l *loader) loadItems() {
 		d.Items = append(d.Items, it)
 	}
 }
+
+// extraRules is the file of the rules a dungeon changes of rules.txt.
+const extraRules = "extra_rules.txt"
 
 // extraItems is the file of the items a dungeon adds to items.txt.
 const extraItems = "extra_items.txt"
