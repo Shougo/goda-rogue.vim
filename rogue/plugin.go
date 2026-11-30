@@ -45,6 +45,8 @@ type Plugin struct {
 	// asking says whether the game, over, is asking what to do next
 	// (overPrompt).
 	asking bool
+	// driver is the bot playing the player's run, if one does (drive).
+	driver *Bot
 }
 
 // The choices at the end of a run (overPrompt), and what the Vim script
@@ -102,6 +104,19 @@ type watch struct {
 	bot    *Bot
 }
 
+// ContinueOptions are the options of a run that goes on from another
+// (Continue).
+type ContinueOptions struct {
+	// From is the path of the replay file of the run to go on from.
+	From string `json:"from"`
+	// Turn is the turn to go on from (the last action done by then); 0
+	// for its end.
+	Turn int `json:"turn"`
+	// Replay and Keep are as in StartOptions.
+	Replay string `json:"replay"`
+	Keep   int    `json:"keep"`
+}
+
 // BotOptions are the options of a run a bot plays, to be watched.
 type BotOptions struct {
 	// Dungeon and Seed are as in StartOptions.
@@ -116,6 +131,9 @@ type BotOptions struct {
 	// the directory keptBots beside the file; 0 for none.
 	Keep int `json:"keep"`
 }
+
+// botShortNames are the styles of the bots in a word.
+var botShortNames = map[BotStyle]string{BotCareful: "慎重", BotReckless: "速攻"}
 
 // botNames are the styles of the bots, as the menu shows them.
 var botNames = map[BotStyle]string{
@@ -252,7 +270,76 @@ func (p *Plugin) stop() {
 		p.rec.Close()
 		p.rec = nil
 	}
-	p.game, p.watching, p.asking = nil, nil, false
+	p.game, p.watching, p.asking, p.driver = nil, nil, false, nil
+}
+
+// drive lets a bot of the style play the run on (Shougo 2026-11-30: a
+// player may hand the run over and take it back at any time), or the
+// player take it back (style ""). The replay marks where (actionBot,
+// actionHuman).
+func (p *Plugin) drive(style string) error {
+	if p.game == nil || p.watching != nil {
+		return fmt.Errorf("drive: no run being played")
+	}
+	if style == "" {
+		if p.driver == nil {
+			return nil
+		}
+		p.driver = nil
+		return p.do(actionHuman, nil)
+	}
+	s, ok := BotStyles[style]
+	if !ok {
+		return fmt.Errorf("drive: unknown style %q", style)
+	}
+	if p.game.Over != "" {
+		return fmt.Errorf("drive: the run is over")
+	}
+	if err := p.do(actionBot, []string{style}); err != nil {
+		return err
+	}
+	p.driver = NewBot(s, rand.Uint64())
+	return nil
+}
+
+// driveScreen is the screen of the run, and under it, while a bot plays
+// it, which.
+func (p *Plugin) driveScreen(size Size) Screen {
+	if p.driver == nil {
+		return p.game.Render(size)
+	}
+	s := p.game.Render(Size{size.Width, size.Height - 1})
+	s.Prompt = nil
+	s.Lines = append(s.Lines, fmt.Sprintf("Bot（%s）が遊んでいる  %d 手", botShortNames[p.driver.Style], p.driver.steps))
+	return s
+}
+
+// driveStep lets the bot that plays the run make n more actions (to the
+// end of the run for n < 0), as botStep; it says whether the bot is done
+// (the run over: the player has it back).
+func (p *Plugin) driveStep(n int) (bool, error) {
+	for ; n != 0 && p.driver != nil; n-- {
+		for {
+			action, args := p.driver.Next(p.game)
+			if err := p.do(action, args); err != nil {
+				p.driver = nil
+				return true, err
+			}
+			if p.game == nil {
+				// A bug stopped it (do).
+				return true, fmt.Errorf("drive: the run stopped")
+			}
+			if p.game.Prompt == nil || p.game.Over != "" {
+				break
+			}
+		}
+		if p.game.Over != "" {
+			p.driver = nil
+			break
+		}
+		p.driver.steps++
+	}
+	return p.driver == nil, nil
 }
 
 // do runs an action of the game, and writes it to the replay file.
@@ -506,6 +593,12 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 				}
 				return sdk.Generic(screen)
 			}
+			if p.driver != nil && recorded(action) {
+				// Any key of the player takes the run back.
+				if err := p.drive(""); err != nil {
+					return nil, err
+				}
+			}
 			if action == replaySuspend {
 				return nil, p.suspend()
 			}
@@ -570,6 +663,76 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			g.say("冒険を再開した。")
 			p.game, p.rec = g, rec
 			return sdk.Generic(g.Render(size))
+		},
+		"continue": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var opts ContinueOptions
+			var size Size
+			if err := sdk.DecodeArgs(params, &opts, &size); err != nil {
+				return nil, err
+			}
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			if opts.Replay != "" && samePath(opts.From, opts.Replay) {
+				return nil, fmt.Errorf("continue: %s is the replay of the last run: resume it, or save it first", opts.From)
+			}
+			rp, err := ReadReplay(opts.From)
+			if err != nil {
+				return nil, err
+			}
+			d, err := LoadBuiltin(rp.Dungeon)
+			if err != nil {
+				return nil, fmt.Errorf("dungeon %q: %w", rp.Dungeon, err)
+			}
+			g, from, err := Continue(rp, d, opts.Turn)
+			if err != nil {
+				return nil, fmt.Errorf("continue %s: %w", opts.From, err)
+			}
+			p.stop()
+			if opts.Replay != "" {
+				if err := keepReplay(opts.Replay, opts.Keep); err != nil {
+					return nil, fmt.Errorf("keep the last replay: %w", err)
+				}
+				rec, err := newRecorder(opts.Replay, g, from)
+				if err != nil {
+					return nil, fmt.Errorf("replay: %w", err)
+				}
+				p.rec = rec
+			}
+			p.game = g
+			return sdk.Generic(g.Render(size))
+		},
+		"drive": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var style string
+			var size Size
+			if err := sdk.DecodeArgs(params, &style, &size); err != nil {
+				return nil, err
+			}
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			if err := p.drive(style); err != nil {
+				return nil, err
+			}
+			if p.game == nil {
+				return nil, fmt.Errorf("no game")
+			}
+			return sdk.Generic(p.driveScreen(size))
+		},
+		"drive_step": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var n int
+			var size Size
+			if err := sdk.DecodeArgs(params, &n, &size); err != nil {
+				return nil, err
+			}
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			if p.driver == nil {
+				return nil, fmt.Errorf("drive_step: no bot plays the run")
+			}
+			done, err := p.driveStep(n)
+			if err != nil {
+				return nil, err
+			}
+			return sdk.Generic(map[string]any{"screen": p.driveScreen(size), "done": done})
 		},
 		"watch": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
 			var path string

@@ -161,6 +161,10 @@ type Game struct {
 	// fall (a debug command).
 	DebugMode bool
 	Debugged  bool
+	// Continued says that the run goes on from the replay of another run
+	// (Continue); Botted that a bot played some of it (the actions
+	// actionBot and actionHuman mark where). The records tell them.
+	Continued, Botted bool
 	// Frozen says that the monsters do nothing, and none comes (the debug
 	// command freeze, as the dojo of Shiren 6).
 	Frozen bool
@@ -555,6 +559,26 @@ func (g *Game) Do(action string, args []string) error {
 			g.beginAction()
 			g.say("冒険は終わった。")
 		}
+		return nil
+	}
+	switch action {
+	case actionBot:
+		// The actions after it are a bot's, until actionHuman: they
+		// are as the player's, and cost nothing themselves.
+		if len(args) != 1 {
+			return fmt.Errorf("%s: a style of bot expected", action)
+		}
+		s, ok := BotStyles[args[0]]
+		if !ok {
+			return fmt.Errorf("%s: unknown style %q", action, args[0])
+		}
+		g.Botted = true
+		g.beginAction()
+		g.say(fmt.Sprintf("Bot（%s）に交代した。", botShortNames[s]))
+		return nil
+	case actionHuman:
+		g.beginAction()
+		g.say("Bot から交代した。")
 		return nil
 	}
 	// Any other action drops the choice the game was waiting for.

@@ -460,6 +460,27 @@ function! s:replays() abort
   unlet g:goda_rogue#prompt_func
   let auto = glob(g:goda_rogue#data_dir . '/replays/auto/*-cave*.replay', 1, 1)
   call s:check('kept replay', len(filter(auto, {_, f -> readfile(f) == readfile(saved)})), 1)
+
+  " Played on from another run (the saved one) at a turn, and handed over
+  " to a bot and taken back.
+  call goda_rogue#suspend()
+  let g:goda_rogue#prompt_func = function('s:fake_prompt')
+  let s:asked = {}
+  call goda_rogue#continue(saved, 2)
+  call s:check('continue asks', get(s:asked, 'choices', []), ['捨てて続きを遊ぶ', 'やめる'])
+  call s:answer(1)
+  unlet g:goda_rogue#prompt_func
+  call s:check('continued', s:messages()[-1], '冒険の続きを始めた（1F、2ターン）。')
+  call goda_rogue#bot_play()
+  call s:check('bot plays', getline('$'), 'Bot（慎重）が遊んでいる  0 手')
+  call goda_rogue#bot_play()
+  call s:check('bot gave back', s:messages()[-1], 'Bot から交代した。')
+  call goda_rogue#bot_play('reckless')
+  call goda_rogue#do('wait')
+  call s:check('a key takes it back', getline('$') !~# '^Bot', 1)
+  let marks = filter(readfile(goda_rogue#last_replay()), {_, l -> l =~# '\t\(bot\|human\)'})
+  call s:check('marks', map(marks, {_, l -> substitute(l, '^\d\+\t', '', '')}),
+        \ ["bot\tcareful", 'human', "bot\treckless", 'human'])
 endfunction
 
 " The debug mode: off by default, on with g:goda_rogue#debug.

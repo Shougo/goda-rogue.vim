@@ -20,7 +20,7 @@ import (
 const recordsFile = "records.tsv"
 
 // recordsHeader is the first line of the file: the columns.
-const recordsHeader = "# 日時\tダンジョン\tシード\t到達\t踏破\t結果\tターン\t時間\tデバッグ"
+const recordsHeader = "# 日時\tダンジョン\tシード\t到達\t踏破\t結果\tターン\t時間\tデバッグ\t続き\tBot"
 
 // Record is a finished run.
 type Record struct {
@@ -33,6 +33,10 @@ type Record struct {
 	Turns   int
 	Time    time.Duration
 	Debug   bool
+	// Continued says that the run went on from another (Game.Continued),
+	// Botted that a bot played some of it (Game.Botted). The files
+	// before them have 9 columns.
+	Continued, Botted bool
 }
 
 // recordOf is the record of the game g, over.
@@ -40,7 +44,7 @@ func recordOf(g *Game) Record {
 	return Record{
 		Date: g.Ended, Dungeon: g.Dungeon.ID, Seed: g.Seed, Depth: g.Depth,
 		Cleared: g.Cleared, Result: g.Over, Turns: g.Turn, Time: g.PlayTime(),
-		Debug: g.Debugged,
+		Debug: g.Debugged, Continued: g.Continued, Botted: g.Botted,
 	}
 }
 
@@ -59,6 +63,7 @@ func (r Record) line() string {
 		r.Date.Format(time.RFC3339), cell(r.Dungeon), cell(r.Seed), strconv.Itoa(r.Depth),
 		flag(r.Cleared), cell(r.Result), strconv.Itoa(r.Turns),
 		strconv.FormatInt(r.Time.Milliseconds(), 10), flag(r.Debug),
+		flag(r.Continued), flag(r.Botted),
 	}, "\t")
 }
 
@@ -97,7 +102,10 @@ func readRecords(path string) ([]Record, error) {
 			continue
 		}
 		c := strings.Split(line, "\t")
-		if len(c) != 9 {
+		if len(c) == 9 {
+			c = append(c, "0", "0")
+		}
+		if len(c) != 11 {
 			continue
 		}
 		date, err1 := time.Parse(time.RFC3339, c[0])
@@ -110,6 +118,7 @@ func readRecords(path string) ([]Record, error) {
 		rs = append(rs, Record{
 			Date: date, Dungeon: c[1], Seed: c[2], Depth: depth, Cleared: c[4] == "1",
 			Result: c[5], Turns: turns, Time: time.Duration(ms) * time.Millisecond, Debug: c[8] == "1",
+			Continued: c[9] == "1", Botted: c[10] == "1",
 		})
 	}
 	return rs, sc.Err()
@@ -133,18 +142,20 @@ func better(a, b Record) bool {
 
 // summary is the record in a line, as Game.Summary.
 func (r Record) summary(name string) string {
-	debug := ""
-	if r.Debug {
-		debug = "[デバッグ] "
-	}
+	debug := runTags(r.Debug, r.Continued, r.Botted)
 	return fmt.Sprintf("%s  %s%s %dF %s  %s  %dターン  シード %s",
 		r.Date.Local().Format("2006-01-02 15:04"), debug, name, r.Depth, r.Result,
 		playTime(r.Time), r.Turns, r.Seed)
 }
 
+// own says whether the run was all the player's: no debug mode, not going
+// on from another run, no bot playing it. Only those are the best and
+// count as clears.
+func (r Record) own() bool { return !r.Debug && !r.Continued && !r.Botted }
+
 // recordLines are the lines to show the records rs: the best run of each
-// dungeon (debug runs never count), then every run, the newest first.
-// names gives the names of the dungeons by ID.
+// dungeon (only the runs all the player's own: Record.own), then every
+// run, the newest first. names gives the names of the dungeons by ID.
 func recordLines(rs []Record, names map[string]string) []string {
 	name := func(id string) string {
 		if n, ok := names[id]; ok {
@@ -159,7 +170,7 @@ func recordLines(rs []Record, names map[string]string) []string {
 	best := map[string]Record{}
 	var dungeons []string
 	for _, r := range rs {
-		if r.Debug {
+		if !r.own() {
 			continue
 		}
 		b, ok := best[r.Dungeon]
@@ -175,11 +186,11 @@ func recordLines(rs []Record, names map[string]string) []string {
 		lines = append(lines, "  "+best[id].summary(name(id)))
 	}
 	if len(dungeons) == 0 {
-		lines = append(lines, "  （デバッグなしの記録はまだない）")
+		lines = append(lines, "  （自分だけで遊んだ記録はまだない）")
 	}
 	won := 0
 	for _, r := range rs {
-		if r.Cleared && !r.Debug {
+		if r.Cleared && r.own() {
 			won++
 		}
 	}

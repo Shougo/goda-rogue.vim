@@ -369,6 +369,10 @@ function! goda_rogue#suspend() abort
   if &filetype !=# 'goda-rogue'
     return
   endif
+  " (The Go side takes the run back from a bot playing it.)
+  call timer_stop(s:drive_timer)
+  let s:drive_timer = -1
+  let s:driving = {}
   try
     call goda#request('rogue', 'do', 'suspend', [], s:size())
   catch
@@ -538,6 +542,123 @@ function! goda_rogue#replay(file = '') abort
   call s:play_replay()
 endfunction
 
+" Play on from the run of the replay {file} (another player's, say): from
+" its end, or from the turn {turn} (the last action done by then), in the
+" current window.  The run is the player's from there, marked [続き] in the
+" records; its replay starts with the actions of {file}.
+function! goda_rogue#continue(file, turn = 0) abort
+  try
+    let last = goda#request('rogue', 'last', goda_rogue#last_replay())
+  catch
+    call s:print_error(v:exception)
+    return
+  endtry
+  let options = #{from: fnamemodify(expand(a:file, 1), ':p'), turn: a:turn,
+        \ replay: goda_rogue#last_replay(),
+        \ keep: get(g:, 'goda_rogue#kept_replays', 50)}
+  if last.state ==# 'suspended'
+    call s:select(printf('中断した冒険があります（%s %dF  %dターン  %s）',
+          \ last.name, last.depth, last.turn, last.time),
+          \ ['捨てて続きを遊ぶ', 'やめる'],
+          \ {idx -> idx == 1 ? s:continue(options) : 0})
+    return
+  endif
+  call s:continue(options)
+endfunction
+
+function! s:continue(options) abort
+  call s:open_buffer()
+  try
+    let screen = goda#request('rogue', 'continue', a:options, s:size())
+  catch
+    call s:print_error(v:exception)
+    return
+  endtry
+  call delete(s:memo_path('run'))
+  call s:draw(screen)
+  call s:hint_mappings()
+endfunction
+
+" Hand the run being played over to a bot of the style {style}
+" ("careful", the default, or "reckless"), which plays it on an action
+" every g:goda_rogue#replay_interval milliseconds; again (or any key of the
+" game), take it back.  The replay marks where, and the records show the
+" run as [Bot].
+function! goda_rogue#bot_play(style = 'careful') abort
+  if &filetype !=# 'goda-rogue'
+    return
+  endif
+  if !empty(s:driving)
+    call s:stop_driving(v:true)
+    return
+  endif
+  try
+    let screen = goda#request('rogue', 'drive', a:style, s:size())
+  catch
+    call s:print_error(v:exception)
+    return
+  endtry
+  call s:draw(screen)
+  let s:driving = #{bufnr: bufnr('%')}
+  let s:drive_timer = timer_start(get(g:, 'goda_rogue#replay_interval', 300),
+        \ {-> s:drive_tick()}, #{repeat: -1})
+endfunction
+
+" The bot playing the player's run: its buffer, and its timer.
+let s:driving = {}
+let s:drive_timer = -1
+
+function! s:drive_tick() abort
+  if empty(s:driving)
+    call timer_stop(s:drive_timer)
+    return
+  endif
+  let winids = win_findbuf(s:driving.bufnr)
+  if empty(winids)
+    " Not shown: the player has it back.
+    call s:stop_driving(v:true)
+    return
+  endif
+  call win_execute(winids[0], 'call s:drive_step()')
+endfunction
+
+function! s:drive_step() abort
+  try
+    let r = goda#request('rogue', 'drive_step', 1, s:size())
+  catch
+    call s:stop_driving(v:false)
+    call s:print_error(v:exception)
+    return
+  endtry
+  call s:draw(r.screen)
+  if r.done
+    call s:stop_driving(v:false)
+  endif
+endfunction
+
+" Stop the timer of the bot playing the run; with {back}, tell the game
+" that the player takes it back.
+function! s:stop_driving(back) abort
+  call timer_stop(s:drive_timer)
+  let s:drive_timer = -1
+  if empty(s:driving)
+    return
+  endif
+  let bufnr = s:driving.bufnr
+  let s:driving = {}
+  if a:back
+    try
+      let screen = goda#request('rogue', 'drive', '', s:size())
+    catch
+      call s:print_error(v:exception)
+      return
+    endtry
+    if bufnr('%') == bufnr
+      call s:draw(screen)
+    endif
+  endif
+endfunction
+
 " Watch a bot play a new run in the current window, as a replay is watched:
 " it plays by itself, an action every g:goda_rogue#replay_interval
 " milliseconds; goda_rogue#replay_pause() and goda_rogue#replay_step() pause
@@ -627,6 +748,10 @@ function! s:step(n) abort
 endfunction
 
 function! s:stop_watching() abort
+  " (A new game: the bot playing the old one stops with it.)
+  call timer_stop(s:drive_timer)
+  let s:drive_timer = -1
+  let s:driving = {}
   call timer_stop(s:replay_timer)
   let s:replay_timer = -1
   let s:watching = {}
@@ -641,6 +766,14 @@ endfunction
 function! goda_rogue#do(action, ...) abort
   if &filetype !=# 'goda-rogue'
     return
+  endif
+  if !empty(s:driving) && index(['redraw', 'log', 'map', 'items',
+        \ 'catalog', 'monsters'], a:action) < 0
+    " Any key of the game takes the run back from the bot (the Go side
+    " says so in the run).
+    call timer_stop(s:drive_timer)
+    let s:drive_timer = -1
+    let s:driving = {}
   endif
   if a:action ==# 'suspend'
     call goda_rogue#suspend()

@@ -52,7 +52,10 @@ type Bot struct {
 	// merge far less than a player: they do not learn what pots are by
 	// trying them.
 	GearAt func(depth int) int
-	rng    *rand.Rand
+	// steps is how many things it did playing a player's run (the
+	// plugin's drive).
+	steps int
+	rng   *rand.Rand
 	// plan is what to answer to the prompts it opened: an item of the
 	// inventory, then a command.
 	plan []botStep

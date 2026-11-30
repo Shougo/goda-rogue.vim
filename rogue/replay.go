@@ -67,6 +67,9 @@ type Replay struct {
 	Revision string
 	// Debug says whether the run could use the debug mode.
 	Debug bool
+	// Continued is how many of the actions are those of another run that
+	// this one goes on from (Continue); 0 for none.
+	Continued int
 	// Events are those before the first action (the first floor).
 	Events  []string
 	Actions []ReplayAction
@@ -86,6 +89,13 @@ type ReplayAction struct {
 
 // recorded says whether the action goes in the replay: those that change
 // the game (looking and choosing too), not those that only show it.
+// The actions that mark where a bot plays the run and where the player
+// takes it back (Game.Do).
+const (
+	actionBot   = "bot"
+	actionHuman = "human"
+)
+
 func recorded(action string) bool {
 	switch action {
 	case "redraw", "log", "map", "items", "catalog", "monsters":
@@ -161,6 +171,12 @@ func ParseReplay(r io.Reader) (*Replay, error) {
 					rp.Revision = value
 				case "debug":
 					rp.Debug = value == "1"
+				case "continued":
+					c, err := strconv.Atoi(value)
+					if err != nil {
+						return nil, fmt.Errorf("%d: continued: %w", n, err)
+					}
+					rp.Continued = c
 				}
 			}
 			continue
@@ -237,6 +253,7 @@ func (rp *Replay) NewReplayGame(d *Dungeon) (*Game, error) {
 	}
 	g := NewGame(d, rp.Seed)
 	g.DebugMode = rp.Debug
+	g.Continued = rp.Continued > 0
 	if err := checkEvents(0, rp.Events, g.takeEvents()); err != nil {
 		return nil, err
 	}
@@ -329,6 +346,13 @@ type Recorder struct {
 // NewRecorder starts the replay file path (made anew) of the game g, just
 // started.
 func NewRecorder(path string, g *Game) (*Recorder, error) {
+	return newRecorder(path, g, nil)
+}
+
+// newRecorder is NewRecorder; with from, g goes on from the run of the
+// replay from (its actions all done: Continue), which the file starts
+// with.
+func newRecorder(path string, g *Game, from *Replay) (*Recorder, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
 	}
@@ -351,8 +375,19 @@ func NewRecorder(path string, g *Game) (*Recorder, error) {
 	if g.DebugMode {
 		b.WriteString("debug\t1\n")
 	}
+	if from != nil {
+		fmt.Fprintf(&b, "continued\t%d\n", len(from.Actions))
+	}
 	b.WriteString("---\n")
-	writeEvents(&b, g.takeEvents())
+	if from != nil {
+		// The run it goes on from, to replay it whole.
+		writeEvents(&b, from.Events)
+		for _, a := range from.Actions {
+			writeAction(&b, a.Time, a.Action, a.Args, a.Events)
+		}
+	} else {
+		writeEvents(&b, g.takeEvents())
+	}
 	if err := r.write(b.String()); err != nil {
 		f.Close()
 		return nil, err
@@ -372,13 +407,18 @@ func AppendRecorder(path string) (*Recorder, error) {
 // Action writes the action done at the play time t, and its events.
 func (r *Recorder) Action(t time.Duration, action string, args []string, events []string) error {
 	var b strings.Builder
+	writeAction(&b, t, action, args, events)
+	return r.write(b.String())
+}
+
+// writeAction writes the line of an action, and its events.
+func writeAction(b *strings.Builder, t time.Duration, action string, args []string, events []string) {
 	b.WriteString(strconv.FormatInt(t.Milliseconds(), 10))
 	for _, s := range append([]string{action}, args...) {
 		b.WriteString("\t" + quoteArg(s))
 	}
 	b.WriteString("\n")
-	writeEvents(&b, events)
-	return r.write(b.String())
+	writeEvents(b, events)
 }
 
 // Close closes the file.
