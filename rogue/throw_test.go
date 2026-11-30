@@ -129,12 +129,12 @@ func TestThrow(t *testing.T) {
 		t.Errorf("items %v", g.Items)
 	}
 
-	// Missing, it flies on and falls (as anything thrown that misses).
+	// Missing, it falls at its feet (as anything thrown that misses).
 	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.PlayerThrowRate = 0 })
 	m.Pos, m.Dozing = Point{r.X + 2, r.Y}, true
 	hp = m.HP
 	command(t, g, carry(g, "tetsuken", 0), commandThrow)
-	if m.HP != hp || len(g.Items) != 1 {
+	if m.HP != hp || len(g.Items) != 1 || chebyshev(g.Items[0].Pos, m.Pos) > 1 {
 		t.Errorf("HP %d/%d, items %v", m.HP, hp, g.Items)
 	}
 	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.PlayerThrowRate = 100 })

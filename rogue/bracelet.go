@@ -114,13 +114,18 @@ func (g *Game) blastDamage(n int) int {
 func (g *Game) clumsy(it *Item, m *Monster) {
 	g.use(EffectClumsy)
 	g.say(m.Name + "に当たらなかった。")
-	if it.Def.Category == CategoryPot {
-		g.smash(it, m.Pos)
-	} else {
-		g.land(it, m.Pos)
-	}
+	g.fallAt(it, m.Pos)
 	if t := g.TrapAt(m.Pos); t != nil && slices.Contains(g.Monsters, m) {
 		g.monsterSprings(m, t)
+	}
+}
+
+// fallAt is the thrown item it falling at p, a pot breaking there.
+func (g *Game) fallAt(it *Item, p Point) {
+	if it.Def.Category == CategoryPot {
+		g.smash(it, p)
+	} else {
+		g.land(it, p)
 	}
 }
 

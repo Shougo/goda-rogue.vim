@@ -61,9 +61,18 @@ func (g *Game) throwItem(it *Item) {
 		}
 		// What the player throws at an ally never misses (Shougo
 		// 2026-11-29: a grass to heal it, say), but under 身かわし.
-		if !m.Ally && !hits(g.rng, r.PlayerThrowRate) || g.scented(EffectIncenseDodge) {
+		if g.scented(EffectIncenseDodge) {
 			g.say(m.Name + "に当たらなかった。")
 			continue
+		}
+		if !m.Ally && !hits(g.rng, r.PlayerThrowRate) {
+			// Missed, it falls at m's feet (Shougo 2026-12-01), as with
+			// 投げ下手.
+			g.say(m.Name + "に当たらなかった。")
+			if !usedUp {
+				g.fallAt(thrown, m.Pos)
+			}
+			return
 		}
 		if g.dodges(m) {
 			g.say(m.Name + "は身をかわした！")
