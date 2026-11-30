@@ -223,6 +223,9 @@ const (
 	MagicInvisible MagicEffect = "透明"
 	MagicRage      MagicEffect = "怒り"
 	MagicDrain     MagicEffect = "吸収"
+	// MagicWhiff: its blows miss for whiffTurns (Shougo 2026-12-01: the
+	// staff of 空振り); its special attacks and shots hit still.
+	MagicWhiff MagicEffect = "空振り"
 )
 
 // magicEffects are the effects, in a fixed order, for the error that lists
@@ -231,7 +234,7 @@ var magicEffects = []MagicEffect{
 	MagicWarp, MagicHaste, MagicBlow, MagicConfuse, MagicSlow, MagicSleep,
 	MagicSeal, MagicHalf, MagicQuarter, MagicLevel1, MagicLevel3, MagicBlind,
 	MagicBind, MagicLevelUp, MagicUnhurt, MagicPoison,
-	MagicPull, MagicHeal, MagicInvisible, MagicRage, MagicDrain,
+	MagicPull, MagicHeal, MagicInvisible, MagicRage, MagicDrain, MagicWhiff,
 }
 
 // The strengths of the bolts of 2026-11-28.
@@ -239,6 +242,8 @@ const (
 	healBolt  = 100
 	drainHP   = 50
 	rageTurns = 20
+	// whiffTurns is how long 空振り lasts.
+	whiffTurns = 15
 	// rageRate is the damage (%) of the blows of one angry.
 	rageRate = 150
 )

@@ -140,6 +140,7 @@ var magicTexts = map[MagicEffect]string{
 	MagicHeal:      "%sの HP を 100 回復する。",
 	MagicInvisible: "%sの姿を見えなくする（目薬草で見える）。",
 	MagicRage:      "%sを 20 ターン怒らせる（与えるダメージが 1.5 倍）。",
+	MagicWhiff:     "%sを 15 ターン空振りさせる（通常の攻撃が当たらない。特技や射撃は当たる）。",
 	MagicDrain:     "%sから HP を 50 吸い取る（自分の HP が回復する）。",
 	MagicLevel1:    "%sのレベルを 1 下げる。",
 	MagicLevel3:    "%sのレベルを 3 下げる。",

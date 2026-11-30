@@ -388,6 +388,7 @@ toumeizue	杖	透明の杖	杖	0	透明	0	4-6	-	0	120
 kabezue	杖	壁作りの杖	杖	0	壁作り	0	4-6	-	0	450
 gekigenzue	杖	激減の杖	杖	0	HP1/4	0	3-5	-	0	700
 ikarizue	杖	怒りの杖	杖	0	怒り	0	4-6	-	0	350
+karaburizue	杖	空振りの杖	杖	0	空振り	0	4-6	-	0	500
 tobitsukizue	杖	飛びつきの杖	杖	0	飛びつき	0	4-6	-	0	550
 kyuushuuzue	杖	吸収の杖	杖	0	吸収	0	3-5	-	0	800
 michibikizue	杖	導きの杖	杖	0	導き	0	3-5	-	0	320

@@ -399,7 +399,8 @@ func killTurns(g *Game, m *Monster) float64 {
 	// hitting by the hit rate.
 	blow := max(float64(g.Attack())*k/(k+float64(m.Defense))*scentShare(g), 1)
 	blows := math.Ceil(float64(m.MaxHP)/blow - 1e-9)
-	return drainTurns(g, m, blows*100/float64(max(r.PlayerHitRate, 1)))
+	// (Whiffing, the blows miss for its turns first.)
+	return float64(g.Whiff) + drainTurns(g, m, blows*100/float64(max(r.PlayerHitRate, 1)))
 }
 
 // killedFoe returns m as a foe attacking from the turn first until the
@@ -421,8 +422,9 @@ func killedFoe(g *Game, m *Monster, first int, t float64) foe {
 // player, by the damage (index 0 a miss), by the combat formula: a hit
 // rate, then a damage spread evenly over +-1/8, rounded, at least 1.
 func hitDamages(g *Game, m *Monster) []float64 {
-	if _, ok := m.ability(AbilityRust); ok {
-		// A rust bug never attacks.
+	if _, ok := m.ability(AbilityRust); ok || m.Whiff > 0 {
+		// A rust bug never attacks; one whiffing misses (空振り; for the
+		// turns of the reckoning, about as many).
 		return []float64{1}
 	}
 	p := damageChances(g, m.Attack, float64(g.Dungeon.Rules.MonsterHitRate)/100)

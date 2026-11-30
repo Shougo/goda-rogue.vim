@@ -836,6 +836,10 @@ func (g *Game) blow(m *Monster, share float64, ahead bool) {
 	m.Dozing = false
 	g.provoke(m)
 	r := g.Dungeon.Rules
+	if g.Whiff > 0 {
+		g.say("攻撃は空振りした。")
+		return
+	}
 	if !hits(g.rng, r.PlayerHitRate) && !g.sealChance(SealSure) {
 		g.say(m.Name + "にかわされた。")
 		return
@@ -1012,6 +1016,11 @@ func (g *Game) tick(rest bool) {
 	if g.Unhurt > 0 {
 		if g.Unhurt--; g.Unhurt == 0 {
 			g.say("無敵の効果が切れた。")
+		}
+	}
+	if g.Whiff > 0 {
+		if g.Whiff--; g.Whiff == 0 {
+			g.say("攻撃が当たるようになった。")
 		}
 	}
 	for _, w := range []*int{&g.AttackDown, &g.DefenseDown} {

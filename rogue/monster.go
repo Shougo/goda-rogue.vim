@@ -506,6 +506,10 @@ func (g *Game) hitPlayer(m *Monster) {
 		g.drainPlayer(m, name, a.Values[1])
 		return
 	}
+	if m.Whiff > 0 {
+		g.say(name + "の攻撃は空振りした。")
+		return
+	}
 	base := damage(g.rng, m.Attack, g.Defense(), r.DefenseK)
 	if m.Rage > 0 {
 		base = base * rageRate / 100
@@ -573,6 +577,12 @@ func (g *Game) hitMonster(a, m *Monster) {
 			g.wounded(m)
 		} else {
 			g.kill(m, a, false, shown)
+		}
+		return
+	}
+	if a.Whiff > 0 {
+		if shown {
+			g.say(a.Name + "の攻撃は空振りした。")
 		}
 		return
 	}

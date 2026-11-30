@@ -499,6 +499,7 @@
 床	1	99	kaensou	1
 床	1	99	ichijishinogi	1
 床	1	99	konranzue	1
+床	1	99	karaburizue	1
 床	1	99	suiminzue	1
 床	1	99	metsubushizue	1
 床	1	99	kanashibarizue	1
@@ -518,6 +519,7 @@
 よろず	1	99	kaensou	1
 よろず	1	99	ichijishinogi	1
 よろず	1	99	konranzue	1
+よろず	1	99	karaburizue	1
 よろず	1	99	suiminzue	1
 よろず	1	99	metsubushizue	1
 よろず	1	99	kanashibarizue	1

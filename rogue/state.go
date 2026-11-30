@@ -26,6 +26,10 @@ type States struct {
 	Unhurt int
 	// Rage is the turns left of 怒り (the staff): its blows do rageRate %.
 	Rage int
+	// Whiff is the turns left of 空振り (the staff, the trap): its blows
+	// miss; its special attacks and shots, thrown things and staffs do
+	// not.
+	Whiff int
 	// Invisible says that a monster is seen no more (the staff of 透明),
 	// as one of 影, until 目薬草.
 	Invisible bool
@@ -57,6 +61,7 @@ var stateTexts = map[MagicEffect]struct{ player, monster string }{
 	MagicBlind:   {"目が見えなくなった！", "は目が見えなくなった。"},
 	MagicBind:    {"かなしばりになった！", "はかなしばりになった！"},
 	MagicUnhurt:  {"無敵になった！", "は無敵になった！"},
+	MagicWhiff:   {"攻撃が当たらなくなった！", "は攻撃が当たらなくなった！"},
 }
 
 // take brings the state of the bolt e, and says whether e is one of a
@@ -81,6 +86,8 @@ func (s *States) take(e MagicEffect) bool {
 		s.Unhurt = unhurtTurns
 	case MagicRage:
 		s.Rage = rageTurns
+	case MagicWhiff:
+		s.Whiff = whiffTurns
 	case MagicInvisible:
 		s.Invisible = true
 	default:
@@ -99,7 +106,7 @@ func (s States) names(sealed string) []string {
 	}{
 		{s.Confused > 0, "混乱"}, {s.Slowed > 0, "鈍足"}, {s.Hasted > 0, "倍速"},
 		{s.Asleep > 0, "睡眠"}, {s.Sealed, sealed}, {s.Blind > 0, "目つぶし"}, {s.Bound > 0, "かなしばり"}, {s.Zowa > 0, "同士討ち"}, {s.Unhurt > 0, "無敵"},
-		{s.Rage > 0, "怒り"}, {s.Invisible, "透明"},
+		{s.Rage > 0, "怒り"}, {s.Whiff > 0, "空振り"}, {s.Invisible, "透明"},
 	} {
 		if st.on {
 			ns = append(ns, st.name)
@@ -117,6 +124,9 @@ func (s *States) actions(n, turn int) int {
 	}
 	if s.Rage > 0 {
 		s.Rage--
+	}
+	if s.Whiff > 0 {
+		s.Whiff--
 	}
 	if s.Bound > 0 {
 		// (An ally's count is in alliesBound.)

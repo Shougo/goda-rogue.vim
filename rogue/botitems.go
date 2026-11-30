@@ -74,6 +74,8 @@ func affected(g *Game, ms []*Monster, m *Monster, e MagicEffect) []*Monster {
 		}
 	case MagicRage:
 		c.Attack = c.Attack * 3 / 2
+	case MagicWhiff:
+		c.States.take(e)
 	case MagicLevelUp:
 		if next := g.Dungeon.nextRank(c.Def); next != nil {
 			c.Def, c.MaxHP, c.Attack, c.Defense, c.Speed = next, next.HP, next.Attack, next.Defense, next.Speed

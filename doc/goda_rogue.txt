@@ -1152,7 +1152,10 @@ The built-in dungeons:
 				             it), 回復 (100 HP), 透明 (a
 				             monster unseen), 怒り (20
 				             turns of blows of 1.5 times),
-				             吸収 (50 HP to the player)
+				             吸収 (50 HP to the player),
+				             空振り (15 turns: the blows
+				             miss; special attacks, shots,
+				             things thrown and staffs not)
 				眠り, optional, is the share of the kind
 				asleep on a new floor, a percent (- for a
 				third).  落とし物, optional, is what it
@@ -1219,7 +1222,7 @@ The built-in dungeons:
 				魔法 of monsters.txt: ワープ 倍速 混乱 鈍足
 				睡眠 封印 HP1/2 HP1/4 レベル-1 レベル-3
 				かなしばり レベル+1 無敵 毒 引き寄せ 回復
-				透明 怒り 吸収
+				透明 怒り 吸収 空振り
 				目つぶし: 10 turns, the player sees only
 				next to it, a monster walks at random):
 				a grass on who drinks it, or on the monster
@@ -1494,8 +1497,8 @@ with 家=x,y and 戸=x,y (its place and the door it guards), 敵対 (an angry
 shopkeeper).  Of a trap: 見える.
 
 The states, of a monster or of the player (the line 状態): 混乱=N, 鈍足=N,
-倍速=N, 睡眠=N, 封印, 目つぶし=N, かなしばり=N, 同士討ち=N (the turns
-left); of the player only: 攻撃ダウン=N, 防御ダウン=N, パワーアップ=N, 予防,
+倍速=N, 睡眠=N, 封印, 目つぶし=N, かなしばり=N, 同士討ち=N, 空振り=N (the
+turns left); of the player only: 攻撃ダウン=N, 防御ダウン=N, パワーアップ=N, 予防,
 手ぶら, 千里眼, あかり, 停止 (debug freeze), 不死身 (debug invincible).
 
 The shop is its ID in shops.txt and its area x,y,w,h; its shopkeepers are

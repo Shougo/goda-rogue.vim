@@ -38,9 +38,12 @@ const (
 	TrapOnigiri TrapEffect = "おにぎり"
 	// TrapSeal seals the mouth of the player for the floor (口封じ).
 	TrapSeal TrapEffect = "封印"
+	// TrapWhiff: the blows of the player miss for 強さ turns (空振り,
+	// Shougo 2026-12-01).
+	TrapWhiff TrapEffect = "空振り"
 )
 
-var trapEffects = []TrapEffect{TrapPit, TrapMine, TrapBigMine, TrapSnare, TrapPoison, TrapSleep, TrapWarp, TrapHunger, TrapRust, TrapRot, TrapCurse, TrapOnigiri, TrapSeal}
+var trapEffects = []TrapEffect{TrapPit, TrapMine, TrapBigMine, TrapSnare, TrapPoison, TrapSleep, TrapWarp, TrapHunger, TrapRust, TrapRot, TrapCurse, TrapOnigiri, TrapSeal, TrapWhiff}
 
 // Trap is a trap on the floor; Found says whether the player knows it.
 type Trap struct {
@@ -143,6 +146,7 @@ var trapTexts = map[TrapEffect]string{
 	TrapRot:     "持っているおにぎりがすべて腐る（壺の中は無事）。",
 	TrapCurse:   "装備以外の持ち物がどれか呪われる。",
 	TrapSeal:    "口が封じられる（そのフロアの間、食べる・飲む・読むができない）。",
+	TrapWhiff:   "しばらく攻撃が当たらなくなる（空振り）。",
 	TrapOnigiri: "持ち物が 1 つおにぎりになる（装備中の物、壺、食料はならない。敵が踏むと、その敵がおにぎりになる）。踏むと壊れることがある。",
 }
 
@@ -248,6 +252,9 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		g.mayBreak(t)
 	case TrapSeal:
 		g.afflict(MagicSeal)
+	case TrapWhiff:
+		g.Whiff = max(g.Whiff, n)
+		g.say(stateTexts[MagicWhiff].player)
 	}
 	return true
 }
@@ -339,6 +346,9 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 	case TrapSnare, TrapSleep:
 		m.Asleep = max(m.Asleep, n)
 		say(m.Name + "は動けなくなった。")
+	case TrapWhiff:
+		m.Whiff = max(m.Whiff, n)
+		say(m.Name + stateTexts[MagicWhiff].monster)
 	case TrapWarp:
 		if p, ok := g.freeTile(); ok {
 			m.Pos = p

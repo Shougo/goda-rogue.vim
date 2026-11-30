@@ -174,6 +174,7 @@
 床	1	30	fukou	1
 床	1	30	ichijishinogi	1
 床	1	30	konranzue	1
+床	1	30	karaburizue	1
 床	1	30	suiminzue	1
 床	1	30	metsubushizue	1
 床	1	30	kanashibarizue	1
@@ -365,6 +366,7 @@
 よろず	1	30	fukou	1
 よろず	1	30	ichijishinogi	1
 よろず	1	30	konranzue	1
+よろず	1	30	karaburizue	1
 よろず	1	30	suiminzue	1
 よろず	1	30	metsubushizue	1
 よろず	1	30	kanashibarizue	1
@@ -683,6 +685,7 @@
 変化	1	30	fukou	1
 変化	1	30	ichijishinogi	1
 変化	1	30	konranzue	1
+変化	1	30	karaburizue	1
 変化	1	30	suiminzue	1
 変化	1	30	metsubushizue	1
 変化	1	30	kanashibarizue	1

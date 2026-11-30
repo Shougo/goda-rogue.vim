@@ -493,6 +493,7 @@
 床	1	50	kaensou	1
 床	1	50	ichijishinogi	1
 床	1	50	konranzue	1
+床	1	50	karaburizue	1
 床	1	50	suiminzue	1
 床	1	50	metsubushizue	1
 床	1	50	kanashibarizue	1
@@ -512,6 +513,7 @@
 よろず	1	50	kaensou	1
 よろず	1	50	ichijishinogi	1
 よろず	1	50	konranzue	1
+よろず	1	50	karaburizue	1
 よろず	1	50	suiminzue	1
 よろず	1	50	metsubushizue	1
 よろず	1	50	kanashibarizue	1

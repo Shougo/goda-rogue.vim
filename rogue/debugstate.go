@@ -51,7 +51,7 @@ import (
 // shopkeeper). Of a trap: 見える.
 //
 // The states, of a monster or of the player (the line 状態): 混乱=N,
-// 鈍足=N, 倍速=N, 睡眠=N, 封印, 目つぶし=N, かなしばり=N, 同士討ち=N (the
+// 鈍足=N, 倍速=N, 睡眠=N, 封印, 目つぶし=N, かなしばり=N, 同士討ち=N, 空振り=N (the
 // turns left); of the player only: 攻撃ダウン=N, 防御ダウン=N,
 // パワーアップ=N, 予防, 手ぶら, 千里眼, あかり, 停止, 不死身.
 //
@@ -612,7 +612,7 @@ func statesAttrs(s States) []string {
 	for _, f := range []struct {
 		n    int
 		name string
-	}{{s.Confused, "混乱"}, {s.Slowed, "鈍足"}, {s.Hasted, "倍速"}, {s.Asleep, "睡眠"}, {s.Blind, "目つぶし"}, {s.Bound, "かなしばり"}, {s.Zowa, "同士討ち"}} {
+	}{{s.Confused, "混乱"}, {s.Slowed, "鈍足"}, {s.Hasted, "倍速"}, {s.Asleep, "睡眠"}, {s.Blind, "目つぶし"}, {s.Bound, "かなしばり"}, {s.Zowa, "同士討ち"}, {s.Whiff, "空振り"}} {
 		if f.n > 0 {
 			a = append(a, fmt.Sprintf("%s=%d", f.name, f.n))
 		}
@@ -631,7 +631,7 @@ func stateAttr(s *States, k, v string) (bool, error) {
 		return true, nil
 	}
 	turns := map[string]*int{"混乱": &s.Confused, "鈍足": &s.Slowed, "倍速": &s.Hasted, "睡眠": &s.Asleep,
-		"目つぶし": &s.Blind, "かなしばり": &s.Bound, "同士討ち": &s.Zowa}
+		"目つぶし": &s.Blind, "かなしばり": &s.Bound, "同士討ち": &s.Zowa, "空振り": &s.Whiff}
 	p, ok := turns[k]
 	if !ok {
 		return false, nil

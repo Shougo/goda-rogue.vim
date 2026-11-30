@@ -80,7 +80,10 @@ func TestContinue(t *testing.T) {
 	t.Cleanup(p.stop)
 	other := filepath.Join(dir, "other.replay")
 	size := map[string]any{"width": 80, "height": 24}
-	request(t, p, "start", map[string]any{"dungeon": "cave", "seed": "peace", "replay": other}, size)
+	// (Invincible, in the debug mode: 12 turns of waiting kill on some
+	// floors, and the floors change with the data.)
+	request(t, p, "start", map[string]any{"dungeon": "cave", "seed": "peace", "replay": other, "debug": true}, size)
+	request(t, p, "do", "debug", []any{"invincible"}, size)
 	for range 12 {
 		request(t, p, "do", "wait", []any{}, size)
 	}
@@ -98,7 +101,8 @@ func TestContinue(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rp.Continued != 5 || len(rp.Actions) != 6 {
+	// (The debug action and 5 turns; and the turn after.)
+	if rp.Continued != 6 || len(rp.Actions) != 7 {
 		t.Errorf("continued %d, %d actions", rp.Continued, len(rp.Actions))
 	}
 	_, g, err := replayGame(path)
@@ -119,7 +123,8 @@ func TestContinue(t *testing.T) {
 		t.Error("went on from the replay of the last run")
 	}
 
-	// A run over.
+	// A run over (mortal again).
+	request(t, p, "do", "debug", []any{"invincible"}, size)
 	request(t, p, "drive", "reckless", size)
 	request(t, p, "drive_step", -1, size)
 	if p.game.Over == "" {
