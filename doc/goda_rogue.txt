@@ -1160,7 +1160,13 @@ The built-in dungeons:
 				             吸収 (50 HP to the player),
 				             空振り (15 turns: the blows
 				             miss; special attacks, shots,
-				             things thrown and staffs not)
+				             things thrown and staffs not).
+				             A state brought again (a
+				             monster, a trap, a staff)
+				             leaves the turns left as
+				             they are; a grass the player
+				             drinks makes them the more
+				             of the two.
 				眠り, optional, is the share of the kind
 				asleep on a new floor, a percent (- for a
 				third).  落とし物, optional, is what it

@@ -67,29 +67,40 @@ var stateTexts = map[MagicEffect]struct{ player, monster string }{
 }
 
 // take brings the state of the bolt e, and says whether e is one of a
-// state (the same for the player and a monster).
-func (s *States) take(e MagicEffect) bool {
+// state (the same for the player and a monster). own says that it brings
+// it on itself (the player drinking a grass): the turns left are the
+// more of the two; otherwise (a monster, a trap, a staff) a state it is
+// in already stays as it is (Shougo 2026-12-01, as マカ).
+func (s *States) take(e MagicEffect, own bool) bool {
+	set := func(turns *int, n int) {
+		if own {
+			*turns = max(*turns, n)
+		} else if *turns == 0 {
+			*turns = n
+		}
+	}
 	switch e {
 	case MagicConfuse:
-		s.Confused = confuseTurns
+		set(&s.Confused, confuseTurns)
 	case MagicSlow:
-		s.Slowed, s.Hasted = slowTurns, 0
+		set(&s.Slowed, slowTurns)
+		s.Hasted = 0
 	case MagicSleep:
-		s.Asleep = sleepTurns
+		set(&s.Asleep, sleepTurns)
 	case MagicSeal:
 		s.Sealed = true
 	case MagicBlind:
-		s.Blind = blindTurns
+		set(&s.Blind, blindTurns)
 	case MagicBind:
 		// (An enemy is freed by a blow only; the count is for the
 		// player and the allies.)
-		s.Bound = boundTurns
+		set(&s.Bound, boundTurns)
 	case MagicUnhurt:
-		s.Unhurt = unhurtTurns
+		set(&s.Unhurt, unhurtTurns)
 	case MagicRage:
-		s.Rage = rageTurns
+		set(&s.Rage, rageTurns)
 	case MagicWhiff:
-		s.Whiff = whiffTurns
+		set(&s.Whiff, whiffTurns)
 	case MagicInvisible:
 		s.Invisible = true
 	default:

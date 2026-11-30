@@ -31,8 +31,12 @@ const (
 )
 
 // afflict brings the state e to the player, unless a bracelet wards it
-// off.
-func (g *Game) afflict(e MagicEffect) {
+// off; not its own doing (States.take).
+func (g *Game) afflict(e MagicEffect) { g.afflictAs(e, false) }
+
+// afflictAs is afflict, own saying whether the player brings it on
+// itself (a grass it drinks, an onigiri it eats).
+func (g *Game) afflictAs(e MagicEffect, own bool) {
 	switch {
 	case g.prevents(e):
 		return
@@ -57,7 +61,7 @@ func (g *Game) afflict(e MagicEffect) {
 		g.say("盾が守った。")
 		return
 	}
-	g.States.take(e)
+	g.States.take(e, own)
 	g.say(stateTexts[e].player)
 }
 
@@ -111,20 +115,24 @@ func (g *Game) afflictBy(m *Monster, a Ability) bool {
 		g.afflict(MagicSeal)
 	case afflictBlind:
 		g.say(m.Name + "は目をくらませてきた！")
+		before := g.Blind
 		g.afflict(MagicBlind)
-		if g.Blind > 0 {
+		if before == 0 && g.Blind > 0 {
+			// (Its own turns; a state it is in stays: States.take.)
 			g.Blind = turns
 		}
 	case afflictSleep:
 		g.say(m.Name + "は眠りの霧を吹きかけた！")
+		before := g.Asleep
 		g.afflict(MagicSleep)
-		if g.Asleep > 0 {
+		if before == 0 && g.Asleep > 0 {
 			g.Asleep = turns
 		}
 	case afflictConfuse:
 		g.say(m.Name + "はにらみつけた！")
+		before := g.Confused
 		g.afflict(MagicConfuse)
-		if g.Confused > 0 {
+		if before == 0 && g.Confused > 0 {
 			g.Confused = turns
 		}
 	case afflictWeaken:

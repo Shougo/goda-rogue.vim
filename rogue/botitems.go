@@ -38,7 +38,7 @@ func affected(g *Game, ms []*Monster, m *Monster, e MagicEffect) []*Monster {
 	case MagicWarp:
 		return slices.DeleteFunc(slices.Clone(ms), func(o *Monster) bool { return o == m })
 	case MagicConfuse, MagicSleep, MagicSeal:
-		c.States.take(e)
+		c.States.take(e, false)
 	case MagicSlow:
 		if m.Slowed > 0 {
 			// Slowed already: another wave does nothing more (the bots
@@ -75,7 +75,7 @@ func affected(g *Game, ms []*Monster, m *Monster, e MagicEffect) []*Monster {
 	case MagicRage:
 		c.Attack = c.Attack * 3 / 2
 	case MagicWhiff:
-		c.States.take(e)
+		c.States.take(e, false)
 	case MagicLevelUp:
 		if next := g.Dungeon.nextRank(c.Def); next != nil {
 			c.Def, c.MaxHP, c.Attack, c.Defense, c.Speed = next, next.HP, next.Attack, next.Defense, next.Speed

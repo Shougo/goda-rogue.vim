@@ -82,7 +82,8 @@ func (g *Game) magicOnPlayer(e MagicEffect, d Point, m *Monster) {
 		g.say("吹き飛ばされた。")
 		g.flingPlayer(d, m)
 	case MagicConfuse, MagicSlow, MagicSleep, MagicSeal, MagicBlind, MagicBind, MagicUnhurt, MagicWhiff:
-		g.afflict(e)
+		// (m nil: a grass the player drinks.)
+		g.afflictAs(e, m == nil)
 	case MagicLevelUp:
 		g.levelUp()
 	case MagicPoison:
@@ -157,13 +158,13 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 			g.wounded(f)
 		}
 	case MagicRage:
-		f.States.take(e)
+		f.States.take(e, false)
 		say("は怒り出した！")
 	case MagicInvisible:
-		f.States.take(e)
+		f.States.take(e, false)
 		say("の姿が消えた！")
 	case MagicConfuse, MagicSlow, MagicSleep, MagicSeal, MagicBlind, MagicBind, MagicUnhurt, MagicWhiff:
-		f.States.take(e)
+		f.States.take(e, false)
 		if f.Ally && e != MagicBind {
 			// (Another state frees an ally of かなしばり.)
 			f.Bound = 0

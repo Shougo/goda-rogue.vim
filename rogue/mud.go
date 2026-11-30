@@ -119,7 +119,8 @@ func (g *Game) eatRotten(n int) {
 	if g.prevents(e) {
 		return
 	}
-	g.States.take(e)
+	// (Eaten: its own doing.)
+	g.States.take(e, true)
 	g.say(stateTexts[e].player)
 }
 

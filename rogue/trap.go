@@ -253,7 +253,10 @@ func (g *Game) spring(t *Trap, force bool) bool {
 	case TrapSeal:
 		g.afflict(MagicSeal)
 	case TrapWhiff:
-		g.Whiff = max(g.Whiff, n)
+		if g.Whiff == 0 {
+			// (A state it is in stays: States.take.)
+			g.Whiff = n
+		}
 		g.say(stateTexts[MagicWhiff].player)
 	}
 	return true
@@ -344,10 +347,14 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 			g.kill(m, nil, true, shown)
 		}
 	case TrapSnare, TrapSleep:
-		m.Asleep = max(m.Asleep, n)
+		if m.Asleep == 0 {
+			m.Asleep = n
+		}
 		say(m.Name + "は動けなくなった。")
 	case TrapWhiff:
-		m.Whiff = max(m.Whiff, n)
+		if m.Whiff == 0 {
+			m.Whiff = n
+		}
 		say(m.Name + stateTexts[MagicWhiff].monster)
 	case TrapWarp:
 		if p, ok := g.freeTile(); ok {
