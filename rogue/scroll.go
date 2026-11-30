@@ -166,7 +166,10 @@ var choosers = map[string]chooser{
 		return it.Def.Category == CategoryPot && len(it.Contents) > 0
 	}, (*Game).suckOut},
 	promptBless: {"どれを祝福する？", func(g *Game, it *Item) bool { return it.cursable() && !it.Blessed }, (*Game).bless},
-	promptPlate: {"どれに錆止めする？", func(g *Game, it *Item) bool {
+	promptPlate: {"どれをメッキする？", func(g *Game, it *Item) bool {
+		if it.Def.Category == CategoryBracelet {
+			return it.Cracks > 0
+		}
 		return it.upgradable() && len(it.Seals) < it.slots() && !g.hasNoRust(it)
 	}, (*Game).plate},
 	promptSlot: {"どれの印の枠を増やす？", func(g *Game, it *Item) bool {
@@ -273,8 +276,14 @@ func (g *Game) bless(it *Item) {
 
 // plate puts 錆 on it (Shougo, 2026-11-27: 錆止め is a seal, as in
 // Shiren 6; 錆 does not add up, and its risk is a monster of rust taking
-// it away).
+// it away); a bracelet, its cracks go (Shougo 2026-11-30: the scroll of
+// メッキ mends too, as in Asuka, so that it is never of no use).
 func (g *Game) plate(it *Item) {
+	if it.Def.Category == CategoryBracelet {
+		it.Cracks = 0
+		g.say(g.Name(it) + "のひびが直った。")
+		return
+	}
 	it.Seals = append(it.Seals, "錆")
 	g.say(g.Name(it) + "にサビよけの印が付いた。")
 }

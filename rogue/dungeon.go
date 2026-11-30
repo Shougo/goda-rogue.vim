@@ -457,7 +457,7 @@ const (
 	EffectPotUp      Effect = "壺増大"
 	EffectSuck       Effect = "吸い出し"
 	EffectBless      Effect = "祝福"
-	EffectPlate      Effect = "錆止め"
+	EffectPlate      Effect = "メッキ"
 	EffectGatherFoes Effect = "引き寄せ"
 	EffectTrouble    Effect = "救い"
 	EffectPowerUp    Effect = "パワーアップ"

@@ -250,10 +250,14 @@ func (b *Bot) answer(g *Game) (string, []string) {
 	case promptPotUp:
 		return pick(func(it *Item) bool { return it.Def.Category == CategoryPot })
 	case promptPlate:
-		// The shield equipped, else the weapon.
+		// A bracelet worn about to break, else the shield equipped, else
+		// the weapon, else a bracelet cracked.
 		ok := choosers[promptPlate].valid
-		return pick(func(it *Item) bool { return it.Equipped && it.Def.Category == CategoryShield && ok(g, it) },
-			func(it *Item) bool { return it.Equipped && ok(g, it) })
+		bracelet := func(it *Item) bool { return it.Def.Category == CategoryBracelet && ok(g, it) }
+		return pick(func(it *Item) bool { return it.Equipped && bracelet(it) && it.Cracks >= g.Dungeon.Rules.CrackStages },
+			func(it *Item) bool { return it.Equipped && it.Def.Category == CategoryShield && ok(g, it) },
+			func(it *Item) bool { return it.Equipped && it.Def.Category != CategoryBracelet && ok(g, it) },
+			bracelet)
 	}
 	// (The prompts of おにぎり and 吸い出し: it keeps what it has.)
 	if len(b.plan) == 0 {

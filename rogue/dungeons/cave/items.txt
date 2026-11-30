@@ -107,8 +107,9 @@
 #     吸い出し  takes out everything in a pot chosen, around the player
 #     祝福      blesses an item chosen (takes the curse of a cursed one
 #               away instead)
-#     錆止め    a weapon or a shield chosen (with room, no サビよけ yet)
-#               gets the seal of サビよけ (錆)
+#     メッキ    a weapon or a shield chosen (with room, no サビよけ yet)
+#               gets the seal of サビよけ (錆); a bracelet chosen, its
+#               cracks go
 #     引き寄せ  brings the enemies of the floor (not a shopkeeper) around
 #               the player
 #     救い  the HP back in full, and one of the troubles at random
@@ -352,7 +353,7 @@ onigirimaki	巻	おにぎりの巻物	巻物	0	おにぎり	0	-	-	0	200
 tsubozoudai	巻	壺増大の巻物	巻物	0	壺増大	0	-	-	0	500
 suidashi	巻	吸い出しの巻物	巻物	0	吸い出し	0	-	-	0	300
 shukufuku	巻	祝福の巻物	巻物	0	祝福	0	-	-	0	800
-mekki	巻	サビよけの巻物	巻物	0	錆止め	0	-	-	0	500
+mekki	巻	メッキの巻物	巻物	0	メッキ	0	-	-	0	500
 hikiyose	巻	引き寄せの巻物	巻物	0	引き寄せ	0	-	-	0	200
 komatta	巻	救いの巻物	巻物	0	救い	0	-	-	0	500
 powerup	巻	パワーアップの巻物	巻物	50	パワーアップ	0	-	-	0	500

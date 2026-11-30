@@ -157,8 +157,9 @@ func TestItemScrolls(t *testing.T) {
 	}
 }
 
-// TestPlateScroll: 錆止め asks for any item, and puts 錆 on a weapon or a
-// shield with room and no サビよけ yet; with it, nothing rusts. Unknown,
+// TestPlateScroll: メッキ asks for any item, and puts 錆 on a weapon or a
+// shield with room and no サビよけ yet (with it, nothing rusts), or mends
+// a bracelet cracked. Unknown,
 // it asks "どれに使う？" and is identified once it worked.
 func TestPlateScroll(t *testing.T) {
 	g, _ := trapGame(t)
@@ -194,6 +195,18 @@ func TestPlateScroll(t *testing.T) {
 	g.addSeal(sword, "錆")
 	if !slices.Equal(sword.Seals, []string{"錆"}) {
 		t.Errorf("seals %v", sword.Seals)
+	}
+
+	// A bracelet cracked: mended (Shougo 2026-11-30).
+	b := carry(g, "kehai", 0)
+	b.Cracks = 2
+	read(g, "mekki")
+	if g.Prompt == nil || g.Prompt.Title != "どれをメッキする？" {
+		t.Fatalf("prompt %+v", g.Prompt)
+	}
+	choose(t, g, b)
+	if b.Cracks != 0 || !strings.Contains(g.Message, "ひびが直った") {
+		t.Errorf("cracks %d, message %q", b.Cracks, g.Message)
 	}
 }
 
