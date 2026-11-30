@@ -684,7 +684,8 @@ func (g *Game) rankUp(m *Monster) {
 
 // wakeShare is the chance, a percent, that a monster asleep wakes as the
 // player enters or leaves its room, and on its turn next to the player
-// (Shougo, 2026-11-24). An attack always wakes it.
+// (Shougo, 2026-11-24), unless its kind says (MonsterDef.WakeEnter,
+// WakeNear). An attack always wakes it.
 const wakeShare = 50
 
 // wake is the player entering or leaving the room i: each monster asleep
@@ -704,7 +705,7 @@ func (g *Game) wake(i int) {
 			// It would have woken it maybe.
 			g.use(EffectStealth)
 		}
-		if m.House || !quiet && g.rng.IntN(100) < wakeShare {
+		if m.House || !quiet && g.rng.IntN(100) < m.Def.WakeEnter {
 			m.Dozing = false
 		}
 	}

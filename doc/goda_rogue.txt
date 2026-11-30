@@ -194,8 +194,8 @@ Every action that takes a turn (moving, attacking, waiting, a step of a
 dash) is followed by the turn of the monsters.  Slow monsters act every
 other turn, fast ones twice a turn.  Half of the monsters doze on a new
 floor (眠り of monsters.txt).  One wakes half of the time as the player
-enters or leaves its room, half of its turns next to the player, and
-always when attacked.  Walking and waiting
+enters or leaves its room, half of its turns next to the player (as
+monsters.txt says), and always when attacked.  Walking and waiting
 restore HP; at 0 HP the run is over.
 
 Defeating an enemy gives its EXP to the player and to every ally, whole:
@@ -1221,7 +1221,11 @@ The built-in dungeons:
 				             of the two.
 				眠り, optional, is the share of the kind
 				asleep on a new floor, a percent (- for a
-				third).  落とし物, optional, is what it
+				third).  入室で起きる and 隣で起きる,
+				optional, are the chances (%) that one
+				asleep wakes as the player enters or
+				leaves its room, and on its turn next to
+				the player (- for 50).  落とし物, optional, is what it
 				drops when the player kills it, and how
 				often: 道具:P (P% an item of the floor's
 				item table), お金:P, a kind of items:P
@@ -1322,6 +1326,9 @@ The built-in dungeons:
 				The cracks are shown in the inventory
 				([ひび1]).  値段 is the price in shops (of
 				one arrow); a shop buys for half of it.
+				増加率, optional, is how much (%) an
+				upgrade value, a charge or a room of a pot
+				adds to it (- for 5).
 	extra_rules.txt		Rules overriding those of rules.txt
 				(optional), key<TAB>value: a dungeon on
 				another (元) changes some of its rules.

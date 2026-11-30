@@ -62,9 +62,9 @@ func price(it *Item) int {
 	// the price tells them, Shougo 2026-11-29).
 	switch it.Def.Category {
 	case CategoryWeapon, CategoryShield:
-		p = max(p*(100+unitRate*it.Upgrade)/100, min(p, 1))
+		p = max(p*(100+it.Def.UnitRate*it.Upgrade)/100, min(p, 1))
 	case CategoryStaff, CategoryPot:
-		p = p * (100 + unitRate*it.Charges) / 100
+		p = p * (100 + it.Def.UnitRate*it.Charges) / 100
 	}
 	switch {
 	case it.Cursed:
@@ -76,7 +76,7 @@ func price(it *Item) int {
 }
 
 // unitRate is how much (in %) an upgrade value, a charge or a room of a
-// pot adds to the price.
+// pot adds to the price, unless the item says (ItemDef.UnitRate).
 const unitRate = 5
 
 // sellPrice is what a shop pays for it.

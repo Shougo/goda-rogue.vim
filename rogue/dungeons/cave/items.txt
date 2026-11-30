@@ -192,7 +192,9 @@
 # Any item can be thrown: an arrow hurts the monster it hits, a grass
 # has its effect on it, another item hurts it a little.
 # 値段 is the price in shops (of one arrow for arrows); a shop buys for
-# half of it.
+# half of it. 増加率 (optional column) is how much (%) an upgrade value of
+# a weapon or a shield, a charge of a staff or a room of a pot adds to it
+# (- or none: 5).
 ID	字	名前	種類	強さ	効果	ひび	回数	印	印数	値段
 bokutou	剣	木刀	武器	3	-	0	-	-	2	200
 tetsuken	剣	鉄の剣	武器	7	-	0	-	-	3	800

@@ -224,6 +224,10 @@ type MonsterDef struct {
 	// Asleep is the share of them asleep on a new floor, a percent; -1
 	// for the default (a half).
 	Asleep int
+	// WakeEnter is the chance (%) that it wakes, asleep, as the player
+	// enters or leaves its room, WakeNear on its turn next to the player
+	// (monsters.txt 入室で起きる, 隣で起きる, optional: wakeShare).
+	WakeEnter, WakeNear int
 	// Drop is what it drops when the player kills it (monsters.txt
 	// 落とし物); nil for the dungeon's rule.
 	Drop *Drop
@@ -295,6 +299,9 @@ type ItemDef struct {
 	Crack int
 	// Price is the price in shops (of one arrow).
 	Price int
+	// UnitRate is how much (in %) an upgrade value, a charge or a room of
+	// a pot adds to its price (items.txt 増加率, optional: unitRate).
+	UnitRate int
 	// Seal is the seal a weapon or a shield is born with ("" for none),
 	// Slots how many seals it can have.
 	Seal  string
@@ -1094,6 +1101,14 @@ func (l *loader) loadMonsters() {
 		if v := row.cols["説明"]; v != "-" {
 			m.Description = v
 		}
+		m.WakeEnter, m.WakeNear = wakeShare, wakeShare
+		for col, to := range map[string]*int{"入室で起きる": &m.WakeEnter, "隣で起きる": &m.WakeNear} {
+			if v, ok := row.cols[col]; ok && v != "-" {
+				if *to = l.int(row, col, 0); *to > 100 {
+					l.errorf(row.file, row.n, "%s: %d above 100", col, *to)
+				}
+			}
+		}
 		m.Asleep = -1
 		if v, ok := row.cols["眠り"]; ok && v != "-" {
 			m.Asleep = l.int(row, "眠り", 0)
@@ -1226,6 +1241,10 @@ func (l *loader) loadItems() {
 		}
 		if _, ok := row.cols["値段"]; ok {
 			it.Price = l.int(row, "値段", 0)
+		}
+		it.UnitRate = unitRate
+		if v, ok := row.cols["増加率"]; ok && v != "-" {
+			it.UnitRate = l.int(row, "増加率", 0)
 		}
 		equipment := c == CategoryWeapon || c == CategoryShield
 		if it.Slots > 0 && !equipment {

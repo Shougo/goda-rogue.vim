@@ -146,6 +146,9 @@
 #   投げ避け:C  C% of what the player throws or shoots at it, it dodges
 #   魔法無効  the bolts of staffs and the scrolls do nothing to it
 # 眠り: the share asleep on a new floor, a percent (- for half).
+# 入室で起きる, 隣で起きる (optional columns): the chance (%) that one
+# asleep wakes as the player enters or leaves its room, and on its turn
+# next to the player (- or none: 50).
 # 落とし物: what it drops when the player kills it, and how often: 道具:P
 # (P% an item of the floor's table), お金:P, a kind of items:P (矢:P, an
 # arrow of the floor's table), an item's ID:P, なし, or - (as rules.txt

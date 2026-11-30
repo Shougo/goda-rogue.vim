@@ -146,8 +146,8 @@ const houseWakes = 16
 // where entering it does not wake them all).
 func (g *Game) stir(m *Monster) {
 	if !m.House {
-		// Out of a house: next to the player, by wakeShare.
-		if chebyshev(m.Pos, g.Player) <= 1 && g.rng.IntN(100) < wakeShare {
+		// Out of a house: next to the player, by its WakeNear.
+		if chebyshev(m.Pos, g.Player) <= 1 && g.rng.IntN(100) < m.Def.WakeNear {
 			m.Dozing = false
 		}
 		return
