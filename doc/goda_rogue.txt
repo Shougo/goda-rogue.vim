@@ -307,6 +307,9 @@ goda_rogue#start([{options}])
 		  challenge	The ID of a challenge of the dungeon
 				(|goda-rogue-challenges|).  Default:
 				none.
+		  challenge_number
+				The number the challenge asks (? in
+				its rules).
 		A suspended run (|goda-rogue-replays|) is offered to be
 		resumed first.  Called while a run is played, it starts
 		another one: suspend it first to keep it.
@@ -326,7 +329,8 @@ goda_rogue#dungeons()
 		"id", "name", "description", "floors", "tuning" (what
 		is left to tune of one not balanced yet, header.txt 調整中;
 		"" for a balanced one) and "challenges" (|List| of
-		|Dictionary| with "id", "name" and "description",
+		|Dictionary| with "id", "name", "description" and "ask",
+		the rule whose number is asked, or "",
 		|goda-rogue-challenges|).  A user's dungeon that cannot be
 		read has "error" too, why (its "description" as well).
 
@@ -693,8 +697,10 @@ g:goda_rogue#data_dir
 		("last.replay"), of the saved replays ("replays"), of the
 		replays of the runs before ("replays/auto",
 		|g:goda_rogue#kept_replays|), of the records
-		(|goda_rogue#records()|, "records.tsv") and of the user's
-		dungeons ("dungeons", |goda-rogue-user-dungeons|).
+		(|goda_rogue#records()|, "records.tsv"), of the user's
+		dungeons ("dungeons", |goda-rogue-user-dungeons|) and of the
+		user's challenges ("challenges.txt",
+		|goda-rogue-challenges|).
 		Default: "goda-rogue" in |stdpath()| "data" (Neovim), or in
 		$XDG_DATA_HOME/vim, $LOCALAPPDATA/vim (Windows) or
 		~/.local/share/vim (Vim).
@@ -858,7 +864,11 @@ doings count.  The challenges of a dungeon are its challenges.txt (ID, 名前,
 縛り, 説明), or the common ones ("rogue/dungeons/challenges.txt", which tells
 the rules: 合成なし, 復活なし, 最大HP以上:N, 最大HP以下:N, 使用禁止:C).  They
 are not of the hash of the dungeon: the replay keeps the rules of its own,
-and the record its name.
+and the record its name.  A number written ? (最大HP以下:?) is asked as the
+challenge is chosen, and the ? of its name and description become it
+("最大HP 80 以下"): its records are those of that number.  The
+challenges.txt in |g:goda_rogue#data_dir| are the user's, for every
+dungeon, after its own (their IDs "user/" and theirs).
 
                                                     *goda-rogue-user-dungeons*
 The user's dungeons are in "dungeons" of |g:goda_rogue#data_dir|, a

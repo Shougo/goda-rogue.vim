@@ -157,3 +157,44 @@ func TestChallengeKept(t *testing.T) {
 		t.Errorf("records %+v, %v", rs, err)
 	}
 }
+
+// TestChallengeNumber: a challenge may ask its number (?) as it is
+// chosen; the user's challenges.txt is for every dungeon.
+func TestChallengeNumber(t *testing.T) {
+	d := cave()
+	c := d.Challenge("lowhp")
+	if c == nil || c.Ask != ChallengeMaxHPAtMost {
+		t.Fatalf("lowhp %+v", c)
+	}
+	if _, err := c.WithNumber(0); err == nil {
+		t.Error("no number taken")
+	}
+	w, err := c.WithNumber(80)
+	if err != nil || w.Name != "最大HP 80 以下" || w.Spec != "最大HP以下:80" || w.Rules[0].N != 80 || w.Ask != "" || !strings.Contains(w.Description, "80") {
+		t.Fatalf("%+v, %v", w, err)
+	}
+	if c.Rules[0].N != 0 || c.Name != "最大HP ? 以下" {
+		t.Error("the challenge of the dungeon changed")
+	}
+	if _, err := NewChallenge("x", "X", "最大HP以下:?"); err == nil {
+		t.Error("a replay asks a number")
+	}
+	if nosynth, _ := d.Challenge("nosynth").WithNumber(0); nosynth != d.Challenge("nosynth") {
+		t.Error("one asking nothing")
+	}
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "challenges.txt")
+	if cs, err := UserChallenges(path); err != nil || cs != nil {
+		t.Errorf("no file: %v %v", cs, err)
+	}
+	os.WriteFile(path, []byte("ID\t名前\t縛り\t説明\nhard\t合成も復活もなし\t合成なし 復活なし\t-\n"), 0o644)
+	cs, err := UserChallenges(path)
+	if err != nil || len(cs) != 1 || cs[0].ID != "user/hard" || len(cs[0].Rules) != 2 {
+		t.Errorf("user challenges %v, %v", cs, err)
+	}
+	os.WriteFile(path, []byte("ID\t名前\t縛り\t説明\nhard\tX\t最大HP以下:? 最大HP以上:?\t-\n"), 0o644)
+	if _, err := UserChallenges(path); err == nil {
+		t.Error("two numbers asked")
+	}
+}

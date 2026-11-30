@@ -1,8 +1,11 @@
 package rogue
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -22,6 +25,10 @@ type Challenge struct {
 	// Spec is its rules as written (縛り), the replay keeps it.
 	Spec  string
 	Rules []ChallengeRule
+	// Ask is the kind of its rule whose number the player gives as it
+	// chooses it (written ?, Shougo 2026-12-01): the ? of the name, the
+	// description and the rules become the number (WithNumber).
+	Ask ChallengeKind
 }
 
 // ChallengeRule is a rule of a challenge: its kind and its argument.
@@ -65,6 +72,10 @@ func parseChallenge(spec string) ([]ChallengeRule, error) {
 				return nil, fmt.Errorf("%s: no argument", kind)
 			}
 		case ChallengeMaxHPAtLeast, ChallengeMaxHPAtMost:
+			if arg == askNumber {
+				// (Given as the challenge is chosen: N 0.)
+				break
+			}
 			n, err := strconv.Atoi(arg)
 			if err != nil || n < 1 {
 				return nil, fmt.Errorf("%s: want a number of at least 1, not %q", kind, arg)
@@ -88,6 +99,52 @@ func parseChallenge(spec string) ([]ChallengeRule, error) {
 	return rules, nil
 }
 
+// askNumber is the number of a rule the player gives as it chooses the
+// challenge.
+const askNumber = "?"
+
+// newChallenge makes a challenge, and checks that one number at most is
+// asked.
+func newChallenge(id, name, description, spec string) (*Challenge, error) {
+	rules, err := parseChallenge(spec)
+	if err != nil {
+		return nil, err
+	}
+	c := &Challenge{ID: id, Name: name, Description: description, Spec: spec, Rules: rules}
+	for _, r := range rules {
+		if r.N == 0 && (r.Kind == ChallengeMaxHPAtLeast || r.Kind == ChallengeMaxHPAtMost) {
+			if c.Ask != "" {
+				return nil, fmt.Errorf("two numbers asked")
+			}
+			c.Ask = r.Kind
+		}
+	}
+	return c, nil
+}
+
+// WithNumber is the challenge c with n for the number it asks (Ask).
+func (c *Challenge) WithNumber(n int) (*Challenge, error) {
+	if c.Ask == "" {
+		return c, nil
+	}
+	if n < 1 {
+		return nil, fmt.Errorf("challenge %q: want a number of at least 1 for %s, not %d", c.ID, c.Ask, n)
+	}
+	s := strconv.Itoa(n)
+	w := *c
+	w.Name = strings.ReplaceAll(c.Name, askNumber, s)
+	w.Description = strings.ReplaceAll(c.Description, askNumber, s)
+	w.Spec = strings.ReplaceAll(c.Spec, string(c.Ask)+":"+askNumber, string(c.Ask)+":"+s)
+	w.Rules = slices.Clone(c.Rules)
+	for i := range w.Rules {
+		if w.Rules[i].Kind == c.Ask {
+			w.Rules[i].N = n
+		}
+	}
+	w.Ask = ""
+	return &w, nil
+}
+
 // commonChallenges is the file of the challenges of a dungeon without its
 // own, in the dungeons of the binary.
 const commonChallenges = "challenges.txt"
@@ -107,22 +164,43 @@ func (l *loader) loadChallenges() {
 		sub.fsys = root
 		file = commonChallenges
 	}
-	for _, r := range sub.table(file, "ID", "名前", "縛り", "説明") {
-		rules, err := parseChallenge(r.cols["縛り"])
-		if err != nil {
-			sub.errorf(r.file, r.n, "縛り: %v", err)
-			continue
-		}
-		if slices.ContainsFunc(l.d.Challenges, func(c *Challenge) bool { return c.ID == r.cols["ID"] }) {
-			sub.errorf(r.file, r.n, "ID %q twice", r.cols["ID"])
-			continue
-		}
-		l.d.Challenges = append(l.d.Challenges, &Challenge{
-			ID: r.cols["ID"], Name: r.cols["名前"], Description: r.cols["説明"],
-			Spec: r.cols["縛り"], Rules: rules,
-		})
-	}
+	l.d.Challenges = sub.challenges(file, "")
 	l.errs = sub.errs
+}
+
+// challenges reads the challenges of the table file, their IDs after
+// prefix.
+func (l *loader) challenges(file, prefix string) []*Challenge {
+	var cs []*Challenge
+	for _, r := range l.table(file, "ID", "名前", "縛り", "説明") {
+		id := prefix + r.cols["ID"]
+		c, err := newChallenge(id, r.cols["名前"], r.cols["説明"], r.cols["縛り"])
+		if err != nil {
+			l.errorf(r.file, r.n, "縛り: %v", err)
+			continue
+		}
+		if slices.ContainsFunc(cs, func(c *Challenge) bool { return c.ID == id }) {
+			l.errorf(r.file, r.n, "ID %q twice", r.cols["ID"])
+			continue
+		}
+		cs = append(cs, c)
+	}
+	return cs
+}
+
+// UserChallenges reads the user's challenges, the file path
+// (g:goda_rogue#data_dir/challenges.txt, Shougo 2026-12-01), for every
+// dungeon: their IDs are user/ and theirs. No file, none.
+func UserChallenges(path string) ([]*Challenge, error) {
+	if _, err := os.Stat(path); err != nil {
+		return nil, nil
+	}
+	l := &loader{fsys: os.DirFS(filepath.Dir(path)), d: &Dungeon{}}
+	cs := l.challenges(filepath.Base(path), UserPrefix)
+	if len(l.errs) > 0 {
+		return nil, errors.Join(l.errs...)
+	}
+	return cs, nil
 }
 
 // Challenge returns the challenge id of the dungeon.
@@ -135,13 +213,17 @@ func (d *Dungeon) Challenge(id string) *Challenge {
 	return nil
 }
 
-// NewChallenge makes the challenge of a replay: its ID, name and rules.
+// NewChallenge makes the challenge of a replay: its ID, name and rules
+// (no number asked).
 func NewChallenge(id, name, spec string) (*Challenge, error) {
-	rules, err := parseChallenge(spec)
+	c, err := newChallenge(id, name, "", spec)
 	if err != nil {
 		return nil, err
 	}
-	return &Challenge{ID: id, Name: name, Spec: spec, Rules: rules}, nil
+	if c.Ask != "" {
+		return nil, fmt.Errorf("%s: a number expected, not %s", c.Ask, askNumber)
+	}
+	return c, nil
 }
 
 // rule returns the rule of kind of the run's challenge, if it has one.

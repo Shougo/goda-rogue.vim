@@ -191,6 +191,8 @@ endfunction
 "   debug	Enables the debug mode.  Default: g:goda_rogue#debug.
 "   challenge	The ID of a challenge (縛り) of the dungeon
 "		(goda_rogue#dungeons() "challenges").  Default: none.
+"   challenge_number
+"		The number the challenge asks (? in its rules).
 " A suspended run is offered to be resumed first.
 function! goda_rogue#start(options = {}) abort
   let options = copy(a:options)
@@ -280,9 +282,29 @@ function! s:choose_challenge(options, dungeon) abort
   call s:select(s:dungeon_label(a:dungeon) . 'の縛り',
         \ map(copy(challenges), {_, c -> printf('%s：%s', c.name, c.description)}),
         \ {idx -> idx > 0
-        \   ? s:start_game(extend(copy(a:options),
-        \       #{dungeon: a:dungeon.id, challenge: challenges[idx - 1].id}))
+        \   ? s:start_challenge(a:options, a:dungeon, challenges[idx - 1])
         \   : s:dungeon_menu(a:options, a:dungeon)})
+endfunction
+
+" Start a run of {dungeon} with {challenge}, asking first the number it
+" asks for (its "ask": 最大HP以下:? and the like).
+function! s:start_challenge(options, dungeon, challenge) abort
+  let options = extend(copy(a:options),
+        \ #{dungeon: a:dungeon.id, challenge: a:challenge.id})
+  if get(a:challenge, 'ask', '') ==# ''
+    return s:start_game(options)
+  endif
+  let title = printf('%s（? に入れる数）', a:challenge.name)
+  let Start = {text -> text is v:null || str2nr(text) < 1
+        \ ? s:choose_challenge(a:options, a:dungeon)
+        \ : s:start_game(extend(options, #{challenge_number: str2nr(text)}))}
+  if !empty(get(g:, 'goda_rogue#prompt_func', ''))
+    call call(g:goda_rogue#prompt_func,
+          \ [#{title: title, input: v:true, default: '', complete: []}, Start])
+    return
+  endif
+  call s:close_prompt()
+  call timer_start(0, {-> Start(s:read_text(title, ''))})
 endfunction
 
 " Ask which bot plays, and watch it.

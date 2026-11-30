@@ -190,6 +190,30 @@ function! s:start() abort
   call s:check('user dungeon start', getline(1) =~# '^1F', 1)
   call delete(user, 'rf')
 
+  " A challenge asking its number; the user's challenges, for every
+  " dungeon.
+  call writefile(["ID\t名前\t縛り\t説明", "hard\t合成も復活もなし\t合成なし 復活なし\t-"],
+        \ g:goda_rogue#data_dir . '/challenges.txt')
+  let cave = filter(goda_rogue#dungeons(), 'v:val.id ==# "cave"')[0]
+  call s:check('user challenge', cave.challenges[-1].id, 'user/hard')
+  " (A run of the cave to suspend: the user's dungeon is gone.)
+  call goda_rogue#start(#{dungeon: 'cave', seed: 'e2e'})
+  call goda_rogue#suspend()
+  let g:goda_rogue#prompt_func = function('s:fake_prompt')
+  call goda_rogue#start(#{seed: 'e2e'})
+  if get(s:asked, 'title', '') !~# '^ダンジョン'
+    call s:answer(2)
+  endif
+  call s:answer(1)
+  call s:answer(2)
+  let lowhp = index(map(copy(get(s:asked, 'choices', [])), 'v:val =~# "^最大HP ? 以下"'), 1)
+  call s:answer(lowhp + 1)
+  call s:check('challenge asks', get(s:asked, 'input', v:false), v:true)
+  call s:answer('80')
+  unlet g:goda_rogue#prompt_func
+  call s:check('challenge number', join(getline(1, '$')) =~# '縛り：最大HP 80 以下。', 1)
+  call delete(g:goda_rogue#data_dir . '/challenges.txt')
+
   " The memos: written when their window is left; the run's goes with a
   " new run, the other stays.
   let game = winnr()

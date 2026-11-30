@@ -174,6 +174,9 @@ type StartOptions struct {
 	// Challenge is the ID of the challenge of the run (縛り), of the
 	// dungeon's (goda_rogue#dungeons() "challenges"); empty for none.
 	Challenge string `json:"challenge"`
+	// ChallengeNumber is the number the challenge asks (? in its
+	// rules), if it does.
+	ChallengeNumber int `json:"challenge_number"`
 	// Keep is how many replays of the runs before are kept, when the
 	// replay file is made anew (keepReplay); 0 for none.
 	Keep int `json:"keep"`
@@ -210,9 +213,20 @@ const (
 // g:goda_rogue#data_dir/dungeons).
 var userDungeonDir string
 
-// loadDungeon loads the dungeon id, of the binary or of the user.
+// loadDungeon loads the dungeon id, of the binary or of the user, with
+// the user's challenges (challenges.txt by the directory of the user's
+// dungeons) after its own.
 func loadDungeon(id string) (*Dungeon, error) {
-	return Load(id, userDungeonDir)
+	d, err := Load(id, userDungeonDir)
+	if err != nil || userDungeonDir == "" {
+		return d, err
+	}
+	cs, err := UserChallenges(filepath.Join(filepath.Dir(userDungeonDir), "challenges.txt"))
+	if err != nil {
+		return nil, err
+	}
+	d.Challenges = append(slices.Clone(d.Challenges), cs...)
+	return d, nil
 }
 
 // allDungeons returns the IDs of the dungeons of the binary, then those
@@ -225,7 +239,7 @@ func allDungeons() []string {
 func challengeList(d *Dungeon) []map[string]any {
 	list := []map[string]any{}
 	for _, c := range d.Challenges {
-		list = append(list, map[string]any{"id": c.ID, "name": c.Name, "description": c.Description})
+		list = append(list, map[string]any{"id": c.ID, "name": c.Name, "description": c.Description, "ask": string(c.Ask)})
 	}
 	return list
 }
@@ -550,11 +564,16 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 				if challenge = d.Challenge(opts.Challenge); challenge == nil {
 					return nil, fmt.Errorf("dungeon %q: no challenge %q", d.ID, opts.Challenge)
 				}
+				if challenge, err = challenge.WithNumber(opts.ChallengeNumber); err != nil {
+					return nil, err
+				}
 			}
 			p.stop()
 			g := NewGame(d, opts.Seed)
 			g.DebugMode = opts.Debug
-			g.Challenge = challenge
+			if g.Challenge = challenge; challenge != nil {
+				g.say("縛り：" + challenge.Name + "。")
+			}
 			if opts.Replay != "" {
 				if err := keepReplay(opts.Replay, opts.Keep); err != nil {
 					return nil, fmt.Errorf("keep the last replay: %w", err)
