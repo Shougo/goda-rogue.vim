@@ -319,8 +319,11 @@ func (g *Game) loadState(text string) error {
 		g.Player = p
 	}
 	g.sortInventory()
+	// A scene anew: not the messages of the game before it ("1F に着いた。").
+	g.Log = nil
+	g.beginAction()
 	g.look()
-	g.say("状態を読み込んだ。")
+	g.say(fmt.Sprintf("%dF の状態を読み込んだ。", g.Depth))
 	return nil
 }
 

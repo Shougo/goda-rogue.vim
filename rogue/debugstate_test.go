@@ -47,6 +47,10 @@ func TestLoadState(t *testing.T) {
 	if !g.Debugged {
 		t.Error("not marked")
 	}
+	// Only its message, not those of the game before it (1F に着いた).
+	if g.Message != "12F の状態を読み込んだ。" || len(g.Log) != 1 {
+		t.Errorf("message %q, log %q", g.Message, g.Log)
+	}
 }
 
 // TestDumpState: a scene written and read again is the same.
