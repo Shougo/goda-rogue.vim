@@ -38,7 +38,7 @@ func TestWhiff(t *testing.T) {
 
 	// The trap, on the player.
 	g.spring(&Trap{Def: g.Dungeon.Trap("karaburiwana"), Pos: g.Player}, true)
-	if g.Whiff != 15 || !strings.Contains(strings.Join(g.States.names("口封じ"), " "), "空振り") {
+	if g.Whiff != 15 || !strings.Contains(strings.Join(g.States.names("口封じ", true), " "), "空振り") {
 		t.Fatalf("player whiff %d", g.Whiff)
 	}
 	hp := m.HP

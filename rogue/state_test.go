@@ -19,7 +19,7 @@ func TestStates(t *testing.T) {
 		t.Error("ワープ is a state")
 	}
 	// (Slowing ends the haste.)
-	if got, want := s.names("封印"), []string{"混乱", "鈍足", "睡眠", "封印"}; !slices.Equal(got, want) {
+	if got, want := s.names("封印", false), []string{"混乱(10)", "鈍足(10)", "睡眠(5)", "封印"}; !slices.Equal(got, want) {
 		t.Errorf("names %q, want %q", got, want)
 	}
 	// Asleep, no action; then slowed, every other turn.

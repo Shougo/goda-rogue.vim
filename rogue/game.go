@@ -1365,17 +1365,17 @@ func (g *Game) Status() string {
 	if w := g.Dungeon.Rules.WindTurns; g.Wind > 0 && g.Wind < len(w) {
 		s += fmt.Sprintf("  次の風まで %d", w[g.Wind]-g.FloorTurns)
 	}
-	for _, name := range g.States.names("口封じ") {
+	for _, name := range g.States.names("口封じ", true) {
 		s += "  " + name
 	}
 	if g.AttackDown > 0 {
-		s += "  攻撃ダウン"
+		s += fmt.Sprintf("  攻撃ダウン(%d)", g.AttackDown)
 	}
 	if g.DefenseDown > 0 {
-		s += "  防御ダウン"
+		s += fmt.Sprintf("  防御ダウン(%d)", g.DefenseDown)
 	}
 	if g.PowerUp > 0 {
-		s += "  パワーアップ"
+		s += fmt.Sprintf("  パワーアップ(%d)", g.PowerUp)
 	}
 	if g.Prevent {
 		s += "  予防"

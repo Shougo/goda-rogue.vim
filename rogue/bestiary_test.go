@@ -65,7 +65,7 @@ func TestLookStats(t *testing.T) {
 	g.Do("look", nil)
 	g.Do("choose", []string{"0"})
 	// Its max HP, and its states.
-	want := fmt.Sprintf("HP %d  攻撃 %d  防御 %d  経験値 %d  状態：混乱 怒り", m.MaxHP, m.Attack, m.Defense, m.EXP)
+	want := fmt.Sprintf("HP %d  攻撃 %d  防御 %d  経験値 %d  状態：混乱(5) 怒り(5)", m.MaxHP, m.Attack, m.Defense, m.EXP)
 	if !strings.Contains(strings.Join(g.Log, "\n"), want) && (g.Prompt == nil || !strings.Contains(g.Prompt.Title, want)) {
 		t.Errorf("no %q in %q / %+v", want, g.Log, g.Prompt)
 	}

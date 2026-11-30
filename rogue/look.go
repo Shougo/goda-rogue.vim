@@ -121,7 +121,7 @@ func (g *Game) lookAt(n int) {
 			msg += fmt.Sprintf("（深さ補正 %s+%d%%）", what, m.Deep)
 		}
 	}
-	if names := m.States.names("封印"); len(names) > 0 {
+	if names := m.States.names("封印", m.Ally); len(names) > 0 {
 		msg += "  状態：" + strings.Join(names, " ")
 	}
 	for _, a := range m.Def.Attrs {

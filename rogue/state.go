@@ -1,5 +1,7 @@
 package rogue
 
+import "fmt"
+
 // States are the states of a creature, the player or a monster, that
 // pass with time: the turns left confused (moving and attacking in
 // directions at random), slowed (the player: two turns an action; a
@@ -97,22 +99,37 @@ func (s *States) take(e MagicEffect) bool {
 }
 
 // names returns the names of the states it is in, in a fixed order, the
-// seal as sealed says (the player's is of its mouth).
-func (s States) names(sealed string) []string {
+// seal as sealed says (the player's is of its mouth), with the turns left
+// (Shougo 2026-12-01), 混乱(7): not of the ones that last (封印, 透明),
+// nor of かなしばり unless bound counts (the player, an ally: a monster
+// is bound until a blow).
+func (s States) names(sealed string, bound bool) []string {
 	var ns []string
 	for _, st := range []struct {
-		on   bool
-		name string
+		turns int
+		name  string
 	}{
-		{s.Confused > 0, "混乱"}, {s.Slowed > 0, "鈍足"}, {s.Hasted > 0, "倍速"},
-		{s.Asleep > 0, "睡眠"}, {s.Sealed, sealed}, {s.Blind > 0, "目つぶし"}, {s.Bound > 0, "かなしばり"}, {s.Zowa > 0, "同士討ち"}, {s.Unhurt > 0, "無敵"},
-		{s.Rage > 0, "怒り"}, {s.Whiff > 0, "空振り"}, {s.Invisible, "透明"},
+		{s.Confused, "混乱"}, {s.Slowed, "鈍足"}, {s.Hasted, "倍速"},
+		{s.Asleep, "睡眠"}, {lasting(s.Sealed), sealed}, {s.Blind, "目つぶし"}, {s.Bound, "かなしばり"}, {s.Zowa, "同士討ち"}, {s.Unhurt, "無敵"},
+		{s.Rage, "怒り"}, {s.Whiff, "空振り"}, {lasting(s.Invisible), "透明"},
 	} {
-		if st.on {
+		switch {
+		case st.turns == 0:
+		case st.turns < 0 || st.name == "かなしばり" && !bound:
 			ns = append(ns, st.name)
+		default:
+			ns = append(ns, fmt.Sprintf("%s(%d)", st.name, st.turns))
 		}
 	}
 	return ns
+}
+
+// lasting is a state that lasts for names: -1 on, 0 off.
+func lasting(on bool) int {
+	if on {
+		return -1
+	}
+	return 0
 }
 
 // actions is how many of its n actions of the turn a monster in these
