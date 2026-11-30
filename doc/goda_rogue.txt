@@ -541,10 +541,10 @@ inventory                                               *goda-rogue-inventory*
 		or a shield hurts it as an arrow of its attack or defense
 		and is used up, other items hurt it a little and fall by
 		it; what misses the monster falls at its feet, a pot
-		breaking there), 財布に入れる (put
-		money in the purse, the gold; no turn), 見る or 入れる (see
-		what is in a pot, put an item in it), 置く (drop it), 名前を
-		つける (name a kind not identified: its items show the name
+		breaking there, and a trap under it goes off on it),
+		財布に入れる (put money in the purse, the gold; no turn),
+		見る or 入れる (see what is in a pot, put an item in it), 置く
+		(drop it), 名前を つける (name a kind not identified: its items show the name
 		after their fake name, 橙の草「混乱?」, until it is
 		identified; asked on the command line, or by
 		g:goda_rogue#prompt_func with "input"; an empty name takes

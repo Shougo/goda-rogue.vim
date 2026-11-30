@@ -339,6 +339,29 @@ func TestClumsyBracelet(t *testing.T) {
 	}
 }
 
+// TestMissFalls: what misses, without 投げ下手, falls at the monster's
+// feet too, and the trap there goes off on it; under 身かわしの香 too.
+func TestMissFalls(t *testing.T) {
+	for _, incense := range []bool{false, true} {
+		g, r := trapGame(t)
+		g.Player = Point{r.X, r.Y}
+		g.Facing = "right"
+		if incense {
+			g.Incense, g.IncenseTurns = EffectIncenseDodge, 10
+		} else {
+			g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.PlayerThrowRate = 0 })
+		}
+		m := place(g, kind("nezumi1"), Point{r.X + 3, r.Y})
+		m.HP, m.MaxHP = 50, 50
+		poison := trap(g, "dokuya", m.Pos)
+		stone := carry(g, "yakusou", 0)
+		g.throwItem(stone)
+		if m.HP != 50-poison.Def.Strength || !slices.Contains(g.Items, stone) || stone.Pos != m.Pos {
+			t.Errorf("incense %v: HP %d, the item at %v, the monster at %v", incense, m.HP, stone.Pos, m.Pos)
+		}
+	}
+}
+
 // TestBlastGuardBracelet: half the damage of a mine and of a monster
 // blowing up.
 func TestBlastGuardBracelet(t *testing.T) {

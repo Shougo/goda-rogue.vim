@@ -113,6 +113,12 @@ func (g *Game) blastDamage(n int) int {
 // goes off on it, as with a bracelet of the trapper.
 func (g *Game) clumsy(it *Item, m *Monster) {
 	g.use(EffectClumsy)
+	g.missed(it, m)
+}
+
+// missed is the thrown item it missing m: it falls at m's feet (a pot
+// breaks there), and a trap under m goes off on m.
+func (g *Game) missed(it *Item, m *Monster) {
 	g.say(m.Name + "に当たらなかった。")
 	g.fallAt(it, m.Pos)
 	if t := g.TrapAt(m.Pos); t != nil && slices.Contains(g.Monsters, m) {
