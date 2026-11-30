@@ -221,6 +221,8 @@ func (g *Game) abilityText(a Ability) string {
 		return curseText(v)
 	case AbilityHunger:
 		return hungerText(v)
+	case AbilityWarp:
+		return warpText(v)
 	case AbilityHeal:
 		return fmt.Sprintf("%d%%で、見えている傷ついた仲間のHPを%d回復する", v[0], v[1])
 	case AbilityCheer:

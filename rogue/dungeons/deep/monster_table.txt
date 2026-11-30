@@ -375,6 +375,9 @@
 4	15	gaki1	1
 16	33	gaki2	1
 34	50	gaki3	1
+5	15	kitsune1	1
+16	33	kitsune2	1
+34	50	kitsune3	1
 # 武 狗 猿 蝠
 # 樹 炎 砲
 # 僧 巫

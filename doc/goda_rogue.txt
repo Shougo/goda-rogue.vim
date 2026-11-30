@@ -1011,6 +1011,11 @@ The built-in dungeons:
 				             than the player can hold brings
 				             5 back).  Food thrown at it
 				             defeats it
+				  ワープ:C:M  next to the player, C% of
+				             its blows warp it to another
+				             room instead (its allies left
+				             behind); with M 1, to the room
+				             with the most enemies
 				  不動  it never moves by itself (a staff or a
 				             blow may move it)
 				  捕縛:C:T  a blow of it that hits holds the

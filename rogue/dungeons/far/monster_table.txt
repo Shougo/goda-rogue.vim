@@ -481,6 +481,10 @@
 19	44	gaki2	1
 45	72	gaki3	1
 73	99	gaki4	1
+5	18	kitsune1	1
+19	44	kitsune2	1
+45	72	kitsune3	1
+73	99	kitsune4	1
 # 武 狗 猿 蝠
 # 樹 炎 砲
 # 僧 巫

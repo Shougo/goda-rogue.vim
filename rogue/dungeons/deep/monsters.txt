@@ -63,6 +63,9 @@
 #              (never under a fifth of 満腹度; eating more than the
 #              player can hold brings 5 back). Food thrown at it
 #              defeats it
+#   ワープ:C:M  next to the player, C% of its blows warp it to another
+#              room instead (its allies left behind); with M 1, to the
+#              room with the most enemies
 #   不動  it never moves by itself (a staff or a blow may move it)
 #   捕縛:C:T  a blow of it that hits holds the player C% of the time: it
 #              cannot step away for T turns, or until the monster is gone
@@ -281,6 +284,10 @@ gaki1	餓	餓鬼	1	14	5	1	5	通常	-	鬼族	飢え:25:10:0	-	道具:3	-
 gaki2	餓	青餓鬼	2	32	9	4	16	通常	-	鬼族	飢え:25:30:0	-	道具:4	-
 gaki3	餓	赤餓鬼	3	51	13	6	50	通常	-	鬼族	飢え:25:0:10	-	道具:6	-
 gaki4	餓	餓鬼王	4	77	18	8	150	通常	-	鬼族	飢え:25:0:20	-	道具:8	-
+kitsune1	狐	子狐	1	14	5	2	6	通常	-	-	ワープ:25:0	-	道具:3	-
+kitsune2	狐	野狐	2	32	9	5	18	通常	-	-	ワープ:35:0	-	道具:4	-
+kitsune3	狐	妖狐	3	51	13	7	55	通常	-	-	ワープ:25:1	-	道具:6	-
+kitsune4	狐	九尾	4	77	18	10	160	通常	-	-	ワープ:35:1	-	道具:8	-
 komori1	蝠	蝙蝠	1	6	3	0	3	倍速	-	浮遊	ふらふら:50	-	道具:2	-
 komori2	蝠	大蝙蝠	2	15	6	2	10	倍速	-	浮遊	ふらふら:50	-	道具:3	-
 komori3	蝠	吸血蝙蝠	3	24	9	3	30	倍速	-	浮遊	ふらふら:50	-	道具:4	-

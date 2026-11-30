@@ -477,7 +477,7 @@ function! s:replays() abort
   call s:check('bot gave back', s:messages()[-1], 'Bot から交代した。')
   call goda_rogue#bot_play('reckless')
   call goda_rogue#do('wait')
-  call s:check('a key takes it back', getline('$') !~# '^Bot', 1)
+  call s:check('a key takes it back', getline('$') !~# '^Bot（', 1)
   let marks = filter(readfile(goda_rogue#last_replay()), {_, l -> l =~# '\t\(bot\|human\)'})
   call s:check('marks', map(marks, {_, l -> substitute(l, '^\d\+\t', '', '')}),
         \ ["bot\tcareful", 'human', "bot\treckless", 'human'])

@@ -281,6 +281,9 @@ func (g *Game) act(m *Monster) bool {
 			if a, ok := m.ability(AbilityHunger); ok && g.starve(m, a) {
 				return true
 			}
+			if a, ok := m.ability(AbilityWarp); ok && g.warpBy(m, a) {
+				return true
+			}
 			if a, ok := m.ability(AbilityRuin); ok && g.ruin(m, a) {
 				return true
 			}
