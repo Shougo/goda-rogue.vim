@@ -316,10 +316,12 @@ goda_rogue#start([{options}])
 
                                                        *goda_rogue#dungeons()*
 goda_rogue#dungeons()
-		The dungeons there are: a |List| of |Dictionary| with
+		The dungeons there are, the built-in ones then the user's
+		(|goda-rogue-user-dungeons|): a |List| of |Dictionary| with
 		"id", "name", "description", "floors" and "tuning" (what
 		is left to tune of one not balanced yet, header.txt 調整中;
-		"" for a balanced one).
+		"" for a balanced one).  A user's dungeon that cannot be
+		read has "error" too, why (its "description" as well).
 
                                                         *goda_rogue#version()*
 goda_rogue#version()
@@ -682,8 +684,9 @@ g:goda_rogue#data_dir
 		The directory of the replay file of the last run
 		("last.replay"), of the saved replays ("replays"), of the
 		replays of the runs before ("replays/auto",
-		|g:goda_rogue#kept_replays|) and of the records
-		(|goda_rogue#records()|, "records.tsv").
+		|g:goda_rogue#kept_replays|), of the records
+		(|goda_rogue#records()|, "records.tsv") and of the user's
+		dungeons ("dungeons", |goda-rogue-user-dungeons|).
 		Default: "goda-rogue" in |stdpath()| "data" (Neovim), or in
 		$XDG_DATA_HOME/vim, $LOCALAPPDATA/vim (Windows) or
 		~/.local/share/vim (Vim).
@@ -839,6 +842,22 @@ when it starts next (or with |goda_rogue#build()|).  A file or a dungeon
 added is not seen: build it yourself then.  The same seed makes other floors
 once the files change.
 
+                                                    *goda-rogue-user-dungeons*
+The user's dungeons are in "dungeons" of |g:goda_rogue#data_dir|, a
+directory each with a header.txt, read as they are when a run starts (no
+build).  Their IDs are "user/" and the name of the directory: "user/cave"
+is the user's, never the built-in "cave", and its records are its own.  A
+user's dungeon may be only a header.txt with a base and the files that
+differ: >
+	dungeons/mycave/header.txt
+		名前	わたしの洞窟
+		階数	30
+		元	cave
+	dungeons/mycave/floors.txt	(the cave's, changed)
+<
+The menu of the dungeons marks them ユーザー, and those that cannot be read,
+読み込めない: 説明を見る tells why (the file, the line and the mistake).
+
 The built-in dungeons:
 
 	cave	はじまりの洞窟: 30 floors.  Monsters of ranks 1 and 2 (the
@@ -854,7 +873,7 @@ The built-in dungeons:
 	header.txt		The name (名前), the description (説明) and
 				the number of floors (階数): key<TAB>value.
 				Optional: its base (元), the ID of another
-				built-in dungeon.  The files the dungeon does
+				dungeon, built-in or the user's (user/{name}).  The files the dungeon does
 				not have are the base's: a dungeon may be
 				only a header.txt and the files that differ
 				("deep" has its own tables, monsters and

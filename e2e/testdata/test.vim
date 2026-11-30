@@ -170,6 +170,21 @@ function! s:start() abort
   call s:check('no mappings hint', execute('messages') =~# 'goda-rogue-examples', 0)
   nunmap <buffer> .
 
+  " The user's dungeons: read from the data directory, as user/{name}.
+  let user = g:goda_rogue#data_dir . '/dungeons'
+  call mkdir(user . '/mycave', 'p')
+  call writefile(["名前\tわたしの洞窟", "階数\t30", "元\tcave"], user . '/mycave/header.txt')
+  call mkdir(user . '/broken', 'p')
+  call writefile(["名前\t壊れた洞窟", "階数\t30", "元\tnone"], user . '/broken/header.txt')
+  let dungeons = goda_rogue#dungeons()
+  let mine = filter(copy(dungeons), 'v:val.id ==# "user/mycave"')
+  call s:check('user dungeon', len(mine) == 1 ? mine[0].name : '', 'わたしの洞窟')
+  let broken = filter(copy(dungeons), 'v:val.id ==# "user/broken"')
+  call s:check('broken user dungeon', len(broken) == 1 && get(broken[0], 'error', '') !=# '', 1)
+  call goda_rogue#start(#{dungeon: 'user/mycave', seed: 'e2e'})
+  call s:check('user dungeon start', getline(1) =~# '^1F', 1)
+  call delete(user, 'rf')
+
   " The memos: written when their window is left; the run's goes with a
   " new run, the other stays.
   let game = winnr()

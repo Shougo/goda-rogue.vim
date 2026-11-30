@@ -30,6 +30,14 @@ let s:float_bufs = {}
 " ---------------------------------------------------------------------------
 " Setup
 
+" goda#request() of the plugin for {method}, which may load a dungeon:
+" the plugin is told first where the user's dungeons are
+" (g:goda_rogue#data_dir/dungeons, a directory each, user/{name}).
+function! s:request(method, ...) abort
+  call goda#request('rogue', 'user_dungeons', s:data_dir() . '/dungeons')
+  return call('goda#request', ['rogue', a:method] + a:000)
+endfunction
+
 " The runs are kept in a data directory: the replay file of the last run
 " (also the suspended run), the replays saved by goda_rogue#save_replay(),
 " and those of the runs before (replays/auto).
@@ -167,7 +175,7 @@ augroup END
 
 " The dungeons there are: [{id, name, description, floors}].
 function! goda_rogue#dungeons() abort
-  return goda#request('rogue', 'dungeons')
+  return s:request('dungeons')
 endfunction
 
 " The version of goda-rogue.vim (of its binary), as "0.1.0".
@@ -188,7 +196,7 @@ function! goda_rogue#start(options = {}) abort
     let options.seed = string(options.seed)
   endif
   try
-    let last = goda#request('rogue', 'last', goda_rogue#last_replay())
+    let last = s:request('last', goda_rogue#last_replay())
   catch
     call s:print_error(v:exception)
     return
@@ -240,10 +248,16 @@ function! s:choose_dungeon(options) abort
 endfunction
 
 " The name of {dungeon} (an entry of goda_rogue#dungeons()) in the menus:
-" its floors, and 調整中 when it is not balanced yet.
+" its floors, 調整中 when it is not balanced yet, and ユーザー for one of
+" the user's (user/); one of the user's that cannot be read, as such (its
+" description is why).
 function! s:dungeon_label(dungeon) abort
+  if get(a:dungeon, 'error', '') !=# ''
+    return printf('%s（読み込めない）', a:dungeon.id)
+  endif
   let tuning = get(a:dungeon, 'tuning', '') !=# '' ? '・調整中' : ''
-  return printf('%s（%dF%s）', a:dungeon.name, a:dungeon.floors, tuning)
+  let user = a:dungeon.id =~# '^user/' ? '・ユーザー' : ''
+  return printf('%s（%dF%s%s）', a:dungeon.name, a:dungeon.floors, tuning, user)
 endfunction
 
 " What to do with the dungeon {dungeon} (an entry of goda_rogue#dungeons()):
@@ -311,7 +325,7 @@ function! s:start_game(options) abort
   let options.debug = get(options, 'debug', get(g:, 'goda_rogue#debug', v:false))
         \ ? v:true : v:false
   try
-    let screen = goda#request('rogue', 'start', options, s:size())
+    let screen = s:request('start', options, s:size())
   catch
     call s:print_error(v:exception)
     return
@@ -334,7 +348,7 @@ endfunction
 function! s:resume() abort
   call s:open_buffer()
   try
-    let screen = goda#request('rogue', 'resume', goda_rogue#last_replay(), s:size())
+    let screen = s:request('resume', goda_rogue#last_replay(), s:size())
   catch
     call s:print_error(v:exception)
     return
@@ -478,7 +492,7 @@ endfunction
 " "goda-rogue://records": the best run of each dungeon, then every run.
 function! goda_rogue#records() abort
   try
-    let lines = goda#request('rogue', 'records', s:data_dir() . '/records.tsv')
+    let lines = s:request('records', s:data_dir() . '/records.tsv')
   catch
     call s:print_error(v:exception)
     return
@@ -505,7 +519,7 @@ endfunction
 function! goda_rogue#compare_bot(file = '', style = '') abort
   let file = empty(a:file) ? goda_rogue#last_replay() : expand(a:file, 1)
   try
-    let lines = goda#request('rogue', 'compare', file, a:style)
+    let lines = s:request('compare', file, a:style)
   catch
     call s:print_error(v:exception)
     return
@@ -531,7 +545,7 @@ function! goda_rogue#replay(file = '') abort
   let file = empty(a:file) ? goda_rogue#last_replay() : expand(a:file, 1)
   call s:open_buffer()
   try
-    let screen = goda#request('rogue', 'watch', fnamemodify(file, ':p'), s:size())
+    let screen = s:request('watch', fnamemodify(file, ':p'), s:size())
   catch
     call s:print_error(v:exception)
     return
@@ -548,7 +562,7 @@ endfunction
 " records; its replay starts with the actions of {file}.
 function! goda_rogue#continue(file, turn = 0) abort
   try
-    let last = goda#request('rogue', 'last', goda_rogue#last_replay())
+    let last = s:request('last', goda_rogue#last_replay())
   catch
     call s:print_error(v:exception)
     return
@@ -569,7 +583,7 @@ endfunction
 function! s:continue(options) abort
   call s:open_buffer()
   try
-    let screen = goda#request('rogue', 'continue', a:options, s:size())
+    let screen = s:request('continue', a:options, s:size())
   catch
     call s:print_error(v:exception)
     return
@@ -680,7 +694,7 @@ function! goda_rogue#watch_bot(options = {}) abort
   let options.keep = get(g:, 'goda_rogue#kept_bot_replays', 10)
   call s:open_buffer()
   try
-    let screen = goda#request('rogue', 'bot', options, s:size())
+    let screen = s:request('bot', options, s:size())
   catch
     call s:print_error(v:exception)
     return

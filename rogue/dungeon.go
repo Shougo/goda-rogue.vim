@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io/fs"
 	"math/rand/v2"
+	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -581,19 +583,53 @@ func BuiltinDungeons() []string {
 // LoadBuiltin loads the dungeon id of the binary. A dungeon with a base
 // (header.txt 元) reads the files it does not have from the base's.
 func LoadBuiltin(id string) (*Dungeon, error) {
-	fsys, err := dungeonFiles(builtinFS, id, nil)
+	return Load(id, "")
+}
+
+// UserPrefix starts the IDs of the dungeons of the user (Shougo
+// 2026-12-01): user/cave is the directory cave of the user's dungeons,
+// never the cave of the binary.
+const UserPrefix = "user/"
+
+// Load loads the dungeon id: of the binary, or (UserPrefix) of userDir,
+// the directory of the user's dungeons, one directory each, read as they
+// are (no build). A base (元) may be of either.
+func Load(id, userDir string) (*Dungeon, error) {
+	fsys, err := dungeonFiles(id, userDir, nil)
 	if err != nil {
 		return nil, err
 	}
 	return LoadDungeon(fsys, id)
 }
 
-// dungeonFiles returns the files of the dungeon id of root (a directory
-// "dungeons" of dungeons), over those of its base, if it has one (seen
-// are the dungeons on the way: a base may not lead back to one of them).
-func dungeonFiles(root fs.FS, id string, seen []string) (fs.FS, error) {
-	sub, err := fs.Sub(root, path.Join("dungeons", id))
-	if err != nil {
+// UserDungeons returns the IDs of the dungeons of userDir: its
+// directories with a header.txt.
+func UserDungeons(userDir string) []string {
+	if userDir == "" {
+		return nil
+	}
+	entries, _ := os.ReadDir(userDir)
+	var ids []string
+	for _, e := range entries {
+		if _, err := os.Stat(filepath.Join(userDir, e.Name(), "header.txt")); e.IsDir() && err == nil {
+			ids = append(ids, UserPrefix+e.Name())
+		}
+	}
+	return ids
+}
+
+// dungeonFiles returns the files of the dungeon id, over those of its
+// base, if it has one (seen are the dungeons on the way: a base may not
+// lead back to one of them).
+func dungeonFiles(id, userDir string, seen []string) (fs.FS, error) {
+	var sub fs.FS
+	var err error
+	if name, ok := strings.CutPrefix(id, UserPrefix); ok {
+		if userDir == "" || name == "" || !fs.ValidPath(name) || strings.Contains(name, "/") {
+			return nil, &DungeonError{"header.txt", 0, fmt.Sprintf("dungeon %q: no such dungeon of the user", id)}
+		}
+		sub = os.DirFS(filepath.Join(userDir, name))
+	} else if sub, err = fs.Sub(builtinFS, path.Join("dungeons", id)); err != nil {
 		return nil, err
 	}
 	b, err := fs.ReadFile(sub, "header.txt")
@@ -609,7 +645,7 @@ func dungeonFiles(root fs.FS, id string, seen []string) (fs.FS, error) {
 		if base == id || slices.Contains(seen, base) {
 			return nil, &DungeonError{"header.txt", 0, fmt.Sprintf("%s: %q is based on itself", headerBase, base)}
 		}
-		under, err := dungeonFiles(root, base, append(seen, id))
+		under, err := dungeonFiles(base, userDir, append(seen, id))
 		if err != nil {
 			return nil, err
 		}

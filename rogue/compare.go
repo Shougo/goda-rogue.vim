@@ -209,7 +209,7 @@ func CompareReport(path string, style BotStyle) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	d, err := LoadBuiltin(rp.Dungeon)
+	d, err := loadDungeon(rp.Dungeon)
 	if err != nil {
 		return nil, fmt.Errorf("dungeon %q: %w", rp.Dungeon, err)
 	}

@@ -42,7 +42,7 @@ func keepReplayIn(path, dir string, keep int) error {
 	// A broken file is kept too: it may be what went wrong.
 	name := "broken"
 	if err == nil {
-		name = rp.Started.Format("20060102-150405") + "-" + rp.Dungeon
+		name = rp.Started.Format("20060102-150405") + "-" + strings.ReplaceAll(rp.Dungeon, "/", "-")
 	} else if fi, err := os.Stat(path); err == nil {
 		name = fi.ModTime().Format("20060102-150405") + "-" + name
 	}

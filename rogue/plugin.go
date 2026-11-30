@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -202,6 +203,21 @@ const (
 	reasonUnreadable = "リプレイが読めない"
 )
 
+// userDungeonDir is the directory of the user's dungeons (Vim tells it:
+// g:goda_rogue#data_dir/dungeons).
+var userDungeonDir string
+
+// loadDungeon loads the dungeon id, of the binary or of the user.
+func loadDungeon(id string) (*Dungeon, error) {
+	return Load(id, userDungeonDir)
+}
+
+// allDungeons returns the IDs of the dungeons of the binary, then those
+// of the user.
+func allDungeons() []string {
+	return append(BuiltinDungeons(), UserDungeons(userDungeonDir)...)
+}
+
 // lastRun reads the replay file path.
 func lastRun(path string) LastRun {
 	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
@@ -211,7 +227,7 @@ func lastRun(path string) LastRun {
 	if err != nil {
 		return LastRun{State: "broken", Error: err.Error(), Reason: reasonUnreadable}
 	}
-	d, err := LoadBuiltin(rp.Dungeon)
+	d, err := loadDungeon(rp.Dungeon)
 	if err != nil {
 		return LastRun{State: "broken", Error: fmt.Sprintf("dungeon %q: %v", rp.Dungeon, err), Reason: reasonNoDungeon}
 	}
@@ -237,7 +253,7 @@ func replayGame(path string) (*Replay, *Game, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	d, err := LoadBuiltin(rp.Dungeon)
+	d, err := loadDungeon(rp.Dungeon)
 	if err != nil {
 		return nil, nil, fmt.Errorf("dungeon %q: %w", rp.Dungeon, err)
 	}
@@ -513,7 +529,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			if opts.Dungeon == "" {
 				opts.Dungeon = DefaultDungeon
 			}
-			d, err := LoadBuiltin(opts.Dungeon)
+			d, err := loadDungeon(opts.Dungeon)
 			if err != nil {
 				return nil, fmt.Errorf("dungeon %q: %w", opts.Dungeon, err)
 			}
@@ -538,6 +554,16 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			}
 			return sdk.Generic(g.Render(size))
 		},
+		"user_dungeons": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var dir string
+			if err := sdk.DecodeArgs(params, &dir); err != nil {
+				return nil, err
+			}
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			userDungeonDir = dir
+			return nil, nil
+		},
 		"dump": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
 			p.mu.Lock()
 			defer p.mu.Unlock()
@@ -551,9 +577,17 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 		},
 		"dungeons": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
 			var list []map[string]any
-			for _, id := range BuiltinDungeons() {
-				d, err := LoadBuiltin(id)
+			for _, id := range allDungeons() {
+				d, err := loadDungeon(id)
 				if err != nil {
+					if strings.HasPrefix(id, UserPrefix) {
+						// (Listed, to tell what is wrong with it.)
+						list = append(list, map[string]any{
+							"id": id, "name": id, "description": err.Error(), "floors": 0,
+							"tuning": "", "error": err.Error(),
+						})
+						continue
+					}
 					return nil, fmt.Errorf("dungeon %q: %w", id, err)
 				}
 				list = append(list, map[string]any{
@@ -679,7 +713,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			if err != nil {
 				return nil, err
 			}
-			d, err := LoadBuiltin(rp.Dungeon)
+			d, err := loadDungeon(rp.Dungeon)
 			if err != nil {
 				return nil, fmt.Errorf("dungeon %q: %w", rp.Dungeon, err)
 			}
@@ -748,7 +782,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			if err != nil {
 				return nil, err
 			}
-			d, err := LoadBuiltin(rp.Dungeon)
+			d, err := loadDungeon(rp.Dungeon)
 			if err != nil {
 				return nil, err
 			}
@@ -781,7 +815,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			}
 			p.mu.Lock()
 			defer p.mu.Unlock()
-			d, err := LoadBuiltin(opts.Dungeon)
+			d, err := loadDungeon(opts.Dungeon)
 			if err != nil {
 				return nil, fmt.Errorf("dungeon %q: %w", opts.Dungeon, err)
 			}
@@ -839,8 +873,8 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 				return nil, err
 			}
 			names := map[string]string{}
-			for _, id := range BuiltinDungeons() {
-				if d, err := LoadBuiltin(id); err == nil {
+			for _, id := range allDungeons() {
+				if d, err := loadDungeon(id); err == nil {
 					names[id] = d.Name
 				}
 			}

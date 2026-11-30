@@ -3,6 +3,8 @@ package rogue
 import (
 	"errors"
 	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -26,19 +28,22 @@ func TestBuiltinDungeons(t *testing.T) {
 }
 
 // A dungeon with a base has the files of the base it lacks, and its own
-// over them.
+// over them; the user's dungeons (user/) are read from their directory,
+// over a base of the binary or of the user.
 func TestBaseDungeon(t *testing.T) {
-	cave := copyFS(t)
-	root := fstest.MapFS{}
-	for name, f := range cave {
-		root["dungeons/cave/"+name] = f
+	dir := t.TempDir()
+	write := func(id, header string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Join(dir, id), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, id, "header.txt"), []byte(header), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
-	root["dungeons/long/header.txt"] = &fstest.MapFile{Data: []byte("名前\t別の洞窟\n階数\t30\n元\tcave\n")}
-	fsys, err := dungeonFiles(root, "long", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	d, err := LoadDungeon(fsys, "long")
+	write("long", "名前\t別の洞窟\n階数\t30\n元\tcave\n")
+	write("longer", "名前\tもっと別の洞窟\n階数\t30\n元\tuser/long\n")
+	d, err := Load("user/long", dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,8 +51,8 @@ func TestBaseDungeon(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.Name != "別の洞窟" || d.Floors != 30 || d.Base != "cave" {
-		t.Errorf("header: %q, %d floors, base %q", d.Name, d.Floors, d.Base)
+	if d.ID != "user/long" || d.Name != "別の洞窟" || d.Floors != 30 || d.Base != "cave" {
+		t.Errorf("header: %q %q, %d floors, base %q", d.ID, d.Name, d.Floors, d.Base)
 	}
 	if len(d.Monsters) != len(base.Monsters) || len(d.Items) != len(base.Items) {
 		t.Errorf("%d monsters and %d items, the base has %d and %d",
@@ -56,15 +61,23 @@ func TestBaseDungeon(t *testing.T) {
 	if d.Hash == base.Hash {
 		t.Error("the same hash as the base")
 	}
+	if d, err := Load("user/longer", dir); err != nil || d.Name != "もっと別の洞窟" || len(d.Monsters) != len(base.Monsters) {
+		t.Errorf("a base of the user: %v", err)
+	}
+	if ids := UserDungeons(dir); !slices.Equal(ids, []string{"user/long", "user/longer"}) {
+		t.Errorf("user dungeons %q", ids)
+	}
 
-	// A base that leads back, and one that is not there.
-	root["dungeons/a/header.txt"] = &fstest.MapFile{Data: []byte("名前\tA\n階数\t1\n元\tb\n")}
-	root["dungeons/b/header.txt"] = &fstest.MapFile{Data: []byte("名前\tB\n階数\t1\n元\ta\n")}
-	root["dungeons/c/header.txt"] = &fstest.MapFile{Data: []byte("名前\tC\n階数\t1\n元\tnone\n")}
-	for _, id := range []string{"a", "c"} {
-		var de *DungeonError
-		if _, err := dungeonFiles(root, id, nil); !errors.As(err, &de) {
-			t.Errorf("%s: %v", id, err)
+	// A base that leads back, one that is not there, a user's dungeon
+	// without the user's directory, a path out of it.
+	write("a", "名前\tA\n階数\t1\n元\tuser/b\n")
+	write("b", "名前\tB\n階数\t1\n元\tuser/a\n")
+	write("c", "名前\tC\n階数\t1\n元\tnone\n")
+	for _, c := range []struct{ id, dir string }{
+		{"user/a", dir}, {"user/c", dir}, {"user/long", ""}, {"user/../long", dir}, {"user/none", dir},
+	} {
+		if _, err := Load(c.id, c.dir); err == nil {
+			t.Errorf("%s (%q) loaded", c.id, c.dir)
 		}
 	}
 }
