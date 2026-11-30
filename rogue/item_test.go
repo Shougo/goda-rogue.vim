@@ -680,3 +680,68 @@ func TestGoldPile(t *testing.T) {
 		}
 	}
 }
+
+// TestCrackSwitch: a bracelet wears only on a floor where it had its
+// effect (use), worn or not as the player leaves; twice as fast if it
+// had it with two worn; and the life is about 10, 15 and 20 floors of
+// use by its ひび (Shougo 2026-11-30).
+func TestCrackSwitch(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	b := carry(g, "kehai", 0)
+	b.Equipped = true
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.Wear = 1000 })
+	g.wearAndTear()
+	if b.Cracks != 0 {
+		t.Fatal("cracked with no effect")
+	}
+	g.use(EffectSenseEnemy)
+	if !b.used || !g.identified["kehai"] {
+		t.Fatalf("used %v, identified %v", b.used, g.identified["kehai"])
+	}
+	b.Equipped = false
+	g.wearAndTear()
+	if b.Cracks != 1 || b.used {
+		t.Fatalf("taken off: %d cracks, used %v", b.Cracks, b.used)
+	}
+
+	// Paired: twice. (21 x 300 = 63% alone, 126% paired.)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.Wear = 300 })
+	b.Cracks, b.Equipped = 0, true
+	other := carry(g, "chikara", 0)
+	other.Equipped = true
+	for range 20 {
+		g.use(EffectSenseEnemy)
+		if !b.paired {
+			t.Fatal("not paired")
+		}
+		before := b.Cracks
+		g.wearAndTear()
+		if b.Cracks != before+1 {
+			t.Fatalf("paired: %d cracks after %d", b.Cracks, before)
+		}
+		b.Cracks = 0
+	}
+
+	// The life, used on every floor.
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.Wear = 100 })
+	other.Equipped = false
+	for id, want := range map[string]float64{"kehai": 10, "chikara": 15, "suiminyoke": 20} {
+		def := g.Dungeon.Item(id)
+		sum, n := 0, 2000
+		for range n {
+			it := &Item{Def: def, Equipped: true}
+			g.Inventory = []*Item{it}
+			for floors := 1; ; floors++ {
+				it.used = true
+				g.wearAndTear()
+				if !slices.Contains(g.Inventory, it) {
+					sum += floors
+					break
+				}
+			}
+		}
+		if got := float64(sum) / float64(n); got < want*0.9 || got > want*1.1 {
+			t.Errorf("%s (ひび %d) lasts %.1f floors, want about %.0f", id, def.Crack, got, want)
+		}
+	}
+}

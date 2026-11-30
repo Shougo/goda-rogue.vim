@@ -268,6 +268,8 @@ func (g *Game) pay() {
 	for _, it := range g.Inventory {
 		it.ForSale = false
 	}
+	// What was bought cost less.
+	g.use(EffectBargain)
 	g.say(fmt.Sprintf("%dG 払った。", debt))
 	g.say(sayThanks)
 }

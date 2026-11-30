@@ -496,6 +496,9 @@ func (g *Game) hitPlayer(m *Monster) {
 		return
 	}
 	if !hits(g.rng, int(math.Round(float64(r.MonsterHitRate)*(1-g.sealShare(SealDodge))))) {
+		if g.sealShare(SealDodge) > 0 {
+			g.useSeal(SealDodge)
+		}
 		g.say(name + "の攻撃は外れた。")
 		return
 	}
@@ -681,7 +684,14 @@ func (g *Game) wake(i int) {
 	r := g.Level.Rooms[i]
 	quiet := g.wears(EffectStealth)
 	for _, m := range g.Monsters {
-		if r.Contains(m.Pos) && m.Dozing && (m.House || !quiet && g.rng.IntN(100) < wakeShare) {
+		if !r.Contains(m.Pos) || !m.Dozing {
+			continue
+		}
+		if quiet && !m.House {
+			// It would have woken it maybe.
+			g.use(EffectStealth)
+		}
+		if m.House || !quiet && g.rng.IntN(100) < wakeShare {
 			m.Dozing = false
 		}
 	}

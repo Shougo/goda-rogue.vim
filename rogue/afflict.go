@@ -37,9 +37,11 @@ func (g *Game) afflict(e MagicEffect) {
 	case g.prevents(e):
 		return
 	case e == MagicSleep && g.wears(EffectNoSleep):
+		g.use(EffectNoSleep)
 		g.say("睡眠よけの腕輪が眠気を払った。")
 		return
 	case e == MagicConfuse && g.wears(EffectNoConfuse):
+		g.use(EffectNoConfuse)
 		g.say("混乱よけの腕輪が守った。")
 		return
 	case e == MagicBlind && g.wears(EffectNoBlind):

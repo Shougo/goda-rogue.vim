@@ -86,8 +86,10 @@ type Item struct {
 	// blessed, without knowing the rest (Known): it equipped the item
 	// or tried to use it (curse.go).
 	CurseTold bool
-	// used says whether a bracelet had its effect on this floor.
-	used bool
+	// used says whether a bracelet had its effect on this floor, the
+	// switch of its wear (wearAndTear); paired whether it had it with
+	// two worn. Taken off, put down or in a pot, it keeps it.
+	used, paired bool
 	// Mimic is the kind of monster that looks like this item (mimic.go;
 	// nil for an item); Unmasked says whether the player knows (it is
 	// then listed as the monster); spawned whether it came after the
@@ -562,7 +564,6 @@ func (g *Game) swap(it *Item) bool {
 	if it.Equipped {
 		g.unequip(it)
 	}
-	it.used = false
 	g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == it })
 	g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == foot })
 	it.Pos = g.Player
@@ -772,7 +773,7 @@ func (g *Game) drop(i int) bool {
 		return false
 	}
 	g.Inventory = slices.Delete(g.Inventory, i, i+1)
-	it.Equipped, it.used = false, false
+	it.Equipped = false
 	if !g.Level.At(g.Player).Walkable() {
 		// In water (it sinks) or in the rock (it falls by).
 		g.land(it, g.Player)
@@ -919,13 +920,30 @@ func (g *Game) Defense() int {
 }
 
 // use notes that the bracelet with the effect e, if the player wears it,
-// had its effect: that tells what it is.
+// had its effect (Shougo 2026-11-30: its effect showing, its being
+// identified and its wear are one moment): that tells what it is, and
+// it cracks maybe as the player leaves the floor (wearAndTear).
 func (g *Game) use(e Effect) {
 	if b := g.bracelet(e); b != nil {
-		b.used = true
-		// Its effect showing tells what it is.
-		g.identify(b)
+		g.wore(b)
 	}
+}
+
+// useSeal is use for the bracelets with the seal of the effect e (会心の
+// 腕輪...).
+func (g *Game) useSeal(e SealEffect) {
+	for _, b := range g.bracelets() {
+		if s := g.Dungeon.Seal(b.Def.Seal); s != nil && s.Effect == e {
+			g.wore(b)
+		}
+	}
+}
+
+// wore notes that the bracelet b worn had its effect.
+func (g *Game) wore(b *Item) {
+	b.used = true
+	b.paired = b.paired || len(g.bracelets()) > 1
+	g.identify(b)
 }
 
 // sense notes whether the sensing bracelets had their effect: whether they
@@ -945,19 +963,27 @@ func (g *Game) sense() {
 	}
 }
 
-// wearAndTear cracks, as the player leaves the floor, the bracelets it
-// wears (Shougo, 2026-11-28: every bracelet worn, not only one that had
-// its effect): with ひび x (cracks + 1) % times the wear of the dungeon,
-// twice that with two worn (braceletWear), so a crack is more likely with
-// each crack, and one crack too many breaks a bracelet.
+// wearAndTear cracks, as the player leaves the floor, the bracelets that
+// had their effect on it (Shougo 2026-11-30: worn or not by now, so that
+// taking one off before the stairs does not spare it): with ひび x
+// (cracks + 1) % times the wear of the dungeon, twice that if it had it
+// with two worn (braceletWear). A crack is more likely with each crack,
+// and one crack too many breaks a bracelet (a cursed one too: a way to
+// be rid of it).
 func (g *Game) wearAndTear() {
+	var its []*Item
 	for _, it := range g.Inventory {
-		it.used = false
+		its = append(its, it)
+		its = append(its, it.Contents...)
 	}
-	worn := g.bracelets()
-	for _, it := range worn {
+	for _, it := range its {
+		used, paired := it.used, it.paired
+		it.used, it.paired = false, false
+		if !used || it.Def.Category != CategoryBracelet {
+			continue
+		}
 		chance := it.Def.Crack * (it.Cracks + 1) * g.Dungeon.Rules.Wear // in 1/10000
-		if len(worn) > 1 {
+		if paired {
 			chance *= braceletWear
 		}
 		if chance == 0 || g.rng.IntN(10000) >= chance {
@@ -965,7 +991,7 @@ func (g *Game) wearAndTear() {
 		}
 		switch {
 		case it.Cracks >= g.Dungeon.Rules.CrackStages:
-			g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == it })
+			g.lose(it)
 			g.say(g.Name(it) + "が壊れた。")
 		case it.Cracks == 0:
 			it.Cracks++
@@ -974,5 +1000,13 @@ func (g *Game) wearAndTear() {
 			it.Cracks++
 			g.say(g.Name(it) + "のひびが広がった。")
 		}
+	}
+}
+
+// lose takes it away, carried or in a pot carried.
+func (g *Game) lose(it *Item) {
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == it })
+	for _, p := range g.Inventory {
+		p.Contents = slices.DeleteFunc(p.Contents, func(x *Item) bool { return x == it })
 	}
 }

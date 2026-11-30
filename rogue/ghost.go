@@ -16,6 +16,10 @@ func (g *Game) fill(n int) {
 		g.MaxFullness = min(g.MaxFullness+min(over, fullnessBack), g.Dungeon.Rules.Fullness)
 		g.say("最大満腹度が少し戻った。")
 	}
+	if g.Fullness > g.MaxFullness {
+		// It holds what is more.
+		g.use(EffectBigStomach)
+	}
 	g.Fullness = min(g.Fullness, g.fullnessCap())
 }
 

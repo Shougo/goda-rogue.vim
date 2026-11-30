@@ -172,6 +172,7 @@ func (g *Game) ruin(m *Monster, a Ability) bool {
 			continue
 		}
 		if g.wears(EffectNoTheft) || g.sealChance(SealNoTheft) {
+			g.use(EffectNoTheft)
 			g.say(m.Name + "は道具を狙ったが、盗みよけで防いだ。")
 			return true
 		}
@@ -274,6 +275,7 @@ func (g *Game) rust(cs []Category, n int) bool {
 		return false
 	}
 	if g.wears(EffectNoRust) {
+		g.use(EffectNoRust)
 		g.say("サビよけの腕輪で守られた。")
 		return true
 	}
@@ -319,6 +321,9 @@ func (g *Game) rustBy(m *Monster, a Ability) bool {
 	}
 	failed := m.Name + "はサビを吹きかけたが、何も起こらなかった。"
 	if len(its) == 0 || g.wears(EffectNoRust) {
+		if len(its) > 0 {
+			g.use(EffectNoRust)
+		}
 		g.say(failed)
 		return true
 	}

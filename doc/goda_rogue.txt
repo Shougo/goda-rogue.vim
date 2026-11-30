@@ -1217,9 +1217,11 @@ The built-in dungeons:
 				only), it gives its seal for weapons or for
 				shields, and is used up.  ひび is how easily a
 				bracelet cracks, a percent (0 for never).
-				Leaving a floor with a bracelet worn, it
-				cracks (twice as easily with two worn)
-				with ひび x (cracks + 1) % (times
+				Leaving a floor where a bracelet had its
+				effect (worn or not by then: the moment it
+				shows, and tells what the bracelet is), it
+				cracks (twice as easily if it had it with
+				two worn) with ひび x (cracks + 1) % (times
 				腕輪の傷みやすさ, a percent, in rules.txt:
 				100 as items.txt says, 0 never, 200 twice
 				as easily), and one crack

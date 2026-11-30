@@ -17,7 +17,11 @@ const (
 // unless it takes those too). Then it warps away and flees. It says
 // whether it stole: with nothing to take, it attacks instead.
 func (g *Game) thieve(m *Monster, a Ability) bool {
-	if m.Fled || g.unstealable() || g.rng.IntN(100) >= a.Values[0] || g.wears(EffectNoTheft) || g.sealChance(SealNoTheft) {
+	if m.Fled || g.unstealable() || g.rng.IntN(100) >= a.Values[0] {
+		return false
+	}
+	if g.wears(EffectNoTheft) || g.sealChance(SealNoTheft) {
+		g.use(EffectNoTheft)
 		return false
 	}
 	switch a.Values[1] {

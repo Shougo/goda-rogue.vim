@@ -472,6 +472,8 @@ func (g *Game) getHungry() {
 	// In hundredths of a turn's hunger: 節食 takes its share off.
 	// A heavy shield (腹減り) adds its share.
 	g.hunger += int(math.Round(100 * (1 - g.sealShare(SealNoHunger)) * (1 + g.sealShare(SealHeavy))))
+	// (節食 has its effect every turn.)
+	g.useSeal(SealNoHunger)
 	if g.wears(EffectRegen) || g.wears(EffectHungry) {
 		g.hunger += 100
 	}

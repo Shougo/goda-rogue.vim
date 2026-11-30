@@ -212,7 +212,11 @@ func (g *Game) sealShare(e SealEffect) float64 {
 // it works this time.
 func (g *Game) sealChance(e SealEffect) bool {
 	share := g.sealShare(e)
-	return share >= 1 || share > 0 && g.rng.Float64() < share
+	if share >= 1 || share > 0 && g.rng.Float64() < share {
+		g.useSeal(e)
+		return true
+	}
+	return false
 }
 
 // slayShare is how much more (a share) the blows of the player do to m

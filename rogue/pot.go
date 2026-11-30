@@ -78,7 +78,7 @@ func (g *Game) putIn(pot, it *Item) {
 		return
 	}
 	g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == it })
-	it.Equipped, it.used = false, false
+	it.Equipped = false
 	g.say(g.Name(it) + "を" + g.Name(pot) + "に入れた。")
 	// Putting things in tells what the pot is, and how much it holds.
 	g.learn(pot)
