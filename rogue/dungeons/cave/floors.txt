@@ -8,7 +8,9 @@
 # floors have fewer items: stronger monsters drop more, and shops make up
 # for the rest. 水路 is the chance (percent) of waterways in the rooms of
 # a floor of rooms: a pond, or an island of three items in a ring of
-# water (optional: none).
+# water (optional: none). 湧きターン and 最大モンスター数 are the
+# lingering of the floors, as in rules.txt (optional, - or none: those of
+# rules.txt).
 # The last floors have more monsters: the cave gets harder at its end,
 # not at its start (from 11F, one more each band: 2026-11-28).
 開始	終了	敵の数	道具の数	道具表	罠の数	ハウスの罠	明るさ	大部屋	迷路	モンスターハウス	店	水路

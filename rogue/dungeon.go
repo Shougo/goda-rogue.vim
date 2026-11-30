@@ -526,6 +526,9 @@ type FloorCounts struct {
 	// island) on a floor of rooms (水路, optional: none).
 	Water      int
 	Brightness Brightness
+	// SpawnTurns and MaxMonsters are the lingering of the floors (湧き
+	// ターン, 最大モンスター数, optional, - or none: those of rules.txt).
+	SpawnTurns, MaxMonsters int
 }
 
 // Brightness is how much of a floor the player sees.
@@ -1361,6 +1364,13 @@ func (l *loader) loadFloors() {
 		if c.BigRoom+c.Maze > 100 {
 			l.errorf(row.file, row.n, "大部屋 and 迷路: %d%% together", c.BigRoom+c.Maze)
 		}
+		optional := func(col string) int {
+			if v, ok := row.cols[col]; !ok || v == "-" || v == "" {
+				return 0
+			}
+			return l.int(row, col, 1)
+		}
+		c.SpawnTurns, c.MaxMonsters = optional("湧きターン"), optional("最大モンスター数")
 		c.Brightness = BrightnessNormal
 		if b, ok := row.cols["明るさ"]; ok {
 			c.Brightness = Brightness(b)
@@ -1472,6 +1482,20 @@ func (d *Dungeon) counts(floor int) FloorCounts {
 		}
 	}
 	return FloorCounts{}
+}
+
+// lingering returns how often a monster appears on the floor, and up to
+// how many: its row of floors.txt, or rules.txt.
+func (d *Dungeon) lingering(floor int) (turns, most int) {
+	c := d.counts(floor)
+	turns, most = c.SpawnTurns, c.MaxMonsters
+	if turns == 0 {
+		turns = d.Rules.SpawnTurns
+	}
+	if most == 0 {
+		most = d.Rules.MaxMonsters
+	}
+	return turns, most
 }
 
 // nextRank returns the kind of the family of m one rank above, or nil.

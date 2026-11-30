@@ -280,7 +280,8 @@ func TestRelic(t *testing.T) {
 	if gold.slots() <= gold.Def.Slots || len(gold.Seals) == 0 {
 		t.Errorf("gold slots %d, seals %v", gold.slots(), gold.Seals)
 	}
-	blue.Cursed, blue.Blessed = false, false
+	// (The upgrade changes the price too.)
+	blue.Cursed, blue.Blessed, blue.Upgrade = false, false, 0
 	if price(blue) != 2*blue.Def.Price || !strings.Contains(g.Label(blue), "（青神器）") {
 		t.Errorf("price %d, label %q", price(blue), g.Label(blue))
 	}

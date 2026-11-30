@@ -328,3 +328,19 @@ func TestDefinitionChangesFloors(t *testing.T) {
 		t.Error("the same floors")
 	}
 }
+
+// TestLingering: floors.txt may have its own 湧きターン and 最大モンスター
+// 数; without them, those of rules.txt.
+func TestLingering(t *testing.T) {
+	c := *cave()
+	d := &c
+	turns, most := d.lingering(1)
+	if turns != d.Rules.SpawnTurns || most != d.Rules.MaxMonsters {
+		t.Errorf("rules: %d, %d", turns, most)
+	}
+	d.FloorRows = slices.Clone(d.FloorRows)
+	d.FloorRows[0].SpawnTurns, d.FloorRows[0].MaxMonsters = 7, 30
+	if turns, most := d.lingering(d.FloorRows[0].First); turns != 7 || most != 30 {
+		t.Errorf("floors: %d, %d", turns, most)
+	}
+}

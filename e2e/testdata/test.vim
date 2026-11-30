@@ -364,7 +364,7 @@ endfunction
 
 " The replay file: suspend, resume, save and watch.
 function! s:replays() abort
-  call goda_rogue#start(#{dungeon: 'cave', seed: 'replay'})
+  call goda_rogue#start(#{dungeon: 'cave', seed: 'replay1'})
   for dir in ['right', 'left', 'down', 'up']
     call goda_rogue#do('move', dir)
   endfor

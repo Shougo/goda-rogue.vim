@@ -1352,7 +1352,9 @@ The built-in dungeons:
 				rooms (水路: a pond, or an island of three
 				items in a ring of water); the traps a monster
 				house adds in its room (ハウスの罠, optional,
-				min-max), a table.
+				min-max); how often a monster appears, and up
+				to how many (湧きターン, 最大モンスター数,
+				optional, - for those of rules.txt), a table.
 	growth.txt		The growth tables: the total EXP for each
 				level from 2, and the HP, attack and defense
 				a level adds, a table.

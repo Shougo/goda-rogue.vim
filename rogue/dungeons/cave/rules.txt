@@ -10,7 +10,8 @@
 見つけた罠	安全
 満腹度	100
 腹減りターン	10
-# Lingering: a monster appears every 湧きターン turns, up to 最大モンスター数.
+# Lingering: a monster appears every 湧きターン turns, up to 最大モンスター数
+# (floors.txt may have its own, by floors).
 湧きターン	40
 最大モンスター数	16
 # Kron's wind: a warning, a strong monster, the end of the run.

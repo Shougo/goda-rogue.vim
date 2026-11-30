@@ -1088,11 +1088,11 @@ func (g *Game) tick(rest bool) {
 func (g *Game) linger() {
 	d := g.Dungeon
 	r := d.Rules
-	spawn := r.SpawnTurns
+	spawn, most := d.lingering(g.Depth)
 	if g.wears(EffectCall) {
 		spawn = max(spawn/2, 1)
 	}
-	if g.FloorTurns%spawn == 0 && len(g.Monsters) < r.MaxMonsters && !g.Frozen {
+	if g.FloorTurns%spawn == 0 && len(g.Monsters) < most && !g.Frozen {
 		def := d.Monster(pick(g.rng, d.MonsterRows, g.Depth))
 		if a, ok := mimicOf(def); ok {
 			g.spawnHidden(def, a)
