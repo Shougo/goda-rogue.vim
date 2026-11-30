@@ -295,6 +295,10 @@ func (g *Game) newLevel(rng *rand.Rand) {
 	g.Incense, g.IncenseTurns = "", 0
 	// (The seal of the mouth is for the floor.)
 	g.Sealed = false
+	// The bad states pass with the floor too (Shougo 2026-12-01, as マカ:
+	// a state may be heavy, but for the floor only); the good ones
+	// (倍速, 無敵, 怒り, パワーアップ) last.
+	g.Confused, g.Slowed, g.Asleep, g.Blind, g.Bound, g.Zowa, g.Whiff = 0, 0, 0, 0, 0, 0, 0
 	c := g.Dungeon.counts(g.Depth)
 	switch n := c.BigRoom + c.Maze; {
 	case n == 0:

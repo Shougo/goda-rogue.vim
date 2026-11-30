@@ -66,3 +66,19 @@ func TestStateStacking(t *testing.T) {
 		t.Errorf("a grass: %d, want %d", g.Whiff, whiffTurns)
 	}
 }
+
+// TestStatesPassWithFloor: the bad states of the player pass as it goes
+// down; the good ones last.
+func TestStatesPassWithFloor(t *testing.T) {
+	g, _ := roomGame(t, 6, 6)
+	g.Confused, g.Slowed, g.Blind, g.Bound, g.Whiff = 5, 5, 5, 5, 5
+	g.AttackDown, g.DefenseDown = 5, 5
+	g.Hasted, g.Unhurt, g.Rage, g.PowerUp = 5, 5, 5, 5
+	g.descend()
+	if g.Confused+g.Slowed+g.Blind+g.Bound+g.Whiff+g.AttackDown+g.DefenseDown != 0 {
+		t.Errorf("bad states left: %q", g.States.names("口封じ", true))
+	}
+	if g.Hasted == 0 || g.Unhurt == 0 || g.Rage == 0 || g.PowerUp == 0 {
+		t.Errorf("good states gone: %q, power up %d", g.States.names("口封じ", true), g.PowerUp)
+	}
+}
