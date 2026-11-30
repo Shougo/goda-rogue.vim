@@ -539,7 +539,7 @@ inventory                                               *goda-rogue-inventory*
 		hits, money deals its amount divided by お金投げ of
 		rules.txt, whatever the defense, and is used up, a weapon
 		or a shield hurts it as an arrow of its attack or defense
-		and falls by it, other items hurt it a little and fall by
+		and is used up, other items hurt it a little and fall by
 		it), 財布に入れる (put
 		money in the purse, the gold; no turn), 見る or 入れる (see
 		what is in a pot, put an item in it), 置く (drop it), 名前を

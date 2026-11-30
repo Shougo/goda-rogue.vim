@@ -98,7 +98,7 @@ func TestThrow(t *testing.T) {
 		t.Errorf("HP %d/%d, message %q", m.HP, m.MaxHP, g.Message)
 	}
 
-	// A weapon hurts it as an arrow of its attack, and falls by it.
+	// A weapon hurts it as an arrow of its attack, and is used up.
 	m.HP = 999
 	sword := carry(g, "tetsuken", 0)
 	sword.Upgrade = 3
@@ -111,12 +111,11 @@ func TestThrow(t *testing.T) {
 	if n := float64(hp - m.HP); n < mean*0.875-1 || n > mean*1.125+1 || sword.Equipped || len(g.Inventory) != 0 {
 		t.Errorf("damage %v (mean %.1f), equipped %v", n, mean, sword.Equipped)
 	}
-	if len(g.Items) != 1 || chebyshev(g.Items[0].Pos, m.Pos) > 2 {
+	if len(g.Items) != 0 {
 		t.Errorf("items %v", g.Items)
 	}
 
 	// A shield as an arrow of its defense.
-	g.Items = nil
 	shield := carry(g, "tetsutate", 0)
 	attack = playerAttack(g.PlayerLevel, g.CurrentStrength())/2 + shield.Strength()
 	mean = MeanDamage(attack, m.Defense, g.Dungeon.Rules.DefenseK)
@@ -126,6 +125,20 @@ func TestThrow(t *testing.T) {
 	if n := float64(hp - m.HP); n < mean*0.875-1 || n > mean*1.125+1 {
 		t.Errorf("shield damage %v (mean %.1f)", n, mean)
 	}
+	if len(g.Items) != 0 {
+		t.Errorf("items %v", g.Items)
+	}
+
+	// Missing, it flies on and falls (as anything thrown that misses).
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.PlayerThrowRate = 0 })
+	m.Pos, m.Dozing = Point{r.X + 2, r.Y}, true
+	hp = m.HP
+	command(t, g, carry(g, "tetsuken", 0), commandThrow)
+	if m.HP != hp || len(g.Items) != 1 {
+		t.Errorf("HP %d/%d, items %v", m.HP, hp, g.Items)
+	}
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.PlayerThrowRate = 100 })
+	g.Items = nil
 
 	// Another item hurts it a little, and falls by it.
 	g.Items = nil

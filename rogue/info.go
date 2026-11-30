@@ -276,7 +276,7 @@ func (g *Game) info(it *Item) []string {
 			lines = append(lines, fmt.Sprintf("%s %d+?（修正値は装備するか識別すると分かる）", what, def.Strength))
 		}
 		lines = append(lines, fmt.Sprintf("印 %d/%d", len(it.Seals), it.slots()),
-			"投げて当てると、"+what+"を矢の攻撃力として敵を傷つける。")
+			"投げて当てると、"+what+"を矢の攻撃力として敵を傷つけ、なくなる。")
 		if it.curseKnown() {
 			lines = append(lines, "呪われている（装備すると外せない）")
 		}

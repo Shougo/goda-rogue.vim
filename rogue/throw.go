@@ -112,11 +112,11 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 		g.hurt(m, n)
 		return true
 	case CategoryWeapon, CategoryShield:
-		// As an arrow, its attack or defense the arrow's attack (Shougo
-		// 2026-12-01); it falls by m.
+		// As an arrow, its attack or defense the arrow's attack, and used
+		// up as an arrow (Shougo 2026-12-01).
 		attack := playerAttack(g.PlayerLevel, g.CurrentStrength())/2 + it.Strength()
 		g.hurt(m, damage(g.rng, attack, m.Defense, r.DefenseK))
-		return false
+		return true
 	case CategoryGrass:
 		if it.Cursed {
 			// No effect: it hurts a little, as any other item.

@@ -60,12 +60,13 @@ func TestSwallow(t *testing.T) {
 		t.Errorf("belly %v, room %d", m.belly, m.room())
 	}
 
-	// Sealed, it swallows nothing.
+	// Sealed, it swallows nothing: the weapon hits it, as an arrow
+	// (used up).
 	g, m = synthGame(t, "gou1")
 	m.Sealed = true
 	a = carry(g, "bokutou", 0)
 	command(t, g, a, commandThrow)
-	if len(m.belly) != 0 || !slices.Contains(g.Items, a) {
+	if len(m.belly) != 0 || slices.Contains(g.Items, a) || !strings.Contains(g.Message, "のダメージ") {
 		t.Errorf("sealed: belly %v, items %v", m.belly, g.Items)
 	}
 }
