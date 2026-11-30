@@ -98,17 +98,42 @@ func TestThrow(t *testing.T) {
 		t.Errorf("HP %d/%d, message %q", m.HP, m.MaxHP, g.Message)
 	}
 
-	// Another item hurts it a little, and falls by it.
+	// A weapon hurts it as an arrow of its attack, and falls by it.
+	m.HP = 999
 	sword := carry(g, "tetsuken", 0)
+	sword.Upgrade = 3
 	m.Pos, m.Dozing = Point{r.X + 2, r.Y}, true
 	command(t, g, sword, commandEquip)
+	attack := playerAttack(g.PlayerLevel, g.CurrentStrength())/2 + sword.Strength()
+	mean := MeanDamage(attack, m.Defense, g.Dungeon.Rules.DefenseK)
 	hp := m.HP
 	command(t, g, sword, commandThrow)
-	if n := hp - m.HP; n < 1 || n > 2 || sword.Equipped || len(g.Inventory) != 0 {
-		t.Errorf("damage %d, equipped %v", n, sword.Equipped)
+	if n := float64(hp - m.HP); n < mean*0.875-1 || n > mean*1.125+1 || sword.Equipped || len(g.Inventory) != 0 {
+		t.Errorf("damage %v (mean %.1f), equipped %v", n, mean, sword.Equipped)
 	}
 	if len(g.Items) != 1 || chebyshev(g.Items[0].Pos, m.Pos) > 2 {
 		t.Errorf("items %v", g.Items)
+	}
+
+	// A shield as an arrow of its defense.
+	g.Items = nil
+	shield := carry(g, "tetsutate", 0)
+	attack = playerAttack(g.PlayerLevel, g.CurrentStrength())/2 + shield.Strength()
+	mean = MeanDamage(attack, m.Defense, g.Dungeon.Rules.DefenseK)
+	m.Pos, m.Dozing = Point{r.X + 2, r.Y}, true
+	hp = m.HP
+	command(t, g, shield, commandThrow)
+	if n := float64(hp - m.HP); n < mean*0.875-1 || n > mean*1.125+1 {
+		t.Errorf("shield damage %v (mean %.1f)", n, mean)
+	}
+
+	// Another item hurts it a little, and falls by it.
+	g.Items = nil
+	m.Pos, m.Dozing = Point{r.X + 2, r.Y}, true
+	hp = m.HP
+	command(t, g, carry(g, "onigiri", 0), commandThrow)
+	if n := hp - m.HP; n < 1 || n > 2 || len(g.Items) != 1 {
+		t.Errorf("damage %d, items %v", n, g.Items)
 	}
 }
 
