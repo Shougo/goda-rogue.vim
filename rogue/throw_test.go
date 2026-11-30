@@ -214,3 +214,33 @@ func TestShopkeeperDodgesAndNoMagic(t *testing.T) {
 		t.Error("店主 dodges")
 	}
 }
+
+// TestShooterBracelet: the bracelet of 射撃 makes the arrows shot do 30%
+// more (Shougo 2026-11-30), and it is identified then.
+func TestShooterBracelet(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	m := place(g, kind("nezumi1"), Point{0, 0})
+	g.PlayerLevel = 30
+	arrow := &Item{Def: g.Dungeon.Item("kiya"), Count: 1}
+	shots := func() (lo, hi int) {
+		lo = 1 << 30
+		for range 40 {
+			m.HP = 9999
+			g.hitBy(arrow, m)
+			n := 9999 - m.HP
+			lo, hi = min(lo, n), max(hi, n)
+		}
+		return lo, hi
+	}
+	_, plainHi := shots()
+	b := carry(g, "shageki", 0)
+	b.Equipped, b.Known = true, false
+	delete(g.identified, "shageki")
+	lo, _ := shots()
+	if lo <= plainHi {
+		t.Errorf("with the bracelet at least %d, without at most %d", lo, plainHi)
+	}
+	if !g.identified["shageki"] || !b.used {
+		t.Errorf("identified %v, used %v", g.identified["shageki"], b.used)
+	}
+}

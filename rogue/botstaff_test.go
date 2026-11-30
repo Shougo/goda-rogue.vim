@@ -31,6 +31,8 @@ func TestBotLeapAway(t *testing.T) {
 	g.Player = Point{r.X, r.Y + 1}
 	g.Stairs = Point{r.X + r.W - 1, r.Y + 1}
 	g.markSeen(g.Stairs)
+	// Rock past the stairs (not a doorway, the leap would fly out of it).
+	g.Level.set(Point{r.X + r.W, r.Y + 1}, TileRock)
 	place(g, kind("kuma1"), Point{r.X, r.Y})
 	b := NewBot(BotCareful, 1)
 	b.deciding = true

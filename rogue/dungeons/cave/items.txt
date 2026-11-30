@@ -50,6 +50,7 @@
 #               the traps of hunger (腹減り)
 #     遠投      what the player throws or shoots flies through the
 #               monsters it hits (what it does, it does to each)
+#     射撃      the arrows shot (or thrown) do 強さ % more damage
 #     しあわせ  the EXP of the defeats is 強さ % more
 #     忍び足    the monsters asleep in a room do not wake as the player
 #               comes and goes (but in a monster house)
@@ -296,6 +297,7 @@ kabenuke	腕	壁抜けの腕輪	腕輪	0	壁抜け	8	-	-	0	3000
 noroiryoku	腕	呪い力の腕輪	腕輪	1	呪い力	8	-	-	0	1500
 harahetiyoke	腕	空腹よけの腕輪	腕輪	0	空腹よけ	8	-	-	0	1500
 entou	腕	遠投の腕輪	腕輪	0	遠投	8	-	-	0	2000
+shageki	腕	射撃の腕輪	腕輪	30	射撃	8	-	-	0	2000
 shiawase	腕	しあわせの腕輪	腕輪	50	しあわせ	8	-	-	0	3000
 shinobiashi	腕	忍び足の腕輪	腕輪	0	忍び足	8	-	-	0	1500
 ikakuchou	腕	胃拡張の腕輪	腕輪	50	胃拡張	8	-	-	0	1500

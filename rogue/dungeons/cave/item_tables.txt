@@ -101,6 +101,7 @@
 床	1	30	noroiryoku	1
 床	1	30	harahetiyoke	1
 床	1	30	entou	1
+床	1	30	shageki	1
 床	1	30	shiawase	1
 床	1	30	shinobiashi	1
 床	1	30	ikakuchou	1
@@ -289,6 +290,7 @@
 よろず	15	30	noroiryoku	3
 よろず	15	30	harahetiyoke	3
 よろず	15	30	entou	3
+よろず	15	30	shageki	3
 よろず	15	30	shiawase	3
 よろず	15	30	shinobiashi	3
 よろず	15	30	ikakuchou	3
@@ -499,6 +501,7 @@
 腕輪	15	30	noroiryoku	5
 腕輪	15	30	harahetiyoke	5
 腕輪	15	30	entou	5
+腕輪	15	30	shageki	5
 腕輪	15	30	shiawase	5
 腕輪	15	30	shinobiashi	5
 腕輪	15	30	ikakuchou	5
@@ -607,6 +610,7 @@
 変化	1	30	noroiryoku	1
 変化	1	30	harahetiyoke	1
 変化	1	30	entou	1
+変化	1	30	shageki	1
 変化	1	30	shiawase	1
 変化	1	30	shinobiashi	1
 変化	1	30	ikakuchou	1

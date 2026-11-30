@@ -367,6 +367,9 @@ const (
 	// EffectPierce: what the player throws or shoots flies through the
 	// monsters it hits.
 	EffectPierce Effect = "遠投"
+	// EffectShooter: the arrows the player shoots (or throws) do its
+	// strength in % more damage (Shougo 2026-11-30: 1.3 times).
+	EffectShooter Effect = "射撃"
 	// EffectHappy: the EXP of the defeats is its strength in % more.
 	EffectHappy Effect = "しあわせ"
 	// EffectStealth: the monsters asleep in a room do not wake as the
@@ -479,7 +482,7 @@ var effects = map[Category][]Effect{
 		EffectNoCurse, EffectNoBlind, EffectNoSeal, EffectNoWeak, EffectHungry, EffectDrops, EffectTrapper, EffectSmallStomach, EffectCritTaken,
 		EffectCall, EffectLeap, EffectBlast, EffectClumsy, EffectBlastGuard, EffectWaterWalk,
 		EffectFloat, EffectWalls, EffectCursePower,
-		EffectNoStarve, EffectPierce, EffectHappy, EffectStealth, EffectBigStomach, EffectBargain},
+		EffectNoStarve, EffectPierce, EffectShooter, EffectHappy, EffectStealth, EffectBigStomach, EffectBargain},
 	CategoryGrass: {EffectHeal, EffectStrength, EffectEyeDrops, EffectMaxHP, EffectMaxFull, EffectLessFull, EffectRevive, EffectFire, EffectAntidote, EffectRefresh, EffectForget},
 	CategoryScroll: {EffectLight, EffectDrain, EffectIdentify, EffectUpWeapon, EffectUpShield, EffectUncurse, EffectMoreSlots, EffectEraseSeal,
 		EffectSlash, EffectWipe, EffectNoTraps, EffectSeer, EffectGather, EffectLost, EffectOnigiri, EffectPotUp, EffectSuck, EffectBless, EffectPlate,

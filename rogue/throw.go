@@ -104,6 +104,11 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 			// (Arrows too, not other things thrown: Shougo, 2026-11-27.)
 			n = n * powerUpRate / 100
 		}
+		if b := g.bracelet(EffectShooter); b != nil {
+			// (Two of them do as much as one.)
+			n = n * (100 + b.Def.Strength) / 100
+			g.use(EffectShooter)
+		}
 		g.hurt(m, n)
 		return true
 	case CategoryGrass:

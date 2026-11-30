@@ -109,6 +109,7 @@
 床	1	99	noroiryoku	1
 床	1	99	harahetiyoke	1
 床	1	99	entou	1
+床	1	99	shageki	1
 床	1	99	shiawase	1
 床	1	99	shinobiashi	1
 床	1	99	ikakuchou	1
@@ -288,6 +289,7 @@
 よろず	15	99	noroiryoku	3
 よろず	15	99	harahetiyoke	3
 よろず	15	99	entou	3
+よろず	15	99	shageki	3
 よろず	15	99	shiawase	3
 よろず	15	99	shinobiashi	3
 よろず	15	99	ikakuchou	3
@@ -478,6 +480,7 @@
 腕輪	15	99	noroiryoku	5
 腕輪	15	99	harahetiyoke	5
 腕輪	15	99	entou	5
+腕輪	15	99	shageki	5
 腕輪	15	99	shiawase	5
 腕輪	15	99	shinobiashi	5
 腕輪	15	99	ikakuchou	5

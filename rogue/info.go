@@ -60,6 +60,7 @@ var effectTexts = map[Effect]string{
 	EffectCursePower:   "持っている呪われた物 1 つにつき、ちからが %d 上がる（壺の中は数えない）。",
 	EffectNoStarve:     "満腹度を吸われない（餓、腹減りの罠、空腹の罠）。",
 	EffectPierce:       "投げた物と撃った矢が、当たった敵を貫いて飛ぶ。",
+	EffectShooter:      "撃った矢で与えるダメージが %d%% 増える。",
 	EffectHappy:        "敵を倒して得る経験値が %d%% 増える。",
 	EffectStealth:      "部屋に出入りしても、眠っている敵が起きない（モンスターハウスは別）。",
 	EffectBigStomach:   "最大満腹度が %d 上がる。",
