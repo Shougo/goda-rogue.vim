@@ -182,6 +182,13 @@ const (
 	// of its strength (毒; 予防 and 毒よけ ward it off).
 	AbilityFrost AbilityName = "冷気"
 	AbilityVenom AbilityName = "毒息"
+	// AbilityDodge: by a chance (a percent), it dodges what the player
+	// throws or shoots at it (Shougo 2026-11-30: the shopkeepers of rank
+	// 2 and up, 100%) (throw.go).
+	AbilityDodge AbilityName = "投げ避け"
+	// AbilityNoMagic: the bolts of staffs and the scrolls do nothing to it
+	// (Shougo 2026-11-30: the shopkeeper of rank 4) (magic.go).
+	AbilityNoMagic AbilityName = "魔法無効"
 )
 
 // MagicEffect is an effect of the bolt of AbilityMagic.
@@ -304,6 +311,8 @@ var abilityDefs = map[AbilityName]abilityDef{
 	AbilityLevelDrain: {[]string{"chance %", "levels"}, []int{1, 1}, []int{100, 9}, 0},
 	AbilityFrost:      {[]string{"reach", "chance %", "damage"}, []int{0, 1, 1}, []int{breathFloor, 100, 999}, 0},
 	AbilityVenom:      {[]string{"reach", "chance %", "damage", "strength"}, []int{0, 1, 1, 1}, []int{breathFloor, 100, 999, 9}, 0},
+	AbilityDodge:      {[]string{"chance %"}, []int{1}, []int{100}, 0},
+	AbilityNoMagic:    {nil, nil, nil, 0},
 	AbilityBreath:     {[]string{"reach", "chance %", "damage"}, []int{0, 1, 1}, []int{breathFloor, 100, 999}, 0},
 }
 
@@ -312,7 +321,7 @@ const maxReach = 20
 
 // abilityNames are the abilities in a fixed order, for the error that
 // lists them.
-var abilityNames = []AbilityName{AbilityAnger, AbilityCritical, AbilityErratic, AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityMimic, AbilitySteal, AbilitySplit, AbilityRot, AbilitySynthesis, AbilityCurse, AbilityHunger, AbilityStill, AbilityHold, AbilityBurn, AbilityHeal, AbilityCheer, AbilityRevive, AbilityExplode, AbilityPack, AbilityFlee, AbilityTrap, AbilityLong, AbilityBlink, AbilityKnight, AbilityInvisible, AbilityWalls, AbilityThrow, AbilityReflect, AbilityRuin, AbilityRust, AbilityAfflict, AbilityBreath, AbilityPoison, AbilityDrain, AbilityLevelDrain, AbilityFrost, AbilityVenom}
+var abilityNames = []AbilityName{AbilityAnger, AbilityCritical, AbilityErratic, AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityMimic, AbilitySteal, AbilitySplit, AbilityRot, AbilitySynthesis, AbilityCurse, AbilityHunger, AbilityStill, AbilityHold, AbilityBurn, AbilityHeal, AbilityCheer, AbilityRevive, AbilityExplode, AbilityPack, AbilityFlee, AbilityTrap, AbilityLong, AbilityBlink, AbilityKnight, AbilityInvisible, AbilityWalls, AbilityThrow, AbilityReflect, AbilityRuin, AbilityRust, AbilityAfflict, AbilityBreath, AbilityPoison, AbilityDrain, AbilityLevelDrain, AbilityFrost, AbilityVenom, AbilityDodge, AbilityNoMagic}
 
 // lineAbilities are the abilities that reach the player from afar along
 // a line, their reach their first number.

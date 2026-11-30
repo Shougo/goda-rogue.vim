@@ -140,6 +140,8 @@
 #              identified, it is listed as the monster. Shown, it appears
 #              next to the player and strikes first; defeated, what it
 #              drops is the item it looked like
+#   投げ避け:C  C% of what the player throws or shoots at it, it dodges
+#   魔法無効  the bolts of staffs and the scrolls do nothing to it
 # 眠り: the share asleep on a new floor, a percent (- for half).
 # 落とし物: what it drops when the player kills it, and how often: 道具:P
 # (P% an item of the floor's table), お金:P, a kind of items:P (矢:P, an
@@ -260,13 +262,13 @@ yoroi1	鎧	古鎧	1	29	7	7	5	通常	-	金属	-	-	道具:4	-
 yoroi2	鎧	鉄鎧	2	57	13	12	16	通常	-	金属	-	-	道具:6	-
 yoroi3	鎧	鬼鎧	3	91	19	17	50	通常	-	金属	-	-	道具:9	-
 yoroi4	鎧	魔鎧	4	137	26	24	150	通常	-	金属	-	-	道具:12	-
-shoten1	商	店主	1	150	30	20	0	通常	店主	-	-	-	-	-
-shoten2	商	大店主	2	300	50	30	0	通常	店主	-	-	-	-	-
-shoten3	商	豪商	3	500	80	40	0	倍速	店主	-	-	-	-	-
-shoten4	商	大豪商	4	900	120	60	0	倍速	店主	-	-	-	-	-
-inu1	犬	番犬	2	40	15	10	0	倍速	番犬	-	-	-	-	-
-inu2	犬	猛犬	3	80	30	20	0	倍速	番犬	-	-	-	-	-
-inu3	犬	地獄の番犬	4	160	50	30	0	倍速	番犬	-	-	-	-	-
+shoten1	商	店主	1	150	30	20	0	通常	店主	-	-	-	なし	-
+shoten2	商	大店主	2	300	50	30	0	通常	店主	-	投げ避け:100	-	なし	-
+shoten3	商	豪商	3	500	80	40	0	移動倍速	店主	-	投げ避け:100	-	なし	-
+shoten4	商	大豪商	4	900	120	60	0	移動倍速	店主	-	投げ避け:100 魔法無効	-	なし	-
+inu1	犬	番犬	2	40	15	10	0	移動倍速	番犬	-	-	-	なし	-
+inu2	犬	猛犬	3	80	30	20	0	倍速	番犬	-	-	-	なし	-
+inu3	犬	地獄の番犬	4	160	50	30	0	倍速	番犬	-	-	-	なし	-
 gou1	合	混ぜ虫	1	31	8	6	10	通常	-	-	合成:2:0	-	なし	-
 gou2	合	大混ぜ虫	2	62	15	11	30	通常	-	-	合成:3:0	-	なし	-
 gou3	合	混ぜ主	3	99	22	16	90	通常	-	-	合成:4:25	-	なし	-

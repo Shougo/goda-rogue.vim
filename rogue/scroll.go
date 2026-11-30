@@ -391,7 +391,7 @@ func (g *Game) bind(ms []*Monster) {
 func (g *Game) adjacentEnemies() []*Monster {
 	var ms []*Monster
 	for _, m := range g.Monsters {
-		if m.hostile() && chebyshev(m.Pos, g.Player) == 1 {
+		if m.hostile() && !magicProof(m) && chebyshev(m.Pos, g.Player) == 1 {
 			ms = append(ms, m)
 		}
 	}

@@ -167,3 +167,50 @@ func TestThrowAtAllyHits(t *testing.T) {
 		t.Fatalf("missed the ally: %q", g.Message)
 	}
 }
+
+// TestShopkeeperDodgesAndNoMagic: the shopkeepers of rank 2 and up dodge
+// what is thrown at them (投げ避け:100); that of rank 4 takes nothing of
+// staffs and scrolls (魔法無効) (Shougo 2026-11-30).
+func TestShopkeeperDodgesAndNoMagic(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.HP, g.MaxHP = 9999, 9999
+	g.Facing = "right"
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.PlayerThrowRate = 100 })
+	g.Player = Point{r.X, r.Y + 1}
+	m := place(g, kind("shoten4"), Point{r.X + 2, r.Y + 1})
+	m.Angry = true
+	hp := m.HP
+	at := func(p Point) {
+		g.Player, m.Pos = Point{r.X, r.Y + 1}, p
+		g.HP = 9999
+	}
+	for range 5 {
+		at(Point{r.X + 2, r.Y + 1})
+		command(t, g, carry(g, "kiya", 0), commandThrow)
+		if !strings.Contains(g.Message, "身をかわした") {
+			t.Errorf("thrown at: message %q", g.Message)
+		}
+	}
+	if m.HP != hp {
+		t.Errorf("thrown at: HP %d of %d", m.HP, hp)
+	}
+
+	at(Point{r.X + 2, r.Y + 1})
+	staff := carry(g, "konranzue", 0)
+	staff.Charges = 3
+	command(t, g, staff, commandWave)
+	if m.Confused > 0 || !strings.Contains(g.Message, "魔法が効かない") {
+		t.Errorf("staff: confused %d, message %q", m.Confused, g.Message)
+	}
+	at(Point{r.X + 1, r.Y + 1})
+	command(t, g, carry(g, "konranmaki", 0), commandRead)
+	if m.Confused > 0 {
+		t.Errorf("scroll: confused %d, message %q", m.Confused, g.Message)
+	}
+
+	// One of rank 1 dodges nothing.
+	n := place(g, kind("shoten1"), Point{r.X + 5, r.Y + 2})
+	if _, ok := n.ability(AbilityDodge); ok {
+		t.Error("店主 dodges")
+	}
+}

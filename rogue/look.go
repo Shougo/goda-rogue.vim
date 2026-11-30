@@ -276,6 +276,14 @@ func (g *Game) abilityText(a Ability) string {
 			where = fmt.Sprintf("%dマス以内の見える所なら", v[0])
 		}
 		return where + fmt.Sprintf("%d%%で、足元の道具を投げつけてくる（草はその効果が出る）。プレイヤーより先に、見える道具のところへ行く", v[1])
+	case AbilityDodge:
+		chance := ""
+		if v[0] < 100 {
+			chance = fmt.Sprintf("%d%%で", v[0])
+		}
+		return "投げた道具や矢を" + chance + "かわす"
+	case AbilityNoMagic:
+		return "杖の魔法弾も巻物も効かない"
 	case AbilityReflect:
 		what := [...]string{"杖の魔法弾", "杖の魔法弾と矢", "杖の魔法弾と、矢や投げた道具"}[v[1]]
 		chance := ""

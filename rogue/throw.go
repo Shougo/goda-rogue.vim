@@ -65,6 +65,10 @@ func (g *Game) throwItem(it *Item) {
 			g.say(m.Name + "に当たらなかった。")
 			continue
 		}
+		if g.dodges(m) {
+			g.say(m.Name + "は身をかわした！")
+			continue
+		}
 		if g.reflectThrown(m, thrown) || g.burn(m, thrown) || g.swallow(m, thrown) || g.feed(m, thrown) {
 			return
 		}
@@ -216,4 +220,11 @@ func (g *Game) land(it *Item, p Point) {
 		}
 	}
 	g.say(g.Name(it) + "は消えてしまった。")
+}
+
+// dodges says whether m dodges what the player throws or shoots at it
+// (AbilityDodge).
+func (g *Game) dodges(m *Monster) bool {
+	a, ok := m.ability(AbilityDodge)
+	return ok && g.rng.IntN(100) < a.Values[0]
 }

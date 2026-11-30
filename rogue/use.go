@@ -311,7 +311,7 @@ func (g *Game) enemiesAround() []*Monster {
 	room := g.Level.RoomAt(g.Player)
 	var ms []*Monster
 	for _, m := range g.Monsters {
-		if !m.hostile() {
+		if !m.hostile() || magicProof(m) {
 			continue
 		}
 		if room >= 0 && g.Level.RoomAt(m.Pos) == room || chebyshev(m.Pos, g.Player) <= 1 {
@@ -369,6 +369,10 @@ func (g *Game) bolt() *Monster {
 			break
 		}
 		if m := g.MonsterAt(p); m != nil {
+			if magicProof(m) {
+				g.say(m.Name + "には魔法が効かない！")
+				return nil
+			}
 			return m
 		}
 	}

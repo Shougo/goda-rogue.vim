@@ -104,6 +104,10 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 			g.say(f.Name + s)
 		}
 	}
+	if magicProof(f) {
+		say("には魔法が効かない！")
+		return
+	}
 	if f.Keeper && !f.Angry && (e == MagicWarp || e == MagicBlow) {
 		// A shopkeeper keeps its shop: the bolt of a monster does not
 		// take it away (the player's makes it angry first).
@@ -356,4 +360,11 @@ func (g *Game) actConfused(m *Monster) bool {
 		m.Pos = p
 	}
 	return false
+}
+
+// magicProof says whether m takes nothing of staffs and scrolls
+// (AbilityNoMagic).
+func magicProof(m *Monster) bool {
+	_, ok := m.ability(AbilityNoMagic)
+	return ok
 }
