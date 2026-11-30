@@ -34,8 +34,10 @@ func last(s map[string]any) string {
 // action of the player goes to it.
 func TestWatchBot(t *testing.T) {
 	p := New()
-	t.Cleanup(p.stop)
+	// (The directory first: its cleanup runs after p.stop, which closes
+	// the replay file, as Windows does not remove a file open.)
 	path := filepath.Join(t.TempDir(), "bot.replay")
+	t.Cleanup(p.stop)
 	size := map[string]any{"width": 80, "height": 24}
 	s := request(t, p, "bot", map[string]any{"dungeon": "cave", "seed": "watch", "style": "reckless", "replay": path}, size)
 	if last(s) != "Bot（reckless）  0 手" || s["prompt"] != nil {

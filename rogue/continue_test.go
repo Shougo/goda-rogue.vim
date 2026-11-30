@@ -13,8 +13,10 @@ import (
 // record of the run shows [Bot] and is no best (Shougo 2026-11-30).
 func TestDrive(t *testing.T) {
 	p := New()
-	t.Cleanup(p.stop)
+	// (The directory first: its cleanup runs after p.stop, which closes
+	// the replay file, as Windows does not remove a file open.)
 	dir := t.TempDir()
+	t.Cleanup(p.stop)
 	path := filepath.Join(dir, "last.replay")
 	size := map[string]any{"width": 80, "height": 24}
 	request(t, p, "start", map[string]any{"dungeon": "cave", "seed": "drive", "replay": path}, size)
@@ -72,8 +74,10 @@ func TestDrive(t *testing.T) {
 // it is marked [続き]; a run over by then cannot be gone on from.
 func TestContinue(t *testing.T) {
 	p := New()
-	t.Cleanup(p.stop)
+	// (The directory first: its cleanup runs after p.stop, which closes
+	// the replay file, as Windows does not remove a file open.)
 	dir := t.TempDir()
+	t.Cleanup(p.stop)
 	other := filepath.Join(dir, "other.replay")
 	size := map[string]any{"width": 80, "height": 24}
 	request(t, p, "start", map[string]any{"dungeon": "cave", "seed": "peace", "replay": other}, size)
