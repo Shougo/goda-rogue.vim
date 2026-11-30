@@ -291,7 +291,9 @@ goda_rogue#start([{options}])
 				Default: ask which, with the
 				selection UI (|goda-rogue-prompts|),
 				and then what to do with it: 冒険に出る
-				(play it), 説明を見る (its description),
+				(play it), 縛りを選んで冒険に出る (play it
+				with a challenge, |goda-rogue-challenges|),
+				説明を見る (its description),
 				Bot の冒険を見る (watch a bot play it,
 				|goda_rogue#watch_bot()|) or やめる.
 		  seed		A string or a number.  The same seed
@@ -302,6 +304,9 @@ goda_rogue#start([{options}])
 		  debug		|v:true| enables the debug mode
 				(|goda-rogue-debug|).  Default:
 				|g:goda_rogue#debug|.
+		  challenge	The ID of a challenge of the dungeon
+				(|goda-rogue-challenges|).  Default:
+				none.
 		A suspended run (|goda-rogue-replays|) is offered to be
 		resumed first.  Called while a run is played, it starts
 		another one: suspend it first to keep it.
@@ -318,9 +323,11 @@ goda_rogue#start([{options}])
 goda_rogue#dungeons()
 		The dungeons there are, the built-in ones then the user's
 		(|goda-rogue-user-dungeons|): a |List| of |Dictionary| with
-		"id", "name", "description", "floors" and "tuning" (what
+		"id", "name", "description", "floors", "tuning" (what
 		is left to tune of one not balanced yet, header.txt 調整中;
-		"" for a balanced one).  A user's dungeon that cannot be
+		"" for a balanced one) and "challenges" (|List| of
+		|Dictionary| with "id", "name" and "description",
+		|goda-rogue-challenges|).  A user's dungeon that cannot be
 		read has "error" too, why (its "description" as well).
 
                                                         *goda_rogue#version()*
@@ -454,11 +461,12 @@ goda_rogue#records()
 		used the debug mode, went on from another run
 		(|goda_rogue#continue()|) or had a bot play some of them
 		(|goda_rogue#bot_play()|), shown as [デバッグ], [続き] and
-		[Bot]), then every run, the newest first.  Each run that
+		[Bot]; a run with a challenge is shown as [縛り：name], and
+		counts), then every run, the newest first.  Each run that
 		ends adds its line to "records.tsv" in
 		|g:goda_rogue#data_dir| (tab-separated: date, dungeon,
 		seed, floor, cleared, result, turns, play time in
-		milliseconds, debug, continued, bot).  Records are only a
+		milliseconds, debug, continued, bot, challenge).  Records are only a
 		record: nothing of them goes into a run.
 
                                                     *goda_rogue#last_replay()*
@@ -841,6 +849,16 @@ start with "#" are comments.  Change them, and the binary is built again
 when it starts next (or with |goda_rogue#build()|).  A file or a dungeon
 added is not seen: build it yourself then.  The same seed makes other floors
 once the files change.
+
+                                                       *goda-rogue-challenges*
+A challenge (縛り) is chosen before a run (縛りを選んで冒険に出る), and cannot
+be broken: what the game can refuse, it refuses (no turn passes); what it
+cannot, ends the run as a failure (縛りを破った).  Only the player's own
+doings count.  The challenges of a dungeon are its challenges.txt (ID, 名前,
+縛り, 説明), or the common ones ("rogue/dungeons/challenges.txt", which tells
+the rules: 合成なし, 復活なし, 最大HP以上:N, 最大HP以下:N, 使用禁止:C).  They
+are not of the hash of the dungeon: the replay keeps the rules of its own,
+and the record its name.
 
                                                     *goda-rogue-user-dungeons*
 The user's dungeons are in "dungeons" of |g:goda_rogue#data_dir|, a

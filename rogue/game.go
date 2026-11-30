@@ -165,6 +165,8 @@ type Game struct {
 	// (Continue); Botted that a bot played some of it (the actions
 	// actionBot and actionHuman mark where). The records tell them.
 	Continued, Botted bool
+	// Challenge is the challenge of the run (縛り), if any (challenge.go).
+	Challenge *Challenge
 	// Frozen says that the monsters do nothing, and none comes (the debug
 	// command freeze, as the dojo of Shiren 6).
 	Frozen bool
@@ -951,6 +953,7 @@ func (g *Game) digAhead(d Point) bool {
 // endTurn ends a turn of the player: walking or waiting restores HP (other
 // actions do not), and then the monsters act.
 func (g *Game) endTurn(rest bool) {
+	g.checkMaxHP()
 	if g.Over != "" {
 		// It ended in the action (a trap).
 		return
@@ -1005,6 +1008,9 @@ func (g *Game) endTurn(rest bool) {
 
 // tick is a turn passing: HP and fullness, the monsters, the floor.
 func (g *Game) tick(rest bool) {
+	if g.checkMaxHP(); g.Over != "" {
+		return
+	}
 	if g.Confused > 0 {
 		g.Confused--
 		if g.Confused == 0 {
@@ -1152,6 +1158,12 @@ func (g *Game) spawn(def *MonsterDef) *Monster {
 func (g *Game) end(why string, cleared bool) {
 	if !cleared && (g.spared() || !g.blown && g.revived()) {
 		return
+	}
+	if cleared {
+		if broken, ok := g.clearsChallenge(); !ok {
+			g.failChallenge(broken)
+			return
+		}
 	}
 	g.Over, g.Cleared, g.Ended = why, cleared, time.Now()
 	g.say(why + "。")

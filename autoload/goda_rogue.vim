@@ -189,6 +189,8 @@ endfunction
 "   seed	The same seed makes the same floors (a string or a number).
 "		Default: a random one.
 "   debug	Enables the debug mode.  Default: g:goda_rogue#debug.
+"   challenge	The ID of a challenge (縛り) of the dungeon
+"		(goda_rogue#dungeons() "challenges").  Default: none.
 " A suspended run is offered to be resumed first.
 function! goda_rogue#start(options = {}) abort
   let options = copy(a:options)
@@ -265,10 +267,22 @@ endfunction
 function! s:dungeon_menu(options, dungeon) abort
   let options = extend(copy(a:options), #{dungeon: a:dungeon.id})
   call s:select(s:dungeon_label(a:dungeon),
-        \ ['冒険に出る', '説明を見る', 'Bot の冒険を見る', 'やめる'],
+        \ ['冒険に出る', '縛りを選んで冒険に出る', '説明を見る', 'Bot の冒険を見る', 'やめる'],
         \ {idx -> idx == 1 ? s:start_game(options)
-        \       : idx == 2 ? s:describe_dungeon(a:options, a:dungeon)
-        \       : idx == 3 ? s:choose_bot(options) : 0})
+        \       : idx == 2 ? s:choose_challenge(a:options, a:dungeon)
+        \       : idx == 3 ? s:describe_dungeon(a:options, a:dungeon)
+        \       : idx == 4 ? s:choose_bot(options) : 0})
+endfunction
+
+" Ask which challenge (縛り) of {dungeon}, and start a run with it.
+function! s:choose_challenge(options, dungeon) abort
+  let challenges = get(a:dungeon, 'challenges', [])
+  call s:select(s:dungeon_label(a:dungeon) . 'の縛り',
+        \ map(copy(challenges), {_, c -> printf('%s：%s', c.name, c.description)}),
+        \ {idx -> idx > 0
+        \   ? s:start_game(extend(copy(a:options),
+        \       #{dungeon: a:dungeon.id, challenge: challenges[idx - 1].id}))
+        \   : s:dungeon_menu(a:options, a:dungeon)})
 endfunction
 
 " Ask which bot plays, and watch it.

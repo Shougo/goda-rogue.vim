@@ -1,0 +1,31 @@
+# The challenges (縛り) of a dungeon without its own challenges.txt.
+#
+# A challenge is chosen before a run, and cannot be broken: what the game
+# can refuse, it refuses (no turn passes); what it cannot, ends the run as
+# a failure. Only the player's own doings count.
+#
+# 縛り is its rules, separated by spaces (all kept):
+#   合成なし          the run fails as the player synthesizes a weapon or
+#                     a shield (a pot of synthesis, a monster of synthesis
+#                     it throws at); mending a bracelet is no synthesis
+#   復活なし          nothing revives the player (復活の草)
+#   最大HP以上:N      clearing with a max HP under N fails
+#   最大HP以下:N      the run fails as the max HP goes over N
+#   使用禁止:C[,C]    the items of the categories C (武器, 盾, 腕輪, 矢, 草,
+#                     巻物, 杖, 壺, 食料) are not equipped, eaten, drunk,
+#                     read, waved nor thrown; with 壺, nothing is put in a
+#                     pot either
+#
+# The challenges are not of the hash of the dungeon: a replay keeps the
+# rules of its own.
+ID	名前	縛り	説明
+nosynth	合成なし	合成なし	武器と盾を合成しない。合成の壺や合成する魔物で合成した時点で失敗。
+norevive	復活なし	復活なし	復活の草で生き返らない。
+lowhp	最大HP 100 以下	最大HP以下:100	最大HPが100を超えた時点で失敗。
+highhp	最大HP 200 以上	最大HP以上:200	クリアしたときに最大HPが200に届かなければ失敗。
+nograss	草なし	使用禁止:草	草を飲めず、投げられない。
+noscroll	巻物なし	使用禁止:巻物	巻物を読めず、投げられない。
+nostaff	杖なし	使用禁止:杖	杖を振れず、投げられない。
+nopot	壺なし	使用禁止:壺	壺を使えない（入れる、投げる）。
+noshield	盾なし	使用禁止:盾	盾を装備できない。
+nobracelet	腕輪なし	使用禁止:腕輪	腕輪を装備できない。

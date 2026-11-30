@@ -46,7 +46,7 @@ func (g *Game) allowed(it, pot *Item, where itemPlace, c string) (ok, turn bool)
 		g.say("店主「お代を払ってからにしてください。」")
 		return false, false
 	}
-	if g.mouthBlocks(c) || g.curseBlocks(it, c) {
+	if g.mouthBlocks(c) || g.curseBlocks(it, c) || g.challengeBlocks(it, pot, c) {
 		return false, false
 	}
 	return true, false

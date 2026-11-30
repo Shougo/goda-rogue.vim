@@ -31,6 +31,7 @@ import (
 //	version	0.1.0
 //	revision	abcdef0
 //	debug	1
+//	challenge	nosynth	合成なし	合成なし
 //	---
 //	# 0 floor 1
 //	# 0 gear level=1 hp=15/15 attack=9 defense=0 weapon=- shield=-
@@ -39,7 +40,8 @@ import (
 //	# 12 hurt 3 nezumi1
 //	9000	suspend
 //
-// debug is there when the run may use the debug mode (debug.go).
+// debug is there when the run may use the debug mode (debug.go);
+// challenge when it has one (challenge.go): its ID, name and rules.
 // An action is its play time in milliseconds, its name and its arguments,
 // separated by tabs. "suspend" marks where the run was suspended. The
 // lines "# turn event ..." after an action are what happened in it
@@ -70,6 +72,9 @@ type Replay struct {
 	// Continued is how many of the actions are those of another run that
 	// this one goes on from (Continue); 0 for none.
 	Continued int
+	// Challenge is the challenge of the run, if any: its ID, name and
+	// rules (challenge ID<TAB>name<TAB>rules).
+	Challenge *Challenge
 	// Events are those before the first action (the first floor).
 	Events  []string
 	Actions []ReplayAction
@@ -171,6 +176,16 @@ func ParseReplay(r io.Reader) (*Replay, error) {
 					rp.Revision = value
 				case "debug":
 					rp.Debug = value == "1"
+				case "challenge":
+					f := strings.Split(value, "\t")
+					if len(f) != 3 {
+						return nil, fmt.Errorf("%d: challenge: want ID, name and rules", n)
+					}
+					c, err := NewChallenge(f[0], f[1], f[2])
+					if err != nil {
+						return nil, fmt.Errorf("%d: challenge: %w", n, err)
+					}
+					rp.Challenge = c
 				case "continued":
 					c, err := strconv.Atoi(value)
 					if err != nil {
@@ -254,6 +269,7 @@ func (rp *Replay) NewReplayGame(d *Dungeon) (*Game, error) {
 	g := NewGame(d, rp.Seed)
 	g.DebugMode = rp.Debug
 	g.Continued = rp.Continued > 0
+	g.Challenge = rp.Challenge
 	if err := checkEvents(0, rp.Events, g.takeEvents()); err != nil {
 		return nil, err
 	}
@@ -374,6 +390,9 @@ func newRecorder(path string, g *Game, from *Replay) (*Recorder, error) {
 	}
 	if g.DebugMode {
 		b.WriteString("debug\t1\n")
+	}
+	if c := g.Challenge; c != nil {
+		fmt.Fprintf(&b, "challenge\t%s\t%s\t%s\n", cell(c.ID), cell(c.Name), cell(c.Spec))
 	}
 	if from != nil {
 		fmt.Fprintf(&b, "continued\t%d\n", len(from.Actions))

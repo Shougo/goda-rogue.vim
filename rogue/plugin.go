@@ -171,6 +171,9 @@ type StartOptions struct {
 	// the run is in the debug mode, in the dungeon the file names (but
 	// for Dungeon).
 	State string `json:"state"`
+	// Challenge is the ID of the challenge of the run (縛り), of the
+	// dungeon's (goda_rogue#dungeons() "challenges"); empty for none.
+	Challenge string `json:"challenge"`
 	// Keep is how many replays of the runs before are kept, when the
 	// replay file is made anew (keepReplay); 0 for none.
 	Keep int `json:"keep"`
@@ -216,6 +219,15 @@ func loadDungeon(id string) (*Dungeon, error) {
 // of the user.
 func allDungeons() []string {
 	return append(BuiltinDungeons(), UserDungeons(userDungeonDir)...)
+}
+
+// challengeList is the challenges of d, for goda_rogue#dungeons().
+func challengeList(d *Dungeon) []map[string]any {
+	list := []map[string]any{}
+	for _, c := range d.Challenges {
+		list = append(list, map[string]any{"id": c.ID, "name": c.Name, "description": c.Description})
+	}
+	return list
 }
 
 // lastRun reads the replay file path.
@@ -533,9 +545,16 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			if err != nil {
 				return nil, fmt.Errorf("dungeon %q: %w", opts.Dungeon, err)
 			}
+			var challenge *Challenge
+			if opts.Challenge != "" {
+				if challenge = d.Challenge(opts.Challenge); challenge == nil {
+					return nil, fmt.Errorf("dungeon %q: no challenge %q", d.ID, opts.Challenge)
+				}
+			}
 			p.stop()
 			g := NewGame(d, opts.Seed)
 			g.DebugMode = opts.Debug
+			g.Challenge = challenge
 			if opts.Replay != "" {
 				if err := keepReplay(opts.Replay, opts.Keep); err != nil {
 					return nil, fmt.Errorf("keep the last replay: %w", err)
@@ -592,7 +611,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 				}
 				list = append(list, map[string]any{
 					"id": d.ID, "name": d.Name, "description": d.Description, "floors": d.Floors,
-					"tuning": d.Tuning,
+					"tuning": d.Tuning, "challenges": challengeList(d),
 				})
 			}
 			return sdk.Generic(list)

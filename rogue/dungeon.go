@@ -72,6 +72,8 @@ type Dungeon struct {
 	Name        string
 	Description string
 	Floors      int
+	// Challenges are its challenges (challenges.txt, or the common one).
+	Challenges []*Challenge
 	// Tuning says what is left to tune of a dungeon not balanced yet
 	// (header.txt 調整中; "" for a balanced one).
 	Tuning string
@@ -851,6 +853,7 @@ func (l *loader) load() {
 
 	sum := sha256.Sum256(l.h)
 	l.d.Hash = fmt.Sprintf("%x", sum[:4])
+	l.loadChallenges()
 }
 
 // loadHeader reads the header: the name, the description and the floors.

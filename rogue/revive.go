@@ -9,6 +9,9 @@ package rogue
 // carries (not cursed, not for sale), which is used up. It says whether it
 // was.
 func (g *Game) revived() bool {
+	if _, ok := g.rule(ChallengeNoRevival); ok {
+		return false
+	}
 	grass := carried(g, func(it *Item) bool {
 		return it.Def.Category == CategoryGrass && it.Def.Effect == EffectRevive && !it.Cursed && !it.ForSale
 	})

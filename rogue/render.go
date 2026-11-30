@@ -246,14 +246,17 @@ func (g *Game) result(s *Screen, width int) {
 // Summary is the result of the run in a line, to share: the dungeon, the
 // floor and how it ended, the play time, the turns and the seed.
 func (g *Game) Summary() string {
-	return runTags(g.Debugged, g.Continued, g.Botted) + fmt.Sprintf("%s %dF %s  %s  %dターン  シード %s",
+	return runTags(g.Debugged, g.Continued, g.Botted, challengeName(g.Challenge)) + fmt.Sprintf("%s %dF %s  %s  %dターン  シード %s",
 		g.Dungeon.Name, g.Depth, g.Over, playTime(g.PlayTime()), g.Turn, g.Seed)
 }
 
 // runTags are the marks of a run that is not all the player's own: in
 // the debug mode, going on from another run, played by a bot in part.
-func runTags(debugged, continued, botted bool) string {
+func runTags(debugged, continued, botted bool, challenge string) string {
 	s := ""
+	if challenge != "" {
+		s += "[縛り：" + challenge + "] "
+	}
 	if debugged {
 		s += "[デバッグ] "
 	}

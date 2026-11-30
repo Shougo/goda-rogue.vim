@@ -145,6 +145,7 @@ func (g *Game) merge(base, it *Item, mixed bool) bool {
 		base.Cursed = (base.Cursed || it.Cursed) && !(base.Blessed || it.Blessed)
 		base.Blessed = false
 		g.say(g.Name(base) + "と" + g.Name(it) + "が合成された！")
+		g.synthesized()
 		return true
 	case mixed && (c == CategoryWeapon || c == CategoryShield) && it.Def.Category != CategoryWeapon &&
 		it.Def.Category != CategoryShield && g.Dungeon.SealOn(it.Def.Seal, c) != nil:
@@ -153,6 +154,7 @@ func (g *Game) merge(base, it *Item, mixed bool) bool {
 		g.addSeal(base, it.Def.Seal)
 		g.learn(it)
 		g.say(g.Name(base) + "と" + g.Name(it) + "が合成された！")
+		g.synthesized()
 		return true
 	case c == CategoryBracelet && it.Def == base.Def:
 		base.Cracks = 0

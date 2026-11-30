@@ -116,8 +116,13 @@ function! s:start() abort
   " Then what to do with it: its description, and back.
   call s:check('dungeon menu', get(s:asked, 'title', ''), 'はじまりの洞窟（30F）')
   call s:check('dungeon menu choices', get(s:asked, 'choices', []),
-        \ ['冒険に出る', '説明を見る', 'Bot の冒険を見る', 'やめる'])
+        \ ['冒険に出る', '縛りを選んで冒険に出る', '説明を見る', 'Bot の冒険を見る', 'やめる'])
+  " The challenges, and back.
   call s:answer(2)
+  call s:check('challenges', get(s:asked, 'choices', [''])[0] =~# '^合成なし：', 1)
+  call s:answer(0)
+  call s:check('dungeon menu from challenges', get(s:asked, 'choices', [''])[0], '冒険に出る')
+  call s:answer(3)
   call s:check('dungeon description', get(s:asked, 'title', '') =~# '^はじまりの洞窟（30F）： .', 1)
   call s:answer(1)
   call s:check('dungeon menu again', get(s:asked, 'choices', [''])[0], '冒険に出る')
@@ -449,7 +454,7 @@ function! s:replays() abort
     call s:answer(2)
   endif
   call s:answer(1)
-  call s:answer(3)
+  call s:answer(4)
   call s:check('bot menu', get(s:asked, 'title', ''), 'Bot')
   call s:check('bot menu choices', len(get(s:asked, 'choices', [])), 2)
   call s:answer(2)

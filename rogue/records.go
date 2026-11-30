@@ -20,7 +20,7 @@ import (
 const recordsFile = "records.tsv"
 
 // recordsHeader is the first line of the file: the columns.
-const recordsHeader = "# 日時\tダンジョン\tシード\t到達\t踏破\t結果\tターン\t時間\tデバッグ\t続き\tBot"
+const recordsHeader = "# 日時\tダンジョン\tシード\t到達\t踏破\t結果\tターン\t時間\tデバッグ\t続き\tBot\t縛り"
 
 // Record is a finished run.
 type Record struct {
@@ -37,6 +37,17 @@ type Record struct {
 	// Botted that a bot played some of it (Game.Botted). The files
 	// before them have 9 columns.
 	Continued, Botted bool
+	// Challenge is the name of the challenge of the run (縛り), if any;
+	// the files before it have 11 columns.
+	Challenge string
+}
+
+// challengeName is the name of c, "" for none.
+func challengeName(c *Challenge) string {
+	if c == nil {
+		return ""
+	}
+	return c.Name
 }
 
 // recordOf is the record of the game g, over.
@@ -45,6 +56,7 @@ func recordOf(g *Game) Record {
 		Date: g.Ended, Dungeon: g.Dungeon.ID, Seed: g.Seed, Depth: g.Depth,
 		Cleared: g.Cleared, Result: g.Over, Turns: g.Turn, Time: g.PlayTime(),
 		Debug: g.Debugged, Continued: g.Continued, Botted: g.Botted,
+		Challenge: challengeName(g.Challenge),
 	}
 }
 
@@ -63,7 +75,7 @@ func (r Record) line() string {
 		r.Date.Format(time.RFC3339), cell(r.Dungeon), cell(r.Seed), strconv.Itoa(r.Depth),
 		flag(r.Cleared), cell(r.Result), strconv.Itoa(r.Turns),
 		strconv.FormatInt(r.Time.Milliseconds(), 10), flag(r.Debug),
-		flag(r.Continued), flag(r.Botted),
+		flag(r.Continued), flag(r.Botted), cell(r.Challenge),
 	}, "\t")
 }
 
@@ -105,7 +117,10 @@ func readRecords(path string) ([]Record, error) {
 		if len(c) == 9 {
 			c = append(c, "0", "0")
 		}
-		if len(c) != 11 {
+		if len(c) == 11 {
+			c = append(c, "")
+		}
+		if len(c) != 12 {
 			continue
 		}
 		date, err1 := time.Parse(time.RFC3339, c[0])
@@ -118,7 +133,7 @@ func readRecords(path string) ([]Record, error) {
 		rs = append(rs, Record{
 			Date: date, Dungeon: c[1], Seed: c[2], Depth: depth, Cleared: c[4] == "1",
 			Result: c[5], Turns: turns, Time: time.Duration(ms) * time.Millisecond, Debug: c[8] == "1",
-			Continued: c[9] == "1", Botted: c[10] == "1",
+			Continued: c[9] == "1", Botted: c[10] == "1", Challenge: c[11],
 		})
 	}
 	return rs, sc.Err()
@@ -142,7 +157,7 @@ func better(a, b Record) bool {
 
 // summary is the record in a line, as Game.Summary.
 func (r Record) summary(name string) string {
-	debug := runTags(r.Debug, r.Continued, r.Botted)
+	debug := runTags(r.Debug, r.Continued, r.Botted, r.Challenge)
 	return fmt.Sprintf("%s  %s%s %dF %s  %s  %dターン  シード %s",
 		r.Date.Local().Format("2006-01-02 15:04"), debug, name, r.Depth, r.Result,
 		playTime(r.Time), r.Turns, r.Seed)
