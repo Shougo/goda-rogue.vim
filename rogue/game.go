@@ -575,44 +575,13 @@ func abs(n int) int {
 
 // Do runs the action with its arguments.
 func (g *Game) Do(action string, args []string) error {
-	dir := func() (string, Point, error) {
-		if len(args) != 1 {
-			return "", Point{}, fmt.Errorf("%s: a direction expected", action)
-		}
-		d, ok := Directions[args[0]]
-		if !ok {
-			return "", Point{}, fmt.Errorf("%s: unknown direction %q", action, args[0])
-		}
-		return args[0], d, nil
-	}
 	if g.Over != "" {
-		switch action {
-		case "redraw", "log":
-		case "map":
-			g.ShowMap = !g.ShowMap
-		case "items":
-			g.ShowItems = !g.ShowItems
-		default:
-			g.beginAction()
-			g.say("冒険は終わった。")
-		}
+		g.doOver(action)
 		return nil
 	}
 	switch action {
 	case actionBot:
-		// The actions after it are a bot's, until actionHuman: they
-		// are as the player's, and cost nothing themselves.
-		if len(args) != 1 {
-			return fmt.Errorf("%s: a style of bot expected", action)
-		}
-		s, ok := BotStyles[args[0]]
-		if !ok {
-			return fmt.Errorf("%s: unknown style %q", action, args[0])
-		}
-		g.Botted = true
-		g.beginAction()
-		g.sayf("Bot（%s）に交代した。", botShortNames[s])
-		return nil
+		return g.doBot(action, args)
 	case actionHuman:
 		g.beginAction()
 		g.say("Bot から交代した。")
@@ -624,129 +593,79 @@ func (g *Game) Do(action string, args []string) error {
 	default:
 		g.Prompt = nil
 	}
-	if action == "name" && g.debugInput != "" {
-		// (The debug mode costs no turn.)
-		g.beginAction()
-		return g.debugText(strings.Join(args, " "))
+	do, ok := actions[action]
+	if !ok {
+		return fmt.Errorf("unknown action %q", action)
 	}
-	if action == "name" && g.blanking != nil {
-		// Writing a scroll of 白紙: reading it, a turn.
-		g.beginAction()
-		if g.writeBlank(strings.Join(args, " ")) {
-			g.endTurn(false)
-		}
-		return nil
-	}
-	if action == "name" {
-		// Naming costs no turn.
-		g.beginAction()
-		g.nameKind(strings.Join(args, " "))
-		return nil
-	}
-	if action == "monsters" {
-		// Neither does the list of the monsters of the floor.
+	return do(g, action, args)
+}
+
+// actions are the actions of the player (Do), by name: each gets the
+// name and its arguments.
+var actions = map[string]func(g *Game, action string, args []string) error{
+	// (The Vim script asks for the log with the screen.)
+	"redraw": func(*Game, string, []string) error { return nil },
+	"log":    func(*Game, string, []string) error { return nil },
+	"name":   (*Game).doName,
+	// The list of the monsters of the floor costs no turn.
+	"monsters": func(g *Game, _ string, _ []string) error {
 		g.beginAction()
 		g.showBestiary()
 		return nil
-	}
-	if action == "catalog" {
-		// Reading the catalog costs no turn.
+	},
+	// Nor reading the catalog.
+	"catalog": func(g *Game, _ string, _ []string) error {
 		g.beginAction()
 		g.meet()
 		g.showCatalog()
 		return nil
-	}
-	switch action {
-	case "redraw", "log":
-		// (The Vim script asks for the log with the screen.)
-	case "inventory":
-		// Looking costs no turn.
+	},
+	// Nor looking at the items carried.
+	"inventory": func(g *Game, _ string, _ []string) error {
 		g.beginAction()
 		g.openInventory()
-	case "foot":
-		// Nor looking under the player.
+		return nil
+	},
+	// Nor looking under the player.
+	"foot": func(g *Game, _ string, _ []string) error {
 		g.beginAction()
 		g.openFoot()
-	case "choose":
-		if len(args) != 1 {
-			return fmt.Errorf("choose: a choice expected")
-		}
-		g.beginAction()
-		turn, err := g.choose(args[0])
-		if err != nil {
-			return err
-		}
-		if turn {
-			g.endTurn(false)
-		}
-	case "cancel":
+		return nil
+	},
+	"choose": (*Game).doChoose,
+	"cancel": func(g *Game, _ string, _ []string) error {
 		g.Prompt, g.blanking, g.debugInput = nil, nil, ""
-	case "pickup":
+		return nil
+	},
+	"pickup": func(g *Game, _ string, _ []string) error {
 		g.beginAction()
 		if !g.pickUp(false) {
 			g.say("足元には何もない。")
 			return nil
 		}
 		g.endTurn(false)
-	case "map":
-		// Showing the mini-map costs no turn.
+		return nil
+	},
+	// Showing the mini-map costs no turn.
+	"map": func(g *Game, _ string, _ []string) error {
 		g.ShowMap = !g.ShowMap
-	case "items":
-		// Nor showing the items.
+		return nil
+	},
+	// Nor showing the items.
+	"items": func(g *Game, _ string, _ []string) error {
 		g.ShowItems = !g.ShowItems
-	case "look":
-		// Looking costs no turn.
+		return nil
+	},
+	// Nor looking around.
+	"look": func(g *Game, _ string, _ []string) error {
 		g.beginAction()
 		g.lookAround()
-	case "move":
-		name, d, err := dir()
-		if err != nil {
-			return err
-		}
-		g.beginAction()
-		if g.Confused > 0 {
-			name, d = g.confusedDirection()
-		}
-		g.Facing = name
-		if g.Stuck > 0 && g.canStep(d) && g.stillHeld() {
-			g.struggle()
-			return nil
-		}
-		if g.step(d, true) || g.Confused > 0 {
-			// (Confused, a step into a wall costs the turn too.)
-			g.endTurn(true)
-		}
-	case "turn":
-		// Facing costs no turn. The axis shows until another action.
-		if len(args) == 0 {
-			g.beginAction()
-			g.faceEnemy()
-			g.Axis = true
-			return nil
-		}
-		name, _, err := dir()
-		if err != nil {
-			return err
-		}
-		g.Facing = name
-		g.Axis = true
-	case "dash":
-		name, d, err := dir()
-		if err != nil {
-			return err
-		}
-		g.beginAction()
-		if g.Confused > 0 {
-			// Confused, a dash is a step at random.
-			name, d = g.confusedDirection()
-			g.Facing = name
-			g.step(d, true)
-			g.endTurn(true)
-			return nil
-		}
-		g.Facing = name
-		g.dash(d)
-	case "attack":
+		return nil
+	},
+	"move": (*Game).doMove,
+	"turn": (*Game).doTurn,
+	"dash": (*Game).doDash,
+	"attack": func(g *Game, _ string, _ []string) error {
 		g.beginAction()
 		if g.Confused > 0 {
 			g.Facing, _ = g.confusedDirection()
@@ -754,43 +673,193 @@ func (g *Game) Do(action string, args []string) error {
 		if g.attack() {
 			g.endTurn(false)
 		}
-	case "shoot":
+		return nil
+	},
+	"shoot": func(g *Game, _ string, _ []string) error {
 		g.beginAction()
 		if g.shoot() {
 			g.endTurn(false)
 		}
-	case "wait":
+		return nil
+	},
+	"wait": func(g *Game, _ string, _ []string) error {
 		g.beginAction()
 		g.endTurn(true)
-	case "debug":
-		// The debug mode costs no turn.
+		return nil
+	},
+	// The debug mode costs no turn.
+	"debug": func(g *Game, _ string, args []string) error {
 		g.beginAction()
 		return g.debug(args)
-	case "stairs":
-		g.beginAction()
-		if i := g.decoyAt(g.Player); i >= 0 {
-			g.unmaskDecoy(i, true)
-			g.endTurn(false)
-			return nil
-		}
-		if g.Player != g.Stairs {
-			g.say("ここに階段はない。")
-			return nil
-		}
-		g.Turn++
-		if g.Problem != nil {
-			g.problemDescends(true)
-			return nil
-		}
-		if g.Depth >= g.Dungeon.Floors {
-			g.end(true, "%dF を踏破した", g.Depth)
-			return nil
-		}
-		g.wearAndTear()
-		g.descend()
+	},
+	"stairs": (*Game).doStairs,
+}
+
+// doOver is the action on a run that is over: only what shows the screen.
+func (g *Game) doOver(action string) {
+	switch action {
+	case "redraw", "log":
+	case "map":
+		g.ShowMap = !g.ShowMap
+	case "items":
+		g.ShowItems = !g.ShowItems
 	default:
-		return fmt.Errorf("unknown action %q", action)
+		g.beginAction()
+		g.say("冒険は終わった。")
 	}
+}
+
+// doBot marks the actions after it as a bot's (of the style of args),
+// until actionHuman: they are as the player's, and cost nothing
+// themselves.
+func (g *Game) doBot(action string, args []string) error {
+	if len(args) != 1 {
+		return fmt.Errorf("%s: a style of bot expected", action)
+	}
+	s, ok := BotStyles[args[0]]
+	if !ok {
+		return fmt.Errorf("%s: unknown style %q", action, args[0])
+	}
+	g.Botted = true
+	g.beginAction()
+	g.sayf("Bot（%s）に交代した。", botShortNames[s])
+	return nil
+}
+
+// direction reads the direction of the action from its arguments: its
+// name and its step.
+func direction(action string, args []string) (string, Point, error) {
+	if len(args) != 1 {
+		return "", Point{}, fmt.Errorf("%s: a direction expected", action)
+	}
+	d, ok := Directions[args[0]]
+	if !ok {
+		return "", Point{}, fmt.Errorf("%s: unknown direction %q", action, args[0])
+	}
+	return args[0], d, nil
+}
+
+// doName answers a text prompt: the debug mode's, a scroll of 白紙 to
+// write, or the name of a kind of item.
+func (g *Game) doName(_ string, args []string) error {
+	text := strings.Join(args, " ")
+	g.beginAction()
+	switch {
+	case g.debugInput != "":
+		// (The debug mode costs no turn.)
+		return g.debugText(text)
+	case g.blanking != nil:
+		// Writing a scroll of 白紙: reading it, a turn.
+		if g.writeBlank(text) {
+			g.endTurn(false)
+		}
+	default:
+		// Naming costs no turn.
+		g.nameKind(text)
+	}
+	return nil
+}
+
+// doChoose answers the prompt with the choice of args.
+func (g *Game) doChoose(_ string, args []string) error {
+	if len(args) != 1 {
+		return fmt.Errorf("choose: a choice expected")
+	}
+	g.beginAction()
+	turn, err := g.choose(args[0])
+	if err != nil {
+		return err
+	}
+	if turn {
+		g.endTurn(false)
+	}
+	return nil
+}
+
+// doMove steps the player in the direction of args (at random,
+// confused).
+func (g *Game) doMove(action string, args []string) error {
+	name, d, err := direction(action, args)
+	if err != nil {
+		return err
+	}
+	g.beginAction()
+	if g.Confused > 0 {
+		name, d = g.confusedDirection()
+	}
+	g.Facing = name
+	if g.Stuck > 0 && g.canStep(d) && g.stillHeld() {
+		g.struggle()
+		return nil
+	}
+	if g.step(d, true) || g.Confused > 0 {
+		// (Confused, a step into a wall costs the turn too.)
+		g.endTurn(true)
+	}
+	return nil
+}
+
+// doTurn faces the direction of args, or the enemy next to the player
+// with none. Facing costs no turn; the axis shows until another action.
+func (g *Game) doTurn(action string, args []string) error {
+	if len(args) == 0 {
+		g.beginAction()
+		g.faceEnemy()
+		g.Axis = true
+		return nil
+	}
+	name, _, err := direction(action, args)
+	if err != nil {
+		return err
+	}
+	g.Facing = name
+	g.Axis = true
+	return nil
+}
+
+// doDash dashes in the direction of args (a step at random, confused).
+func (g *Game) doDash(action string, args []string) error {
+	name, d, err := direction(action, args)
+	if err != nil {
+		return err
+	}
+	g.beginAction()
+	if g.Confused > 0 {
+		name, d = g.confusedDirection()
+		g.Facing = name
+		g.step(d, true)
+		g.endTurn(true)
+		return nil
+	}
+	g.Facing = name
+	g.dash(d)
+	return nil
+}
+
+// doStairs goes down the stairs under the player: to the next floor, the
+// end of the dungeon, or of the problem.
+func (g *Game) doStairs(_ string, _ []string) error {
+	g.beginAction()
+	if i := g.decoyAt(g.Player); i >= 0 {
+		g.unmaskDecoy(i, true)
+		g.endTurn(false)
+		return nil
+	}
+	if g.Player != g.Stairs {
+		g.say("ここに階段はない。")
+		return nil
+	}
+	g.Turn++
+	if g.Problem != nil {
+		g.problemDescends(true)
+		return nil
+	}
+	if g.Depth >= g.Dungeon.Floors {
+		g.end(true, "%dF を踏破した", g.Depth)
+		return nil
+	}
+	g.wearAndTear()
+	g.descend()
 	return nil
 }
 
