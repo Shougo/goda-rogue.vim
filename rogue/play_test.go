@@ -338,8 +338,7 @@ func checkGame(g *Game) error {
 	if g.debt() > 0 && !g.keepersCalm() {
 		fail("a debt of %dG to no shopkeeper", g.debt())
 	}
-	var pots func(items []*Item, in string)
-	pots = func(items []*Item, in string) {
+	pots := func(items []*Item, in string) {
 		for _, pot := range items {
 			if pot.Def.Category != CategoryPot {
 				continue

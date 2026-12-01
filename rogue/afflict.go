@@ -21,13 +21,10 @@ const (
 	afflictMute = 4
 )
 
-// The weakening: its turns, and what it takes.
-const (
-	weakTurns = 20
-	// weakShare is the share of the damage the player deals less (attack
-	// down), or takes more (defense down).
-	weakShare = 0.3
-)
+// weakShare is the share of the damage the player deals less when
+// weakened (attack down), or takes more (defense down). (Its turns are
+// the monster's, of its ability.)
+const weakShare = 0.3
 
 // afflict brings the state e to the player, unless a bracelet wards it
 // off; not its own doing (States.take).

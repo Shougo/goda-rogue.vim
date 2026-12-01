@@ -446,15 +446,6 @@ const (
 	footTrapIndex = -2
 )
 
-// item returns the item at index i of the inventory, or the item under
-// the player for footIndex.
-func (g *Game) item(i int) *Item {
-	if i == footIndex {
-		return g.foot()
-	}
-	return g.Inventory[i]
-}
-
 // footEntry is the line of the item under the player in a list of items.
 func (g *Game) footEntry(it *Item) string { return trf("%s [足元]", g.Entry(it)) }
 
