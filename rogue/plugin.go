@@ -561,6 +561,11 @@ func (p *Plugin) watchScreen(size Size) Screen {
 //	Screen after it. "suspend" suspends the run, and returns nothing.
 //	last(path): what the replay file path of the last run holds
 //	(LastRun).
+//	save_replay(src, dir, name): copy the replay file src into dir as
+//	name (files.go), and return its path.
+//	states(dir), read_state(dir, name), dump_state(dir, name): the names
+//	of the state files of dir, the text of one, and the scene of the run
+//	written as one (its path).
 //	tr(text): text (Japanese) in the language of the messages.
 //	menu(options): start the menus before a run (MenuOptions), and
 //	return what to do (MenuReply).
@@ -713,13 +718,38 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			userDungeonDir = dir
 			return nil, nil
 		},
-		"dump": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+		"save_replay": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var src, dir, name string
+			if err := sdk.DecodeArgs(params, &src, &dir, &name); err != nil {
+				return nil, err
+			}
+			return saveReplay(src, dir, name, time.Now())
+		},
+		"states": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var dir string
+			if err := sdk.DecodeArgs(params, &dir); err != nil {
+				return nil, err
+			}
+			return sdk.Generic(stateNames(dir))
+		},
+		"read_state": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var dir, name string
+			if err := sdk.DecodeArgs(params, &dir, &name); err != nil {
+				return nil, err
+			}
+			return readState(dir, name)
+		},
+		"dump_state": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var dir, name string
+			if err := sdk.DecodeArgs(params, &dir, &name); err != nil {
+				return nil, err
+			}
 			p.mu.Lock()
 			defer p.mu.Unlock()
 			if p.game == nil {
 				return nil, fmt.Errorf("no game: start one with goda_rogue#start()")
 			}
-			return p.game.DumpState(), nil
+			return writeState(dir, name, p.game.DumpState(), time.Now())
 		},
 		"version": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
 			return Version, nil

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/Shougo/goda.vim/sdk"
 )
 
 // The menus before a run: the run left behind, the dungeons, what to do
@@ -329,13 +331,9 @@ func menuAnswer(a any) (choice int, text string, ok bool) {
 		return -1, "", v
 	case string:
 		return -1, v, true
-	case float64:
-		return max(int(v)-1, -1), "", true
-	case float32:
-		return max(int(v)-1, -1), "", true
 	}
-	if n, err := strconv.ParseInt(fmt.Sprint(a), 10, 64); err == nil {
-		return max(int(n)-1, -1), "", true
+	if n, ok := sdk.Int(a); ok {
+		return max(n-1, -1), "", true
 	}
 	return -1, "", false
 }
