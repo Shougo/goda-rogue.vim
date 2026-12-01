@@ -43,16 +43,18 @@ func catalog(lang string) map[string]string {
 			if !ok || strings.HasPrefix(line, "#") || tr == "" {
 				continue
 			}
-			c[unescapeTSV(ja)] = unescapeTSV(tr)
+			c[UnescapeCatalog(ja)] = UnescapeCatalog(tr)
 		}
 	}
 	catalogs.Store(lang, c)
 	return c
 }
 
-// unescapeTSV reads \t, \n and \s (a space, kept at the end of a line,
-// where an editor may take it away) of a line of a catalog.
-func unescapeTSV(s string) string {
+// UnescapeCatalog reads \t, \n and \s (a space, kept at the end of a
+// line, where an editor may take it away) of a line of a catalog
+// (lang/*.txt). cmd/i18n reads the catalogs by it too: they take a text
+// the same.
+func UnescapeCatalog(s string) string {
 	return strings.NewReplacer(`\t`, "\t", `\n`, "\n", `\s`, " ", `\\`, `\`).Replace(s)
 }
 

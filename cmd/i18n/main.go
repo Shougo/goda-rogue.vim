@@ -23,6 +23,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/Shougo/goda-rogue.vim/rogue"
 )
 
 func main() {
@@ -258,15 +260,11 @@ func catalog(path string) (map[string]string, error) {
 		if !ok || strings.HasPrefix(line, "#") || tr == "" {
 			continue
 		}
-		c[unescape(ja)] = tr
+		c[rogue.UnescapeCatalog(ja)] = tr
 	}
 	return c, sc.Err()
 }
 
 func escape(s string) string {
 	return strings.NewReplacer(`\`, `\\`, "\t", `\t`, "\n", `\n`).Replace(s)
-}
-
-func unescape(s string) string {
-	return strings.NewReplacer(`\t`, "\t", `\n`, "\n", `\s`, " ", `\\`, `\`).Replace(s)
 }
