@@ -96,6 +96,8 @@ type Bot struct {
 	lastRisk, fightRisk float64
 	// worst remembers worstTurn.
 	worst map[worstKey]int
+	// floorDangers remembers floorDanger.
+	floorDangers map[floorDangerKey]float64
 	// awaited is the enemy the bot waited for last (await), and where
 	// it was then.
 	awaited   *Monster
@@ -120,7 +122,8 @@ type botStep struct {
 
 // NewBot returns a bot of style, with its randomness from seed.
 func NewBot(style BotStyle, seed uint64) *Bot {
-	return &Bot{Style: style, rng: rand.New(rand.NewPCG(seed, 0x60da)), risks: map[riskKey]bool{}, worst: map[worstKey]int{}}
+	return &Bot{Style: style, rng: rand.New(rand.NewPCG(seed, 0x60da)), risks: map[riskKey]bool{}, worst: map[worstKey]int{},
+		floorDangers: map[floorDangerKey]float64{}}
 }
 
 // Next returns the next action of the bot in g, and its arguments.

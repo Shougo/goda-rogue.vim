@@ -19,6 +19,15 @@ func (b *Bot) dangerousFloor(g *Game) bool {
 // of its table) that would likely beat the player one on one, at its HP
 // now.
 func (b *Bot) floorDanger(g *Game) float64 {
+	// (It depends on what dangerous asks of the player: remembered, as
+	// it is asked at every choice.)
+	key := floorDangerKey{g.Depth, g.HP, g.Attack(), g.Defense(), g.Turn % 2}
+	if d, ok := b.floorDangers[key]; ok {
+		return d
+	}
+	if len(b.floorDangers) > 4096 {
+		clear(b.floorDangers)
+	}
 	total, bad := 0, 0
 	for _, r := range g.Dungeon.MonsterRows {
 		def := g.Dungeon.Monster(r.ID)
@@ -30,8 +39,14 @@ func (b *Bot) floorDanger(g *Game) float64 {
 			bad += r.Weight
 		}
 	}
-	return float64(bad) / float64(max(total, 1))
+	d := float64(bad) / float64(max(total, 1))
+	b.floorDangers[key] = d
+	return d
 }
+
+// floorDangerKey is what floorDanger depends on: the floor, and the
+// player as dangerous sees it.
+type floorDangerKey struct{ depth, hp, attack, defense, parity int }
 
 // threatened says whether an enemy in sight would likely beat the player
 // one on one.
