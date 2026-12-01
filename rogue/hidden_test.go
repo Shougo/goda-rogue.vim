@@ -120,3 +120,75 @@ func TestFloodAll(t *testing.T) {
 		t.Errorf("hidden %d %d", d.Rules.HiddenItems, d.Rules.HiddenTraps)
 	}
 }
+
+// TestFillHidden: each pillar and sparkling wall hides one thing (an
+// item, a trap or a monster) by the shares of the rules, the same for a
+// seed.
+func TestFillHidden(t *testing.T) {
+	g, _ := roomGame(t, 1, 1)
+	// What every tile of the floor hides, of a seed.
+	fill := func(d *Dungeon, seed uint64) []string {
+		g.Dungeon = d
+		g.Level.Hidden = nil
+		for i := range g.Level.Tiles {
+			g.Level.hide(Point{i % g.Level.W, i / g.Level.W}, HiddenPillar)
+		}
+		g.fillHidden(rand.New(rand.NewPCG(seed, 3)))
+		var got []string
+		for i := range g.Level.Tiles {
+			h := g.Level.Hidden[Point{i % g.Level.W, i / g.Level.W}]
+			switch {
+			case h.Item != nil && h.Trap == nil && h.Monster == nil:
+				got = append(got, "item "+h.Item.Def.ID)
+			case h.Item == nil && h.Trap != nil && h.Monster == nil:
+				got = append(got, "trap "+h.Trap.ID)
+			case h.Item == nil && h.Trap == nil && h.Monster != nil:
+				got = append(got, "monster "+h.Monster.ID)
+			default:
+				t.Fatalf("%+v: not one thing", h)
+			}
+		}
+		return got
+	}
+	share := func(got []string, kind string) float64 {
+		n := 0
+		for _, s := range got {
+			if strings.HasPrefix(s, kind+" ") {
+				n++
+			}
+		}
+		return float64(n) / float64(len(got))
+	}
+
+	d := g.Dungeon
+	got := fill(d, 1)
+	// (Every tile of the floor, some 2000: a share is within 5% of its
+	// rule, by far.)
+	for _, c := range []struct {
+		kind string
+		want int
+	}{{"item", d.Rules.HiddenItems}, {"trap", d.Rules.HiddenTraps}, {"monster", 100 - d.Rules.HiddenItems - d.Rules.HiddenTraps}} {
+		if s := share(got, c.kind); s < float64(c.want)/100-0.05 || s > float64(c.want)/100+0.05 {
+			t.Errorf("%d tiles: %ss %.1f%%, want %d%%", len(got), c.kind, 100*s, c.want)
+		}
+	}
+	// The same for the seed (not by the order of a map).
+	if again := fill(d, 1); fmt.Sprint(again) != fmt.Sprint(got) {
+		t.Error("another fill of the same seed differs")
+	}
+	if other := fill(d, 2); fmt.Sprint(other) == fmt.Sprint(got) {
+		t.Error("another seed fills the same")
+	}
+
+	// The shares of the rules: all traps.
+	traps := withRules(d, func(r *Rules) { r.HiddenItems, r.HiddenTraps = 0, 100 })
+	if s := share(fill(traps, 1), "trap"); s != 1 {
+		t.Errorf("all traps: %.1f%% traps", 100*s)
+	}
+	// With no traps in the dungeon, a monster instead.
+	none := *traps
+	none.TrapRows = nil
+	if s := share(fill(&none, 1), "monster"); s != 1 {
+		t.Errorf("no traps: %.1f%% monsters", 100*s)
+	}
+}
