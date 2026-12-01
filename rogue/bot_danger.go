@@ -798,6 +798,29 @@ func (b *Bot) mayBe(g *Game, it *Item) []*ItemDef {
 	return kinds
 }
 
+// kindsOf is mayBe counted, up to 2, with the first kind: whether it is
+// known, or may be several (known and unsure ask it at every choice; a
+// list is not needed).
+func (b *Bot) kindsOf(g *Game, it *Item) (*ItemDef, int) {
+	if g.identified[it.Def.ID] {
+		return it.Def, 1
+	}
+	priced := g.priced[it.Def.ID]
+	var first *ItemDef
+	n := 0
+	for _, def := range g.Dungeon.Items {
+		if def.Category == it.Def.Category && !g.identified[def.ID] && (!priced || def.Price == it.Def.Price) {
+			if n == 0 {
+				first = def
+			}
+			if n++; n == 2 {
+				break
+			}
+		}
+	}
+	return first, n
+}
+
 // meanPrice returns the mean price of kinds, as the bot values them: a
 // healing grass by how much of the max HP it heals (kindPrice).
 func (b *Bot) meanPrice(g *Game, kinds []*ItemDef) float64 {

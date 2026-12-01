@@ -350,14 +350,15 @@ func (b *Bot) known(g *Game, it *Item, e Effect) bool {
 	if spoiled(it) {
 		return false
 	}
-	kinds := b.mayBe(g, it)
-	return len(kinds) == 1 && kinds[0].Effect == e
+	def, n := b.kindsOf(g, it)
+	return n == 1 && def.Effect == e
 }
 
 // unsure says whether the bot does not know the kind of it: it may be
 // several.
 func (b *Bot) unsure(g *Game, it *Item) bool {
-	return len(b.mayBe(g, it)) > 1
+	_, n := b.kindsOf(g, it)
+	return n > 1
 }
 
 // spoiled says whether it is an item the player knows it cannot use: a
