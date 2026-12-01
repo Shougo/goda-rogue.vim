@@ -1223,69 +1223,85 @@ func (l *loader) loadItems() {
 		rows = append(rows, l.table(extraItems, "ID", "字", "名前", "種類")...)
 	}
 	for _, row := range rows {
-		it := &ItemDef{ID: row.cols["ID"], Glyph: l.glyph(row, "字"), Name: row.cols["名前"]}
-		c := Category(row.cols["種類"])
-		if !slices.Contains(categories, c) {
-			l.errorf(row.file, row.n, "種類: unknown %q", c)
-		}
-		it.Category = c
-		if _, ok := row.cols["強さ"]; ok {
-			it.Strength = l.int(row, "強さ", 0)
-		}
-		if e, ok := row.cols["効果"]; ok && e != "-" && e != "" {
-			if !slices.Contains(effects[c], Effect(e)) && !castable(c, MagicEffect(e)) {
-				l.errorf(row.file, row.n, "効果: %s has no effect %q, want one of %v, or an effect of a bolt (monsters.txt 魔法)", c, e, effects[c])
-			}
-			it.Effect = Effect(e)
-		}
-		if n, ok := row.cols["回数"]; ok && n != "-" && n != "" {
-			if c != CategoryStaff && c != CategoryArrow && c != CategoryPot {
-				l.errorf(row.file, row.n, "回数: only staffs, arrows and pots have one, not %s", c)
-			}
-			it.Charges[0], it.Charges[1] = l.span(row, "回数")
-		}
-		if seal, ok := row.cols["印"]; ok && seal != "-" && seal != "" {
-			if d.Seal(seal) == nil {
-				l.errorf(row.file, row.n, "印: no seal %q", seal)
-			}
-			it.Seal = seal
-		}
-		if _, ok := row.cols["印数"]; ok {
-			it.Slots = l.int(row, "印数", 0)
-		}
-		if _, ok := row.cols["値段"]; ok {
-			it.Price = l.int(row, "値段", 0)
-		}
-		it.UnitRate = unitRate
-		if v, ok := row.cols["増加率"]; ok && v != "-" {
-			it.UnitRate = l.int(row, "増加率", 0)
-		}
-		equipment := c == CategoryWeapon || c == CategoryShield
-		if it.Slots > 0 && !equipment {
-			l.errorf(row.file, row.n, "印数: only weapons and shields have seals, not %s", c)
-		}
-		if it.Seal != "" && c == CategoryMoney {
-			l.errorf(row.file, row.n, "印: money is no material")
-		}
-		if s := d.Seal(it.Seal); s != nil && equipment && d.SealOn(it.Seal, c) == nil {
-			l.errorf(row.file, row.n, "印: the seal %q goes on a %s, not a %s", it.Seal, s.For, c)
-		}
-		if (c == CategoryStaff || c == CategoryArrow || c == CategoryPot) && it.Charges[1] == 0 {
-			l.errorf(row.file, row.n, "回数: %s needs some", c)
-		}
-		if _, ok := row.cols["ひび"]; ok {
-			it.Crack = l.int(row, "ひび", 0)
-			if it.Crack > 100 {
-				l.errorf(row.file, row.n, "ひび: %d above 100", it.Crack)
-			} else if it.Crack > 0 && c != CategoryBracelet {
-				l.errorf(row.file, row.n, "ひび: only bracelets crack, not %s", c)
-			}
-		}
+		it := l.readItem(row)
+		l.checkItem(row, it)
 		if d.Item(it.ID) != nil {
 			l.errorf(row.file, row.n, "the ID %q again", it.ID)
 		}
 		d.Items = append(d.Items, it)
 	}
+}
+
+// readItem reads the item of a row of items.txt, its columns one by one.
+func (l *loader) readItem(r row) *ItemDef {
+	it := &ItemDef{ID: r.cols["ID"], Glyph: l.glyph(r, "字"), Name: r.cols["名前"]}
+	c := Category(r.cols["種類"])
+	if !slices.Contains(categories, c) {
+		l.errorf(r.file, r.n, "種類: unknown %q", c)
+	}
+	it.Category = c
+	it.Strength = l.optCol(r, "強さ", 0)
+	if e, ok := r.cols["効果"]; ok && e != "-" && e != "" {
+		if !slices.Contains(effects[c], Effect(e)) && !castable(c, MagicEffect(e)) {
+			l.errorf(r.file, r.n, "効果: %s has no effect %q, want one of %v, or an effect of a bolt (monsters.txt 魔法)", c, e, effects[c])
+		}
+		it.Effect = Effect(e)
+	}
+	if n, ok := r.cols["回数"]; ok && n != "-" && n != "" {
+		if c != CategoryStaff && c != CategoryArrow && c != CategoryPot {
+			l.errorf(r.file, r.n, "回数: only staffs, arrows and pots have one, not %s", c)
+		}
+		it.Charges[0], it.Charges[1] = l.span(r, "回数")
+	}
+	if seal, ok := r.cols["印"]; ok && seal != "-" && seal != "" {
+		if l.d.Seal(seal) == nil {
+			l.errorf(r.file, r.n, "印: no seal %q", seal)
+		}
+		it.Seal = seal
+	}
+	it.Slots = l.optCol(r, "印数", 0)
+	it.Price = l.optCol(r, "値段", 0)
+	it.UnitRate = unitRate
+	if v, ok := r.cols["増加率"]; ok && v != "-" {
+		it.UnitRate = l.int(r, "増加率", 0)
+	}
+	return it
+}
+
+// checkItem checks the columns of the item it of a row of items.txt
+// together (and reads its crack).
+func (l *loader) checkItem(r row, it *ItemDef) {
+	d, c := l.d, it.Category
+	equipment := c == CategoryWeapon || c == CategoryShield
+	if it.Slots > 0 && !equipment {
+		l.errorf(r.file, r.n, "印数: only weapons and shields have seals, not %s", c)
+	}
+	if it.Seal != "" && c == CategoryMoney {
+		l.errorf(r.file, r.n, "印: money is no material")
+	}
+	if s := d.Seal(it.Seal); s != nil && equipment && d.SealOn(it.Seal, c) == nil {
+		l.errorf(r.file, r.n, "印: the seal %q goes on a %s, not a %s", it.Seal, s.For, c)
+	}
+	if (c == CategoryStaff || c == CategoryArrow || c == CategoryPot) && it.Charges[1] == 0 {
+		l.errorf(r.file, r.n, "回数: %s needs some", c)
+	}
+	if _, ok := r.cols["ひび"]; ok {
+		it.Crack = l.int(r, "ひび", 0)
+		if it.Crack > 100 {
+			l.errorf(r.file, r.n, "ひび: %d above 100", it.Crack)
+		} else if it.Crack > 0 && c != CategoryBracelet {
+			l.errorf(r.file, r.n, "ひび: only bracelets crack, not %s", c)
+		}
+	}
+}
+
+// optCol is the number of the optional column key of r (at least min),
+// or 0 without it.
+func (l *loader) optCol(r row, key string, min int) int {
+	if _, ok := r.cols[key]; !ok {
+		return 0
+	}
+	return l.int(r, key, min)
 }
 
 // extraRules is the file of the rules a dungeon changes of rules.txt.
