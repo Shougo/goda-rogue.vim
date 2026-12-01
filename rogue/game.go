@@ -138,9 +138,13 @@ type Game struct {
 	blown bool
 	// Over is why the run is over ("" while it goes on), and Cleared
 	// whether the player went down the last stairs.
-	Over    string
-	Cleared bool
-	EXP     int
+	Over string
+	// overFormat and overArgs make Over, to show it in the language of
+	// the messages (OverText).
+	overFormat string
+	overArgs   []any
+	Cleared    bool
+	EXP        int
 	// Kills are the enemies the player and its allies defeated.
 	Kills int
 	// Started and Ended are when the run began (or was resumed) and
@@ -1198,8 +1202,6 @@ func (g *Game) spawn(def *MonsterDef) *Monster {
 
 // end ends the run, for why.
 func (g *Game) end(cleared bool, format string, args ...any) {
-	// (Japanese in the records and the replays; said translated.)
-	why := fmt.Sprintf(format, args...)
 	if !cleared && (g.spared() || !g.blown && g.revived()) {
 		return
 	}
@@ -1209,9 +1211,26 @@ func (g *Game) end(cleared bool, format string, args ...any) {
 			return
 		}
 	}
-	g.Over, g.Cleared, g.Ended = why, cleared, time.Now()
-	g.sayf("%s。", trf(format, args...))
-	g.event("end %v %s", cleared, why)
+	g.Cleared, g.Ended = cleared, time.Now()
+	g.setOver(format, args...)
+}
+
+// setOver makes the run over, for the reason of the format with args:
+// Over is it in Japanese (the records, the replays), and it is said, as
+// OverText shows it, in the language of the messages.
+func (g *Game) setOver(format string, args ...any) {
+	g.Over = fmt.Sprintf(format, args...)
+	g.overFormat, g.overArgs = format, args
+	g.sayf("%s。", g.OverText())
+	g.event("end %v %s", g.Cleared, g.Over)
+}
+
+// OverText is why the run is over, in the language of the messages.
+func (g *Game) OverText() string {
+	if g.overFormat == "" {
+		return tr(g.Over)
+	}
+	return trf(g.overFormat, g.overArgs...)
 }
 
 // event notes what happened, for the replay file: a line of words, the
@@ -1413,47 +1432,47 @@ func (g *Game) visibleEnemies() []*Monster {
 // its next level (none at the last).
 func expText(exp int, growth []GrowthRow, level int) string {
 	if level-1 < len(growth) {
-		return fmt.Sprintf("経験値 %d（次まで %d）", exp, max(growth[level-1].EXP-exp, 0))
+		return trf("経験値 %d（次まで %d）", exp, max(growth[level-1].EXP-exp, 0))
 	}
-	return fmt.Sprintf("経験値 %d", exp)
+	return trf("経験値 %d", exp)
 }
 
 // Status is the status line, under the map.
 func (g *Game) Status() string {
-	s := fmt.Sprintf("攻撃 %d  防御 %d  %s  ちから %d/%d  持ち物 %d/%d  ターン %d（この階 %d）  歩数 %d  時間 %s  向き %s  シード %s",
+	s := trf("攻撃 %d  防御 %d  %s  ちから %d/%d  持ち物 %d/%d  ターン %d（この階 %d）  歩数 %d  時間 %s  向き %s  シード %s",
 		g.Attack(), g.Defense(), expText(g.EXP, g.Dungeon.Growth[g.Dungeon.Rules.Growth], g.PlayerLevel), g.CurrentStrength(), g.MaxStrength+g.braceletStrength()+g.cursePower(),
 		len(g.Inventory), g.Dungeon.Rules.Capacity, g.Turn, g.FloorTurns, g.Steps,
 		playTime(g.PlayTime()), directionArrows[g.Facing], g.Seed)
 	if w := g.Dungeon.Rules.WindTurns; g.Wind > 0 && g.Wind < len(w) {
-		s += fmt.Sprintf("  次の風まで %d", w[g.Wind]-g.FloorTurns)
+		s += trf("  次の風まで %d", w[g.Wind]-g.FloorTurns)
 	}
-	for _, name := range g.States.names("口封じ", true) {
+	for _, name := range g.States.names(phrase("口封じ"), true) {
 		s += "  " + name
 	}
 	if g.AttackDown > 0 {
-		s += fmt.Sprintf("  攻撃ダウン(%d)", g.AttackDown)
+		s += trf("  攻撃ダウン(%d)", g.AttackDown)
 	}
 	if g.DefenseDown > 0 {
-		s += fmt.Sprintf("  防御ダウン(%d)", g.DefenseDown)
+		s += trf("  防御ダウン(%d)", g.DefenseDown)
 	}
 	if g.PowerUp > 0 {
-		s += fmt.Sprintf("  パワーアップ(%d)", g.PowerUp)
+		s += trf("  パワーアップ(%d)", g.PowerUp)
 	}
 	if g.Prevent {
-		s += "  予防"
+		s += tr("  予防")
 	}
 	if g.NoPickup {
-		s += "  手ぶら"
+		s += tr("  手ぶら")
 	}
 	if g.IncenseTurns > 0 {
-		s += fmt.Sprintf("  %s(%d)", incenseNames[g.Incense], g.IncenseTurns)
+		s += trf("  %s(%d)", incenseNames[g.Incense], g.IncenseTurns)
 	}
 
 	if g.Debugged {
-		s += "  デバッグ"
+		s += tr("  デバッグ")
 	}
 	if g.Frozen {
-		s += "  停止"
+		s += tr("  停止")
 	}
 	return s
 }

@@ -25,7 +25,7 @@ func (g *Game) addSlot(it *Item) {
 // scroll of 印消し) to take away; the prompt keeps the scroll, to be
 // identified once a seal is gone.
 func (g *Game) askSeal(it *Item, scroll *Item) {
-	p := &Prompt{Title: "どの印を消す？", kind: promptErase, scroll: scroll}
+	p := &Prompt{Title: phrase("どの印を消す？"), kind: promptErase, scroll: scroll}
 	for i, s := range it.Seals {
 		name := s
 		if sd := g.Dungeon.SealOn(s, it.Def.Category); sd != nil {

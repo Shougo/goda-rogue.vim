@@ -133,20 +133,20 @@ func (g *Game) check(p Point) {
 
 // trapTexts say what each kind of trap does, for look.
 var trapTexts = map[TrapEffect]string{
-	TrapPit:     "落ちて次の階へ。少しダメージを受ける。",
-	TrapMine:    "爆発して HP が半分になる。",
-	TrapBigMine: "大爆発して HP が 1/4 になる。",
-	TrapSnare:   "しばらく動けなくなる。",
-	TrapPoison:  "毒矢でダメージを受け、ちからが下がる。",
-	TrapSleep:   "しばらく眠ってしまう。",
-	TrapWarp:    "フロアのどこかへ飛ばされる。",
-	TrapHunger:  "お腹が減る。",
-	TrapRust:    "装備している武器と盾がさびる。",
-	TrapRot:     "持っているおにぎりがすべて腐る（壺の中は無事）。",
-	TrapCurse:   "装備以外の持ち物がどれか呪われる。",
-	TrapSeal:    "口が封じられる（そのフロアの間、食べる・飲む・読むができない）。",
-	TrapWhiff:   "しばらく攻撃が当たらなくなる（空振り）。",
-	TrapOnigiri: "持ち物が 1 つおにぎりになる（装備中の物、壺、食料はならない。敵が踏むと、その敵がおにぎりになる）。踏むと壊れることがある。",
+	TrapPit:     phrase("落ちて次の階へ。少しダメージを受ける。"),
+	TrapMine:    phrase("爆発して HP が半分になる。"),
+	TrapBigMine: phrase("大爆発して HP が 1/4 になる。"),
+	TrapSnare:   phrase("しばらく動けなくなる。"),
+	TrapPoison:  phrase("毒矢でダメージを受け、ちからが下がる。"),
+	TrapSleep:   phrase("しばらく眠ってしまう。"),
+	TrapWarp:    phrase("フロアのどこかへ飛ばされる。"),
+	TrapHunger:  phrase("お腹が減る。"),
+	TrapRust:    phrase("装備している武器と盾がさびる。"),
+	TrapRot:     phrase("持っているおにぎりがすべて腐る（壺の中は無事）。"),
+	TrapCurse:   phrase("装備以外の持ち物がどれか呪われる。"),
+	TrapSeal:    phrase("口が封じられる（そのフロアの間、食べる・飲む・読むができない）。"),
+	TrapWhiff:   phrase("しばらく攻撃が当たらなくなる（空振り）。"),
+	TrapOnigiri: phrase("持ち物が 1 つおにぎりになる（装備中の物、壺、食料はならない。敵が踏むと、その敵がおにぎりになる）。踏むと壊れることがある。"),
 }
 
 // commandStep steps on the trap under the player on purpose.

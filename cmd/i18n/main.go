@@ -65,8 +65,9 @@ func main() {
 
 // keyArgs are the functions of the game that take a text to translate (a
 // message, a format), and at which argument: say, sayf, tr, trf, phrase
-// (a text of a table), and end (the format of why the run is over).
-var keyArgs = map[string]int{"say": 0, "sayf": 0, "tr": 0, "trf": 0, "phrase": 0, "end": 1}
+// (a text of a table), end and setOver (the format of why the run is
+// over).
+var keyArgs = map[string]int{"say": 0, "sayf": 0, "tr": 0, "trf": 0, "phrase": 0, "end": 1, "setOver": 0}
 
 // Keys returns the messages of the Go files of dir (not the tests): the
 // string literals that the functions of keyArgs take, or the string
@@ -136,6 +137,13 @@ func Keys(dir string) ([]string, error) {
 				}
 			case *ast.Ident:
 				s, ok = consts[a.Name]
+			case *ast.CallExpr:
+				// A typed constant made a string: string(CategoryWeapon).
+				if f, isIdent := a.Fun.(*ast.Ident); isIdent && f.Name == "string" && len(a.Args) == 1 {
+					if id, isIdent := a.Args[0].(*ast.Ident); isIdent {
+						s, ok = consts[id.Name]
+					}
+				}
 			}
 			if ok && !slices.Contains(keys, s) {
 				keys = append(keys, s)

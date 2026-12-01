@@ -57,7 +57,7 @@ func (g *Game) debug(args []string) error {
 		return fmt.Errorf("debug: not enabled (the rule デバッグ of the dungeon, or g:goda_rogue#debug)")
 	}
 	if len(args) == 0 {
-		p := &Prompt{Title: "デバッグ", kind: promptDebug}
+		p := &Prompt{Title: phrase("デバッグ"), kind: promptDebug}
 		for _, c := range debugMenu {
 			p.Choices = append(p.Choices, c.label)
 		}
@@ -208,7 +208,7 @@ func (g *Game) chooseDebug(p *Prompt, n int) error {
 	case promptDebug:
 		switch c := debugMenu[n].command; c {
 		case debugFloor:
-			q := &Prompt{Title: "何階へ？", kind: promptDebugFloor}
+			q := &Prompt{Title: phrase("何階へ？"), kind: promptDebugFloor}
 			for f := 1; f <= g.Dungeon.Floors; f++ {
 				q.Choices = append(q.Choices, fmt.Sprintf("%dF", f))
 			}
@@ -228,7 +228,7 @@ func (g *Game) chooseDebug(p *Prompt, n int) error {
 // debugMonster) to put, typed with completion (there are too many to
 // choose from a list): its name or its ID.
 func (g *Game) askDebugInput(c string) {
-	p := &Prompt{Title: "どの道具？（名前か ID）", Input: true, kind: promptDebugItem}
+	p := &Prompt{Title: phrase("どの道具？（名前か ID）"), Input: true, kind: promptDebugItem}
 	if c == debugMonster {
 		p.Title, p.kind = "どの敵？（名前か ID）", promptDebugMonster
 		for _, def := range g.Dungeon.Monsters {

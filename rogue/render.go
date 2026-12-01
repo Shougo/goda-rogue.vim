@@ -144,7 +144,7 @@ func (g *Game) Render(size Size) Screen {
 	if g.ShowItems {
 		s.Items = g.itemList()
 	}
-	s.Prompt = g.Prompt
+	s.Prompt = g.Prompt.shown()
 	return s
 }
 
@@ -217,38 +217,38 @@ func (g *Game) result(s *Screen, width int) {
 		g.problemResult(s)
 		return
 	}
-	title := "冒険の結果"
+	title := tr("冒険の結果")
 	if g.Cleared {
-		title = "踏破！"
+		title = tr("踏破！")
 	}
 	s.Lines = append(s.Lines, "")
 	s.Highlights[hlTitle] = []Span{{len(s.Lines) + 1, 3, 3 + len(title)}}
 	s.Lines = append(s.Lines,
 		"  "+title,
 		"",
-		"  結果      "+g.Over,
-		fmt.Sprintf("  到達      %dF", g.Depth),
-		fmt.Sprintf("  レベル    Lv%d", g.PlayerLevel),
-		fmt.Sprintf("  倒した敵  %d", g.Kills),
-		fmt.Sprintf("  ターン    %d", g.Turn),
-		fmt.Sprintf("  歩数      %d", g.Steps),
-		"  時間      "+playTime(g.PlayTime()),
-		"  シード    "+g.Seed,
-		fmt.Sprintf("  所持金    %dG", g.Gold),
+		tr("  結果      ")+g.OverText(),
+		trf("  到達      %dF", g.Depth),
+		trf("  レベル    Lv%d", g.PlayerLevel),
+		trf("  倒した敵  %d", g.Kills),
+		trf("  ターン    %d", g.Turn),
+		trf("  歩数      %d", g.Steps),
+		tr("  時間      ")+playTime(g.PlayTime()),
+		tr("  シード    ")+g.Seed,
+		trf("  所持金    %dG", g.Gold),
 		"",
-		fmt.Sprintf("  持ち物 %d/%d", len(g.Inventory), g.Dungeon.Rules.Capacity),
+		trf("  持ち物 %d/%d", len(g.Inventory), g.Dungeon.Rules.Capacity),
 	)
 	items := g.revealed()
 	if len(items) == 0 {
-		items = []string{"何も持っていない"}
+		items = []string{tr("何も持っていない")}
 	}
 	s.Lines = append(s.Lines, columns(items, width-4, "    ")...)
 	s.Lines = append(s.Lines,
 		"",
 		"  "+g.Summary(),
 		"",
-		"  新しい冒険は goda_rogue#start() で。",
-		"  リプレイの保存は goda_rogue#save_replay() で。",
+		tr("  新しい冒険は goda_rogue#start() で。"),
+		tr("  リプレイの保存は goda_rogue#save_replay() で。"),
 		"",
 	)
 }
@@ -256,28 +256,28 @@ func (g *Game) result(s *Screen, width int) {
 // problemResult adds to s the result of a problem: solved or not, in how
 // many turns, and how to try it again.
 func (g *Game) problemResult(s *Screen) {
-	title := "問題の結果"
+	title := tr("問題の結果")
 	if g.Cleared {
-		title = "正解！"
+		title = tr("正解！")
 	}
-	turns := fmt.Sprintf("  ターン    %d", g.Turn)
+	turns := trf("  ターン    %d", g.Turn)
 	if g.Problem.Limit > 0 {
-		turns += fmt.Sprintf("（制限 %d）", g.Problem.Limit)
+		turns += trf("（制限 %d）", g.Problem.Limit)
 	}
 	s.Lines = append(s.Lines, "")
 	s.Highlights[hlTitle] = []Span{{len(s.Lines) + 1, 3, 3 + len(title)}}
 	s.Lines = append(s.Lines,
 		"  "+title,
 		"",
-		"  問題      "+g.Problem.Title+"（"+g.Problem.ID()+"）",
-		"  結果      "+g.Over,
+		tr("  問題      ")+g.Problem.Title+tr("（")+g.Problem.ID()+"）",
+		tr("  結果      ")+g.OverText(),
 		turns,
-		"  時間      "+playTime(g.PlayTime()),
+		tr("  時間      ")+playTime(g.PlayTime()),
 		"",
 		"  "+g.Summary(),
 		"",
-		"  やり直しは goda_rogue#retry() で。",
-		"  ほかの問題や冒険は goda_rogue#start() で。",
+		tr("  やり直しは goda_rogue#retry() で。"),
+		tr("  ほかの問題や冒険は goda_rogue#start() で。"),
 		"",
 	)
 }
@@ -333,7 +333,7 @@ func (g *Game) messages(s *Screen) {
 // level, HP with its bar). The bar is spaces with a background, so that it
 // needs no characters of ambiguous width; its spans go to hl.
 func (g *Game) topLine(hl map[string][]Span) string {
-	head := fmt.Sprintf("%dF  Lv%d  HP %3d/%3d ", g.Depth, g.PlayerLevel, g.HP, g.MaxHP)
+	head := trf("%dF  Lv%d  HP %3d/%3d ", g.Depth, g.PlayerLevel, g.HP, g.MaxHP)
 	filled := 0
 	if g.HP > 0 {
 		filled = max((g.HP*hpBarWidth+g.MaxHP-1)/g.MaxHP, 1)
@@ -350,14 +350,14 @@ func (g *Game) topLine(hl map[string][]Span) string {
 		hl[hlHPEmpty] = append(hl[hlHPEmpty], Span{1, col + filled, col + hpBarWidth})
 	}
 	line := head + strings.Repeat(" ", hpBarWidth) + "  "
-	full := "満腹 " + g.fullnessLabel()
+	full := tr("満腹 ") + g.fullnessLabel()
 	if g.Fullness*100 <= g.Dungeon.Rules.Fullness*hungryShare {
 		if g.Fullness == 0 {
-			full += "（空腹！）"
+			full += tr("（空腹！）")
 		}
 		hl[hlHungry] = append(hl[hlHungry], Span{1, len(line) + 1, len(line) + len(full) + 1})
 	}
-	return line + full + fmt.Sprintf("  %dG", g.Gold)
+	return line + full + trf("  %dG", g.Gold)
 }
 
 // hungryShare is the fullness (a percent of the rule) from which the top

@@ -54,7 +54,7 @@ type Plugin struct {
 
 // The choices at the end of a run (overPrompt), and what the Vim script
 // does for them (Screen.Next).
-var overChoices = []string{"同じダンジョンに再挑戦する", "同じシードでもう一度", "ダンジョンを選ぶ", "結果を見る"}
+var overChoices = []string{phrase("同じダンジョンに再挑戦する"), phrase("同じシードでもう一度"), phrase("ダンジョンを選ぶ"), phrase("結果を見る")}
 
 const (
 	nextRetry    = "retry"
@@ -93,7 +93,7 @@ func (p *Plugin) overAction(action string, args []string, s *Screen) bool {
 		p.asking = true
 	}
 	if p.asking {
-		s.Prompt = &Prompt{Title: "冒険は終わった（" + p.game.Over + "）", Choices: overChoices}
+		s.Prompt = &Prompt{Title: trf("冒険は終わった（%s）", p.game.OverText()), Choices: overChoices}
 	}
 	return true
 }

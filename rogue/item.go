@@ -279,6 +279,22 @@ const (
 	promptName      = "name"
 )
 
+// shown is the prompt as the screen shows it: its title and choices
+// translated (the texts of the prompt stay as they are, which the answers
+// are checked against: doAtFoot, say).
+func (p *Prompt) shown() *Prompt {
+	if p == nil {
+		return nil
+	}
+	q := *p
+	q.Title = tr(p.Title)
+	q.Choices = make([]string, len(p.Choices))
+	for i, c := range p.Choices {
+		q.Choices[i] = tr(c)
+	}
+	return &q
+}
+
 // The commands of an item.
 const (
 	commandEquip   = "装備する"
@@ -294,6 +310,21 @@ const (
 	commandName    = "名前をつける"
 	commandSwap    = "交換"
 )
+
+// (The commands and the categories are texts that a prompt shows
+// translated: Prompt.shown. cmd/i18n finds them here.)
+var _ = []string{
+	phrase(commandEquip), phrase(commandUnequip), phrase(commandDrop), phrase(commandDrink),
+	phrase(commandRead), phrase(commandWave), phrase(commandEat), phrase(commandThrow),
+	phrase(commandPickUp), phrase(commandPurse), phrase(commandName), phrase(commandSwap),
+	phrase(commandLook), phrase(commandPutIn), phrase(commandTakeOut), phrase(commandStep),
+	phrase(commandInfo), phrase(partChoice),
+	phrase(string(CategoryWeapon)), phrase(string(CategoryShield)), phrase(string(CategoryBracelet)),
+	phrase(string(CategoryArrow)), phrase(string(CategoryGrass)), phrase(string(CategoryScroll)),
+	phrase(string(CategoryStaff)), phrase(string(CategoryPot)), phrase(string(CategoryFood)),
+	phrase(string(CategoryMoney)),
+	phrase(string(OrderFollow)), phrase(string(OrderFree)), phrase(string(OrderWait)),
+}
 
 // useCommands are the commands that use an item, by its category.
 var useCommands = map[Category]string{
@@ -425,12 +456,12 @@ func (g *Game) item(i int) *Item {
 }
 
 // footEntry is the line of the item under the player in a list of items.
-func (g *Game) footEntry(it *Item) string { return g.Entry(it) + " [足元]" }
+func (g *Game) footEntry(it *Item) string { return trf("%s [足元]", g.Entry(it)) }
 
 // footPrompt asks what to do with the item it under the player.
 func (g *Game) footPrompt(it *Item) {
 	g.Prompt = &Prompt{
-		Title:   g.Label(it) + " [足元]",
+		Title:   trf("%s [足元]", g.Label(it)),
 		Choices: g.footCommands(it),
 		kind:    promptFoot,
 	}
@@ -440,7 +471,7 @@ func (g *Game) footPrompt(it *Item) {
 // player.
 func (g *Game) footTrapPrompt(t *Trap) {
 	g.Prompt = &Prompt{
-		Title:   t.Def.Name + " [足元]",
+		Title:   trf("%s [足元]", t.Def.Name),
 		Choices: []string{commandStep},
 		kind:    promptFootTrap,
 	}
@@ -468,7 +499,7 @@ func (g *Game) openInventory() {
 		g.say("何も持っていない。")
 		return
 	}
-	g.Prompt = &Prompt{Title: "持ち物", Choices: choices, kind: promptInventory, items: items}
+	g.Prompt = &Prompt{Title: phrase("持ち物"), Choices: choices, kind: promptInventory, items: items}
 }
 
 // inventory returns the entries of the inventory, and the indexes of
@@ -577,7 +608,7 @@ func (g *Game) swap(it *Item) bool {
 
 // askSwap asks which carried item to swap with the one under the player.
 func (g *Game) askSwap() {
-	p := &Prompt{Title: "どれと交換する？", kind: promptSwap}
+	p := &Prompt{Title: phrase("どれと交換する？"), kind: promptSwap}
 	for _, it := range g.Inventory {
 		p.Choices = append(p.Choices, g.Entry(it))
 	}

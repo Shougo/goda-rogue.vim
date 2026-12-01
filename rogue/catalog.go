@@ -69,7 +69,7 @@ func (g *Game) showCatalog() {
 		g.say("識別する道具はない。")
 		return
 	}
-	g.Prompt = &Prompt{Title: "識別帳", Choices: lines, kind: promptInfo}
+	g.Prompt = &Prompt{Title: phrase("識別帳"), Choices: lines, kind: promptInfo}
 }
 
 // metLine is the line of a fake name met and not identified: with its

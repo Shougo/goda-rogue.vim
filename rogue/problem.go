@@ -251,9 +251,8 @@ func (g *Game) checkProblem() {
 
 // overLimit fails the problem: past its limit of turns.
 func (g *Game) overLimit() {
-	g.Over, g.Cleared = fmt.Sprintf("%dターンで解けなかった", g.Problem.Limit), false
-	g.sayf("%s。", g.Over)
-	g.event("end false %s", g.Over)
+	g.Cleared = false
+	g.setOver("%dターンで解けなかった", g.Problem.Limit)
 }
 
 // problemDescends is the player going down the stairs in a problem: it

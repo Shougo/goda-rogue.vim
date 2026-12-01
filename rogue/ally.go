@@ -57,7 +57,7 @@ func (g *Game) askOrder(m *Monster, status string) {
 	for _, o := range orders {
 		c := string(o)
 		if o == m.order() {
-			c += " [今]"
+			c = trf("%s [今]", c)
 		}
 		p.Choices = append(p.Choices, c)
 	}

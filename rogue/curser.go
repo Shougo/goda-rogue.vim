@@ -1,7 +1,5 @@
 package rogue
 
-import "fmt"
-
 // What a monster that curses (AbilityCurse) may curse.
 const (
 	curseArms     = 0 // the weapon or the shield equipped
@@ -93,12 +91,12 @@ func (g *Game) exorcise() bool {
 
 // curseText describes the ability.
 func curseText(v []int) string {
-	what := "装備中の武器か盾"
+	what := tr("装備中の武器か盾")
 	switch v[1] {
 	case curseEquipped:
-		what = "装備中の武器か盾か腕輪"
+		what = tr("装備中の武器か盾か腕輪")
 	case curseAny:
-		what = "持ち物（装備中のものも）"
+		what = tr("持ち物（装備中のものも）")
 	}
-	return fmt.Sprintf("隣にいると%d%%で%sを%d個呪う。おはらいの巻物を読むと消え去る", v[0], what, v[2])
+	return trf("隣にいると%d%%で%sを%d個呪う。おはらいの巻物を読むと消え去る", v[0], what, v[2])
 }

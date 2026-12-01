@@ -1,7 +1,5 @@
 package rogue
 
-import "fmt"
-
 // showBestiary shows the names of the monsters that appear on this floor
 // (monster_table.txt; any answer closes it), in the order of the table:
 // what a player would look up in a guide (Shougo 2026-11-29, as
@@ -22,7 +20,7 @@ func (g *Game) showBestiary() {
 		g.say("この階に出るモンスターはいない。")
 		return
 	}
-	g.Prompt = &Prompt{Title: fmt.Sprintf("この階に出るモンスター（%dF）", g.Depth), Choices: names, kind: promptInfo}
+	g.Prompt = &Prompt{Title: trf("この階に出るモンスター（%dF）", g.Depth), Choices: names, kind: promptInfo}
 }
 
 // FloorKinds are the kinds of monsters that appear on the floor f

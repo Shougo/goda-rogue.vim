@@ -101,9 +101,9 @@ func (g *Game) feed(m *Monster, it *Item) bool {
 
 // hungerText describes the ability.
 func hungerText(v []int) string {
-	what := fmt.Sprintf("満腹度を%d", v[1])
+	what := trf("満腹度を%d", v[1])
 	if v[2] > 0 {
-		what = fmt.Sprintf("最大満腹度を%d", v[2])
+		what = trf("最大満腹度を%d", v[2])
 	}
-	return fmt.Sprintf("隣にいると%d%%で%s吸う。食料を投げると成仏する", v[0], what)
+	return trf("隣にいると%d%%で%s吸う。食料を投げると成仏する", v[0], what)
 }

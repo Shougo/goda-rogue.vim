@@ -23,7 +23,7 @@ func (g *Game) nameable(it *Item) bool {
 // "name"; an empty one takes the name away).
 func (g *Game) askName(it *Item) {
 	g.naming = it.Def.ID
-	g.Prompt = &Prompt{Title: g.fakeNames[it.Def.ID] + "の名前", Input: true, Default: g.names[it.Def.ID], kind: promptName}
+	g.Prompt = &Prompt{Title: trf("%sの名前", g.fakeNames[it.Def.ID]), Input: true, Default: g.names[it.Def.ID], kind: promptName}
 }
 
 // nameKind names the kind the player is naming (askName) name: at most

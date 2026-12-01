@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"fmt"
 	"slices"
 )
 
@@ -55,5 +54,5 @@ func (g *Game) burn(m *Monster, it *Item) bool {
 
 // holdText describes AbilityHold.
 func holdText(v []int) string {
-	return fmt.Sprintf("攻撃が当たると%d%%で%dターン捕まえる。離れられない", v[0], v[1])
+	return trf("攻撃が当たると%d%%で%dターン捕まえる。離れられない", v[0], v[1])
 }

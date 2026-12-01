@@ -53,7 +53,7 @@ func (g *Game) askPutIn(i int) bool {
 		g.sayf("%sはいっぱいだ。", g.Name(pot))
 		return false
 	}
-	p := &Prompt{Title: g.Name(pot) + "に入れる", Multi: true, kind: promptPutIn, item: i}
+	p := &Prompt{Title: trf("%sに入れる", g.Name(pot)), Multi: true, kind: promptPutIn, item: i}
 	// Not the goods not paid for: in the pot, they would be the
 	// player's; nor what a curse keeps on the player.
 	for j, it := range g.Inventory {
@@ -187,7 +187,7 @@ func (g *Game) lookIn(i int) {
 		g.sayf("%sには何も入っていない。", g.Name(pot))
 		return
 	}
-	p := &Prompt{Title: g.Name(pot) + "の中", kind: promptPot, item: i}
+	p := &Prompt{Title: trf("%sの中", g.Name(pot)), kind: promptPot, item: i}
 	for _, it := range pot.Contents {
 		p.Choices = append(p.Choices, g.Entry(it))
 	}

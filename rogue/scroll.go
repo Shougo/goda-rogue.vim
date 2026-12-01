@@ -159,24 +159,24 @@ type chooser struct {
 const promptEraseItem = "erase item"
 
 var choosers = map[string]chooser{
-	promptOnigiri: {"どれをおにぎりにする？", func(g *Game, it *Item) bool { return !it.Equipped && g.Dungeon.plainOnigiri() != nil }, (*Game).toOnigiri},
-	promptPotUp:   {"どの壺を大きくする？", func(g *Game, it *Item) bool { return it.Def.Category == CategoryPot }, (*Game).potUp},
-	promptSuck: {"どの壺の中身を出す？", func(g *Game, it *Item) bool {
+	promptOnigiri: {phrase("どれをおにぎりにする？"), func(g *Game, it *Item) bool { return !it.Equipped && g.Dungeon.plainOnigiri() != nil }, (*Game).toOnigiri},
+	promptPotUp:   {phrase("どの壺を大きくする？"), func(g *Game, it *Item) bool { return it.Def.Category == CategoryPot }, (*Game).potUp},
+	promptSuck: {phrase("どの壺の中身を出す？"), func(g *Game, it *Item) bool {
 		return it.Def.Category == CategoryPot && len(it.Contents) > 0
 	}, (*Game).suckOut},
-	promptBless: {"どれを祝福する？", func(g *Game, it *Item) bool { return it.cursable() && !it.Blessed }, (*Game).bless},
-	promptPlate: {"どれをメッキする？", func(g *Game, it *Item) bool {
+	promptBless: {phrase("どれを祝福する？"), func(g *Game, it *Item) bool { return it.cursable() && !it.Blessed }, (*Game).bless},
+	promptPlate: {phrase("どれをメッキする？"), func(g *Game, it *Item) bool {
 		if it.Def.Category == CategoryBracelet {
 			return it.Cracks > 0
 		}
 		return it.upgradable() && len(it.Seals) < it.slots() && !g.hasNoRust(it)
 	}, (*Game).plate},
-	promptSlot: {"どれの印の枠を増やす？", func(g *Game, it *Item) bool {
+	promptSlot: {phrase("どれの印の枠を増やす？"), func(g *Game, it *Item) bool {
 		return it.upgradable() && it.slots() < maxSlots
 	}, (*Game).addSlot},
 	// (Any that can be cursed: not cursed, it says so.)
-	promptUncurse:   {"どれの呪いを解く？", func(g *Game, it *Item) bool { return it.cursable() }, (*Game).uncurseOne},
-	promptEraseItem: {"どれの印を消す？", func(g *Game, it *Item) bool { return it.upgradable() && len(it.Seals) > 0 }, nil},
+	promptUncurse:   {phrase("どれの呪いを解く？"), func(g *Game, it *Item) bool { return it.cursable() }, (*Game).uncurseOne},
+	promptEraseItem: {phrase("どれの印を消す？"), func(g *Game, it *Item) bool { return it.upgradable() && len(it.Seals) > 0 }, nil},
 }
 
 // ask asks for an item carried, for the scroll that chooses of kind; it

@@ -41,7 +41,7 @@ func (g *Game) askBlank(it *Item) bool {
 		return true
 	}
 	g.blanking = it
-	g.Prompt = &Prompt{Title: "何の巻物を書く？", Input: true, Complete: names, kind: promptBlank}
+	g.Prompt = &Prompt{Title: phrase("何の巻物を書く？"), Input: true, Complete: names, kind: promptBlank}
 	return false
 }
 

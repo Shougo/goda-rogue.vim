@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"fmt"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -251,8 +250,8 @@ func (g *Game) talkTo(m *Monster) {
 		return
 	}
 	g.Prompt = &Prompt{
-		Title:   fmt.Sprintf("店主「お代は %dG です。」", debt),
-		Choices: []string{"払う", "やめる"},
+		Title:   trf("店主「お代は %dG です。」", debt),
+		Choices: []string{phrase("払う"), phrase("やめる")},
 		kind:    promptPay,
 	}
 }
@@ -282,8 +281,8 @@ func (g *Game) offer(it *Item) {
 	}
 	g.selling = it
 	g.Prompt = &Prompt{
-		Title:   fmt.Sprintf("店主「%sを %dG で買い取りましょう。」", g.Name(it), sellPrice(it)),
-		Choices: []string{"売る", "売らない"},
+		Title:   trf("店主「%sを %dG で買い取りましょう。」", g.Name(it), sellPrice(it)),
+		Choices: []string{phrase("売る"), phrase("売らない")},
 		kind:    promptSell,
 	}
 }

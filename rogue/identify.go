@@ -99,7 +99,7 @@ func (g *Game) curses(it *Item) bool {
 // the one under the player (one known already: nothing happens). It says
 // whether there is any.
 func (g *Game) askIdentify() bool {
-	p := &Prompt{Title: "何を識別する？", kind: promptIdentify}
+	p := &Prompt{Title: phrase("何を識別する？"), kind: promptIdentify}
 	for i, it := range g.Inventory {
 		p.Choices = append(p.Choices, g.Entry(it))
 		p.items = append(p.items, i)

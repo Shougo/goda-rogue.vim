@@ -120,16 +120,16 @@ func (s States) names(sealed string, bound bool) []string {
 		turns int
 		name  string
 	}{
-		{s.Confused, "混乱"}, {s.Slowed, "鈍足"}, {s.Hasted, "倍速"},
-		{s.Asleep, "睡眠"}, {lasting(s.Sealed), sealed}, {s.Blind, "目つぶし"}, {s.Bound, "かなしばり"}, {s.Zowa, "同士討ち"}, {s.Unhurt, "無敵"},
-		{s.Rage, "怒り"}, {s.Whiff, "空振り"}, {lasting(s.Invisible), "透明"},
+		{s.Confused, phrase("混乱")}, {s.Slowed, phrase("鈍足")}, {s.Hasted, phrase("倍速")},
+		{s.Asleep, phrase("睡眠")}, {lasting(s.Sealed), sealed}, {s.Blind, phrase("目つぶし")}, {s.Bound, phrase("かなしばり")}, {s.Zowa, phrase("同士討ち")}, {s.Unhurt, phrase("無敵")},
+		{s.Rage, phrase("怒り")}, {s.Whiff, phrase("空振り")}, {lasting(s.Invisible), phrase("透明")},
 	} {
 		switch {
 		case st.turns == 0:
 		case st.turns < 0 || st.name == "かなしばり" && !bound:
-			ns = append(ns, st.name)
+			ns = append(ns, tr(st.name))
 		default:
-			ns = append(ns, fmt.Sprintf("%s(%d)", st.name, st.turns))
+			ns = append(ns, fmt.Sprintf("%s(%d)", tr(st.name), st.turns))
 		}
 	}
 	return ns

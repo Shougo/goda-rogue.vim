@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"fmt"
 	"slices"
 )
 
@@ -149,9 +148,9 @@ func boolInt(b bool) int {
 
 // rotText tells what the rot of mud does.
 func rotText(v []int) string {
-	s := fmt.Sprintf("隣にいると%d%%でおにぎりを%d個腐らせる", v[0], v[1])
+	s := trf("隣にいると%d%%でおにぎりを%d個腐らせる", v[0], v[1])
 	if v[2] == 1 {
-		s += "（おにぎりがなければ、装備以外の道具を腐ったおにぎりに変える）"
+		s += tr("（おにぎりがなければ、装備以外の道具を腐ったおにぎりに変える）")
 	}
 	return s
 }

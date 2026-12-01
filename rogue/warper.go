@@ -1,7 +1,5 @@
 package rogue
 
-import "fmt"
-
 // warpBy is m next to the player warping it to another room, by its
 // ability a (AbilityWarp), instead of a blow (Shougo 2026-12-01): the
 // allies are left behind; the higher ranks send it to the room with the
@@ -65,9 +63,9 @@ func (g *Game) warpTarget(crowded bool) (Point, bool) {
 
 // warpText describes the ability.
 func warpText(v []int) string {
-	where := "別の部屋"
+	where := tr("別の部屋")
 	if v[1] == 1 {
-		where = "敵の多い部屋"
+		where = tr("敵の多い部屋")
 	}
-	return fmt.Sprintf("隣にいると%d%%で、殴る代わりに%sへワープさせる（仲間は置いていかれる）", v[0], where)
+	return trf("隣にいると%d%%で、殴る代わりに%sへワープさせる（仲間は置いていかれる）", v[0], where)
 }

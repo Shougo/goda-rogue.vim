@@ -287,10 +287,8 @@ func (g *Game) failChallenge(why string) {
 	if g.Over != "" {
 		return
 	}
-	why = "縛りを破った（" + why + "）"
-	g.Over, g.Cleared, g.Ended = why, false, time.Now()
-	g.sayf("%s。", why)
-	g.event("end false %s", why)
+	g.Cleared, g.Ended = false, time.Now()
+	g.setOver("縛りを破った（%s）", why)
 }
 
 // synthesized is the player synthesizing: 合成なし fails.
