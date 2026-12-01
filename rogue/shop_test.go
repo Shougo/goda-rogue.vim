@@ -423,7 +423,7 @@ func TestShopGoods(t *testing.T) {
 		t.Fatalf("%d goods in a room of %dx%d, want %d-%d", n, r.W, r.H, def.Goods[0], def.Goods[1])
 	}
 	// In the middle: no farther from it than a tile left free.
-	far := func(p Point) int { return max(abs(2*p.X-(2*r.X+r.W-1)), abs(2*p.Y-(2*r.Y+r.H-1))) }
+	far := func(p Point) int { return shopFar(r, p) }
 	worst := 0
 	for _, it := range g.Items {
 		if it.ForSale {

@@ -140,9 +140,7 @@ func (g *Game) openShop(rng *rand.Rand, rooms []int, start int) {
 		}
 	}
 	if def.Goods[1] > 0 {
-		// (Twice the distance to the middle: no halves.)
-		far := func(p Point) int { return max(abs(2*p.X-(2*r.X+r.W-1)), abs(2*p.Y-(2*r.Y+r.H-1))) }
-		slices.SortStableFunc(tiles, func(a, b Point) int { return far(a) - far(b) })
+		slices.SortStableFunc(tiles, func(a, b Point) int { return shopFar(r, a) - shopFar(r, b) })
 		tiles = tiles[:min(between(rng, def.Goods[0], def.Goods[1]), len(tiles))]
 	}
 	for _, p := range tiles {
@@ -150,6 +148,12 @@ func (g *Game) openShop(rng *rand.Rand, rooms []int, start int) {
 		it.ForSale = true
 		g.Items = append(g.Items, it)
 	}
+}
+
+// shopFar is how far p is from the middle of the room r, twice (no
+// halves): the goods are put nearest to it.
+func shopFar(r Room, p Point) int {
+	return max(abs(2*p.X-(2*r.X+r.W-1)), abs(2*p.Y-(2*r.Y+r.H-1)))
 }
 
 // entry returns the tile of the room i the door leads to.
