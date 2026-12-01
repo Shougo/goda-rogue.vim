@@ -136,7 +136,7 @@ type BotOptions struct {
 }
 
 // botShortNames are the styles of the bots in a word.
-var botShortNames = map[BotStyle]string{BotCareful: "慎重", BotReckless: "速攻"}
+var botShortNames = map[BotStyle]string{BotCareful: phrase("慎重"), BotReckless: phrase("速攻")}
 
 // botNames are the styles of the bots, as the menu shows them.
 var botNames = map[BotStyle]string{

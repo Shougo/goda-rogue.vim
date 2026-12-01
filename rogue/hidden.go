@@ -144,7 +144,11 @@ func (g *Game) breakHidden(p Point) bool {
 	} else {
 		g.Level.set(p, TileCorridor)
 	}
-	g.sayf("%sが崩れた。", string(h.Kind))
+	if h.Kind == HiddenPillar {
+		g.say("柱が崩れた。")
+	} else {
+		g.say("キラキラ壁が崩れた。")
+	}
 	g.event("hidden %s", h.Kind)
 	switch {
 	case h.Item != nil:

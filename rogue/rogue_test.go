@@ -898,7 +898,7 @@ func TestResultItems(t *testing.T) {
 	g.Inventory[0].Upgrade = 2
 	g.identified["yakusou"] = false
 	g.identified["bokutou"] = false
-	g.end("テスト", false)
+	g.end(false, "テスト")
 	s := g.Render(Size{80, 40})
 	want := fmt.Sprintf("  持ち物 %d/%d", len(g.Inventory), g.Dungeon.Rules.Capacity)
 	i := slices.Index(s.Lines, want)

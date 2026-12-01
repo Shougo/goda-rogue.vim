@@ -445,9 +445,9 @@ var hungerMessages = []struct {
 	fullness int
 	msg      string
 }{
-	{30, "お腹が減ってきた。"},
-	{10, "早く何か食べないと……。"},
-	{0, "お腹が減って倒れそうだ！"},
+	{30, phrase("お腹が減ってきた。")},
+	{10, phrase("早く何か食べないと……。")},
+	{0, phrase("お腹が減って倒れそうだ！")},
 }
 
 // getHungry makes the player hungrier as turns pass (twice as fast with a
@@ -464,7 +464,7 @@ func (g *Game) getHungry() {
 		g.HP--
 		if g.HP <= 0 {
 			g.HP = 0
-			g.end("飢え死にした", false)
+			g.end(false, "飢え死にした")
 		}
 		return
 	}

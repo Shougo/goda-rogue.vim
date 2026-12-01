@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"fmt"
 	"io/fs"
 	"math/rand/v2"
 )
@@ -110,7 +109,7 @@ func (g *Game) houseRows() []FloorRow {
 // houseName is what the player is told on entering the monster house.
 func (g *Game) houseName() string {
 	if g.houseKind != nil {
-		return fmt.Sprintf("%sだ！", g.houseKind.Name)
+		return trf("%sだ！", g.houseKind.Name)
 	}
-	return "モンスターハウスだ！"
+	return phrase("モンスターハウスだ！")
 }

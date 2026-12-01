@@ -1,7 +1,5 @@
 package rogue
 
-import "fmt"
-
 // castAt is m waving its staff along its line to the player, which it
 // sees: a bolt of one of its effects, at random, to the first creature
 // on the way.
@@ -100,19 +98,20 @@ func (g *Game) magicOnPlayer(e MagicEffect, d Point, m *Monster) {
 func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 	f.Dozing = false
 	shown := g.sees(g.Player, f.Pos)
-	say := func(s string) {
+	// (format: of the name of the monster.)
+	say := func(format string, args ...any) {
 		if shown {
-			g.say(f.Name + s)
+			g.sayf(format, append([]any{f.Name}, args...)...)
 		}
 	}
 	if magicProof(f) {
-		say("には魔法が効かない！")
+		say("%sには魔法が効かない！")
 		return
 	}
 	if f.Keeper && !f.Angry && (e == MagicWarp || e == MagicBlow) {
 		// A shopkeeper keeps its shop: the bolt of a monster does not
 		// take it away (the player's makes it angry first).
-		say("には効かなかった。")
+		say("%sには効かなかった。")
 		return
 	}
 	switch e {
@@ -121,15 +120,15 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 			return
 		}
 		if p, ok := g.freeTile(); ok {
-			say("はワープした。")
+			say("%sはワープした。")
 			f.Pos = p
 		}
 	case MagicHaste:
 		f.Speed = f.Speed.faster()
 		f.Slowed = 0
-		say("は速くなった！")
+		say("%sは速くなった！")
 	case MagicBlow:
-		say("は吹き飛ばされた。")
+		say("%sは吹き飛ばされた。")
 		g.fling(f, d, false)
 	case MagicPull:
 		// It flies back along the bolt, to the one who sent it.
@@ -140,18 +139,18 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 			}
 			f.Pos = next
 		}
-		say("は引き寄せられた。")
+		say("%sは引き寄せられた。")
 	case MagicHeal:
 		healed := min(healBolt, f.MaxHP-f.HP)
 		f.HP += healed
-		say(fmt.Sprintf("のHPが%d回復した。", healed))
+		say("%sのHPが%d回復した。", healed)
 	case MagicDrain:
 		n := min(drainHP, f.HP)
 		f.HP -= n
 		f.Bound = 0
 		up := min(n, g.MaxHP-g.HP)
 		g.HP += up
-		say(fmt.Sprintf("からHPを%d吸い取った。", n))
+		say("%sからHPを%d吸い取った。", n)
 		if f.HP <= 0 {
 			g.kill(f, nil, true, shown)
 		} else {
@@ -159,10 +158,10 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 		}
 	case MagicRage:
 		f.States.take(e, false)
-		say("は怒り出した！")
+		say("%sは怒り出した！")
 	case MagicInvisible:
 		f.States.take(e, false)
-		say("の姿が消えた！")
+		say("%sの姿が消えた！")
 	case MagicConfuse, MagicSlow, MagicSleep, MagicSeal, MagicBlind, MagicBind, MagicUnhurt, MagicWhiff:
 		f.States.take(e, false)
 		if f.Ally && e != MagicBind {
@@ -173,7 +172,7 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 	case MagicHalf, MagicQuarter:
 		f.HP = max(f.HP/fraction(e), 1)
 		f.Bound = 0
-		say(fmt.Sprintf("のHPが%dになった。", f.HP))
+		say("%sのHPが%dになった。", f.HP)
 	case MagicLevel1, MagicLevel3:
 		name := f.Name
 		for range levels(e) {
@@ -195,7 +194,7 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 		f.Attack = max(f.Attack/2, 1)
 		// (Slowed too: Shougo, 2026-11-28.)
 		f.Slowed, f.Hasted = slowTurns, 0
-		say(fmt.Sprintf("に%dのダメージ。攻撃力が下がり、遅くなった。", n))
+		say("%sに%dのダメージ。攻撃力が下がり、遅くなった。", n)
 		if f.HP <= 0 {
 			g.kill(f, nil, true, shown)
 		} else {

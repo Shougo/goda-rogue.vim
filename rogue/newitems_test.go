@@ -114,7 +114,7 @@ func TestReviveGrass(t *testing.T) {
 	g, _ = roomGame(t, 4, 3)
 	carry(g, "fukkatsu", 0)
 	g.blown = true
-	g.end("風に吹き飛ばされた", false)
+	g.end(false, "風に吹き飛ばされた")
 	if g.Over == "" {
 		t.Error("revived against the wind")
 	}

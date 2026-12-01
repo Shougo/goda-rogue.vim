@@ -111,13 +111,13 @@ func TestChallengeHP(t *testing.T) {
 
 	g = challenged(t, "最大HP以上:200")
 	g.MaxHP = 199
-	g.end("30F を踏破した", true)
+	g.end(true, "30F を踏破した")
 	if g.Cleared || g.Over != "縛りを破った（最大HPが200に届かなかった）" {
 		t.Errorf("at least: %q, cleared %v", g.Over, g.Cleared)
 	}
 	g = challenged(t, "最大HP以上:200")
 	g.MaxHP = 200
-	g.end("30F を踏破した", true)
+	g.end(true, "30F を踏破した")
 	if !g.Cleared {
 		t.Errorf("at least, kept: %q", g.Over)
 	}

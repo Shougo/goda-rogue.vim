@@ -69,7 +69,7 @@ func TestGolden(t *testing.T) {
 			g.Prompt = nil
 			g.ShowMap, g.ShowItems = c.minimap, c.items
 			if c.end && g.Over == "" {
-				g.end("テストを終えた", false)
+				g.end(false, "テストを終えた")
 			}
 			// The play time, which the result shows.
 			start := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)

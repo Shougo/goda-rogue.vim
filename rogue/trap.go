@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"fmt"
 	"math/rand/v2"
 	"slices"
 )
@@ -320,29 +319,29 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		return
 	}
 	shown := g.sees(g.Player, m.Pos)
-	say := func(s string) {
+	say := func(format string, args ...any) {
 		if shown {
-			g.say(s)
+			g.sayf(format, args...)
 		}
 	}
 	t.Found = true
-	say(m.Name + "は" + t.Def.Name + "を踏んだ！")
+	say("%sは%sを踏んだ！", m.Name, t.Def.Name)
 	n := t.Def.Strength
 	switch t.Def.Effect {
 	case TrapPit:
-		say(m.Name + "は落とし穴に落ちていった。")
+		say("%sは落とし穴に落ちていった。", m.Name)
 		g.remove(m)
 	case TrapMine, TrapBigMine:
 		if m.Unhurt == 0 {
 			m.HP = mineLeft(t.Def.Effect, m.HP)
 		}
-		say(m.Name + "は爆発に巻き込まれた。")
+		say("%sは爆発に巻き込まれた。", m.Name)
 	case TrapPoison:
 		n = g.harm(m, n)
 		m.HP -= n
 		// (A blow frees it of かなしばり.)
 		m.Bound = 0
-		say(fmt.Sprintf("毒矢が刺さった。%sに%dのダメージ。", m.Name, n))
+		say("毒矢が刺さった。%sに%dのダメージ。", m.Name, n)
 		if m.HP <= 0 {
 			g.kill(m, nil, true, shown)
 		}
@@ -350,21 +349,21 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		if m.Asleep == 0 {
 			m.Asleep = n
 		}
-		say(m.Name + "は動けなくなった。")
+		say("%sは動けなくなった。", m.Name)
 	case TrapWhiff:
 		if m.Whiff == 0 {
 			m.Whiff = n
 		}
-		say(m.Name + stateTexts[MagicWhiff].monster)
+		say(stateTexts[MagicWhiff].monster, m.Name)
 	case TrapWarp:
 		if p, ok := g.freeTile(); ok {
 			m.Pos = p
-			say(m.Name + "はどこかへ飛ばされた。")
+			say("%sはどこかへ飛ばされた。", m.Name)
 		}
 	case TrapOnigiri:
 		// (No EXP: it is not defeated.)
 		if o := g.Dungeon.plainOnigiri(); o != nil {
-			say(m.Name + "はおにぎりになった！")
+			say("%sはおにぎりになった！", m.Name)
 			p := m.Pos
 			g.remove(m)
 			g.land(&Item{Def: o, Glyph: o.Glyph}, p)
@@ -393,7 +392,7 @@ func (g *Game) trapDamage(n int, why string) bool {
 	g.event("hurt %d %s", n, why)
 	if g.HP <= 0 {
 		g.HP = 0
-		g.end(why+"で倒れた", false)
+		g.end(false, "%sで倒れた", why)
 		// (Brought back by 復活の草, it did not.)
 		return g.Over != ""
 	}

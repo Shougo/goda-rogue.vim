@@ -318,7 +318,7 @@ func (g *Game) rustBy(m *Monster, a Ability) bool {
 			its = append(its, it)
 		}
 	}
-	failed := m.Name + "はサビを吹きかけたが、何も起こらなかった。"
+	failed := trf("%sはサビを吹きかけたが、何も起こらなかった。", m.Name)
 	if len(its) == 0 || g.wears(EffectNoRust) {
 		if len(its) > 0 {
 			g.use(EffectNoRust)

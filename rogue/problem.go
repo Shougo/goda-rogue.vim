@@ -241,7 +241,7 @@ func (g *Game) checkProblem() {
 	if p.Goal == GoalDefeat && !slices.ContainsFunc(g.Monsters, func(m *Monster) bool {
 		return !m.Ally && !(m.Keeper && !m.Angry)
 	}) {
-		g.end("問題を解いた", true)
+		g.end(true, "問題を解いた")
 		return
 	}
 	if p.Limit > 0 && g.Turn+1 > p.Limit {
@@ -265,7 +265,7 @@ func (g *Game) problemDescends(stairs bool) {
 			g.overLimit()
 			return
 		}
-		g.end("問題を解いた", true)
+		g.end(true, "問題を解いた")
 		return
 	}
 	if stairs {

@@ -59,9 +59,9 @@ func (g *Game) deepen(m *Monster) *Monster {
 // are stronger from there.
 func (g *Game) tellDeep() {
 	if s := g.Dungeon.deepShare(g.Depth); s > g.Dungeon.deepShare(g.Depth-1) {
-		what := "HP・攻撃"
+		what := phrase("HP・攻撃")
 		if g.Dungeon.Rules.DeepAttackOnly {
-			what = "攻撃"
+			what = phrase("攻撃")
 		}
 		g.sayf("ここから敵が強くなっている（%s +%d%%）。", what, s)
 	}

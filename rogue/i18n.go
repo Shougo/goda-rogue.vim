@@ -3,6 +3,7 @@ package rogue
 import (
 	"embed"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -63,6 +64,26 @@ func tr(s string) string {
 }
 
 // sayf says the message of the format (Japanese, the key), with args.
+// The arguments that are strings are translated too: a word of a table
+// (phrase), a state; a name, which has no translation, stays.
 func (g *Game) sayf(format string, args ...any) {
-	g.say(fmt.Sprintf(tr(format), args...))
+	g.say(trf(format, args...))
 }
+
+// trf is the text of the format (Japanese, the key) with args, in the
+// language of the messages; the arguments that are strings are translated
+// too.
+func trf(format string, args ...any) string {
+	args = slices.Clone(args)
+	for i, a := range args {
+		if s, ok := a.(string); ok {
+			args[i] = tr(s)
+		}
+	}
+	return fmt.Sprintf(tr(format), args...)
+}
+
+// phrase marks s, a text of a table, as one to translate: it is s, which
+// is translated when it is said (say, sayf, tr), in the language of then.
+// cmd/i18n finds it.
+func phrase(s string) string { return s }

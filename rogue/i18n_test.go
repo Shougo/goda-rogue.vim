@@ -29,3 +29,32 @@ func TestLanguage(t *testing.T) {
 		t.Error("Japanese")
 	}
 }
+
+// TestTranslatedArgs: sayf translates its words too (a phrase), not a
+// name; the end of a run is said translated, and kept Japanese.
+func TestTranslatedArgs(t *testing.T) {
+	saved := Language
+	t.Cleanup(func() { Language = saved })
+	catalogs.Store("test2", map[string]string{
+		"ここから敵が強くなっている（%s +%d%%）。": "Enemies are stronger from here (%s +%d%%).",
+		"攻撃":       "attack",
+		"%sに倒された":  "Defeated by %s",
+		"%s。":      "%s.",
+		"%sは混乱した！": "%s is confused!",
+	})
+	Language = "test2"
+	g, _ := roomGame(t, 4, 3)
+	g.sayf("ここから敵が強くなっている（%s +%d%%）。", phrase("攻撃"), 10)
+	g.sayf(stateTexts[MagicConfuse].monster, "鼠")
+	g.Invincible = false
+	g.end(false, "%sに倒された", "鼠")
+	log := strings.Join(g.Log, "|")
+	for _, want := range []string{"Enemies are stronger from here (attack +10%).", "鼠 is confused!", "Defeated by 鼠."} {
+		if !strings.Contains(log, want) {
+			t.Errorf("no %q in %q", want, log)
+		}
+	}
+	if g.Over != "鼠に倒された" {
+		t.Errorf("over %q", g.Over)
+	}
+}

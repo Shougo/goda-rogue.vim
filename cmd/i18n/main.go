@@ -63,8 +63,13 @@ func main() {
 	fmt.Fprintf(os.Stderr, "%d of %d messages not in %s\n", n, len(keys), *lang)
 }
 
+// keyArgs are the functions of the game that take a text to translate (a
+// message, a format), and at which argument: say, sayf, tr, trf, phrase
+// (a text of a table), and end (the format of why the run is over).
+var keyArgs = map[string]int{"say": 0, "sayf": 0, "tr": 0, "trf": 0, "phrase": 0, "end": 1}
+
 // Keys returns the messages of the Go files of dir (not the tests): the
-// string literals that say, sayf and tr take first, or the string
+// string literals that the functions of keyArgs take, or the string
 // constants they take, in the order they come, once each.
 func Keys(dir string) ([]string, error) {
 	fset := token.NewFileSet()
@@ -117,11 +122,12 @@ func Keys(dir string) ([]string, error) {
 			case *ast.Ident:
 				name = fn.Name
 			}
-			if name != "say" && name != "sayf" && name != "tr" {
+			at, ok := keyArgs[name]
+			if !ok || at >= len(call.Args) {
 				return true
 			}
 			s, ok := "", false
-			switch a := call.Args[0].(type) {
+			switch a := call.Args[at].(type) {
 			case *ast.BasicLit:
 				if a.Kind == token.STRING {
 					var err error

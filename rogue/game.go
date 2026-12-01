@@ -779,7 +779,7 @@ func (g *Game) Do(action string, args []string) error {
 			return nil
 		}
 		if g.Depth >= g.Dungeon.Floors {
-			g.end(fmt.Sprintf("%dF を踏破した", g.Depth), true)
+			g.end(true, "%dF を踏破した", g.Depth)
 			return nil
 		}
 		g.wearAndTear()
@@ -1175,7 +1175,7 @@ func (g *Game) linger() {
 	case 3:
 		// (No grass of 復活 against it.)
 		g.blown = true
-		g.end("風に吹き飛ばされた", false)
+		g.end(false, "風に吹き飛ばされた")
 	}
 }
 
@@ -1197,7 +1197,9 @@ func (g *Game) spawn(def *MonsterDef) *Monster {
 }
 
 // end ends the run, for why.
-func (g *Game) end(why string, cleared bool) {
+func (g *Game) end(cleared bool, format string, args ...any) {
+	// (Japanese in the records and the replays; said translated.)
+	why := fmt.Sprintf(format, args...)
 	if !cleared && (g.spared() || !g.blown && g.revived()) {
 		return
 	}
@@ -1208,7 +1210,7 @@ func (g *Game) end(why string, cleared bool) {
 		}
 	}
 	g.Over, g.Cleared, g.Ended = why, cleared, time.Now()
-	g.sayf("%s。", why)
+	g.sayf("%s。", trf(format, args...))
 	g.event("end %v %s", cleared, why)
 }
 

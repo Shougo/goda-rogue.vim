@@ -54,16 +54,16 @@ const (
 )
 
 // stateTexts are what is said when a bolt brings a state: to the player,
-// and of a monster (after its name).
+// and of a monster (a format of its name).
 var stateTexts = map[MagicEffect]struct{ player, monster string }{
-	MagicConfuse: {"混乱した！", "は混乱した！"},
-	MagicSlow:    {"体が重くなった……。", "は遅くなった。"},
-	MagicSleep:   {"眠ってしまった……。", "は眠ってしまった。"},
-	MagicSeal:    {"口が封じられた！", "は能力を封印された。"},
-	MagicBlind:   {"目が見えなくなった！", "は目が見えなくなった。"},
-	MagicBind:    {"かなしばりになった！", "はかなしばりになった！"},
-	MagicUnhurt:  {"無敵になった！", "は無敵になった！"},
-	MagicWhiff:   {"攻撃が当たらなくなった！", "は攻撃が当たらなくなった！"},
+	MagicConfuse: {phrase("混乱した！"), phrase("%sは混乱した！")},
+	MagicSlow:    {phrase("体が重くなった……。"), phrase("%sは遅くなった。")},
+	MagicSleep:   {phrase("眠ってしまった……。"), phrase("%sは眠ってしまった。")},
+	MagicSeal:    {phrase("口が封じられた！"), phrase("%sは能力を封印された。")},
+	MagicBlind:   {phrase("目が見えなくなった！"), phrase("%sは目が見えなくなった。")},
+	MagicBind:    {phrase("かなしばりになった！"), phrase("%sはかなしばりになった！")},
+	MagicUnhurt:  {phrase("無敵になった！"), phrase("%sは無敵になった！")},
+	MagicWhiff:   {phrase("攻撃が当たらなくなった！"), phrase("%sは攻撃が当たらなくなった！")},
 }
 
 // take brings the state of the bolt e, and says whether e is one of a
