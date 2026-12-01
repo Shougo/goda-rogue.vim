@@ -1,9 +1,6 @@
 package rogue
 
-import (
-	"fmt"
-	"strings"
-)
+import "strings"
 
 // commandInfo shows what an item is and does; it costs no turn.
 const commandInfo = "説明"
@@ -236,7 +233,14 @@ func effectText(def *ItemDef) string {
 	if def.Effect == EffectSenseEnemy && def.Strength == 0 {
 		t = phrase("フロアの敵の居場所が分かる。")
 	}
-	return tr(usePrefixes[def.Category]) + withStrength(t, def.Strength)
+	return withPrefix(def.Category, withStrength(t, def.Strength))
+}
+
+// withPrefix is text (translated) after when an item of category c does
+// it (usePrefixes): "飲むと、" then the text, with no space in Japanese,
+// one in English.
+func withPrefix(c Category, text string) string {
+	return trf("%s%s", tr(usePrefixes[c]), text)
 }
 
 // withStrength is t (a phrase) translated, with n in it if it has a
@@ -259,7 +263,7 @@ func (g *Game) info(it *Item) []string {
 		}
 	}
 	def := it.Def
-	lines := []string{fmt.Sprintf("%s（%s）", g.describe(it), def.Category)}
+	lines := []string{trf("%s（%s）", g.describe(it), string(def.Category))}
 	if !g.identified[def.ID] {
 		lines = append(lines, tr("正体はまだ分からない。使うか識別すると分かる。"))
 		return append(lines, g.shopInfo(it)...)
@@ -267,8 +271,10 @@ func (g *Game) info(it *Item) []string {
 	switch def.Category {
 	case CategoryWeapon, CategoryShield:
 		what := phrase("攻撃力")
+		thrown := tr("投げて当てると、攻撃力を矢の攻撃力として敵を傷つけ、なくなる。")
 		if def.Category == CategoryShield {
 			what = phrase("防御力")
+			thrown = tr("投げて当てると、防御力を矢の攻撃力として敵を傷つけ、なくなる。")
 		}
 		if it.Known {
 			lines = append(lines, trf("%s %d（基本 %d、修正値 %+d）", what, it.Strength(), def.Strength, it.Upgrade))
@@ -276,7 +282,7 @@ func (g *Game) info(it *Item) []string {
 			lines = append(lines, trf("%s %d+?（修正値は装備するか識別すると分かる）", what, def.Strength))
 		}
 		lines = append(lines, trf("印 %d/%d", len(it.Seals), it.slots()),
-			trf("投げて当てると、%sを矢の攻撃力として敵を傷つけ、なくなる。", what))
+			thrown)
 		if it.curseKnown() {
 			lines = append(lines, tr("呪われている（装備すると外せない）"))
 		}
@@ -299,7 +305,7 @@ func (g *Game) info(it *Item) []string {
 		lines = append(lines, trf("攻撃力 %d。%d 本。装備すると撃てる。", def.Strength, it.Count))
 	case CategoryBracelet:
 		if sd := g.Dungeon.Seal(def.Seal); sd != nil && def.Effect == "" {
-			lines = append(lines, tr(usePrefixes[def.Category])+sealText(sd, sd.Strength))
+			lines = append(lines, withPrefix(def.Category, sealText(sd, sd.Strength)))
 		} else {
 			lines = append(lines, effectText(def))
 		}

@@ -527,3 +527,213 @@ HPが全回復した。	Your HP came all back.
 別の部屋	another room
 敵の多い部屋	the room with the most monsters
 隣にいると%d%%で、殴る代わりに%sへワープさせる（仲間は置いていかれる）	Next to you, warps you to %[2]s at %[1]d%%, instead of hitting (your allies are left behind)
+ちからが %d 上がる。	Your strength goes up by %d.
+HP の回復が 2 倍速くなる（お腹も 2 倍速く減る）。	Your HP comes back twice as fast (and you get hungry twice as fast).
+%d マス以内の敵の居場所が分かる。	You know where the monsters within %d tiles are.
+フロアの道具の場所が分かる。	You know where the items of the floor are.
+フロアの罠と、道具に化けたものが見える。目つぶしも治る。	You see the traps of the floor and the monsters disguised as items. Cures blindness too.
+最大満腹度が %d 上がる（200 まで）。	Your max fullness goes up by %d (up to 200).
+最大満腹度が %d 下がる（50 未満にはならない）。	Your max fullness goes down by %d (not below 50).
+持っていると（壺の中は除く）、倒れたときに一度だけ HP が全回復して生き返る（未識別でも、口封じでも）。飲んでも何も起こらない。	Carried (not in a pot), it brings you back to life with full HP once when you fall (unidentified or with your mouth sealed too). Drinking it does nothing.
+正面に炎を吐き、最初に当たった敵に %d 前後のダメージ（防御力は関係ない）。投げて当てると、その半分のダメージ。	You breathe fire ahead: about %d damage to the first enemy it hits (defense does not count). Thrown, half of that.
+HP が %d 回復する。HP が満タンなら最大 HP が上がる。	You recover %d HP. At full HP, your max HP goes up.
+フロア全体が明るくなり、地形と道具と敵が見える。	The whole floor is lit: you see its ground, items and monsters.
+フロアの水路の水がかれて、歩けるようになる。	The waterways of the floor dry up: you can walk them.
+持ち物 1 つの呪いを解く。ラッキーなら持ち物すべて。	Uncurses one of your items. Lucky: all of them.
+選んだ武器か盾の印の枠を 1 つ増やす（10 まで）。	Adds a seal slot to a weapon or a shield you choose (up to 10).
+選んだ印を 1 つ消す（素の能力は消えない）。	Erases a seal you choose (not an innate ability).
+装備している武器の修正値が %d 上がり、呪いが解ける。ラッキーならさらに 2 上がる。	The weapon you wear gets %d stronger and uncursed. Lucky: 2 more.
+装備している盾の修正値が %d 上がり、呪いが解ける。ラッキーならさらに 2 上がる。	The shield you wear gets %d stronger and uncursed. Lucky: 2 more.
+持ち物を 1 つ識別する。ラッキーなら持ち物すべて。	Identifies one of your items. Lucky: all of them.
+魔法弾が当たった敵を 10 マス吹き飛ばす。	Blows the enemy the bolt hits 10 tiles away.
+満腹度が %d 回復する。	Your fullness recovers by %d.
+満腹度と HP が %d 回復する。腐らない。	Your fullness and HP recover by %d. It does not rot.
+満腹度が %d 回復するが、混乱、鈍足、睡眠のどれかになる。	Your fullness recovers by %d, but you get confused, slowed or asleep.
+入れた道具をしまっておける。「見る」で中の道具を使える。	Keeps the items put in it. "Look" to use them.
+装備している武器と盾がサビない。	The weapon and the shield you wear do not rust.
+道具もお金も盗まれず、荒らされない。	Nothing is stolen from you, items or money, nor ruined.
+眠らされない。	You are not put to sleep.
+混乱しない。	You are not confused.
+持ち物が呪われない（呪いの罠、呪いをかける敵）。	Your items are not cursed (curse traps, monsters that curse).
+目つぶしにならない。	You are not blinded.
+口を封じられない。	Your mouth is not sealed.
+攻撃力や防御力を下げられない。	Your attack and defense are not lowered.
+お腹が 2 倍速く減るが、攻撃で与えるダメージが %d%% 増える。	You get hungry twice as fast, but your attacks do %d%% more damage.
+倒した敵が道具を落とす確率が %d%% 上がるが、ときどき持ち物を足元に落とす。	Defeated enemies drop items %d%% more often, but you sometimes drop an item at your feet.
+敵の通常攻撃で受けるダメージが %d%% 減るが、最大満腹度が 25 下がる。	The normal attacks of enemies do %d%% less damage, but your max fullness goes down by 25.
+敵の攻撃が %d%% の確率で痛恨の一撃（1.5 倍）になる。	Enemy attacks are critical blows (x1.5) at %d%%.
+フロアの敵がすべて寄ってきて、敵の湧く速さも 2 倍になる。	All the monsters of the floor come to you, and they spawn twice as fast.
+毎ターン %d%% の確率で、フロアのどこかへ飛ぶ。	Every turn at %d%%, you warp somewhere on the floor.
+毎ターン %d%% の確率で爆発する。自分の HP は半分になり、周りの敵は消え、仲間の HP は半分になり、隣の道具は消え、隣の壁は崩れる。	Every turn at %d%%, it explodes: your HP is halved, the enemies around vanish, your allies' HP is halved, the items next to you vanish and the walls next to you crumble.
+投げた物と撃った矢が必ず外れ、狙った敵の足元に落ちる。敵が罠の上にいれば、その罠が敵に働く。	What you throw and the arrows you shoot always miss, falling at the feet of the target. An enemy on a trap gets the trap.
+爆発（敵の爆発、地雷）で受けるダメージが半分になる。	Explosions (of monsters, of mines) do half damage.
+水路の上を歩ける。水の上で外すと、水に落ちてどこかへ流される。	You can walk on waterways. Missing on water, you fall in and are carried away.
+浮いて、水路の上を渡れ、罠を踏まない。	You float: you cross waterways and do not step on traps.
+壁の中を歩ける。壁の中では毎ターン HP が 1 減る（1 は残る）。	You can walk in walls. In a wall, you lose 1 HP every turn (1 is left).
+持っている呪われた物 1 つにつき、ちからが %d 上がる（壺の中は数えない）。	Your strength goes up by %d for each cursed item you carry (not in pots).
+満腹度を吸われない（餓、腹減りの罠、空腹の罠）。	Your fullness is not drained (餓, hunger traps, starving traps).
+投げた物と撃った矢が、当たった敵を貫いて飛ぶ。	What you throw and the arrows you shoot fly through the enemies they hit.
+撃った矢で与えるダメージが %d%% 増える。	Your arrows do %d%% more damage.
+敵を倒して得る経験値が %d%% 増える。	You get %d%% more EXP from defeated enemies.
+部屋に出入りしても、眠っている敵が起きない（モンスターハウスは別）。	Sleeping enemies do not wake up when you go in and out of rooms (but in a monster house).
+最大満腹度が %d 上がる。	Your max fullness goes up by %d.
+店の商品が %d%% 安くなる（値段で正体を見分けにくくなる）。	The goods of shops are %d%% cheaper (harder to tell items by their prices).
+罠がすべて見え、歩いて罠を踏まない。敵は罠を踏むようになる。	You see all the traps and do not step on them walking. Enemies step on traps.
+道具を入れられるが、中の道具は使えず、割らないと取り出せない。	Holds items, but they cannot be used, nor taken out without breaking it.
+入れた道具は消える（入れるたびに容量が 1 つ減る）。割れると、その場所に落とし穴ができる。	What you put in vanishes (its room goes down by 1 each time). Broken, it leaves a pit there.
+武器と盾は、先に入れた同じ種類のものに印と修正値が合成される。同じ腕輪を入れるとひびが直る。中のものは出せない。	A weapon or a shield is merged with the first one of its kind in it: its seals and upgrades. The same bracelet mends the crack. Nothing comes out.
+道具を入れると HP が全部回復する。入れた道具はなくなり、壺の容量も 1 つ減る。	Putting an item in brings all your HP back. The item is gone, and the pot holds one less.
+入れた道具が識別される（修正値や回数、呪いも分かる）。取り出せる。	What you put in is identified (upgrades, charges and curses too). It can be taken out.
+入れた道具が祝福される（呪われた物は呪いが解ける）。取り出せる。	What you put in is blessed (a cursed one is uncursed). It can be taken out.
+入れた道具が呪われる（祝福された物は祝福が消える）。取り出せる。	What you put in is cursed (a blessed one loses its blessing). It can be taken out.
+入れた道具の呪いが解ける。取り出せる。	What you put in is uncursed. It can be taken out.
+入れた武器か盾の印の枠が 1 増える（10 まで）。取り出せる。	A weapon or a shield put in gets one more seal slot (up to 10). It can be taken out.
+入れた腕輪のひびが直る。取り出せる。	A bracelet put in has its crack mended. It can be taken out.
+入れた物はそのまま入る。割れると、その部屋（通路では隣）にいる者が眠る。	What you put in stays as it is. Broken, it puts those in the room (next to it in a corridor) to sleep.
+入れた物はそのまま入る。割れると、その部屋（通路では隣）にいる者が目つぶしになる。	What you put in stays as it is. Broken, it blinds those in the room (next to it in a corridor).
+入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、フロアの全員の与えるダメージと受けるダメージが半分になる。	What you put in burns away: for 150 turns (until you leave the floor), everyone on the floor does and takes half damage.
+入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、フロアの全員の与えるダメージと受けるダメージが 2 倍になる。	What you put in burns away: for 150 turns (until you leave the floor), everyone on the floor does and takes double damage.
+入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、フロアの誰も炎と爆発のダメージを受けない。	What you put in burns away: for 150 turns (until you leave the floor), no one on the floor takes damage from fire or explosions.
+入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、投げた物や矢がフロアの誰にも当たらない（狙った相手の足元に落ちる）。	What you put in burns away: for 150 turns (until you leave the floor), nothing thrown and no arrow hits anyone on the floor (it falls at the target's feet).
+入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、道具を盗まれず、落とさず、合成する敵にも吸い込まれない。	What you put in burns away: for 150 turns (until you leave the floor), your items are not stolen, dropped, nor sucked in by merging monsters.
+入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、杖の魔法弾が当たった相手からはね返る（主人公の杖も、敵の魔法も）。	What you put in burns away: for 150 turns (until you leave the floor), staff bolts bounce off whoever they hit (yours and the monsters' magic).
+入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、フロアの誰も隣のマスまでしか見えない。	What you put in burns away: for 150 turns (until you leave the floor), no one on the floor sees past the next tile.
+入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、誰もワープせず、浮遊の腕輪も効かない。浮いている敵は水路を渡れない。	What you put in burns away: for 150 turns (until you leave the floor), no one warps, and the floating bracelet does not work. Floating monsters cannot cross waterways.
+悪い状態（混乱、鈍足、目つぶし、弱り）が治る。投げると、敵の悪い状態が治る。	Cures bad states (confusion, slowness, blindness, weakness). Thrown, cures those of an enemy.
+識別した道具を 1 つ、何だったか忘れる。投げると、敵の能力を封印する。	You forget what one identified item was. Thrown, seals the abilities of an enemy.
+下がったちからが最大まで戻る。投げると、毒を持つ敵は倒れ、ほかの敵は毒が治る。	Your lowered strength comes back to its max. Thrown, a poisonous enemy falls, and the others are cured of poison.
+入れた武器と盾の修正値、杖の回数が上がる（ほかの道具はそのまま）。取り出せる。	Weapons and shields put in get stronger, and staffs more charges (other items stay as they are). They can be taken out.
+入れた武器と盾の修正値、杖の回数が下がる（ほかの道具はそのまま）。取り出せる。	Weapons and shields put in get weaker, and staffs fewer charges (other items stay as they are). They can be taken out.
+入れた道具がお金（店の買い取り値）になる。取り出せる。	What you put in becomes money (what the shop would pay). It can be taken out.
+入れた道具が別の道具に変わる（変わる先は専用の表から選ばれる）。取り出せる。	What you put in turns into another item (from a table of its own). It can be taken out.
+正面の壁を %d マス掘って通路にする（フロアの端、店、敵の手前まで）。上下左右にだけ振れて、斜めには魔法弾が出ない。	Digs %d tiles of the wall ahead into a corridor (up to the edge of the floor, a shop or an enemy). Only up, down, left and right: no bolt goes out diagonally.
+目の前の床に壁を作る。作った壁は攻撃すると崩れる。	Makes a wall on the floor in front of you. Attacked, it crumbles.
+魔法弾の当たった敵か壁の手前まで、自分が飛んでいく。	You fly up to the enemy or the wall the bolt hits.
+フロアの階段の場所が分かる。	You know where the stairs of the floor are.
+部屋の敵（通路では隣の敵）に %d のダメージを与える。	Does %d damage to the enemies of the room (next to you in a corridor).
+部屋の敵（通路では隣の敵）を倒す。店主には効かない。	Defeats the enemies of the room (next to you in a corridor). Not shopkeepers.
+フロアの罠がすべて消える。	All the traps of the floor vanish.
+そのフロアにいる間、フロアの敵の居場所が分かる。	While you are on the floor, you know where its monsters are.
+フロアの道具（店の商品を除く）が自分の周りに集まる。	The items of the floor (but the goods of shops) gather around you.
+フロアのどこかへワープする。	You warp somewhere on the floor.
+選んだ持ち物 1 つ（装備中の物を除く）がおにぎりになる。	An item you choose (not one you wear) becomes a rice ball.
+選んだ壺の容量が 1 つ増える。	A pot you choose holds one more.
+選んだ壺の中身がすべて足元の周りに出てくる（どの壺でも）。	Everything in a pot you choose comes out around you (any pot).
+選んだ持ち物 1 つを祝福する。呪われた物は、呪いが解ける。	Blesses an item you choose. A cursed one is uncursed.
+フロアの敵（店主を除く）を自分の周りに集める。	Gathers the monsters of the floor (but shopkeepers) around you.
+HP が全回復し、困っていることを 1 つ（当てはまる中からランダムに）解決する：敵 2 体以上に囲まれている（隣の敵をかなしばり）、満腹度が半分以下（満腹にする）、呪われた物を装備している（装備をすべて解呪）、悪い状態（治す）、ちからが下がっている（最大まで戻す）。	All your HP comes back, and one of your troubles (at random, of those you have) is solved: two or more enemies around (those next to you are bound), half full or less (you get full), wearing a cursed item (all you wear is uncursed), a bad state (cured), lowered strength (back to its max).
+%d ターンの間、攻撃で与えるダメージが 1.5 倍になる。	For %d turns, your attacks do 1.5 times the damage.
+悪い状態（混乱、鈍足、睡眠、口封じ、目つぶし、弱り）が治り、そのフロアにいる間は防ぐ。	Cures bad states (confusion, slowness, sleep, sealed mouth, blindness, weakness), and keeps them away while you are on the floor.
+隣の敵（壁の中の敵も）をかなしばりにする。攻撃されると解ける。	Binds the enemies next to you (those in walls too). An attack frees them.
+隣の敵が %d ターンの間、自分を攻撃しようとすると反対の向きを攻撃する（そこに敵がいれば同士打ち）。その敵は特技を使わなくなる。	For %d turns, an enemy next to you trying to attack you attacks the other way (another enemy, if one is there). It no longer uses its abilities.
+フロアが 1 つの大部屋になる。店主は階段の横へ（代金を払っていなければ階段の上へ）移る。	The floor becomes one big room. Shopkeepers move next to the stairs (onto them if you have not paid).
+今いる部屋がモンスターハウスになる（眠った敵と道具が出る）。経験値や道具を稼げる。	The room you are in becomes a monster house (sleeping monsters and items appear). Good for EXP and items.
+持ち物を %d つまで呪う（祝福された物は祝福が消える）。呪い力の腕輪と組み合わせられる。	Curses up to %d of your items (a blessed one loses its blessing). Goes with the bracelet of curse power.
+周りのマスに罠ができる（見えている）。罠使いの腕輪や、敵を罠にかけるのに使える。	Traps appear on the tiles around you (found). Good with the trapper bracelet, or to trap enemies.
+そのフロアにいる間、道具を拾えなくなる（お金も）。	While you are on the floor, you cannot pick up items (money too).
+口がふさがり、そのフロアにいる間、草を飲んだり巻物を読んだりできなくなる。	Your mouth is sealed: while you are on the floor, you cannot drink grasses or read scrolls.
+読んでも何も起こらない。床に置くと貼りつき（もう拾えない）、その上にいる間は敵が攻撃してこない。	Reading it does nothing. Put on the floor, it sticks (you cannot pick it up again), and enemies do not attack you while you stand on it.
+読むと、知っている（識別した）巻物の名前を書いて、その巻物として読める。	Reading it, you write the name of a scroll you know (identified), and read it as that scroll.
+選んだ武器か盾にサビよけの印【錆】が付く（枠が空いていて、サビよけのない物）。選んだ腕輪はひびが直る。	A weapon or a shield you choose gets the rust-proof seal [錆] (with a free slot and no rust-proofing). A bracelet you choose has its crack mended.
+%sをどこかへワープさせる。	Warps %s somewhere.
+%sを速くする。	Makes %s faster.
+%sを 10 マス吹き飛ばす。	Blows %s 10 tiles away.
+%sを混乱させる。	Confuses %s.
+%sを遅くする。	Slows %s.
+%sを眠らせる。	Puts %s to sleep.
+%sを封印する（敵は特技が、自分は口が封じられる）。	Seals %s (an enemy's abilities, your mouth).
+%sの HP を半分にする。	Halves the HP of %s.
+%sの HP を 1/4 にする。	Quarters the HP of %s.
+%sを、魔法弾を放った者の目の前まで引き寄せる。	Pulls %s up to the one who cast the bolt.
+%sの HP を 100 回復する。	Heals 100 HP of %s.
+%sの姿を見えなくする（目薬草で見える）。	Makes %s invisible (an eye-drop grass shows them).
+%sを 20 ターン怒らせる（与えるダメージが 1.5 倍）。	Angers %s for 20 turns (doing 1.5 times the damage).
+%sを 15 ターン空振りさせる（通常の攻撃が当たらない。特技や射撃は当たる）。	Makes %s whiff for 15 turns (normal attacks miss; abilities and shots hit).
+%sから HP を 50 吸い取る（自分の HP が回復する）。	Drains 50 HP from %s (healing the one who drains).
+%sのレベルを 1 下げる。	Lowers the level of %s by 1.
+%sのレベルを 3 下げる。	Lowers the level of %s by 3.
+%sの目を見えなくする。	Blinds %s.
+%sをかなしばりにする（敵は攻撃を受けるまで動けない。自分と仲間は、HP が減るか 20 ターンで解ける）。	Binds %s (an enemy cannot move until attacked; you and your allies are freed by losing HP or after 20 turns).
+%sのレベルを 1 上げる。	Raises the level of %s by 1.
+%sを 20 ターンの間無敵にする（ダメージを受けない）。	Makes %s invincible for 20 turns (no damage).
+%sに 5 のダメージを与え、自分ならちからを 1、敵なら攻撃力を半分に下げて遅くする。	Does 5 damage to %s, and lowers your strength by 1, or halves an enemy's attack and slows it.
+飲んだ自分か、投げて当たった相手	you when drunk, or the one hit when thrown
+読むと、部屋の敵（通路では隣の敵）	the enemies of the room (next to you in a corridor) when read
+振ると、魔法弾が当たった相手	the one the bolt hits when waved
+攻撃力 +%d。	Attack +%d.
+防御力 +%d。	Defense +%d.
+%d%% の確率で会心の一撃（2 倍のダメージ）。	Critical blows (double damage) at %d%%.
+外れるはずの攻撃の %d%% が当たる。	%d%% of the attacks that would miss hit.
+%d%% の確率で受けたダメージを相手に返す。	Returns the damage you take to the attacker at %d%%.
+武器と盾がサビない（サビを吹きかける敵には、代わりに印を消される）。	The weapon and the shield do not rust (rusting monsters erase a seal instead).
+お腹が減る速さが %d%% 遅くなる。	You get hungry %d%% slower.
+正面に加えて、左右の斜め前にも %d%% のダメージで攻撃する。	Attacks the front-left and front-right too, with %d%% of the damage.
+%d%% の確率で盗みを防ぐ。	Keeps thefts away at %d%%.
+敵の攻撃が当たる確率が %d%% 下がる。	Enemy attacks hit %d%% less often.
+敵の痛恨の一撃で受けるダメージを %d%% 減らす。	Critical blows of enemies do %d%% less damage.
+飛んできた道具（矢を含む。貫通の矢とはね返されたものは除く）を %d%% の確率でよけ、足元に落とす（足元の罠は発動する）。	Dodges items flying at you (arrows too; not piercing arrows nor those bounced back) at %d%%, letting them fall at your feet (a trap there goes off).
+正面の敵に当てると、%d%% の確率で眠らせる。	A hit on the enemy ahead puts it to sleep at %d%%.
+正面の敵に当てると、%d%% の確率で混乱させる。	A hit on the enemy ahead confuses it at %d%%.
+正面の敵に当てると、%d%% の確率で鈍足にする。	A hit on the enemy ahead slows it at %d%%.
+正面の敵に当てると、%d%% の確率で能力を封印する。	A hit on the enemy ahead seals its abilities at %d%%.
+正面の敵に当てると、%d%% の確率で毒（ダメージと、攻撃力半分、鈍足）。	A hit on the enemy ahead poisons it at %d%% (damage, half attack, slowness).
+正面の敵に当てると、%d%% の確率でかなしばりにする。	A hit on the enemy ahead binds it at %d%%.
+正面の敵に当てると、%d%% の確率で吹き飛ばす。	A hit on the enemy ahead blows it away at %d%%.
+正面の壁を攻撃すると掘れる（フロアの端と店は掘れない）。	Attacking the wall ahead digs it (not the edge of the floor nor shops).
+HP が最大の 1/3 以下のとき、与えるダメージが %d%% 増える。	At 1/3 of your max HP or less, your attacks do %d%% more damage.
+%d%% の確率で、正面の敵をもう一度攻撃する。	Attacks the enemy ahead once more at %d%%.
+装備して階段を降りると、%d%% の確率で修正値が +1（+20 まで）。	Going down the stairs wearing it, it gets +1 at %d%% (up to +20).
+%d%% の確率で睡眠を防ぐ。	Keeps sleep away at %d%%.
+%d%% の確率で混乱を防ぐ。	Keeps confusion away at %d%%.
+%d%% の確率で目つぶしを防ぐ。	Keeps blindness away at %d%%.
+%d%% の確率で弱り（攻撃力・防御力の低下）を防ぐ。	Keeps weakness away (lowered attack or defense) at %d%%.
+%d%% の確率で呪いを防ぐ。	Keeps curses away at %d%%.
+%d%% の確率で、満腹度を吸われるのと腹減りの罠を防ぐ。	Keeps fullness drains and hunger traps away at %d%%.
+%d%% の確率で、歩いて踏んだ罠が発動しない。	A trap you step on walking does not go off at %d%%.
+爆発で受けるダメージを %d%% 減らす。	Explosions do %d%% less damage.
+敵が振った杖の魔法弾を、%d%% の確率ではね返す。	Bounces the bolts of staffs waved by enemies back at %d%%.
+お腹が減る速さが %d%% 速くなる。	You get hungry %d%% faster.
+HP が満タンのとき、受けるダメージを %d%% 減らす。	At full HP, you take %d%% less damage.
+%s の敵に与えるダメージが %d%% 増える。	Does %[2]d%% more damage to %[1]s enemies.
+正面の隣に敵がいなければ、2 マス先の敵を %d%% のダメージで攻撃する。	With no enemy next to you ahead, attacks the enemy 2 tiles ahead with %d%% of the damage.
+%d%% の確率で封印（口封じ）を防ぐ。	Keeps sealing (of your mouth) away at %d%%.
+%d%% の確率で毒（ちからが下がる）を防ぐ。	Keeps poison (lowering your strength) away at %d%%.
+炎（龍の炎、投げられた火炎草）で受けるダメージを %d%% 減らす。	Fire (dragon fire, thrown fire grasses) does %d%% less damage.
+装備している間、	While worn:
+飲むと、	Drink:
+読むと、	Read:
+振ると、	Wave:
+食べると、	Eat:
+特に効果はない。	No special effect.
+フロアの敵の居場所が分かる。	You know where the monsters of the floor are.
+%s（道具に化けた魔物）	%s (a monster disguised as an item)
+使う、投げる、置くと、隣に現れて襲ってくる。	Used, thrown or put down, it appears next to you and attacks.
+次のフロアに持って行っても現れる。	It appears on the next floor too.
+正体はまだ分からない。使うか識別すると分かる。	What it is is not known yet. Use or identify it to know.
+攻撃力	Attack
+防御力	Defense
+%s %d（基本 %d、修正値 %+d）	%s %d (base %d, upgrade %+d)
+%s %d+?（修正値は装備するか識別すると分かる）	%s %d+? (equip or identify it to know the upgrade)
+印 %d/%d	Seals %d/%d
+呪われている（装備すると外せない）	Cursed (you cannot take it off once worn)
+　別の%sに合成すると【%s】：%s	　Merged into another %s: [%s] %s
+　別の%sに合成しても、印にはならない。	　Merged into another %s, it gives no seal.
+[%s]素の能力：%s	[%s] Innate ability: %s
+【%s】%s：%s	[%s] %s: %s
+攻撃力 %d。%d 本。装備すると撃てる。	Attack %d. %d arrows. Equip them to shoot.
+ひびは入らない。	It does not crack.
+ひび %d/%d（着けたままフロアを出るとき、ひびが入ることがある。2 個着けると入りやすい）	Cracks %d/%d (worn when you leave a floor, it may crack; more likely wearing two)
+残り %d 回。	%d charges left.
+残りの回数は分からない。	The charges left are not known.
+投げて当てると %d のダメージ（金額の 1/%d、防御は効かない）。	Thrown, it does %d damage (1/%d of the amount; defense does not count).
+「財布に入れる」と所持金になる。	"Put in the purse" to make it your money.
+あと %d 個入る（%d 個入っている）。	Holds %d more (%d in it).
+呪われている（使えない）	Cursed (cannot be used)
+祝福されている（一度使ってもなくならない。悪い効果を一度防ぐ）	Blessed (not used up once; keeps a bad effect away once)
+祝福されている（振っても回数が減らない。悪い効果を一度防ぐ）	Blessed (waving it does not use a charge; keeps a bad effect away once)
+祝福されている（悪い効果を一度防ぐ）	Blessed (keeps a bad effect away once)
+%sに異種合成すると【%s】%s：%s	Merged into a %s: [%s] %s: %s
+%s%s	%s %s
+%s（%s）	%s (%s)
+投げて当てると、攻撃力を矢の攻撃力として敵を傷つけ、なくなる。	Thrown, it hits with its attack as the attack of an arrow, and is gone.
+投げて当てると、防御力を矢の攻撃力として敵を傷つけ、なくなる。	Thrown, it hits with its defense as the attack of an arrow, and is gone.
