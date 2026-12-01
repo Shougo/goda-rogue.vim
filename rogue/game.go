@@ -1221,7 +1221,7 @@ func (g *Game) end(cleared bool, format string, args ...any) {
 func (g *Game) setOver(format string, args ...any) {
 	g.Over = fmt.Sprintf(format, args...)
 	g.overFormat, g.overArgs = format, args
-	g.sayf("%s。", g.OverText())
+	g.say(capitalize(trf("%s。", g.OverText())))
 	g.event("end %v %s", g.Cleared, g.Over)
 }
 

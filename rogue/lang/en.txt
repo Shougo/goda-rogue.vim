@@ -34,8 +34,6 @@
 %sは力を吸い取ろうとした！	%s tried to drain your strength!
 予防の力で防いだ。	Your prevention kept it away.
 弱りよけの腕輪が守った。	The bracelet kept the weakness away.
-%sがさらに下がり続ける……。	Your %s keeps falling...
-%sが下がった！	Your %s fell!
 店主「お代を払ってからにしてください。」	Shopkeeper: "Please pay first."
 口が封じられていて命令できない。	Your mouth is sealed: you cannot give orders.
 %s [今]	%s [now]
@@ -291,7 +289,7 @@ HPが%dになった。	Your HP became %d.
 %sが分裂した！	%s split!
 %sが腐ってしまった！	%s rotted!
 お腹がふくれたが、腐っていた……。	You are full, but it was rotten...
-隣にいると%d%%でおにぎりを%d個腐らせる	Next to you, rots %[2]d rice balls at %[1]d%%
+隣にいると%d%%でおにぎりを%d個腐らせる	Next to you, rots %[2]d rice ball(s) at %[1]d%%
 （おにぎりがなければ、装備以外の道具を腐ったおにぎりに変える）	(with no rice ball, turns an item you do not wear into a rotten rice ball)
 %sの名前	Name of %s
 %sの名前を消した。	You erased the name of %s.
@@ -322,8 +320,8 @@ HPが%dになった。	Your HP became %d.
 眠りの煙が広がった。	A sleeping smoke spread.
 煙が広がった。	A smoke spread.
 落とし穴ができた。	A pit opened.
-%sの回数が%d増えた。	%s got %d more charges.
-%sの回数が%d減った。	%s lost %d charges.
+%sの回数が%d増えた。	%s got %d more charge(s).
+%sの回数が%d減った。	%s lost %d charge(s).
 %sは%d強くなった。	%s got %d stronger.
 %sは%d弱くなった。	%s got %d weaker.
 %sは%dGになった。	%s became %dG.
@@ -535,7 +533,7 @@ HP の回復が 2 倍速くなる（お腹も 2 倍速く減る）。	Your HP co
 フロアの罠と、道具に化けたものが見える。目つぶしも治る。	You see the traps of the floor and the monsters disguised as items. Cures blindness too.
 最大満腹度が %d 上がる（200 まで）。	Your max fullness goes up by %d (up to 200).
 最大満腹度が %d 下がる（50 未満にはならない）。	Your max fullness goes down by %d (not below 50).
-持っていると（壺の中は除く）、倒れたときに一度だけ HP が全回復して生き返る（未識別でも、口封じでも）。飲んでも何も起こらない。	Carried (not in a pot), it brings you back to life with full HP once when you fall (unidentified or with your mouth sealed too). Drinking it does nothing.
+持っていると（壺の中は除く）、倒れたときに一度だけ HP が全回復して生き返る（未識別でも、口封じでも）。飲んでも何も起こらない。	Nothing happens. Carried (not in a pot), it brings you back to life with full HP once when you fall (unidentified or with your mouth sealed too).
 正面に炎を吐き、最初に当たった敵に %d 前後のダメージ（防御力は関係ない）。投げて当てると、その半分のダメージ。	You breathe fire ahead: about %d damage to the first enemy it hits (defense does not count). Thrown, half of that.
 HP が %d 回復する。HP が満タンなら最大 HP が上がる。	You recover %d HP. At full HP, your max HP goes up.
 フロア全体が明るくなり、地形と道具と敵が見える。	The whole floor is lit: you see its ground, items and monsters.
@@ -658,9 +656,9 @@ HP が全回復し、困っていることを 1 つ（当てはまる中から�
 %sのレベルを 1 上げる。	Raises the level of %s by 1.
 %sを 20 ターンの間無敵にする（ダメージを受けない）。	Makes %s invincible for 20 turns (no damage).
 %sに 5 のダメージを与え、自分ならちからを 1、敵なら攻撃力を半分に下げて遅くする。	Does 5 damage to %s, and lowers your strength by 1, or halves an enemy's attack and slows it.
-飲んだ自分か、投げて当たった相手	you when drunk, or the one hit when thrown
-読むと、部屋の敵（通路では隣の敵）	the enemies of the room (next to you in a corridor) when read
-振ると、魔法弾が当たった相手	the one the bolt hits when waved
+飲んだ自分か、投げて当たった相手	you (drunk), or the one hit (thrown)
+読むと、部屋の敵（通路では隣の敵）	the enemies of the room (next to you in a corridor)
+振ると、魔法弾が当たった相手	the one the bolt hits
 攻撃力 +%d。	Attack +%d.
 防御力 +%d。	Defense +%d.
 %d%% の確率で会心の一撃（2 倍のダメージ）。	Critical blows (double damage) at %d%%.
@@ -721,14 +719,14 @@ HP が満タンのとき、受けるダメージを %d%% 減らす。	At full HP
 　別の%sに合成しても、印にはならない。	　Merged into another %s, it gives no seal.
 [%s]素の能力：%s	[%s] Innate ability: %s
 【%s】%s：%s	[%s] %s: %s
-攻撃力 %d。%d 本。装備すると撃てる。	Attack %d. %d arrows. Equip them to shoot.
+攻撃力 %d。%d 本。装備すると撃てる。	Attack %d. %d arrow(s). Equip them to shoot.
 ひびは入らない。	It does not crack.
 ひび %d/%d（着けたままフロアを出るとき、ひびが入ることがある。2 個着けると入りやすい）	Cracks %d/%d (worn when you leave a floor, it may crack; more likely wearing two)
-残り %d 回。	%d charges left.
+残り %d 回。	%d charge(s) left.
 残りの回数は分からない。	The charges left are not known.
 投げて当てると %d のダメージ（金額の 1/%d、防御は効かない）。	Thrown, it does %d damage (1/%d of the amount; defense does not count).
 「財布に入れる」と所持金になる。	"Put in the purse" to make it your money.
-あと %d 個入る（%d 個入っている）。	Holds %d more (%d in it).
+あと %d 個入る（%d 個入っている）。	Room for %d more (%d in it).
 呪われている（使えない）	Cursed (cannot be used)
 祝福されている（一度使ってもなくならない。悪い効果を一度防ぐ）	Blessed (not used up once; keeps a bad effect away once)
 祝福されている（振っても回数が減らない。悪い効果を一度防ぐ）	Blessed (waving it does not use a charge; keeps a bad effect away once)
@@ -786,7 +784,7 @@ HPが%d%%以下になると怒り、攻撃が%d%%になる	At %d%% HP or less, g
 殴ると%d%%で分裂する	Splits at %d%% when hit
 %d%%で、見えている傷ついた仲間のHPを%d回復する	At %d%%, heals %d HP of a hurt ally in sight
 %d%%で、見えている仲間のランクを上げる。祈る者どうしは上げない	At %d%%, raises the rank of an ally in sight (not of another praying one)
-%d匹の仲間と群れで現れる	Comes in a pack of %d
+%d匹の仲間と群れで現れる	Comes in a pack, with %d more
 プレイヤーから逃げる。追い詰められると戦う。他のモンスターに狩られる（倒したモンスターはランクが上がる）	Flees from the player, fighting when cornered. Other monsters hunt it (raising their rank)
 %d%%で足元に罠を仕掛ける。倒すとそこに罠が残る	Sets a trap at its feet at %d%%. Defeated, the trap stays
 まっすぐ2マス先まで攻撃が届く	Its attacks reach 2 tiles straight ahead
@@ -802,8 +800,8 @@ HPが%d%%以下になると、次の行動で爆発する。周りのHPを%d%%�
 。隣にいると%d%%で、持っている武器か盾を吸い込む（装備中のものも）	. Next to you, at %d%%, sucks in a weapon or a shield you carry (worn too)
 隣にいると%d%%でお金を盗み、ワープして逃げる（倒すと盗んだものを落とす）	Next to you, at %d%%, steals money and warps away (drops what it stole when defeated)
 隣にいるとお金を盗み、ワープして逃げる（倒すと盗んだものを落とす）	Next to you, steals money and warps away (drops what it stole when defeated)
-道具を%d個	%d items
-装備中のものも含めて道具を%d個	%d items, those you wear too
+道具を%d個	%d item(s)
+装備中のものも含めて道具を%d個	%d item(s), those you wear too
 隣にいると%[1]d%%で%[2]sを盗み、ワープして逃げる（倒すと盗んだものを落とす）	Next to you, at %[1]d%%, steals %[2]s and warps away (drops what it stole when defeated)
 隣にいると%sを盗み、ワープして逃げる（倒すと盗んだものを落とす）	Next to you, steals %s and warps away (drops what it stole when defeated)
 %dマス以内の見える所なら	Within %d tiles in sight,\s
@@ -909,3 +907,7 @@ goda_rogue#start() で再開できる。	goda_rogue#start() resumes it.
 状態ファイル	State file
 番号（カンマで区切って複数）	Numbers (separated by commas)
 番号（q か空でやめる）	Number (q or nothing to quit)
+攻撃力がさらに下がり続ける……。	Your attack keeps falling...
+攻撃力が下がった！	Your attack fell!
+防御力がさらに下がり続ける……。	Your defense keeps falling...
+防御力が下がった！	Your defense fell!

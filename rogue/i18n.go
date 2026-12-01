@@ -84,6 +84,16 @@ func trf(format string, args ...any) string {
 	return fmt.Sprintf(tr(format), args...)
 }
 
+// capitalize is s with its first letter upper-case, if it is an ASCII
+// one (a text in English made of a part that starts lower-case: why the
+// run is over); Japanese stays as it is.
+func capitalize(s string) string {
+	if s != "" && s[0] >= 'a' && s[0] <= 'z' {
+		return string(s[0]-'a'+'A') + s[1:]
+	}
+	return s
+}
+
 // phrase marks s, a text of a table, as one to translate: it is s, which
 // is translated when it is said (say, sayf, tr), in the language of then.
 // cmd/i18n finds it.

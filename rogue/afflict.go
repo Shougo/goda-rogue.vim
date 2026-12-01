@@ -149,16 +149,17 @@ func (g *Game) afflictBy(m *Monster, a Ability) bool {
 			g.say("盾が守った。")
 			return true
 		}
-		w, name := &g.AttackDown, "攻撃力"
+		// (A message each: the English of 攻撃力 is a word of a label.)
+		w, more, fell := &g.AttackDown, phrase("攻撃力がさらに下がり続ける……。"), phrase("攻撃力が下がった！")
 		if g.rng.IntN(2) == 0 {
-			w, name = &g.DefenseDown, "防御力"
+			w, more, fell = &g.DefenseDown, phrase("防御力がさらに下がり続ける……。"), phrase("防御力が下がった！")
 		}
 		if *w > 0 {
 			*w += turns
-			g.sayf("%sがさらに下がり続ける……。", name)
+			g.say(more)
 		} else {
 			*w = turns
-			g.sayf("%sが下がった！", name)
+			g.say(fell)
 		}
 	}
 	return true
