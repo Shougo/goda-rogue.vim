@@ -88,6 +88,12 @@ type Dungeon struct {
 	MonsterTables map[string][]FloorRow
 	Houses        []HouseDef
 	Items         []*ItemDef
+	// itemByID, monsterByID and trapByID index Items, Monsters and Traps
+	// (index); nil for a dungeon made otherwise (tests): Item, Monster and
+	// Trap look through the lists then.
+	itemByID    map[string]*ItemDef
+	monsterByID map[string]*MonsterDef
+	trapByID    map[string]*TrapDef
 	// ItemTables are the item tables, by name (itemtable.go).
 	ItemTables map[string]*ItemTable
 	// Guaranteed are the items that surely appear on one floor of
@@ -885,6 +891,8 @@ func (l *loader) load() {
 	l.loadTables()
 	l.loadTraps()
 	l.loadShops()
+	// (All the defs read: the floors and their tables look them up.)
+	l.d.index()
 	l.loadFloors()
 	l.checkFloors()
 
@@ -1559,6 +1567,9 @@ const maxRank = 4
 
 // Monster returns the monster id, or nil.
 func (d *Dungeon) Monster(id string) *MonsterDef {
+	if d.monsterByID != nil {
+		return d.monsterByID[id]
+	}
 	for _, m := range d.Monsters {
 		if m.ID == id {
 			return m
@@ -1569,12 +1580,36 @@ func (d *Dungeon) Monster(id string) *MonsterDef {
 
 // Item returns the item id, or nil.
 func (d *Dungeon) Item(id string) *ItemDef {
+	if d.itemByID != nil {
+		return d.itemByID[id]
+	}
 	for _, it := range d.Items {
 		if it.ID == id {
 			return it
 		}
 	}
 	return nil
+}
+
+// index makes the indexes of the items, the monsters and the traps by ID,
+// once they are all read (the first of an ID, as the lookups without them
+// find): Item, Monster and Trap are called a lot (the checks of the item
+// tables, the floors).
+func (d *Dungeon) index() {
+	d.itemByID = byID(d.Items, func(it *ItemDef) string { return it.ID })
+	d.monsterByID = byID(d.Monsters, func(m *MonsterDef) string { return m.ID })
+	d.trapByID = byID(d.Traps, func(t *TrapDef) string { return t.ID })
+}
+
+// byID is the map of the defs by their IDs (the first of each).
+func byID[T any](defs []T, id func(T) string) map[string]T {
+	m := make(map[string]T, len(defs))
+	for _, d := range defs {
+		if _, ok := m[id(d)]; !ok {
+			m[id(d)] = d
+		}
+	}
+	return m
 }
 
 // pick returns an ID of rows for the floor, by weight.
@@ -1660,6 +1695,9 @@ func (d *Dungeon) ofRank(rank int) []*MonsterDef {
 
 // Trap returns the trap id, or nil.
 func (d *Dungeon) Trap(id string) *TrapDef {
+	if d.trapByID != nil {
+		return d.trapByID[id]
+	}
 	for _, t := range d.Traps {
 		if t.ID == id {
 			return t
