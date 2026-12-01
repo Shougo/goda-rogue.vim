@@ -1519,7 +1519,7 @@ func (l *loader) checkFloors() {
 	d := l.d
 	// Every floor needs its monsters, items and counts.
 	for f := 1; f <= d.Floors; f++ {
-		if !slices.ContainsFunc(d.MonsterRows, func(r FloorRow) bool { return r.First <= f && f <= r.Last }) {
+		if !onFloor(d.MonsterRows, f) {
 			l.errorf("monster_table.txt", 0, "no monster on %dF", f)
 		}
 		if c := d.counts(f); c.ItemTable != "" && d.ItemTable(c.ItemTable) != nil {
@@ -1527,24 +1527,34 @@ func (l *loader) checkFloors() {
 				l.errorf("floors.txt", 0, "%v", err)
 			}
 		}
-		if d.counts(f).Shop > 0 && !slices.ContainsFunc(d.ShopRows, func(r FloorRow) bool { return r.First <= f && f <= r.Last }) {
+		if d.counts(f).Shop > 0 && !onFloor(d.ShopRows, f) {
 			l.errorf("shop_table.txt", 0, "no shop on %dF", f)
 		}
-		// A shop sells on every floor it appears on.
-		for _, r := range d.ShopRows {
-			if sh := d.Shop(r.ID); sh != nil && on(f, r.First, r.Last) && d.ItemTable(sh.Table) != nil {
-				if err := d.checkItemTable(sh.Table, f, true); err != nil {
-					l.errorf("shops.txt", 0, "%s: %v", sh.ID, err)
-				}
-			}
-		}
-		if d.counts(f).MaxTrap > 0 && !slices.ContainsFunc(d.TrapRows, func(r FloorRow) bool { return r.First <= f && f <= r.Last }) {
+		l.checkShops(f)
+		if d.counts(f).MaxTrap > 0 && !onFloor(d.TrapRows, f) {
 			l.errorf("trap_table.txt", 0, "no trap on %dF", f)
 		}
-		if !slices.ContainsFunc(d.FloorRows, func(r FloorCounts) bool { return r.First <= f && f <= r.Last }) {
+		if !slices.ContainsFunc(d.FloorRows, func(r FloorCounts) bool { return on(f, r.First, r.Last) }) {
 			l.errorf("floors.txt", 0, "no counts for %dF", f)
 		}
 	}
+}
+
+// checkShops checks that a shop sells on every floor f it appears on.
+func (l *loader) checkShops(f int) {
+	d := l.d
+	for _, r := range d.ShopRows {
+		if sh := d.Shop(r.ID); sh != nil && on(f, r.First, r.Last) && d.ItemTable(sh.Table) != nil {
+			if err := d.checkItemTable(sh.Table, f, true); err != nil {
+				l.errorf("shops.txt", 0, "%s: %v", sh.ID, err)
+			}
+		}
+	}
+}
+
+// onFloor says whether a row of rows appears on the floor f.
+func onFloor(rows []FloorRow, f int) bool {
+	return slices.ContainsFunc(rows, func(r FloorRow) bool { return on(f, r.First, r.Last) })
 }
 
 // appearance reads an appearance table; known says whether an ID exists.
