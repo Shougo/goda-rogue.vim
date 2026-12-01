@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -122,23 +123,9 @@ func StateDungeon(text string) string {
 // loadState sets the scene of the state file text.
 func (g *Game) loadState(text string) error {
 	lines, terrain := parseState(text)
-	errf := func(l stateLine, format string, a ...any) error {
-		return fmt.Errorf("state %d: %s: %s", l.n, l.key, fmt.Sprintf(format, a...))
-	}
-	floor := 0
-	for _, l := range lines {
-		switch l.key {
-		case "ダンジョン":
-			if len(l.fields) == 0 || l.fields[0] != g.Dungeon.ID {
-				return errf(l, "this is the dungeon %q", g.Dungeon.ID)
-			}
-		case "階":
-			n, err := stateInt(l, 0)
-			if err != nil || n < 1 || n > g.Dungeon.Floors {
-				return errf(l, "a floor of 1 to %d expected", g.Dungeon.Floors)
-			}
-			floor = n
-		}
+	floor, err := g.stateFloor(lines)
+	if err != nil {
+		return err
 	}
 	switch {
 	case len(terrain) > 0:
@@ -159,173 +146,14 @@ func (g *Game) loadState(text string) error {
 		g.Depth = floor - 1
 		g.descend()
 	}
-	placed := false
-	inventory := false
+	var st stateLoad
 	for _, l := range lines {
-		switch l.key {
-		case "ダンジョン", "階", "問題", "説明", "目標", "制限":
-			// (The lines of a problem: problem.go.)
-		case "状態":
-			for _, a := range l.fields {
-				if err := g.playerState(a); err != nil {
-					return errf(l, "%v", err)
-				}
-			}
-		case "店":
-			if len(l.fields) < 2 || g.Dungeon.Shop(l.fields[0]) == nil {
-				return errf(l, "a shop and its area expected")
-			}
-			var r Room
-			if _, err := fmt.Sscanf(l.fields[1], "%d,%d,%d,%d", &r.X, &r.Y, &r.W, &r.H); err != nil {
-				return errf(l, "x,y,w,h expected: %q", l.fields[1])
-			}
-			g.Shop = &Shop{Def: g.Dungeon.Shop(l.fields[0]), Room: g.Level.RoomAt(Point{r.X, r.Y}), Area: r}
-		case "モンスターハウス":
-			p, err := statePoint(l, 0)
-			if err != nil {
-				return errf(l, "%v", err)
-			}
-			if g.House = g.Level.RoomAt(p); g.House < 0 {
-				return errf(l, "%v is in no room", p)
-			}
-			g.houseFound = slices.Contains(l.fields, "見つけた")
-		case "主人公":
-			p, err := statePoint(l, 0)
-			if err != nil {
-				return errf(l, "%v", err)
-			}
-			if !g.Level.At(p).Open() {
-				return errf(l, "%v is no floor", p)
-			}
-			g.Player, placed = p, true
-		case "レベル":
-			n, err := stateInt(l, 0)
-			if err != nil || n < 1 {
-				return errf(l, "a level expected")
-			}
-			g.PlayerLevel = n
-		case "経験値":
-			n, err := stateInt(l, 0)
-			if err != nil {
-				return errf(l, "%v", err)
-			}
-			g.EXP = n
-		case "HP":
-			a, b, err := stateRatio(l)
-			if err != nil {
-				return errf(l, "%v", err)
-			}
-			g.HP, g.MaxHP = a, b
-		case "ちから":
-			a, b, err := stateRatio(l)
-			if err != nil {
-				return errf(l, "%v", err)
-			}
-			g.Strength, g.MaxStrength = a, b
-		case "満腹度":
-			a, b, err := stateRatio(l)
-			if err != nil {
-				return errf(l, "%v", err)
-			}
-			g.Fullness, g.MaxFullness = a, b
-		case "お金":
-			n, err := stateInt(l, 0)
-			if err != nil {
-				return errf(l, "%v", err)
-			}
-			g.Gold = n
-		case "識別":
-			g.identified = map[string]bool{}
-			for _, id := range l.fields {
-				if id == "すべて" {
-					for _, d := range g.Dungeon.Items {
-						g.identified[d.ID] = true
-					}
-					continue
-				}
-				if g.Dungeon.Item(id) == nil {
-					return errf(l, "no item %q", id)
-				}
-				g.identified[id] = true
-			}
-		case "持ち物":
-			if !inventory {
-				g.Inventory, inventory = nil, true
-			}
-			it, err := g.stateItem(l.fields, Point{})
-			if err != nil {
-				return errf(l, "%v", err)
-			}
-			g.Inventory = append(g.Inventory, it)
-		case "道具":
-			p, err := statePoint(l, 0)
-			if err != nil {
-				return errf(l, "%v", err)
-			}
-			it, err := g.stateItem(l.fields[1:], p)
-			if err != nil {
-				return errf(l, "%v", err)
-			}
-			g.Items = append(g.Items, it)
-		case "敵":
-			p, err := statePoint(l, 0)
-			if err != nil {
-				return errf(l, "%v", err)
-			}
-			if len(l.fields) < 2 || g.Dungeon.Monster(l.fields[1]) == nil {
-				return errf(l, "a monster expected")
-			}
-			m := newMonster(g.Dungeon.Monster(l.fields[1]))
-			m.Pos = p
-			for _, a := range l.fields[2:] {
-				if err := monsterAttr(m, a); err != nil {
-					return errf(l, "%v", err)
-				}
-			}
-			g.Monsters = append(g.Monsters, m)
-		case "罠":
-			p, err := statePoint(l, 0)
-			if err != nil {
-				return errf(l, "%v", err)
-			}
-			if len(l.fields) < 2 || g.Dungeon.Trap(l.fields[1]) == nil {
-				return errf(l, "a trap expected")
-			}
-			t := &Trap{Def: g.Dungeon.Trap(l.fields[1]), Pos: p}
-			for _, a := range l.fields[2:] {
-				if a != "見える" {
-					return errf(l, "unknown attribute %q", a)
-				}
-				t.Found = true
-			}
-			g.Traps = slices.DeleteFunc(g.Traps, func(x *Trap) bool { return x.Pos == p })
-			g.Traps = append(g.Traps, t)
-		case "隠し":
-			// x,y 柱|キラキラ壁 道具=id|罠=id|敵=id (hidden.go)
-			p, err := statePoint(l, 0)
-			if err != nil {
-				return errf(l, "%v", err)
-			}
-			if len(l.fields) != 3 || HiddenKind(l.fields[1]) != HiddenPillar && HiddenKind(l.fields[1]) != HiddenSparkle {
-				return errf(l, "x,y, 柱 or キラキラ壁, and what it hides expected")
-			}
-			h := &Hidden{Kind: HiddenKind(l.fields[1])}
-			what, id, _ := strings.Cut(l.fields[2], "=")
-			switch {
-			case what == "道具" && g.Dungeon.Item(id) != nil:
-				h.Item = g.newItemOf(g.rng, g.Dungeon.Item(id), p)
-			case what == "罠" && g.Dungeon.Trap(id) != nil:
-				h.Trap = g.Dungeon.Trap(id)
-			case what == "敵" && g.Dungeon.Monster(id) != nil:
-				h.Monster = g.Dungeon.Monster(id)
-			default:
-				return errf(l, "道具=id, 罠=id or 敵=id expected, not %q", l.fields[2])
-			}
-			g.Level.set(p, TileRock)
-			g.Level.hide(p, h.Kind)
-			g.Level.Hidden[p] = h
-		default:
-			return errf(l, "unknown line")
+		read, ok := stateReaders[l.key]
+		if !ok {
+			return stateError(l, errors.New("unknown line"))
+		}
+		if err := read(g, l, &st); err != nil {
+			return stateError(l, err)
 		}
 	}
 	if g.Shop != nil {
@@ -336,7 +164,7 @@ func (g *Game) loadState(text string) error {
 			}
 		}
 	}
-	if !placed && !g.Level.At(g.Player).Open() {
+	if !st.placed && !g.Level.At(g.Player).Open() {
 		// (A terrain with no 主人公: on the first floor of a room.)
 		p, ok := g.freeFloor(Point{g.Level.W / 2, g.Level.H / 2})
 		if !ok {
@@ -350,6 +178,267 @@ func (g *Game) loadState(text string) error {
 	g.beginAction()
 	g.look()
 	g.sayf("%dF の状態を読み込んだ。", g.Depth)
+	return nil
+}
+
+// stateError is the error err of the line l of a state file.
+func stateError(l stateLine, err error) error {
+	return fmt.Errorf("state %d: %s: %v", l.n, l.key, err)
+}
+
+// stateFloor reads the lines ダンジョン (which must be the dungeon's) and
+// 階 of a state file, before the others: the floor (0 for none).
+func (g *Game) stateFloor(lines []stateLine) (int, error) {
+	floor := 0
+	for _, l := range lines {
+		switch l.key {
+		case "ダンジョン":
+			if len(l.fields) == 0 || l.fields[0] != g.Dungeon.ID {
+				return 0, stateError(l, fmt.Errorf("this is the dungeon %q", g.Dungeon.ID))
+			}
+		case "階":
+			n, err := stateInt(l, 0)
+			if err != nil || n < 1 || n > g.Dungeon.Floors {
+				return 0, stateError(l, fmt.Errorf("a floor of 1 to %d expected", g.Dungeon.Floors))
+			}
+			floor = n
+		}
+	}
+	return floor, nil
+}
+
+// stateLoad is what reading the lines of a state file keeps: whether the
+// player was placed, and whether the inventory was begun anew.
+type stateLoad struct {
+	placed, inventory bool
+}
+
+// stateReaders read the lines of a state file into the game, by key.
+var stateReaders = map[string]func(g *Game, l stateLine, st *stateLoad) error{
+	// (Read before: stateFloor.)
+	"ダンジョン": skipStateLine,
+	"階":     skipStateLine,
+	// (The lines of a problem: problem.go.)
+	"問題": skipStateLine,
+	"説明": skipStateLine,
+	"目標": skipStateLine,
+	"制限": skipStateLine,
+	"状態": func(g *Game, l stateLine, _ *stateLoad) error {
+		for _, a := range l.fields {
+			if err := g.playerState(a); err != nil {
+				return err
+			}
+		}
+		return nil
+	},
+	"店":        (*Game).stateShop,
+	"モンスターハウス": (*Game).stateHouse,
+	"主人公":      (*Game).statePlayer,
+	"レベル": func(g *Game, l stateLine, _ *stateLoad) error {
+		n, err := stateInt(l, 0)
+		if err != nil || n < 1 {
+			return errors.New("a level expected")
+		}
+		g.PlayerLevel = n
+		return nil
+	},
+	"経験値": func(g *Game, l stateLine, _ *stateLoad) error {
+		n, err := stateInt(l, 0)
+		if err == nil {
+			g.EXP = n
+		}
+		return err
+	},
+	"HP": func(g *Game, l stateLine, _ *stateLoad) error {
+		a, b, err := stateRatio(l)
+		if err == nil {
+			g.HP, g.MaxHP = a, b
+		}
+		return err
+	},
+	"ちから": func(g *Game, l stateLine, _ *stateLoad) error {
+		a, b, err := stateRatio(l)
+		if err == nil {
+			g.Strength, g.MaxStrength = a, b
+		}
+		return err
+	},
+	"満腹度": func(g *Game, l stateLine, _ *stateLoad) error {
+		a, b, err := stateRatio(l)
+		if err == nil {
+			g.Fullness, g.MaxFullness = a, b
+		}
+		return err
+	},
+	"お金": func(g *Game, l stateLine, _ *stateLoad) error {
+		n, err := stateInt(l, 0)
+		if err == nil {
+			g.Gold = n
+		}
+		return err
+	},
+	"識別":  (*Game).stateIdentified,
+	"持ち物": (*Game).stateInventory,
+	"道具":  (*Game).stateFloorItem,
+	"敵":   (*Game).stateMonster,
+	"罠":   (*Game).stateTrap,
+	"隠し":  (*Game).stateHidden,
+}
+
+// skipStateLine is a line read elsewhere.
+func skipStateLine(*Game, stateLine, *stateLoad) error { return nil }
+
+// stateShop reads 店: the shop and its area, x,y,w,h.
+func (g *Game) stateShop(l stateLine, _ *stateLoad) error {
+	if len(l.fields) < 2 || g.Dungeon.Shop(l.fields[0]) == nil {
+		return errors.New("a shop and its area expected")
+	}
+	var r Room
+	if _, err := fmt.Sscanf(l.fields[1], "%d,%d,%d,%d", &r.X, &r.Y, &r.W, &r.H); err != nil {
+		return fmt.Errorf("x,y,w,h expected: %q", l.fields[1])
+	}
+	g.Shop = &Shop{Def: g.Dungeon.Shop(l.fields[0]), Room: g.Level.RoomAt(Point{r.X, r.Y}), Area: r}
+	return nil
+}
+
+// stateHouse reads モンスターハウス: a point of its room, and 見つけた.
+func (g *Game) stateHouse(l stateLine, _ *stateLoad) error {
+	p, err := statePoint(l, 0)
+	if err != nil {
+		return err
+	}
+	if g.House = g.Level.RoomAt(p); g.House < 0 {
+		return fmt.Errorf("%v is in no room", p)
+	}
+	g.houseFound = slices.Contains(l.fields, "見つけた")
+	return nil
+}
+
+// statePlayer reads 主人公: where the player is.
+func (g *Game) statePlayer(l stateLine, st *stateLoad) error {
+	p, err := statePoint(l, 0)
+	if err != nil {
+		return err
+	}
+	if !g.Level.At(p).Open() {
+		return fmt.Errorf("%v is no floor", p)
+	}
+	g.Player, st.placed = p, true
+	return nil
+}
+
+// stateIdentified reads 識別: the items known (すべて: all of them).
+func (g *Game) stateIdentified(l stateLine, _ *stateLoad) error {
+	g.identified = map[string]bool{}
+	for _, id := range l.fields {
+		if id == "すべて" {
+			for _, d := range g.Dungeon.Items {
+				g.identified[d.ID] = true
+			}
+			continue
+		}
+		if g.Dungeon.Item(id) == nil {
+			return fmt.Errorf("no item %q", id)
+		}
+		g.identified[id] = true
+	}
+	return nil
+}
+
+// stateInventory reads 持ち物: an item carried (the first one drops those
+// of the game).
+func (g *Game) stateInventory(l stateLine, st *stateLoad) error {
+	if !st.inventory {
+		g.Inventory, st.inventory = nil, true
+	}
+	it, err := g.stateItem(l.fields, Point{})
+	if err != nil {
+		return err
+	}
+	g.Inventory = append(g.Inventory, it)
+	return nil
+}
+
+// stateFloorItem reads 道具: an item on the floor, x,y and the item.
+func (g *Game) stateFloorItem(l stateLine, _ *stateLoad) error {
+	p, err := statePoint(l, 0)
+	if err != nil {
+		return err
+	}
+	it, err := g.stateItem(l.fields[1:], p)
+	if err != nil {
+		return err
+	}
+	g.Items = append(g.Items, it)
+	return nil
+}
+
+// stateMonster reads 敵: x,y, the monster, and its attributes.
+func (g *Game) stateMonster(l stateLine, _ *stateLoad) error {
+	p, err := statePoint(l, 0)
+	if err != nil {
+		return err
+	}
+	if len(l.fields) < 2 || g.Dungeon.Monster(l.fields[1]) == nil {
+		return errors.New("a monster expected")
+	}
+	m := newMonster(g.Dungeon.Monster(l.fields[1]))
+	m.Pos = p
+	for _, a := range l.fields[2:] {
+		if err := monsterAttr(m, a); err != nil {
+			return err
+		}
+	}
+	g.Monsters = append(g.Monsters, m)
+	return nil
+}
+
+// stateTrap reads 罠: x,y, the trap, and 見える; it takes the place of a
+// trap there.
+func (g *Game) stateTrap(l stateLine, _ *stateLoad) error {
+	p, err := statePoint(l, 0)
+	if err != nil {
+		return err
+	}
+	if len(l.fields) < 2 || g.Dungeon.Trap(l.fields[1]) == nil {
+		return errors.New("a trap expected")
+	}
+	t := &Trap{Def: g.Dungeon.Trap(l.fields[1]), Pos: p}
+	for _, a := range l.fields[2:] {
+		if a != "見える" {
+			return fmt.Errorf("unknown attribute %q", a)
+		}
+		t.Found = true
+	}
+	g.Traps = slices.DeleteFunc(g.Traps, func(x *Trap) bool { return x.Pos == p })
+	g.Traps = append(g.Traps, t)
+	return nil
+}
+
+// stateHidden reads 隠し: x,y 柱|キラキラ壁 道具=id|罠=id|敵=id (hidden.go).
+func (g *Game) stateHidden(l stateLine, _ *stateLoad) error {
+	p, err := statePoint(l, 0)
+	if err != nil {
+		return err
+	}
+	if len(l.fields) != 3 || HiddenKind(l.fields[1]) != HiddenPillar && HiddenKind(l.fields[1]) != HiddenSparkle {
+		return errors.New("x,y, 柱 or キラキラ壁, and what it hides expected")
+	}
+	h := &Hidden{Kind: HiddenKind(l.fields[1])}
+	what, id, _ := strings.Cut(l.fields[2], "=")
+	switch {
+	case what == "道具" && g.Dungeon.Item(id) != nil:
+		h.Item = g.newItemOf(g.rng, g.Dungeon.Item(id), p)
+	case what == "罠" && g.Dungeon.Trap(id) != nil:
+		h.Trap = g.Dungeon.Trap(id)
+	case what == "敵" && g.Dungeon.Monster(id) != nil:
+		h.Monster = g.Dungeon.Monster(id)
+	default:
+		return fmt.Errorf("道具=id, 罠=id or 敵=id expected, not %q", l.fields[2])
+	}
+	g.Level.set(p, TileRock)
+	g.Level.hide(p, h.Kind)
+	g.Level.Hidden[p] = h
 	return nil
 }
 
