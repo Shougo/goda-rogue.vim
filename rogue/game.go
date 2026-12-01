@@ -1262,7 +1262,9 @@ func (g *Game) say(msg string) {
 	g.Message += msg
 	g.Log = append(g.Log, msg)
 	if n := len(g.Log) - maxLog; n > 0 {
-		g.Log = slices.Delete(g.Log, 0, n)
+		// (Resliced, not moved: the next growth copies only what is
+		// kept.)
+		g.Log = g.Log[n:]
 		g.actionStart = max(g.actionStart-n, 0)
 	}
 }
