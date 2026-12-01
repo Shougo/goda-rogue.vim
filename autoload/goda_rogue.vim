@@ -706,6 +706,26 @@ endfunction
 " The popup of the prompt (Vim).
 let s:prompt = -1
 
+" The timer of a prompt asked once the current action is over (s:later),
+" or -1.
+let s:later_timer = -1
+
+" Call {Fn} once the current action is over: input() does not wait for an
+" answer inside win_execute().  A prompt closed before then (answered by a
+" key of the game, or followed by another) is not asked: s:close_prompt()
+" stops the timer.  Else the input() came later, at the next wait of the
+" editor, for a prompt already gone: in a headless Neovim, it never
+" returned (e2e).
+function! s:later(Fn) abort
+  call s:close_prompt()
+  let s:later_timer = timer_start(0, {-> s:run_later(a:Fn)})
+endfunction
+
+function! s:run_later(Fn) abort
+  let s:later_timer = -1
+  call a:Fn()
+endfunction
+
 function! s:ask(prompt) abort
   let winid = win_getid()
   if get(a:prompt, 'input', v:false)
@@ -743,11 +763,8 @@ function! s:ask_text(prompt, callback) abort
           \    complete: complete}, a:callback])
     return
   endif
-  call s:close_prompt()
-  " Once the current action is over: input() does not wait for an answer
-  " inside win_execute().
   let Callback = a:callback
-  call timer_start(0, {-> Callback(s:read_text(a:prompt.title, default, complete))})
+  call s:later({-> Callback(s:read_text(a:prompt.title, default, complete))})
 endfunction
 
 " The texts the command line completes (s:read_text).
@@ -796,10 +813,7 @@ function! s:select_many(title, choices, callback) abort
           \ {idx -> s:selected(idx)}])
     return
   endif
-  call s:close_prompt()
-  " Once the current action is over: input() does not wait for an answer
-  " inside win_execute().
-  call timer_start(0, {-> s:input_many(a:title, a:choices)})
+  call s:later({-> s:input_many(a:title, a:choices)})
 endfunction
 
 function! s:input_many(title, choices) abort
@@ -874,9 +888,9 @@ function! s:select(title, choices, callback) abort
           \ . ' end)',
           \ [a:choices, a:title])
   elseif has('nvim')
-    " Once the current action is over, as above.  The default
+    " Once the current action is over (s:later).  The default
     " vim.ui.select() prints the list as messages: a long one broke.
-    call timer_start(0, {-> s:selected(s:input_one(a:title, a:choices))})
+    call s:later({-> s:selected(s:input_one(a:title, a:choices))})
   else
     call s:close_prompt()
     let s:prompt = popup_menu(a:choices, #{
@@ -900,6 +914,10 @@ function! s:selected(idx) abort
 endfunction
 
 function! s:close_prompt() abort
+  if s:later_timer >= 0
+    call timer_stop(s:later_timer)
+    let s:later_timer = -1
+  endif
   if s:prompt >= 0 && !has('nvim')
     let id = s:prompt
     let s:prompt = -1
