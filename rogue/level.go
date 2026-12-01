@@ -88,6 +88,14 @@ type Level struct {
 	// version counts the changes of its tiles (set), for what is worked
 	// out from them (Game.distances).
 	version int
+	// roomOf is the room of each tile, for RoomAt (+1: 0 for none), made
+	// for the rooms at roomsAt (their first and how many): it is made
+	// anew, never changed, when Rooms is another (a big room, a clone).
+	roomOf  []int8
+	roomsAt struct {
+		first *Room
+		n     int
+	}
 }
 
 // At returns the tile at p; outside the floor, rock.
@@ -106,6 +114,24 @@ func (l *Level) set(p Point, t Tile) {
 // RoomAt returns the index of the room (not a dummy) whose interior holds
 // p, or -1.
 func (l *Level) RoomAt(p Point) int {
+	if p.X < 0 || p.Y < 0 || p.X >= l.W || p.Y >= l.H || len(l.Rooms) == 0 || len(l.Rooms) > 127 {
+		return l.roomAt(p)
+	}
+	if l.roomsAt.n != len(l.Rooms) || l.roomsAt.first != &l.Rooms[0] || len(l.roomOf) != l.W*l.H {
+		of := make([]int8, l.W*l.H)
+		for y := range l.H {
+			for x := range l.W {
+				of[y*l.W+x] = int8(l.roomAt(Point{x, y}) + 1)
+			}
+		}
+		l.roomOf = of
+		l.roomsAt.first, l.roomsAt.n = &l.Rooms[0], len(l.Rooms)
+	}
+	return int(l.roomOf[p.Y*l.W+p.X]) - 1
+}
+
+// roomAt is RoomAt, by looking through the rooms (the first that has p).
+func (l *Level) roomAt(p Point) int {
 	for i, r := range l.Rooms {
 		if !r.Dummy && r.Contains(p) {
 			return i
