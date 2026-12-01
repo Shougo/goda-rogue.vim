@@ -91,69 +91,80 @@ func Keys(dir string) ([]string, error) {
 			return nil, err
 		}
 		parsed = append(parsed, f)
-		for _, d := range f.Decls {
-			gd, ok := d.(*ast.GenDecl)
-			if !ok || gd.Tok != token.CONST {
-				continue
-			}
-			for _, spec := range gd.Specs {
-				vs := spec.(*ast.ValueSpec)
-				for i, name := range vs.Names {
-					if i >= len(vs.Values) {
-						break
-					}
-					if lit, ok := vs.Values[i].(*ast.BasicLit); ok && lit.Kind == token.STRING {
-						if s, err := strconv.Unquote(lit.Value); err == nil {
-							consts[name.Name] = s
-						}
-					}
-				}
-			}
-		}
+		addStringConsts(f, consts)
 	}
 	var keys []string
 	for _, f := range parsed {
 		ast.Inspect(f, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok || len(call.Args) == 0 {
-				return true
-			}
-			name := ""
-			switch fn := call.Fun.(type) {
-			case *ast.SelectorExpr:
-				name = fn.Sel.Name
-			case *ast.Ident:
-				name = fn.Name
-			}
-			at, ok := keyArgs[name]
-			if !ok || at >= len(call.Args) {
-				return true
-			}
-			s, ok := "", false
-			switch a := call.Args[at].(type) {
-			case *ast.BasicLit:
-				if a.Kind == token.STRING {
-					var err error
-					s, err = strconv.Unquote(a.Value)
-					ok = err == nil
+			if call, ok := n.(*ast.CallExpr); ok {
+				if s, ok := callKey(call, consts); ok && !slices.Contains(keys, s) {
+					keys = append(keys, s)
 				}
-			case *ast.Ident:
-				s, ok = consts[a.Name]
-			case *ast.CallExpr:
-				// A typed constant made a string: string(CategoryWeapon).
-				if f, isIdent := a.Fun.(*ast.Ident); isIdent && f.Name == "string" && len(a.Args) == 1 {
-					if id, isIdent := a.Args[0].(*ast.Ident); isIdent {
-						s, ok = consts[id.Name]
-					}
-				}
-			}
-			if ok && !slices.Contains(keys, s) {
-				keys = append(keys, s)
 			}
 			return true
 		})
 	}
 	return keys, nil
+}
+
+// addStringConsts adds the string constants of f to consts, by name.
+func addStringConsts(f *ast.File, consts map[string]string) {
+	for _, d := range f.Decls {
+		gd, ok := d.(*ast.GenDecl)
+		if !ok || gd.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range gd.Specs {
+			vs := spec.(*ast.ValueSpec)
+			for i, name := range vs.Names[:min(len(vs.Names), len(vs.Values))] {
+				if lit, ok := vs.Values[i].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+					if s, err := strconv.Unquote(lit.Value); err == nil {
+						consts[name.Name] = s
+					}
+				}
+			}
+		}
+	}
+}
+
+// callKey returns the text to translate that call takes, if it is of a
+// function of keyArgs.
+func callKey(call *ast.CallExpr, consts map[string]string) (string, bool) {
+	name := ""
+	switch fn := call.Fun.(type) {
+	case *ast.SelectorExpr:
+		name = fn.Sel.Name
+	case *ast.Ident:
+		name = fn.Name
+	}
+	at, ok := keyArgs[name]
+	if !ok || at >= len(call.Args) {
+		return "", false
+	}
+	return argText(call.Args[at], consts)
+}
+
+// argText returns the string an argument is: a string literal, a string
+// constant, or a typed constant made a string (string(CategoryWeapon)).
+func argText(arg ast.Expr, consts map[string]string) (string, bool) {
+	switch a := arg.(type) {
+	case *ast.BasicLit:
+		if a.Kind == token.STRING {
+			s, err := strconv.Unquote(a.Value)
+			return s, err == nil
+		}
+	case *ast.Ident:
+		s, ok := consts[a.Name]
+		return s, ok
+	case *ast.CallExpr:
+		if f, isIdent := a.Fun.(*ast.Ident); isIdent && f.Name == "string" && len(a.Args) == 1 {
+			if id, isIdent := a.Args[0].(*ast.Ident); isIdent {
+				s, ok := consts[id.Name]
+				return s, ok
+			}
+		}
+	}
+	return "", false
 }
 
 // AllKeys returns the texts to translate of the repository root: of the
