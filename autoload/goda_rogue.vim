@@ -234,19 +234,38 @@ function! goda_rogue#retry() abort
   call s:start_game(#{problem: id})
 endfunction
 
+" The buffer "goda-rogue://{name}", made a scratch one (not a file, not
+" listed, kept when hidden): its number.
+function! s:scratch(name) abort
+  let bufnr = bufadd('goda-rogue://' . a:name)
+  call setbufvar(bufnr, '&buftype', 'nofile')
+  call setbufvar(bufnr, '&bufhidden', 'hide')
+  call setbufvar(bufnr, '&swapfile', 0)
+  call setbufvar(bufnr, '&buflisted', 0)
+  call bufload(bufnr)
+  return bufnr
+endfunction
+
+" Show {lines} in the scratch buffer {name} (s:scratch()), read-only, in
+" the current window, with the 'filetype' {filetype} if not empty.
+function! s:show_lines(name, lines, filetype) abort
+  execute 'buffer' s:scratch(a:name)
+  setlocal modifiable
+  silent %delete _
+  call setline(1, a:lines)
+  setlocal nomodifiable nowrap
+  if !empty(a:filetype)
+    let &l:filetype = a:filetype
+  endif
+endfunction
+
 " Show the game buffer in the current window.
 function! s:open_buffer() abort
   if !s:highlighted
     call s:highlights()
   endif
   call s:stop_watching()
-  let bufnr = bufadd('goda-rogue://game')
-  call setbufvar(bufnr, '&buftype', 'nofile')
-  call setbufvar(bufnr, '&bufhidden', 'hide')
-  call setbufvar(bufnr, '&swapfile', 0)
-  call setbufvar(bufnr, '&buflisted', 0)
-  call bufload(bufnr)
-  execute 'buffer' bufnr
+  execute 'buffer' s:scratch('game')
   setlocal nowrap nolist nonumber norelativenumber nospell
   setlocal nocursorline nocursorcolumn signcolumn=no foldcolumn=0 colorcolumn=
   setlocal nomodifiable
@@ -403,18 +422,7 @@ function! goda_rogue#records() abort
     call s:print_error(v:exception)
     return
   endtry
-  let bufnr = bufadd('goda-rogue://records')
-  call setbufvar(bufnr, '&buftype', 'nofile')
-  call setbufvar(bufnr, '&bufhidden', 'hide')
-  call setbufvar(bufnr, '&swapfile', 0)
-  call setbufvar(bufnr, '&buflisted', 0)
-  call bufload(bufnr)
-  execute 'buffer' bufnr
-  setlocal modifiable
-  silent %delete _
-  call setline(1, lines)
-  setlocal nomodifiable nowrap
-  setlocal filetype=goda-rogue-records
+  call s:show_lines('records', lines, 'goda-rogue-records')
 endfunction
 
 " Compare the replay {file} (default: the last run) with a bot of {style}
@@ -429,17 +437,7 @@ function! goda_rogue#compare_bot(file = '', style = '') abort
     call s:print_error(v:exception)
     return
   endtry
-  let bufnr = bufadd('goda-rogue://compare')
-  call setbufvar(bufnr, '&buftype', 'nofile')
-  call setbufvar(bufnr, '&bufhidden', 'hide')
-  call setbufvar(bufnr, '&swapfile', 0)
-  call setbufvar(bufnr, '&buflisted', 0)
-  call bufload(bufnr)
-  execute 'buffer' bufnr
-  setlocal modifiable
-  silent %delete _
-  call setline(1, lines)
-  setlocal nomodifiable nowrap
+  call s:show_lines('compare', lines, '')
 endfunction
 
 " Watch the replay {file} (default: the last run) in the current window: it
@@ -988,12 +986,7 @@ endfunction
 " Show {log} (all the messages) in the buffer "goda-rogue://log", in a
 " window under the game, with the cursor on the last message.
 function! s:show_log(log) abort
-  let bufnr = bufadd('goda-rogue://log')
-  call setbufvar(bufnr, '&buftype', 'nofile')
-  call setbufvar(bufnr, '&bufhidden', 'hide')
-  call setbufvar(bufnr, '&swapfile', 0)
-  call setbufvar(bufnr, '&buflisted', 0)
-  call bufload(bufnr)
+  let bufnr = s:scratch('log')
   let winids = win_findbuf(bufnr)
   if empty(winids)
     execute 'belowright 10split'

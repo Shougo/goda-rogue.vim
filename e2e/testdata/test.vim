@@ -386,6 +386,7 @@ function! s:actions() abort
   let game = win_getid()
   call goda_rogue#do('log')
   call s:check('log buffer', bufname('%'), 'goda-rogue://log')
+  call s:check('log buffer options', [&buftype, &buflisted, &filetype], ['nofile', 0, 'goda-rogue-log'])
   call s:check('log', index(getline(1, '$'), 'ここに階段はない。') >= 0, 1)
   call s:check('log last', getline('$'), s:last)
   close
@@ -687,6 +688,7 @@ function! s:records() abort
   unlet g:goda_rogue#prompt_func
   call goda_rogue#records()
   call s:check('records buffer', bufname('%'), 'goda-rogue://records')
+  call s:check('records buffer options', [&buftype, &modifiable, &filetype], ['nofile', 0, 'goda-rogue-records'])
   call s:check('records', getline(1), '自己ベスト')
   call s:check('all records', search('^すべての記録（\d\+回', 'n') > 0, 1)
 endfunction
