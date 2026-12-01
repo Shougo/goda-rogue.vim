@@ -15,6 +15,26 @@ import (
 	"github.com/Shougo/goda.vim/sdk"
 )
 
+// startChallenge is the challenge of the options of a start, in the
+// dungeon d, with its number (nil without one).
+func startChallenge(d *Dungeon, opts StartOptions) (*Challenge, error) {
+	if opts.Challenge == "" {
+		return nil, nil
+	}
+	challenge := d.Challenge(opts.Challenge)
+	if challenge == nil {
+		return nil, fmt.Errorf("dungeon %q: no challenge %q", d.ID, opts.Challenge)
+	}
+	challenge, err := challenge.WithNumber(opts.ChallengeNumber)
+	if err != nil {
+		return nil, err
+	}
+	if err := challenge.checkFor(d); err != nil {
+		return nil, err
+	}
+	return challenge, nil
+}
+
 // handleStart serves the request start (Handlers).
 func (p *Plugin) handleStart(ctx context.Context, h sdk.Host, params []any) (any, error) {
 	var opts StartOptions
@@ -49,17 +69,9 @@ func (p *Plugin) handleStart(ctx context.Context, h sdk.Host, params []any) (any
 	if err != nil {
 		return nil, fmt.Errorf("dungeon %q: %w", opts.Dungeon, err)
 	}
-	var challenge *Challenge
-	if opts.Challenge != "" {
-		if challenge = d.Challenge(opts.Challenge); challenge == nil {
-			return nil, fmt.Errorf("dungeon %q: no challenge %q", d.ID, opts.Challenge)
-		}
-		if challenge, err = challenge.WithNumber(opts.ChallengeNumber); err != nil {
-			return nil, err
-		}
-		if err := challenge.checkFor(d); err != nil {
-			return nil, err
-		}
+	challenge, err := startChallenge(d, opts)
+	if err != nil {
+		return nil, err
 	}
 	var g *Game
 	if problem != nil {
