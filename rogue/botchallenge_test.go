@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -36,6 +37,12 @@ func TestBotChallenges(t *testing.T) {
 					refused++
 				}
 			}
+			// (A pit takes the player from the ally: no fault of the
+			// bot's.)
+			pit := slices.ContainsFunc(g.Log, func(m string) bool { return strings.Contains(m, "落とし穴に落ちた") })
+			if pit && strings.Contains(g.Over, "置いていった") {
+				g.Over += "（落とし穴）"
+			}
 			over[fmt.Sprintf("%s %dF", g.Over, g.Depth)]++
 		}
 		if refused > 0 {
@@ -43,7 +50,7 @@ func TestBotChallenges(t *testing.T) {
 		}
 		lost := 0
 		for o, n := range over {
-			if strings.Contains(o, "合成した") || strings.Contains(o, "置いていった") {
+			if strings.Contains(o, "合成した") || strings.Contains(o, "置いていった") && !strings.Contains(o, "（落とし穴）") {
 				t.Errorf("%s: %q", spec, o)
 			}
 			if strings.Contains(o, "倒れた") {

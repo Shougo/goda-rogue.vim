@@ -329,7 +329,17 @@ func TestPart(t *testing.T) {
 	g = challenged(t, "仲間を失わない")
 	g.Monsters = nil
 	g.takeChallenge(g.Challenge)
-	g.allies()[0].Pos = g.Player.Add(Point{5, 5})
+	// (In a room of its own: it does not come along.)
+	a = g.allies()[0]
+	for _, r := range g.Level.Rooms {
+		if p := (Point{r.X, r.Y}); !r.Dummy && g.Level.RoomAt(p) != g.Level.RoomAt(g.Player) {
+			a.Pos = p
+			break
+		}
+	}
+	if g.comesAlong(a) {
+		t.Fatal("the ally comes along")
+	}
 	g.descend()
 	if !strings.HasPrefix(g.Over, "縛りを破った（鼠を置いていった") {
 		t.Errorf("left: %q", g.Over)
