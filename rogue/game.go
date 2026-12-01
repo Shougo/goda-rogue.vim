@@ -1119,61 +1119,56 @@ func (g *Game) endTurn(rest bool) {
 	}
 }
 
+// wearOff counts a turn of the state of the player turns down, and says
+// ended (a phrase) when it is over.
+func (g *Game) wearOff(turns *int, ended string) {
+	if *turns <= 0 {
+		return
+	}
+	if *turns--; *turns == 0 {
+		g.say(ended)
+	}
+}
+
+// regenerate is the HP of the player coming back on a turn of rest: a HP
+// every RegenTurns turns, twice as fast with a bracelet of regeneration;
+// none with the HP full or hungry.
+func (g *Game) regenerate() {
+	if g.HP >= g.MaxHP || g.Fullness <= 0 {
+		return
+	}
+	g.regen++
+	if g.wears(EffectRegen) {
+		g.regen++
+		g.use(EffectRegen)
+	}
+	if g.regen >= g.Dungeon.Rules.RegenTurns {
+		g.regen = 0
+		g.HP++
+	}
+}
+
 // tick is a turn passing: HP and fullness, the monsters, the floor.
 func (g *Game) tick(rest bool) {
 	if g.checkMaxHP(); g.Over != "" {
 		return
 	}
-	if g.Confused > 0 {
-		g.Confused--
-		if g.Confused == 0 {
-			g.say("混乱が治った。")
-		}
-	}
-	if g.Blind > 0 {
-		g.Blind--
-		if g.Blind == 0 {
-			g.say("目が見えるようになった。")
-		}
-	}
-	if g.Unhurt > 0 {
-		if g.Unhurt--; g.Unhurt == 0 {
-			g.say("無敵の効果が切れた。")
-		}
-	}
-	if g.Whiff > 0 {
-		if g.Whiff--; g.Whiff == 0 {
-			g.say("攻撃が当たるようになった。")
-		}
-	}
+	g.wearOff(&g.Confused, phrase("混乱が治った。"))
+	g.wearOff(&g.Blind, phrase("目が見えるようになった。"))
+	g.wearOff(&g.Unhurt, phrase("無敵の効果が切れた。"))
+	g.wearOff(&g.Whiff, phrase("攻撃が当たるようになった。"))
 	for _, w := range []*int{&g.AttackDown, &g.DefenseDown} {
 		if *w > 0 {
 			*w--
 		}
 	}
-	if g.PowerUp > 0 {
-		if g.PowerUp--; g.PowerUp == 0 {
-			g.say("パワーアップの効果が切れた。")
-		}
-	}
-	if g.Rage > 0 {
-		if g.Rage--; g.Rage == 0 {
-			g.say("怒りがおさまった。")
-		}
-	}
+	g.wearOff(&g.PowerUp, phrase("パワーアップの効果が切れた。"))
+	g.wearOff(&g.Rage, phrase("怒りがおさまった。"))
 	g.zowaPasses()
 	g.incensePasses()
 	g.Turn++
-	if rest && g.HP < g.MaxHP && g.Fullness > 0 {
-		g.regen++
-		if g.wears(EffectRegen) {
-			g.regen++
-			g.use(EffectRegen)
-		}
-		if g.regen >= g.Dungeon.Rules.RegenTurns {
-			g.regen = 0
-			g.HP++
-		}
+	if rest {
+		g.regenerate()
 	}
 	g.getHungry()
 	if g.Over != "" {
