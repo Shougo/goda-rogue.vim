@@ -175,27 +175,49 @@ func runSeed(seed string, i int) string {
 
 // summarize prints the summary of the runs rs of the bot s.
 func summarize(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotRun) {
-	n := len(rs)
-	pct := func(k int) string { return fmt.Sprintf("%d (%.0f%%)", k, 100*float64(k)/float64(max(n, 1))) }
-	count := func(f func(rogue.BotRun) bool) int {
-		k := 0
-		for _, r := range rs {
-			if f(r) {
-				k++
-			}
-		}
-		return k
-	}
-	mean := func(f func(rogue.BotRun) int) float64 {
-		t := 0
-		for _, r := range rs {
-			t += f(r)
-		}
-		return float64(t) / float64(max(n, 1))
-	}
+	fmt.Fprintf(w, "== %s, bot %v, %d runs\n", d.Name, s, len(rs))
+	summarizeTotals(w, d, rs)
+	summarizeCauses(w, rs)
+	summarizeFloors(w, d, rs)
+	summarizeParts(w, d, rs)
+	summarizeItems(w, rs)
+	summarizeEnds(w, rs)
+	fmt.Fprintln(w)
+}
 
-	fmt.Fprintf(w, "== %s, bot %v, %d runs\n", d.Name, s, n)
-	fmt.Fprintf(w, "cleared       %s\n", pct(count(func(r rogue.BotRun) bool { return r.Cleared })))
+// runs are the runs of a bot, to count over.
+type runs []rogue.BotRun
+
+// pct is k of the runs, and its percent of them.
+func (rs runs) pct(k int) string {
+	return fmt.Sprintf("%d (%.0f%%)", k, 100*float64(k)/float64(max(len(rs), 1)))
+}
+
+// count is how many of the runs f says yes of.
+func (rs runs) count(f func(rogue.BotRun) bool) int {
+	k := 0
+	for _, r := range rs {
+		if f(r) {
+			k++
+		}
+	}
+	return k
+}
+
+// mean is the mean of f over the runs.
+func (rs runs) mean(f func(rogue.BotRun) int) float64 {
+	t := 0
+	for _, r := range rs {
+		t += f(r)
+	}
+	return float64(t) / float64(max(len(rs), 1))
+}
+
+// summarizeTotals prints how many runs cleared the dungeon, the floors
+// reached, and the means of the level, turns, kills and damage.
+func summarizeTotals(w io.Writer, d *rogue.Dungeon, all []rogue.BotRun) {
+	rs, n := runs(all), len(all)
+	fmt.Fprintf(w, "cleared       %s\n", rs.pct(rs.count(func(r rogue.BotRun) bool { return r.Cleared })))
 	depths := make([]int, n)
 	for i, r := range rs {
 		depths[i] = r.Depth
@@ -203,20 +225,25 @@ func summarize(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotRu
 	slices.Sort(depths)
 	if n > 0 {
 		fmt.Fprintf(w, "floor reached mean %.1f, median %d, max %d (of %d)\n",
-			mean(func(r rogue.BotRun) int { return r.Depth }), depths[n/2], depths[n-1], d.Floors)
+			rs.mean(func(r rogue.BotRun) int { return r.Depth }), depths[n/2], depths[n-1], d.Floors)
 	}
 	fmt.Fprintf(w, "level         mean %.1f;  turns mean %.0f;  kills mean %.1f;  damage taken mean %.0f\n",
-		mean(func(r rogue.BotRun) int { return r.Level }), mean(func(r rogue.BotRun) int { return r.Turns }),
-		mean(func(r rogue.BotRun) int { return r.Kills }), mean(func(r rogue.BotRun) int { return r.Damage }))
+		rs.mean(func(r rogue.BotRun) int { return r.Level }), rs.mean(func(r rogue.BotRun) int { return r.Turns }),
+		rs.mean(func(r rogue.BotRun) int { return r.Kills }), rs.mean(func(r rogue.BotRun) int { return r.Damage }))
+}
 
+// summarizeCauses prints how the runs ended, the unfair deaths, and the
+// monsters that killed the bot most.
+func summarizeCauses(w io.Writer, all []rogue.BotRun) {
+	rs := runs(all)
 	fmt.Fprintln(w, "ended by")
 	for _, c := range []string{"cleared", "monster", "trap", "hunger", "wind", "unfinished"} {
-		if k := count(func(r rogue.BotRun) bool { return r.Cause == c }); k > 0 {
-			fmt.Fprintf(w, "  %-10s %s\n", c, pct(k))
+		if k := rs.count(func(r rogue.BotRun) bool { return r.Cause == c }); k > 0 {
+			fmt.Fprintf(w, "  %-10s %s\n", c, rs.pct(k))
 		}
 	}
 	fmt.Fprintf(w, "unfair deaths %s (from full HP in one action, or within 10 turns of arriving)\n",
-		pct(count(func(r rogue.BotRun) bool { return r.Unfair })))
+		rs.pct(rs.count(func(r rogue.BotRun) bool { return r.Unfair })))
 
 	killers := map[string]int{}
 	for _, r := range rs {
@@ -228,8 +255,13 @@ func summarize(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotRu
 	for _, k := range top(killers, 8) {
 		fmt.Fprintf(w, "  %-10s %d\n", k, killers[k])
 	}
+}
 
-	// By floor: how many reached it, fell on it, and the HP on arriving.
+// summarizeFloors prints, by floor, how many runs reached it, fell on it,
+// the HP on arriving, the turns spent on it and the answers picked up and
+// used there.
+func summarizeFloors(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
+	n := len(rs)
 	fmt.Fprintln(w, "floor  reached  fell  HP on arriving (mean %)  turns on it (mean)  answers picked up / used (mean)")
 	for f := 1; f <= d.Floors; f++ {
 		reached, fell, hp, turns, left, picked, used := 0, 0, 0.0, 0, 0, 0, 0
@@ -262,19 +294,20 @@ func summarize(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotRu
 			strings.Repeat("#", fell*40/max(n, 1)), t,
 			float64(picked)/float64(reached), float64(used)/float64(reached))
 	}
+}
 
-	summarizeParts(w, d, rs)
-
+// summarizeItems prints the mean items of each category a run picked up
+// and used.
+func summarizeItems(w io.Writer, all []rogue.BotRun) {
+	rs := runs(all)
 	fmt.Fprintln(w, "items a run (picked up / used)")
 	for _, c := range rogue.Categories() {
-		p := mean(func(r rogue.BotRun) int { return r.Picked[c] })
-		u := mean(func(r rogue.BotRun) int { return r.Used[c] })
+		p := rs.mean(func(r rogue.BotRun) int { return r.Picked[c] })
+		u := rs.mean(func(r rogue.BotRun) int { return r.Used[c] })
 		if p > 0 || u > 0 {
 			fmt.Fprintf(w, "  %-6s %5.1f / %4.1f\n", c, p, u)
 		}
 	}
-	summarizeEnds(w, rs)
-	fmt.Fprintln(w)
 }
 
 // parts are how many parts of the dungeon summarizeParts splits it into.
