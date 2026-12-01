@@ -139,7 +139,8 @@
 #               guard, and not past rules.txt 仲間の上限)
 #     入れ替え  the player and the monster it hits change places
 #     トンネル  digs 強さ tiles of rock to the front into a corridor (not
-#               the edge of the floor nor a shop; it stops at a creature)
+#               the edge of the floor nor a shop; it stops at a creature);
+#               up, down, left or right only, no bolt diagonally
 #   草, 巻物 and 杖 can also have an effect of the bolts of monsters
 #   (monsters.txt 魔法: ワープ 倍速 混乱 鈍足 睡眠 封印 HP1/2 HP1/4 レベル-1
 #   レベル-3 目つぶし かなしばり レベル+1 無敵 毒): a grass on who drinks it,

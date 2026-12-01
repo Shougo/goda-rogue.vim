@@ -357,6 +357,9 @@ func TestAttack(t *testing.T) {
 // TestAttackRNG: combat does not change the floors of a seed.
 func TestAttackRNG(t *testing.T) {
 	a, b := NewGame(cave(), "rng"), NewGame(cave(), "rng")
+	// (Alive: on some floors, the monsters around kill the player, and
+	// the floors change with the data.)
+	a.Invincible = true
 	for range 20 {
 		if err := a.Do("attack", nil); err != nil {
 			t.Fatal(err)

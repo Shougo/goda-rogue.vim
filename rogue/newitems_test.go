@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -186,6 +187,15 @@ func TestTunnelStaff(t *testing.T) {
 	}
 	if dug == 0 {
 		t.Errorf("dug nothing: %v", g.Message)
+	}
+
+	// Diagonally, no bolt comes out.
+	g, r = roomGame(t, 4, 3)
+	g.Player, g.Facing = Point{r.X, r.Y}, "upleft"
+	tiles := slices.Clone(g.Level.Tiles)
+	wave(t, g, "tonneru")
+	if !slices.Equal(tiles, g.Level.Tiles) || !strings.Contains(g.Message, "斜めには魔法弾が出なかった。") {
+		t.Errorf("diagonally: %q", g.Message)
 	}
 }
 
