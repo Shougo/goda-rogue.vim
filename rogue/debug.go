@@ -57,28 +57,8 @@ func (g *Game) debug(args []string) error {
 		return fmt.Errorf("debug: not enabled (the rule デバッグ of the dungeon, or g:goda_rogue#debug)")
 	}
 	if len(args) == 0 {
-		p := &Prompt{Title: phrase("デバッグ"), kind: promptDebug}
-		for _, c := range debugMenu {
-			p.Choices = append(p.Choices, c.label)
-		}
-		g.Prompt = p
+		g.debugPrompt()
 		return nil
-	}
-	arg := func(i int) (int, error) {
-		if len(args) <= i {
-			return 0, fmt.Errorf("debug %s: a number expected", args[0])
-		}
-		n, err := strconv.Atoi(args[i])
-		if err != nil {
-			return 0, fmt.Errorf("debug %s: %w", args[0], err)
-		}
-		return n, nil
-	}
-	name := func() (string, error) {
-		if len(args) < 2 {
-			return "", fmt.Errorf("debug %s: an ID expected", args[0])
-		}
-		return args[1], nil
 	}
 	if len(args) == 1 && (args[0] == debugItem || args[0] == debugMonster) {
 		// Without its ID: asked, with completion.
@@ -87,45 +67,11 @@ func (g *Game) debug(args []string) error {
 	}
 	switch args[0] {
 	case debugFloor:
-		n, err := arg(1)
-		if err != nil {
-			return err
-		}
-		if n < 1 || n > g.Dungeon.Floors {
-			return fmt.Errorf("debug floor: %d is not a floor of 1 to %d", n, g.Dungeon.Floors)
-		}
-		g.debugUsed(args)
-		g.Depth = n - 1
-		g.descend()
+		return g.debugToFloor(args)
 	case debugItem:
-		id, err := name()
-		if err != nil {
-			return err
-		}
-		def := g.Dungeon.Item(id)
-		if def == nil {
-			return fmt.Errorf("debug item: no item %q", id)
-		}
-		g.debugUsed(args)
-		g.giveItem(def)
+		return g.debugGive(args)
 	case debugMonster:
-		id, err := name()
-		if err != nil {
-			return err
-		}
-		def := g.Dungeon.Monster(id)
-		if def == nil {
-			return fmt.Errorf("debug monster: no monster %q", id)
-		}
-		g.debugUsed(args)
-		m := g.spawnNear(def)
-		if m == nil {
-			g.say("敵を置く場所がない。")
-			return nil
-		}
-		// Not a spawned one: it gives EXP.
-		m.Spawned = false
-		g.sayf("%sが現れた。", m.Name)
+		return g.debugSummon(args)
 	case debugReveal:
 		g.debugUsed(args)
 		g.light()
@@ -171,6 +117,87 @@ func (g *Game) debug(args []string) error {
 	default:
 		return fmt.Errorf("debug: unknown command %q", args[0])
 	}
+	return nil
+}
+
+// debugPrompt asks which command of the debug mode to run.
+func (g *Game) debugPrompt() {
+	p := &Prompt{Title: phrase("デバッグ"), kind: promptDebug}
+	for _, c := range debugMenu {
+		p.Choices = append(p.Choices, c.label)
+	}
+	g.Prompt = p
+}
+
+// debugNumber is the argument i of the debug command args, a number.
+func debugNumber(args []string, i int) (int, error) {
+	if len(args) <= i {
+		return 0, fmt.Errorf("debug %s: a number expected", args[0])
+	}
+	n, err := strconv.Atoi(args[i])
+	if err != nil {
+		return 0, fmt.Errorf("debug %s: %w", args[0], err)
+	}
+	return n, nil
+}
+
+// debugID is the ID the debug command args takes.
+func debugID(args []string) (string, error) {
+	if len(args) < 2 {
+		return "", fmt.Errorf("debug %s: an ID expected", args[0])
+	}
+	return args[1], nil
+}
+
+// debugToFloor takes the player to the floor of args.
+func (g *Game) debugToFloor(args []string) error {
+	n, err := debugNumber(args, 1)
+	if err != nil {
+		return err
+	}
+	if n < 1 || n > g.Dungeon.Floors {
+		return fmt.Errorf("debug floor: %d is not a floor of 1 to %d", n, g.Dungeon.Floors)
+	}
+	g.debugUsed(args)
+	g.Depth = n - 1
+	g.descend()
+	return nil
+}
+
+// debugGive gives the player the item of args.
+func (g *Game) debugGive(args []string) error {
+	id, err := debugID(args)
+	if err != nil {
+		return err
+	}
+	def := g.Dungeon.Item(id)
+	if def == nil {
+		return fmt.Errorf("debug item: no item %q", id)
+	}
+	g.debugUsed(args)
+	g.giveItem(def)
+	return nil
+}
+
+// debugSummon puts the monster of args near the player.
+func (g *Game) debugSummon(args []string) error {
+	id, err := debugID(args)
+	if err != nil {
+		return err
+	}
+	def := g.Dungeon.Monster(id)
+	if def == nil {
+		return fmt.Errorf("debug monster: no monster %q", id)
+	}
+	g.debugUsed(args)
+	m := g.spawnNear(def)
+	if m == nil {
+		g.say("敵を置く場所がない。")
+		return nil
+	}
+	// Not a spawned one: it gives EXP.
+	m.Spawned = false
+	g.sayf("%sが現れた。", m.Name)
 	return nil
 }
 
