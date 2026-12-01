@@ -1173,46 +1173,56 @@ func (l *loader) percentCol(r row, col string, def int) int {
 func (l *loader) loadSeals() {
 	d := l.d
 	for _, row := range l.table("seals.txt", "印", "名前", "効果", "強さ") {
-		s := &SealDef{Glyph: row.cols["印"], Name: row.cols["名前"], Effect: SealEffect(row.cols["効果"])}
-		if e, ok := oldSealEffects[s.Effect]; ok {
-			s.Effect = e
-		}
-		if len([]rune(s.Glyph)) != 1 {
-			l.errorf(row.file, row.n, "印: want one character, not %q", s.Glyph)
-		}
-		if !slices.Contains(sealEffects, s.Effect) {
-			l.errorf(row.file, row.n, "効果: unknown %q", s.Effect)
-		}
-		s.Strength = l.int(row, "強さ", 0)
-		s.AsSeal = s.Strength
-		if v, ok := row.cols["印の強さ"]; ok && v != "" && v != "-" {
-			s.AsSeal = l.int(row, "印の強さ", 0)
-		}
-		if t, ok := row.cols["対象"]; ok && t != "" && t != "-" {
-			if !slices.Contains(attrs, t) {
-				l.errorf(row.file, row.n, "対象: want one of %s, not %q", strings.Join(attrs, ", "), t)
-			}
-			s.Target = t
-		}
-		if s.Effect == SealSlay && s.Target == "" {
-			l.errorf(row.file, row.n, "対象: a seal of %s needs one", SealSlay)
-		}
-		if f, ok := row.cols["付く先"]; ok {
-			s.For = Category(f)
-			if s.For != CategoryWeapon && s.For != CategoryShield {
-				l.errorf(row.file, row.n, "付く先: want %s or %s, not %q", CategoryWeapon, CategoryShield, f)
-			}
-		}
-		// One glyph, two seals: one for weapons and one for shields
-		// (a material gives either, by what it is merged into).
-		for _, o := range d.Seals {
-			if o.Glyph == s.Glyph && (o.For == "" || s.For == "" || o.For == s.For) {
-				l.errorf(row.file, row.n, "the seal %q again", s.Glyph)
-				break
-			}
+		s := l.readSeal(row)
+		if d.sealTaken(s) {
+			l.errorf(row.file, row.n, "the seal %q again", s.Glyph)
 		}
 		d.Seals = append(d.Seals, s)
 	}
+}
+
+// readSeal reads the seal of a row of seals.txt.
+func (l *loader) readSeal(r row) *SealDef {
+	s := &SealDef{Glyph: r.cols["印"], Name: r.cols["名前"], Effect: SealEffect(r.cols["効果"])}
+	if e, ok := oldSealEffects[s.Effect]; ok {
+		s.Effect = e
+	}
+	if len([]rune(s.Glyph)) != 1 {
+		l.errorf(r.file, r.n, "印: want one character, not %q", s.Glyph)
+	}
+	if !slices.Contains(sealEffects, s.Effect) {
+		l.errorf(r.file, r.n, "効果: unknown %q", s.Effect)
+	}
+	s.Strength = l.int(r, "強さ", 0)
+	s.AsSeal = s.Strength
+	if v, ok := r.cols["印の強さ"]; ok && v != "" && v != "-" {
+		s.AsSeal = l.int(r, "印の強さ", 0)
+	}
+	if t, ok := r.cols["対象"]; ok && t != "" && t != "-" {
+		if !slices.Contains(attrs, t) {
+			l.errorf(r.file, r.n, "対象: want one of %s, not %q", strings.Join(attrs, ", "), t)
+		}
+		s.Target = t
+	}
+	if s.Effect == SealSlay && s.Target == "" {
+		l.errorf(r.file, r.n, "対象: a seal of %s needs one", SealSlay)
+	}
+	if f, ok := r.cols["付く先"]; ok {
+		s.For = Category(f)
+		if s.For != CategoryWeapon && s.For != CategoryShield {
+			l.errorf(r.file, r.n, "付く先: want %s or %s, not %q", CategoryWeapon, CategoryShield, f)
+		}
+	}
+	return s
+}
+
+// sealTaken says whether the glyph of s is a seal already. One glyph may
+// be two seals: one for weapons and one for shields (a material gives
+// either, by what it is merged into).
+func (d *Dungeon) sealTaken(s *SealDef) bool {
+	return slices.ContainsFunc(d.Seals, func(o *SealDef) bool {
+		return o.Glyph == s.Glyph && (o.For == "" || s.For == "" || o.For == s.For)
+	})
 }
 
 // oldSealEffects are the names of effects of seals before they were
