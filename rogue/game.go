@@ -329,7 +329,12 @@ func (g *Game) newLevel(rng *rand.Rand) {
 		}
 	}
 	if c.Water > 0 && !g.Level.Maze && len(g.Level.Rooms) > 1 && rng.IntN(100) < c.Water {
-		g.Level.flood(rng)
+		// (No roll without 水路全体: the floors stay as they were.)
+		if c.WholeWater > 0 && rng.IntN(100) < c.WholeWater {
+			g.Level.floodAll()
+		} else {
+			g.Level.flood(rng)
+		}
 	}
 	// (No roll without them: the floors stay as they were.)
 	if c.Pillars > 0 && !g.Level.Maze {

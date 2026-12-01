@@ -132,6 +132,10 @@ type Rules struct {
 	// PlayerThrowRate and MonsterThrowRate are the hit rates of what the
 	// player and the monsters throw and shoot.
 	PlayerThrowRate, MonsterThrowRate int
+	// HiddenItems and HiddenTraps are the shares (%) of the pillars and
+	// sparkling walls that hide an item and a trap; the rest hide a
+	// monster (rules.txt 隠れた道具, 隠れた罠, optional: 50, 20).
+	HiddenItems, HiddenTraps int
 	// Fixed is the rules of a problem (problem.go): no randomness of the
 	// damage, no monster lingering, no wind.
 	Fixed bool
@@ -546,7 +550,11 @@ type FloorCounts struct {
 	// has pillars (柱), Sparkles how many sparkling walls (キラキラ壁) the
 	// floor has, min-max: each hides an item, a trap or a monster
 	// (hidden.go). Optional: none.
-	Pillars                  int
+	Pillars int
+	// WholeWater is the chance (%) that the waterways of a floor that has
+	// them (Water) spread over all of it (水路全体, optional: none, as
+	// Maka's フロア全体率).
+	WholeWater               int
 	MinSparkles, MaxSparkles int
 	Brightness               Brightness
 	// SpawnTurns and MaxMonsters are the lingering of the floors (湧き
@@ -916,6 +924,7 @@ func (l *loader) loadRules() {
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
 		"超過攻撃", "超過防御", "特殊モンスターハウス", "特殊モンスターハウス（巻物）",
 		"深さ補正開始", "深さ補正", "深さ補正の間隔", "深さ補正の対象",
+		"隠れた道具", "隠れた罠",
 	}
 	rk := l.keys("rules.txt", known)
 	// extra_rules.txt (optional) overrides keys of rules.txt: a dungeon on
@@ -960,6 +969,16 @@ func (l *loader) loadRules() {
 				l.errorf("rules.txt", ln.n, "深さ補正の対象: want 攻撃 or HPと攻撃, not %q", ln.fields[1])
 			}
 		}
+	}
+	r.HiddenItems, r.HiddenTraps = defaultHiddenItems, defaultHiddenTraps
+	if _, ok := rk["隠れた道具"]; ok {
+		r.HiddenItems = l.keyInt("rules.txt", rk, "隠れた道具", 0)
+	}
+	if _, ok := rk["隠れた罠"]; ok {
+		r.HiddenTraps = l.keyInt("rules.txt", rk, "隠れた罠", 0)
+	}
+	if r.HiddenItems+r.HiddenTraps > 100 {
+		l.errorf("rules.txt", 0, "隠れた道具 and 隠れた罠: %d%% together", r.HiddenItems+r.HiddenTraps)
 	}
 	r.Capacity = l.keyInt("rules.txt", rk, "持ち物の数", 1)
 	r.CrackStages = l.keyInt("rules.txt", rk, "ひびの段階", 0)
@@ -1461,7 +1480,7 @@ func (l *loader) loadFloors() {
 		}
 		c.BigRoom, c.Maze, c.House = percent("大部屋"), percent("迷路"), percent("モンスターハウス")
 		c.Shop, c.Water = percent("店"), percent("水路")
-		c.Pillars = percent("柱")
+		c.Pillars, c.WholeWater = percent("柱"), percent("水路全体")
 		if v, ok := row.cols["キラキラ壁"]; ok && v != "-" {
 			c.MinSparkles, c.MaxSparkles = l.span(row, "キラキラ壁")
 		}

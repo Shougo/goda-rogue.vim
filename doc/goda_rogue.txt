@@ -1006,7 +1006,10 @@ The built-in dungeons:
 				default; |goda-rogue-debug|), for the makers
 				of a dungeon, and what money thrown deals
 				(お金投げ: its amount divided by it, default
-				10).  The hit rates are percents: of the
+				10), and what the pillars and the sparkling
+				walls hide (隠れた道具 and 隠れた罠, the
+				percents of an item and of a trap, default
+				50 and 20; the rest a monster).  The hit rates are percents: of the
 				player (主の命中), of the monsters (敵の命中,
 				on the player and on an ally), and,
 				optional, of the allies (仲間の命中, default
@@ -1478,9 +1481,12 @@ The built-in dungeons:
 				to how many (湧きターン, 最大モンスター数,
 				optional, - for those of rules.txt); the
 				chance (%) that a room of 7x5 or more has
-				pillars (柱, optional), and how many
-				sparkling walls (キラキラ壁, min-max,
-				optional), a table.
+				pillars (柱, optional), how many sparkling
+				walls (キラキラ壁, min-max, optional), and
+				the chance (%) that the waterways of a floor
+				spread over all of it (水路全体, optional:
+				the rock that no floor touches turns to
+				water), a table.
 	growth.txt		The growth tables: the total EXP for each
 				level from 2, and the HP, attack and defense
 				a level adds, a table.

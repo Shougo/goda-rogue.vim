@@ -449,6 +449,34 @@ func (l *Level) flood(rng *rand.Rand) {
 	}
 }
 
+// floodAll spreads the waterways over the floor (水路全体): the rock that
+// no floor touches turns to water, so the rooms and the corridors keep
+// their walls, in a sea that those that swim or float go over.
+func (l *Level) floodAll() {
+	var water []Point
+	for y := 1; y < l.H-1; y++ {
+		for x := 1; x < l.W-1; x++ {
+			p := Point{x, y}
+			if l.At(p) != TileRock {
+				continue
+			}
+			touched := false
+			for _, d := range Directions {
+				if l.At(p.Add(d)).Walkable() {
+					touched = true
+					break
+				}
+			}
+			if !touched {
+				water = append(water, p)
+			}
+		}
+	}
+	for _, p := range water {
+		l.set(p, TileWater)
+	}
+}
+
 // wet says whether the room r has water (flood): no shop opens there.
 func (l *Level) wet(r Room) bool {
 	for y := r.Y; y < r.Y+r.H; y++ {

@@ -79,3 +79,44 @@ func TestHidden(t *testing.T) {
 		t.Errorf("loaded %+v", x)
 	}
 }
+
+// TestFloodAll: 水路全体 turns the rock no floor touches to water: the
+// rooms and corridors keep their walls, and stay joined.
+func TestFloodAll(t *testing.T) {
+	for seed := range uint64(50) {
+		l := Generate(rand.New(rand.NewPCG(seed, 3)))
+		walkable := 0
+		for _, tt := range l.Tiles {
+			if tt.Walkable() {
+				walkable++
+			}
+		}
+		l.floodAll()
+		water, after := 0, 0
+		for i, tt := range l.Tiles {
+			p := Point{i % l.W, i / l.W}
+			switch tt {
+			case TileWater:
+				water++
+				for _, d := range Directions {
+					if l.At(p.Add(d)).Walkable() {
+						t.Fatalf("seed %d: water at %v next to the floor", seed, p)
+					}
+				}
+				if p.X == 0 || p.Y == 0 || p.X == l.W-1 || p.Y == l.H-1 {
+					t.Fatalf("seed %d: water on the edge %v", seed, p)
+				}
+			case TileRoom, TileCorridor:
+				after++
+			}
+		}
+		if water == 0 || after != walkable {
+			t.Fatalf("seed %d: %d water, %d floor of %d", seed, water, after, walkable)
+		}
+	}
+	// The rules of what they hide.
+	d := cave()
+	if d.Rules.HiddenItems != 50 || d.Rules.HiddenTraps != 20 {
+		t.Errorf("hidden %d %d", d.Rules.HiddenItems, d.Rules.HiddenTraps)
+	}
+}

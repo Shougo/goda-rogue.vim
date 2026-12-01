@@ -29,11 +29,11 @@ type Hidden struct {
 	Monster *MonsterDef
 }
 
-// The shares (%) of what a pillar or a sparkling wall hides: an item, a
-// trap, else a monster.
+// The shares (%) of what a pillar or a sparkling wall hides, unless
+// rules.txt says (隠れた道具, 隠れた罠): an item, a trap, else a monster.
 const (
-	hiddenItemShare = 50
-	hiddenTrapShare = 20
+	defaultHiddenItems = 50
+	defaultHiddenTraps = 20
 )
 
 // raisePillars puts pillars in the rooms of 7x5 or more, by the chance
@@ -120,9 +120,9 @@ func (g *Game) fillHidden(rng *rand.Rand) {
 	for _, p := range ps {
 		h := g.Level.Hidden[p]
 		switch n := rng.IntN(100); {
-		case n < hiddenItemShare:
+		case n < d.Rules.HiddenItems:
 			h.Item = g.newItem(rng, p)
-		case n < hiddenItemShare+hiddenTrapShare && len(d.TrapRows) > 0:
+		case n < d.Rules.HiddenItems+d.Rules.HiddenTraps && len(d.TrapRows) > 0:
 			h.Trap = d.Trap(pick(rng, d.TrapRows, g.Depth))
 		default:
 			h.Monster = d.Monster(pick(rng, d.MonsterRows, g.Depth))
