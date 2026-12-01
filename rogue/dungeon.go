@@ -1569,35 +1569,32 @@ const maxRank = 4
 
 // Monster returns the monster id, or nil.
 func (d *Dungeon) Monster(id string) *MonsterDef {
-	if d.monsterByID != nil {
-		return d.monsterByID[id]
-	}
-	for _, m := range d.Monsters {
-		if m.ID == id {
-			return m
-		}
-	}
-	return nil
+	return lookupID(d.monsterByID, d.Monsters, id, func(m *MonsterDef) string { return m.ID })
 }
 
 // Item returns the item id, or nil.
 func (d *Dungeon) Item(id string) *ItemDef {
-	if d.itemByID != nil {
-		return d.itemByID[id]
+	return lookupID(d.itemByID, d.Items, id, func(it *ItemDef) string { return it.ID })
+}
+
+// lookupID returns the definition id of all, by the index once it is
+// made (index), else the first of all with that id; nil if none.
+func lookupID[T any](index map[string]*T, all []*T, id string, idOf func(*T) string) *T {
+	if index != nil {
+		return index[id]
 	}
-	for _, it := range d.Items {
-		if it.ID == id {
-			return it
+	for _, x := range all {
+		if idOf(x) == id {
+			return x
 		}
 	}
 	return nil
 }
 
 // index makes the indexes of the items, the monsters and the traps by ID,
-// and of the seals by glyph,
-// once they are all read (the first of an ID, as the lookups without them
-// find): Item, Monster and Trap are called a lot (the checks of the item
-// tables, the floors).
+// and of the seals by glyph, once they are all read (the first of an ID,
+// as the lookups without them find): Item, Monster and Trap are called a
+// lot (the checks of the item tables, the floors).
 func (d *Dungeon) index() {
 	d.itemByID = byID(d.Items, func(it *ItemDef) string { return it.ID })
 	d.monsterByID = byID(d.Monsters, func(m *MonsterDef) string { return m.ID })
@@ -1702,15 +1699,7 @@ func (d *Dungeon) ofRank(rank int) []*MonsterDef {
 
 // Trap returns the trap id, or nil.
 func (d *Dungeon) Trap(id string) *TrapDef {
-	if d.trapByID != nil {
-		return d.trapByID[id]
-	}
-	for _, t := range d.Traps {
-		if t.ID == id {
-			return t
-		}
-	}
-	return nil
+	return lookupID(d.trapByID, d.Traps, id, func(t *TrapDef) string { return t.ID })
 }
 
 // Seal returns the seal of the glyph, or nil: the first, if the glyph
