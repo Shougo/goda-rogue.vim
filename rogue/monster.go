@@ -208,92 +208,87 @@ func (g *Game) monstersAct() {
 // act is one action of m: attack a foe next to it, or step toward where it
 // is heading. It says whether m attacked.
 func (g *Game) act(m *Monster) bool {
-	if m.Keeper && !m.Angry {
-		g.actKeeper(m)
-		return false
+	if acted, hit := g.actState(m); acted {
+		return hit
 	}
-	if m.Fused {
-		g.explode(m)
+	if acted, hit := g.actPlan(m); acted {
+		return hit
+	}
+	if g.attackNext(m) || g.reachAbility(m) {
 		return true
 	}
-	if m.Dozing {
-		g.stir(m)
-		return false
-	}
-	if m.Confused > 0 {
-		return g.actConfused(m)
-	}
-	if m.Blind > 0 {
-		g.actBlind(m)
-		return false
-	}
-	if m.Ally {
-		return g.actAlly(m)
-	}
-	if m.Zowa > 0 {
-		return g.actZowa(m)
-	}
-	if g.sanctuary(g.Player) {
-		return g.actSanctuary(m)
-	}
-	if g.erratic(m) {
-		return false
-	}
+	g.head(m)
+	return false
+}
 
+// actState is the action of m in a state that decides it: a calm
+// shopkeeper, a monster about to explode, dozing, confused, blind, an
+// ally, ぞわぞわ, the player on a sanctuary, or a step at random. It says
+// whether m acted so, and whether it attacked.
+func (g *Game) actState(m *Monster) (acted, hit bool) {
+	switch {
+	case m.Keeper && !m.Angry:
+		g.actKeeper(m)
+		return true, false
+	case m.Fused:
+		g.explode(m)
+		return true, true
+	case m.Dozing:
+		g.stir(m)
+		return true, false
+	case m.Confused > 0:
+		return true, g.actConfused(m)
+	case m.Blind > 0:
+		g.actBlind(m)
+		return true, false
+	case m.Ally:
+		return true, g.actAlly(m)
+	case m.Zowa > 0:
+		return true, g.actZowa(m)
+	case g.sanctuary(g.Player):
+		return true, g.actSanctuary(m)
+	}
+	return g.erratic(m), false
+}
+
+// actPlan is the action of m by its abilities, before it fights: flee,
+// help another, set a trap, hunt in a pack, or go for an item to throw.
+// It says whether m acted so, and whether it attacked.
+func (g *Game) actPlan(m *Monster) (acted, hit bool) {
 	if m.Fled && g.flee(m) {
-		return false
+		return true, false
 	}
 	if _, ok := m.ability(AbilityFlee); ok && g.sees(m.Pos, g.Player) && g.flee(m) {
-		return false
+		return true, false
 	}
 	if g.support(m) {
-		return false
+		return true, false
 	}
 	if a, ok := m.ability(AbilityTrap); ok && chebyshev(m.Pos, g.Player) > 1 && g.rng.IntN(100) < a.Values[0] && g.setTrap(m) {
-		return false
+		return true, false
 	}
 	if acted, hit := g.hunt(m); acted {
-		return hit
+		return true, hit
 	}
 	if p, ok := g.itemToThrow(m); ok {
 		// An urchin goes for the items it sees before the player.
 		m.target, m.hasTarget = p, true
 		if g.stepToward(m, p) {
-			return false
+			return true, false
 		}
 	}
-	// Attack the player first (or steal from it), then an ally.
+	return false, false
+}
+
+// attackNext attacks the player next to m first (or does what m does
+// instead of a blow), then an ally next to it. It says whether m
+// attacked.
+func (g *Game) attackNext(m *Monster) bool {
 	for _, d := range around {
 		if m.Pos.Add(d) == g.Player && g.clearFrom(m.Pos, d) && g.Level.At(m.Pos).Open() {
-			if a, ok := m.ability(AbilitySteal); ok && g.thieve(m, a) {
-				return true
+			if !g.insteadOfBlow(m) {
+				g.hitPlayer(m)
 			}
-			if a, ok := m.ability(AbilityRot); ok && g.spoil(m, a) {
-				return true
-			}
-			if g.suck(m) {
-				return true
-			}
-			if a, ok := m.ability(AbilityCurse); ok && g.curser(m, a) {
-				return true
-			}
-			if a, ok := m.ability(AbilityHunger); ok && g.starve(m, a) {
-				return true
-			}
-			if a, ok := m.ability(AbilityWarp); ok && g.warpBy(m, a) {
-				return true
-			}
-			if a, ok := m.ability(AbilityRuin); ok && g.ruin(m, a) {
-				return true
-			}
-			if a, ok := m.ability(AbilityAfflict); ok && g.afflictBy(m, a) {
-				return true
-			}
-			if a, ok := m.ability(AbilityRust); ok && g.rustBy(m, a) {
-				// (It never attacks.)
-				return true
-			}
-			g.hitPlayer(m)
 			return true
 		}
 	}
@@ -303,10 +298,45 @@ func (g *Game) act(m *Monster) bool {
 			return true
 		}
 	}
-	if g.reachAbility(m) {
+	return false
+}
+
+// insteadOfBlow is what m next to the player does instead of a blow, by
+// its abilities, tried in this order: steal, rot, suck in, curse, make
+// hungry, warp, ruin, bring a state, rust. It says whether m did one.
+func (g *Game) insteadOfBlow(m *Monster) bool {
+	if a, ok := m.ability(AbilitySteal); ok && g.thieve(m, a) {
 		return true
 	}
+	if a, ok := m.ability(AbilityRot); ok && g.spoil(m, a) {
+		return true
+	}
+	if g.suck(m) {
+		return true
+	}
+	if a, ok := m.ability(AbilityCurse); ok && g.curser(m, a) {
+		return true
+	}
+	if a, ok := m.ability(AbilityHunger); ok && g.starve(m, a) {
+		return true
+	}
+	if a, ok := m.ability(AbilityWarp); ok && g.warpBy(m, a) {
+		return true
+	}
+	if a, ok := m.ability(AbilityRuin); ok && g.ruin(m, a) {
+		return true
+	}
+	if a, ok := m.ability(AbilityAfflict); ok && g.afflictBy(m, a) {
+		return true
+	}
+	// (A rusting one never attacks.)
+	a, ok := m.ability(AbilityRust)
+	return ok && g.rustBy(m, a)
+}
 
+// head steps m toward where it is heading: the player it knows of, or a
+// tile of a random room it wanders to.
+func (g *Game) head(m *Monster) {
 	if _, walls := m.ability(AbilityWalls); m.Hunter || walls || g.sees(m.Pos, g.Player) || g.wears(EffectCall) {
 		m.target, m.hasTarget = g.Player, true
 	} else if !m.hasTarget || m.Pos == m.target {
@@ -317,7 +347,6 @@ func (g *Game) act(m *Monster) bool {
 		// Stuck: go somewhere else next time.
 		m.hasTarget = false
 	}
-	return false
 }
 
 // actAlly is one action of an ally: attack an enemy next to it, then as
