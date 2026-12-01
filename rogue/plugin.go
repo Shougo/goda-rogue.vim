@@ -177,6 +177,9 @@ type StartOptions struct {
 	// ChallengeNumber is the number the challenge asks (? in its
 	// rules), if it does.
 	ChallengeNumber int `json:"challenge_number"`
+	// Problem is the ID of a problem to solve (goda_rogue#problems()),
+	// set/name; its dungeon is the problem's.
+	Problem string `json:"problem"`
 	// Keep is how many replays of the runs before are kept, when the
 	// replay file is made anew (keepReplay); 0 for none.
 	Keep int `json:"keep"`
@@ -408,7 +411,13 @@ func (p *Plugin) do(action string, args []string) (err error) {
 	if err := p.rec.Action(g.PlayTime(), action, args, events); err != nil {
 		return fmt.Errorf("replay %s: %w", p.rec.Path, err)
 	}
-	if g.Over != "" {
+	if g.Over != "" && g.Problem != nil {
+		// A problem: problems.tsv, not the records.
+		path := filepath.Join(filepath.Dir(p.rec.Path), problemsFile)
+		if err := appendProblemRecord(path, g); err != nil {
+			return fmt.Errorf("problems %s: %w", path, err)
+		}
+	} else if g.Over != "" {
 		// The run has just ended: its record.
 		path := filepath.Join(filepath.Dir(p.rec.Path), recordsFile)
 		if err := appendRecord(path, recordOf(g)); err != nil {
@@ -552,6 +561,14 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 					opts.Dungeon = StateDungeon(opts.State)
 				}
 			}
+			var problem *Problem
+			if opts.Problem != "" {
+				var err error
+				if problem, err = FindProblem(opts.Problem, userProblemDir(userDungeonDir)); err != nil {
+					return nil, err
+				}
+				opts.Dungeon, opts.Debug, opts.Challenge = StateDungeon(problem.Text), false, ""
+			}
 			if opts.Dungeon == "" {
 				opts.Dungeon = DefaultDungeon
 			}
@@ -571,8 +588,16 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 					return nil, err
 				}
 			}
+			var g *Game
+			if problem != nil {
+				if g, err = NewProblemGame(d, problem); err != nil {
+					return nil, err
+				}
+			}
 			p.stop()
-			g := NewGame(d, opts.Seed)
+			if g == nil {
+				g = NewGame(d, opts.Seed)
+			}
 			g.DebugMode = opts.Debug
 			if challenge != nil {
 				g.say("縛り：" + challenge.Name + "。")
@@ -597,6 +622,31 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 				}
 			}
 			return sdk.Generic(g.Render(size))
+		},
+		"problems": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var dataDir string
+			if err := sdk.DecodeArgs(params, &dataDir); err != nil {
+				return nil, err
+			}
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			sets, err := ProblemSets(userProblemDir(userDungeonDir))
+			if err != nil {
+				return nil, err
+			}
+			solved := solvedProblems(filepath.Join(dataDir, problemsFile))
+			list := []map[string]any{}
+			for _, s := range sets {
+				ps := []map[string]any{}
+				for _, pr := range s.Problems {
+					ps = append(ps, map[string]any{
+						"id": pr.ID(), "title": pr.Title, "description": pr.Description,
+						"goal": string(pr.Goal), "solved": solved[pr.ID()],
+					})
+				}
+				list = append(list, map[string]any{"id": s.ID, "name": s.Name, "problems": ps})
+			}
+			return list, nil
 		},
 		"user_dungeons": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
 			var dir string

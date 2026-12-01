@@ -103,7 +103,7 @@ func (g *Game) hitPlayerWith(it *Item, m *Monster) {
 	g.say(g.Name(it) + "が当たった。")
 	switch {
 	case it.Def.Category == CategoryArrow:
-		g.playerHurt(damage(g.rng, m.Attack/2+it.Def.Strength, g.Defense(), r.DefenseK), m)
+		g.playerHurt(damage(g.rng, m.Attack/2+it.Def.Strength, g.Defense(), r), m)
 		return
 	case it.Def.Category == CategoryGrass && it.Def.Effect == EffectFire && !it.Cursed:
 		g.identify(it)
@@ -254,7 +254,7 @@ func (g *Game) reflectThrown(m *Monster, it *Item) bool {
 		r := g.Dungeon.Rules
 		attack := playerAttack(g.PlayerLevel, g.CurrentStrength())/2 + it.Def.Strength
 		g.say(g.Name(it) + "が当たった。")
-		g.playerHurt(damage(g.rng, attack, g.Defense(), r.DefenseK), m)
+		g.playerHurt(damage(g.rng, attack, g.Defense(), r), m)
 		return true
 	}
 	g.landThrown(it, g.Player)

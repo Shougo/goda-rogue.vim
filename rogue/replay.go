@@ -75,6 +75,9 @@ type Replay struct {
 	// Challenge is the challenge of the run, if any: its ID, name and
 	// rules (challenge ID<TAB>name<TAB>rules).
 	Challenge *Challenge
+	// Problem is the problem the run is, if any (problem set<TAB>name, and
+	// problem_text, its file quoted).
+	Problem *Problem
 	// Events are those before the first action (the first floor).
 	Events  []string
 	Actions []ReplayAction
@@ -140,6 +143,7 @@ func ReadReplay(path string) (*Replay, error) {
 // ParseReplay reads a replay. Its errors begin with the line number.
 func ParseReplay(r io.Reader) (*Replay, error) {
 	rp := &Replay{}
+	var problemSet, problemName, problemText string
 	sc := bufio.NewScanner(r)
 	sc.Buffer(nil, 1<<20)
 	n := 0
@@ -151,6 +155,13 @@ func ParseReplay(r io.Reader) (*Replay, error) {
 			switch {
 			case line == "---":
 				header = false
+				if problemText != "" {
+					p, err := parseProblem(problemSet, problemName, problemText)
+					if err != nil {
+						return nil, fmt.Errorf("%d: problem: %w", n, err)
+					}
+					rp.Problem = p
+				}
 			case line == "" || strings.HasPrefix(line, "#"):
 			default:
 				key, value, _ := strings.Cut(line, "\t")
@@ -176,6 +187,18 @@ func ParseReplay(r io.Reader) (*Replay, error) {
 					rp.Revision = value
 				case "debug":
 					rp.Debug = value == "1"
+				case "problem":
+					f := strings.Split(value, "\t")
+					if len(f) != 2 {
+						return nil, fmt.Errorf("%d: problem: want the set and the name", n)
+					}
+					problemSet, problemName = f[0], f[1]
+				case "problem_text":
+					text, err := strconv.Unquote(value)
+					if err != nil {
+						return nil, fmt.Errorf("%d: problem_text: %w", n, err)
+					}
+					problemText = text
 				case "challenge":
 					f := strings.Split(value, "\t")
 					if len(f) != 3 {
@@ -266,7 +289,15 @@ func (rp *Replay) NewReplayGame(d *Dungeon) (*Game, error) {
 		return nil, fmt.Errorf("%w: the dungeon %q has changed (hash %s, the replay's %s)",
 			ErrReplayMismatch, d.ID, d.Hash, rp.Hash)
 	}
-	g := NewGame(d, rp.Seed)
+	var g *Game
+	if rp.Problem != nil {
+		var err error
+		if g, err = NewProblemGame(d, rp.Problem); err != nil {
+			return nil, err
+		}
+	} else {
+		g = NewGame(d, rp.Seed)
+	}
 	g.DebugMode = rp.Debug
 	g.Continued = rp.Continued > 0
 	if rp.Challenge != nil {
@@ -397,6 +428,11 @@ func newRecorder(path string, g *Game, from *Replay) (*Recorder, error) {
 	}
 	if c := g.Challenge; c != nil {
 		fmt.Fprintf(&b, "challenge\t%s\t%s\t%s\n", cell(c.ID), cell(c.Name), cell(c.Spec))
+	}
+	if p := g.Problem; p != nil {
+		// (The problem as it was: the file may change.)
+		fmt.Fprintf(&b, "problem\t%s\t%s\n", cell(p.Set), cell(p.Name))
+		fmt.Fprintf(&b, "problem_text\t%s\n", strconv.Quote(p.Text))
 	}
 	if from != nil {
 		fmt.Fprintf(&b, "continued\t%d\n", len(from.Actions))

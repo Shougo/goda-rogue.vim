@@ -129,6 +129,9 @@ type Rules struct {
 	// PlayerThrowRate and MonsterThrowRate are the hit rates of what the
 	// player and the monsters throw and shoot.
 	PlayerThrowRate, MonsterThrowRate int
+	// Fixed is the rules of a problem (problem.go): no randomness of the
+	// damage, no monster lingering, no wind.
+	Fixed bool
 	// Growth is the growth table of the player and of monsters without
 	// one of their own.
 	Growth string

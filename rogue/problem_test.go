@@ -1,0 +1,129 @@
+package rogue
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// solve starts the problem id and plays the actions (action, or action
+// and an argument).
+func solve(t *testing.T, id string, actions ...[]string) *Game {
+	t.Helper()
+	p, err := FindProblem(id, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := LoadBuiltin(StateDungeon(p.Text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := NewProblemGame(d, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range actions {
+		switch a[0] {
+		case "use":
+			// (use an item: its index and the command.)
+			g.Do("inventory", nil)
+			g.Do("choose", []string{a[1]})
+			chooseLabel(t, g, a[2])
+			continue
+		}
+		if err := g.Do(a[0], a[1:]); err != nil {
+			t.Fatalf("%v: %v", a, err)
+		}
+	}
+	return g
+}
+
+// TestProblems: the built-in problems are solved by their solutions.
+func TestProblems(t *testing.T) {
+	sets, err := ProblemSets("")
+	if err != nil || len(sets) == 0 || sets[0].Name != "はじめての問題" || len(sets[0].Problems) < 2 {
+		t.Fatalf("sets %v, %v", sets, err)
+	}
+	// 01: the grass of sleep thrown at the bear, then to the stairs.
+	right := []string{"move", "right"}
+	g := solve(t, "basics/01", []string{"turn", "right"},
+		[]string{"use", "0", "投げる"},
+		[]string{"move", "downright"}, right, right, right, right, right, []string{"stairs"})
+	if g.Over != "問題を解いた" || !g.Cleared {
+		t.Errorf("01: %q at %v, HP %d, log %q", g.Over, g.Player, g.HP, g.Log)
+	}
+	// Fighting it fails.
+	g = solve(t, "basics/01", []string{"attack"}, []string{"attack"}, []string{"attack"})
+	if g.Over == "" || g.Cleared {
+		t.Errorf("01 fighting: %q", g.Over)
+	}
+	// 02: the tunnel from the third row.
+	g = solve(t, "basics/02",
+		[]string{"move", "down"}, []string{"move", "down"}, []string{"turn", "right"},
+		[]string{"use", "0", "振る"},
+		right, right, right, right, right, right, right, []string{"move", "downright"}, []string{"stairs"})
+	if g.Over != "問題を解いた" {
+		t.Errorf("02: %q at %v, log %q", g.Over, g.Player, g.Log)
+	}
+}
+
+// TestProblemRules: a problem has no luck, nor wind, nor lingering, nor
+// debug; its replay replays it; a pit fails it.
+func TestProblemRules(t *testing.T) {
+	g := solve(t, "basics/02")
+	r := g.Dungeon.Rules
+	if r.PlayerHitRate != 100 || r.MonsterThrowRate != 100 || !r.Fixed || g.debugAllowed() {
+		t.Errorf("rules %+v", r)
+	}
+	if n := damage(g.rng, 40, 10, r); n != damage(g.rng, 40, 10, r) {
+		t.Error("damage spread")
+	}
+	if !strings.Contains(strings.Join(g.Log, " "), "問題「壁の向こう」。") {
+		t.Errorf("log %q", g.Log)
+	}
+	for range 3000 {
+		g.Do("wait", nil)
+	}
+	if len(g.Monsters) != 0 || g.Wind != 0 {
+		t.Errorf("monsters %d, wind %d", len(g.Monsters), g.Wind)
+	}
+
+	// Its replay.
+	g = solve(t, "basics/01")
+	path := filepath.Join(t.TempDir(), "p.replay")
+	rec, err := NewRecorder(path, g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.Do("attack", nil)
+	rec.Action(g.PlayTime(), "attack", nil, g.takeEvents())
+	rec.Close()
+	rp, err := ReadReplay(path)
+	if err != nil || rp.Problem == nil || rp.Problem.ID() != "basics/01" {
+		t.Fatalf("replay %+v, %v", rp, err)
+	}
+	if _, err := rp.Play(g.Dungeon, len(rp.Actions)); err != nil {
+		t.Errorf("replayed: %v", err)
+	}
+
+	// A pit fails it.
+	g = solve(t, "basics/02")
+	g.descend()
+	if g.Over != "問題の階から落ちた" || g.Cleared {
+		t.Errorf("pit: %q", g.Over)
+	}
+
+	// The user's problems; a broken one.
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "mine"), 0o755)
+	b, _ := builtinProblems.ReadFile("problems/basics/02.txt")
+	os.WriteFile(filepath.Join(dir, "mine", "a.txt"), b, 0o644)
+	if p, err := FindProblem("user/mine/a", dir); err != nil || p.Title != "壁の向こう" {
+		t.Errorf("user's: %v", err)
+	}
+	os.WriteFile(filepath.Join(dir, "mine", "b.txt"), []byte("問題\tX\n"), 0o644)
+	if _, err := ProblemSets(dir); err == nil || !strings.Contains(err.Error(), "b.txt") {
+		t.Errorf("broken: %v", err)
+	}
+}

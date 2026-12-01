@@ -311,6 +311,9 @@ goda_rogue#start([{options}])
 		  challenge_number
 				The number the challenge asks (? in
 				its rules).
+		  problem	The ID of a problem to solve
+				(|goda-rogue-problems|): its set and
+				its name, "basics/01".
 		A suspended run (|goda-rogue-replays|) is offered to be
 		resumed first.  Called while a run is played, it starts
 		another one: suspend it first to keep it.
@@ -334,6 +337,13 @@ goda_rogue#dungeons()
 		the rule whose number is asked, or "",
 		|goda-rogue-challenges|).  A user's dungeon that cannot be
 		read has "error" too, why (its "description" as well).
+
+                                                       *goda_rogue#problems()*
+goda_rogue#problems()
+		The sets of problems there are (|goda-rogue-problems|): a
+		|List| of |Dictionary| with "id", "name" and "problems" (a
+		|List| of |Dictionary| with "id", "title", "description",
+		"goal" and "solved").
 
                                                         *goda_rogue#version()*
 goda_rogue#version()
@@ -871,6 +881,34 @@ challenge is chosen, and the ? of its name and description become it
 ("最大HP 80 以下"): its records are those of that number.  The
 challenges.txt in |g:goda_rogue#data_dir| are the user's, for every
 dungeon, after its own (their IDs "user/" and theirs).
+
+                                                         *goda-rogue-problems*
+A problem (問題, as Fei's) is a scene to solve: a state file
+(|goda_rogue#dump()|) with its title (問題), what to do (説明, optional) and
+its goal (目標: 階段, going down the stairs; the only goal yet), with a
+terrain (地形) and the player (主人公) on it: >
+	問題	壁の向こう
+	説明	階段の部屋へは道がない。
+	目標	階段
+	ダンジョン	cave
+	主人公	1,1
+	持ち物	tonneru 回数=1
+	地形
+	############
+	#...####...#
+	...
+<
+A problem has no luck: every attack and every throw hits, the damage has
+no randomness, no monster lingers, no wind blows, and the debug mode is
+off; its seed is the same every time.  Going down anything else (a pit)
+fails it.  A set of problems is a directory of them (*.txt, a file a
+problem, by name; header.txt 名前, optional, is its name): the built-in
+ones in "rogue/problems", the user's in "problems" of
+|g:goda_rogue#data_dir| ("user/" and the name of the directory).  They
+are chosen after the dungeons (問題を解く), in any order; the problems
+tried are in "problems.tsv" (date, problem, solved, turns), not in the
+records, and those solved are marked [解いた].  The replay keeps the
+problem as it was.
 
                                                     *goda-rogue-user-dungeons*
 The user's dungeons are in "dungeons" of |g:goda_rogue#data_dir|, a

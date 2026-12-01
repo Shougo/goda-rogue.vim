@@ -710,7 +710,7 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 			if !pierce && g.dodgeThrown(&Item{Def: def, Glyph: def.Glyph, Count: 1}) {
 				return true
 			}
-			n := damage(g.rng, attack, g.Defense(), r.DefenseK)
+			n := damage(g.rng, attack, g.Defense(), r)
 			g.say(def.Name + "が当たった。")
 			if g.playerHurt(n, m) || !pierce {
 				return true
@@ -735,7 +735,7 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 			}
 			continue
 		}
-		n := damage(g.rng, attack, f.Defense, r.DefenseK)
+		n := damage(g.rng, attack, f.Defense, r)
 		n = g.harm(f, n)
 		f.HP -= n
 		// (A blow frees it of かなしばり.)

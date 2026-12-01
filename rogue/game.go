@@ -167,6 +167,8 @@ type Game struct {
 	Continued, Botted bool
 	// Challenge is the challenge of the run (縛り), if any (challenge.go).
 	Challenge *Challenge
+	// Problem is the problem the run is, if any (problem.go).
+	Problem *Problem
 	// Frozen says that the monsters do nothing, and none comes (the debug
 	// command freeze, as the dojo of Shiren 6).
 	Frozen bool
@@ -256,6 +258,11 @@ func seedHash(d *Dungeon, seed string) uint64 {
 // descend makes the next floor. The allies next to the player or in its
 // room come along.
 func (g *Game) descend() {
+	if g.Problem != nil {
+		// (A pit: out of the problem.)
+		g.problemDescends(false)
+		return
+	}
 	if g.Shop != nil && g.debt() > 0 {
 		// Leaving the floor with what it owes (a pit).
 		g.steal()
@@ -752,6 +759,10 @@ func (g *Game) Do(action string, args []string) error {
 			return nil
 		}
 		g.Turn++
+		if g.Problem != nil {
+			g.problemDescends(true)
+			return nil
+		}
 		if g.Depth >= g.Dungeon.Floors {
 			g.end(fmt.Sprintf("%dF を踏破した", g.Depth), true)
 			return nil
@@ -855,7 +866,7 @@ func (g *Game) blow(m *Monster, share float64, ahead bool) {
 		g.say(m.Name + "にかわされた。")
 		return
 	}
-	n := damage(g.rng, g.Attack(), m.Defense, r.DefenseK)
+	n := damage(g.rng, g.Attack(), m.Defense, r)
 	if share < 1 {
 		n = max(int(math.Round(float64(n)*share)), 1)
 	}
@@ -1104,6 +1115,10 @@ func (g *Game) linger() {
 	d := g.Dungeon
 	r := d.Rules
 	spawn, most := d.lingering(g.Depth)
+	if r.Fixed {
+		// (A problem: neither monsters nor wind.)
+		return
+	}
 	if g.wears(EffectCall) {
 		spawn = max(spawn/2, 1)
 	}

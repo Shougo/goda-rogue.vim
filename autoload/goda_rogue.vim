@@ -193,6 +193,7 @@ endfunction
 "		(goda_rogue#dungeons() "challenges").  Default: none.
 "   challenge_number
 "		The number the challenge asks (? in its rules).
+"   problem	The ID of a problem to solve (goda_rogue#problems()).
 " A suspended run is offered to be resumed first.
 function! goda_rogue#start(options = {}) abort
   let options = copy(a:options)
@@ -246,9 +247,38 @@ function! s:choose_dungeon(options) abort
     call s:print_error(v:exception)
     return
   endtry
-  let choices = map(copy(dungeons), {_, d -> s:dungeon_label(d)})
+  let choices = map(copy(dungeons), {_, d -> s:dungeon_label(d)}) + ['問題を解く']
   call s:select(printf('ダンジョン（goda-rogue %s）', game_version), choices,
-        \ {idx -> idx > 0 ? s:dungeon_menu(options, dungeons[idx - 1]) : 0})
+        \ {idx -> idx > len(dungeons) ? s:choose_problem_set(options)
+        \       : idx > 0 ? s:dungeon_menu(options, dungeons[idx - 1]) : 0})
+endfunction
+
+" The sets of problems there are (goda-rogue-problems): a |List| of
+" |Dictionary| with "id", "name" and "problems" (with "id", "title",
+" "description", "goal" and "solved").
+function! goda_rogue#problems() abort
+  return s:request('problems', s:data_dir())
+endfunction
+
+" Ask which set of problems, then which problem, and start it.
+function! s:choose_problem_set(options) abort
+  try
+    let sets = goda_rogue#problems()
+  catch
+    call s:print_error(v:exception)
+    return
+  endtry
+  call s:select('問題集', map(copy(sets), {_, ps -> printf('%s（%d/%d）', ps.name,
+        \ len(filter(copy(ps.problems), 'v:val.solved')), len(ps.problems))}),
+        \ {idx -> idx > 0 ? s:choose_problem(a:options, sets[idx - 1]) : 0})
+endfunction
+
+function! s:choose_problem(options, set) abort
+  call s:select(a:set.name, map(copy(a:set.problems),
+        \ {_, p -> printf('%s%s', p.solved ? '[解いた] ' : '', p.title)}),
+        \ {idx -> idx > 0
+        \   ? s:start_game(extend(copy(a:options), #{problem: a:set.problems[idx - 1].id}))
+        \   : s:choose_problem_set(a:options)})
 endfunction
 
 " The name of {dungeon} (an entry of goda_rogue#dungeons()) in the menus:

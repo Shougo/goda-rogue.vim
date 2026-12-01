@@ -13,8 +13,12 @@ import (
 // (every point of defense cuts the same fraction of the damage, whatever
 // the attack, and defense never makes it 0): randomized by +-1/8, and at
 // least 1. k is a rule of the dungeon.
-func damage(rng *rand.Rand, attack, defense, k int) int {
-	r := 0.875 + rng.Float64()*0.25
+func damage(rng *rand.Rand, attack, defense int, rules Rules) int {
+	k := rules.DefenseK
+	r := 1.0
+	if !rules.Fixed {
+		r = 0.875 + rng.Float64()*0.25
+	}
 	d := float64(attack) * r * float64(k) / float64(k+defense)
 	return max(int(d+0.5), 1)
 }

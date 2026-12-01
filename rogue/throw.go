@@ -105,7 +105,7 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 	switch it.Def.Category {
 	case CategoryArrow:
 		attack := playerAttack(g.PlayerLevel, g.CurrentStrength())/2 + it.Def.Strength
-		n := damage(g.rng, attack, m.Defense, r.DefenseK)
+		n := damage(g.rng, attack, m.Defense, r)
 		if g.PowerUp > 0 {
 			// (Arrows too, not other things thrown: Shougo, 2026-11-27.)
 			n = n * powerUpRate / 100
@@ -121,7 +121,7 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 		// As an arrow, its attack or defense the arrow's attack, and used
 		// up as an arrow (Shougo 2026-12-01).
 		attack := playerAttack(g.PlayerLevel, g.CurrentStrength())/2 + it.Strength()
-		g.hurt(m, damage(g.rng, attack, m.Defense, r.DefenseK))
+		g.hurt(m, damage(g.rng, attack, m.Defense, r))
 		return true
 	case CategoryGrass:
 		if it.Cursed {

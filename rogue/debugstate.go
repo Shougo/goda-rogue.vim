@@ -162,7 +162,8 @@ func (g *Game) loadState(text string) error {
 	inventory := false
 	for _, l := range lines {
 		switch l.key {
-		case "ダンジョン", "階":
+		case "ダンジョン", "階", "問題", "説明", "目標":
+			// (The lines of a problem: problem.go.)
 		case "状態":
 			for _, a := range l.fields {
 				if err := g.playerState(a); err != nil {

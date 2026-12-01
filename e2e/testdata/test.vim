@@ -214,6 +214,33 @@ function! s:start() abort
   call s:check('challenge number', join(getline(1, '$')) =~# '縛り：最大HP 80 以下。', 1)
   call delete(g:goda_rogue#data_dir . '/challenges.txt')
 
+  " A problem: chosen after the dungeons, solved, and noted solved.
+  call goda_rogue#suspend()
+  let g:goda_rogue#prompt_func = function('s:fake_prompt')
+  call goda_rogue#start(#{seed: 'e2e'})
+  if get(s:asked, 'title', '') !~# '^ダンジョン'
+    call s:answer(2)
+  endif
+  call s:check('problems choice', get(s:asked, 'choices', [''])[-1], '問題を解く')
+  call s:answer(len(s:asked.choices))
+  call s:check('problem sets', get(s:asked, 'choices', [''])[0], 'はじめての問題（0/2）')
+  call s:answer(1)
+  call s:answer(2)
+  unlet g:goda_rogue#prompt_func
+  call s:check('problem started', join(getline(1, '$')) =~# '問題「壁の向こう」。', 1)
+  for a in [['move', 'down'], ['move', 'down'], ['turn', 'right']]
+    call goda_rogue#do(a[0], a[1])
+  endfor
+  call goda_rogue#do('inventory')
+  call goda_rogue#do('choose', '0')
+  call goda_rogue#do('choose', '0')
+  for a in repeat([['move', 'right']], 7) + [['move', 'downright']]
+    call goda_rogue#do(a[0], a[1])
+  endfor
+  call goda_rogue#do('stairs')
+  call s:check('problem solved', join(getline(1, '$')) =~# '問題を解いた', 1)
+  call s:check('problem noted', goda_rogue#problems()[0].problems[1].solved, v:true)
+
   " The memos: written when their window is left; the run's goes with a
   " new run, the other stays.
   let game = winnr()

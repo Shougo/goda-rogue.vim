@@ -513,7 +513,7 @@ func (g *Game) hitPlayer(m *Monster) {
 		g.say(name + "の攻撃は空振りした。")
 		return
 	}
-	base := damage(g.rng, m.Attack, g.Defense(), r.DefenseK)
+	base := damage(g.rng, m.Attack, g.Defense(), r)
 	if m.Rage > 0 {
 		base = base * rageRate / 100
 	}
@@ -589,7 +589,7 @@ func (g *Game) hitMonster(a, m *Monster) {
 		}
 		return
 	}
-	n, _ := g.critical(a, damage(g.rng, a.Attack, m.Defense, r.DefenseK), shown)
+	n, _ := g.critical(a, damage(g.rng, a.Attack, m.Defense, r), shown)
 	n = g.harm(m, n)
 	m.HP -= n
 	// (A blow frees it of かなしばり.)
