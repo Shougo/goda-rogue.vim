@@ -692,9 +692,7 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 		return false
 	}
 	def := g.Dungeon.Item(a.Item)
-	pierce := a.Values[3] == 1
-	r := g.Dungeon.Rules
-	attack := m.Attack/2 + def.Strength
+	ar := arrow{from: m, def: def, attack: m.Attack/2 + def.Strength, pierce: a.Values[3] == 1}
 	g.sayf("%sは%sを撃った！", m.Name, def.Name)
 	p := m.Pos
 	for range throwRange {
@@ -703,59 +701,78 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 		}
 		p = p.Add(d)
 		if p == g.Player {
-			if !hits(g.rng, r.MonsterThrowRate) || g.scented(EffectIncenseDodge) {
-				g.say("矢は当たらなかった。")
-				continue
-			}
-			if !pierce && g.dodgeThrown(&Item{Def: def, Glyph: def.Glyph, Count: 1}) {
-				return true
-			}
-			n := damage(g.rng, attack, g.Defense(), r)
-			g.sayf("%sが当たった。", def.Name)
-			if g.playerHurt(n, m) || !pierce {
+			if g.arrowAtPlayer(ar) {
 				return true
 			}
 			continue
 		}
-		f := g.MonsterAt(p)
-		if f == nil {
-			continue
-		}
-		shown := g.sees(g.Player, p)
-		if _, ok := f.ability(AbilityBurn); ok {
-			if shown {
-				g.sayf("%sは%sに燃やされた！", def.Name, f.Name)
-			}
-			return true
-		}
-		f.Dozing = false
-		if !hits(g.rng, r.MonsterThrowRate) || g.scented(EffectIncenseDodge) {
-			if shown {
-				g.sayf("%sは%sに当たらなかった。", def.Name, f.Name)
-			}
-			continue
-		}
-		n := damage(g.rng, attack, f.Defense, r)
-		n = g.harm(f, n)
-		f.HP -= n
-		// (A blow frees it of かなしばり.)
-		f.Bound = 0
-		if shown {
-			g.sayf("%sが%sに当たった。%dのダメージ。", def.Name, f.Name, n)
-		}
-		if f.HP > 0 {
-			g.wounded(f)
-		} else {
-			g.kill(f, m, false, shown)
-		}
-		if !pierce {
+		if f := g.MonsterAt(p); f != nil && g.arrowAt(ar, f) {
 			return true
 		}
 	}
-	if !pierce {
+	if !ar.pierce {
 		g.land(&Item{Def: def, Glyph: def.Glyph, Count: 1}, p)
 	}
 	return true
+}
+
+// arrow is an arrow a monster shoots (shootAt): of the monster from, of
+// the item def, its attack, and whether it flies on through what it hits.
+type arrow struct {
+	from   *Monster
+	def    *ItemDef
+	attack int
+	pierce bool
+}
+
+// arrowAtPlayer is the arrow ar flying at the player; it says whether it
+// stops there.
+func (g *Game) arrowAtPlayer(ar arrow) bool {
+	r := g.Dungeon.Rules
+	if !hits(g.rng, r.MonsterThrowRate) || g.scented(EffectIncenseDodge) {
+		g.say("矢は当たらなかった。")
+		return false
+	}
+	if !ar.pierce && g.dodgeThrown(&Item{Def: ar.def, Glyph: ar.def.Glyph, Count: 1}) {
+		return true
+	}
+	n := damage(g.rng, ar.attack, g.Defense(), r)
+	g.sayf("%sが当たった。", ar.def.Name)
+	return g.playerHurt(n, ar.from) || !ar.pierce
+}
+
+// arrowAt is the arrow ar flying at the monster f; it says whether it
+// stops there.
+func (g *Game) arrowAt(ar arrow, f *Monster) bool {
+	r, def := g.Dungeon.Rules, ar.def
+	shown := g.sees(g.Player, f.Pos)
+	if _, ok := f.ability(AbilityBurn); ok {
+		if shown {
+			g.sayf("%sは%sに燃やされた！", def.Name, f.Name)
+		}
+		return true
+	}
+	f.Dozing = false
+	if !hits(g.rng, r.MonsterThrowRate) || g.scented(EffectIncenseDodge) {
+		if shown {
+			g.sayf("%sは%sに当たらなかった。", def.Name, f.Name)
+		}
+		return false
+	}
+	n := damage(g.rng, ar.attack, f.Defense, r)
+	n = g.harm(f, n)
+	f.HP -= n
+	// (A blow frees it of かなしばり.)
+	f.Bound = 0
+	if shown {
+		g.sayf("%sが%sに当たった。%dのダメージ。", def.Name, f.Name, n)
+	}
+	if f.HP > 0 {
+		g.wounded(f)
+	} else {
+		g.kill(f, ar.from, false, shown)
+	}
+	return !ar.pierce
 }
 
 // rankUpBy is the monster m ranking up for a defeat, if it is an enemy of
