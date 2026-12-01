@@ -1,0 +1,671 @@
+package rogue
+
+// The requests of the plugin, a method each (Handlers lists them).
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math/rand/v2"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/Shougo/goda.vim/sdk"
+)
+
+// handleStart serves the request start (Handlers).
+func (p *Plugin) handleStart(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var opts StartOptions
+	var size Size
+	if err := sdk.DecodeArgs(params, &opts, &size); err != nil {
+		return nil, err
+	}
+	opts.Replay = orPath(opts.Replay, lastReplayPath())
+	if opts.Seed == "" {
+		opts.Seed = fmt.Sprint(rand.N(100000000))
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if opts.State != "" {
+		opts.Debug = true
+		if opts.Dungeon == "" {
+			opts.Dungeon = StateDungeon(opts.State)
+		}
+	}
+	var problem *Problem
+	if opts.Problem != "" {
+		var err error
+		if problem, err = FindProblem(opts.Problem, userProblemDir(userDungeonDir)); err != nil {
+			return nil, err
+		}
+		opts.Dungeon, opts.Debug, opts.Challenge = StateDungeon(problem.Text), false, ""
+	}
+	if opts.Dungeon == "" {
+		opts.Dungeon = DefaultDungeon
+	}
+	d, err := loadDungeon(opts.Dungeon)
+	if err != nil {
+		return nil, fmt.Errorf("dungeon %q: %w", opts.Dungeon, err)
+	}
+	var challenge *Challenge
+	if opts.Challenge != "" {
+		if challenge = d.Challenge(opts.Challenge); challenge == nil {
+			return nil, fmt.Errorf("dungeon %q: no challenge %q", d.ID, opts.Challenge)
+		}
+		if challenge, err = challenge.WithNumber(opts.ChallengeNumber); err != nil {
+			return nil, err
+		}
+		if err := challenge.checkFor(d); err != nil {
+			return nil, err
+		}
+	}
+	var g *Game
+	if problem != nil {
+		if g, err = NewProblemGame(d, problem); err != nil {
+			return nil, err
+		}
+	}
+	p.stop()
+	if g == nil {
+		g = NewGame(d, opts.Seed)
+	}
+	g.DebugMode = opts.Debug
+	if challenge != nil {
+		g.sayf("縛り：%s。", challenge.Name)
+		if err := g.takeChallenge(challenge); err != nil {
+			return nil, err
+		}
+	}
+	if opts.Replay != "" {
+		if err := keepReplay(opts.Replay, opts.Keep); err != nil {
+			return nil, fmt.Errorf("keep the last replay: %w", err)
+		}
+		rec, err := NewRecorder(opts.Replay, g)
+		if err != nil {
+			return nil, fmt.Errorf("replay: %w", err)
+		}
+		p.rec = rec
+	}
+	p.game = g
+	if opts.State != "" {
+		if err := p.do("debug", []string{debugState, opts.State}); err != nil {
+			return nil, err
+		}
+	}
+	return sdk.Generic(g.Render(size))
+}
+
+// handleProblems serves the request problems (Handlers).
+func (p *Plugin) handleProblems(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var dir string
+	if err := sdk.DecodeArgs(params, sdk.Optional(&dir)); err != nil {
+		return nil, err
+	}
+	dir = orPath(dir, dataDir)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	sets, err := ProblemSets(userProblemDir(userDungeonDir))
+	if err != nil {
+		return nil, err
+	}
+	solved := solvedProblems(filepath.Join(dir, problemsFile))
+	list := []map[string]any{}
+	for _, s := range sets {
+		ps := []map[string]any{}
+		for _, pr := range s.Problems {
+			ps = append(ps, map[string]any{
+				"id": pr.ID(), "title": pr.Title, "description": tr(pr.Description),
+				"goal": string(pr.Goal), "limit": pr.Limit, "solved": solved[pr.ID()],
+			})
+		}
+		list = append(list, map[string]any{"id": s.ID, "name": s.Name, "problems": ps})
+	}
+	return list, nil
+}
+
+// handleProblem serves the request problem (Handlers).
+func (p *Plugin) handleProblem(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.game == nil || p.game.Problem == nil {
+		return "", nil
+	}
+	return p.game.Problem.ID(), nil
+}
+
+// handleSaveReplay serves the request save_replay (Handlers).
+func (p *Plugin) handleSaveReplay(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var src, name string
+	if err := sdk.DecodeArgs(params, &src, sdk.Optional(&name)); err != nil {
+		return nil, err
+	}
+	return saveReplay(orPath(src, lastReplayPath()), replayDir(), name, time.Now())
+}
+
+// handleStates serves the request states (Handlers).
+func (p *Plugin) handleStates(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	return sdk.Generic(stateNames(stateDir()))
+}
+
+// handleReadState serves the request read_state (Handlers).
+func (p *Plugin) handleReadState(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var name string
+	if err := sdk.DecodeArgs(params, &name); err != nil {
+		return nil, err
+	}
+	return readState(stateDir(), name)
+}
+
+// handleDumpState serves the request dump_state (Handlers).
+func (p *Plugin) handleDumpState(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var name string
+	if err := sdk.DecodeArgs(params, sdk.Optional(&name)); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.game == nil {
+		return nil, fmt.Errorf("no game: start one with goda_rogue#start()")
+	}
+	return writeState(stateDir(), name, p.game.DumpState(), time.Now())
+}
+
+// handleVersion serves the request version (Handlers).
+func (p *Plugin) handleVersion(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	return Version, nil
+}
+
+// handleDungeons serves the request dungeons (Handlers).
+func (p *Plugin) handleDungeons(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var list []map[string]any
+	for _, id := range allDungeons() {
+		d, err := loadDungeon(id)
+		if err != nil {
+			if strings.HasPrefix(id, UserPrefix) {
+				// (Listed, to tell what is wrong with it.)
+				list = append(list, map[string]any{
+					"id": id, "name": id, "description": err.Error(), "floors": 0,
+					"tuning": "", "error": err.Error(),
+				})
+				continue
+			}
+			return nil, fmt.Errorf("dungeon %q: %w", id, err)
+		}
+		list = append(list, map[string]any{
+			"id": d.ID, "name": d.Name, "description": tr(d.Description), "floors": d.Floors,
+			"tuning": d.Tuning, "challenges": challengeList(d),
+		})
+	}
+	return sdk.Generic(list)
+}
+
+// handleDo serves the request do (Handlers).
+func (p *Plugin) handleDo(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var action string
+	var args []string
+	var size Size
+	if err := sdk.DecodeArgs(params, &action, &args, &size); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.game == nil {
+		return nil, fmt.Errorf("no game: start one with goda_rogue#start()")
+	}
+	if p.watching != nil {
+		switch action {
+		case "redraw", "map", "items", "log":
+		default:
+			return nil, fmt.Errorf("a replay or a bot is being watched: start a game with goda_rogue#start()")
+		}
+		switch action {
+		case "map":
+			p.game.ShowMap = !p.game.ShowMap
+		case "items":
+			p.game.ShowItems = !p.game.ShowItems
+		}
+		screen := p.watchScreen(size)
+		if action == "log" {
+			screen.Log = slices.Clone(p.game.Log)
+		}
+		return sdk.Generic(screen)
+	}
+	if p.driver != nil && recorded(action) {
+		// Any key of the player takes the run back.
+		if err := p.drive(""); err != nil {
+			return nil, err
+		}
+	}
+	if action == replaySuspend {
+		return nil, p.suspend()
+	}
+	if p.game.Over != "" {
+		screen := p.game.Render(size)
+		if p.overAction(action, args, &screen) {
+			return sdk.Generic(screen)
+		}
+	}
+	seen, turn := p.game.visibleEnemies(), p.game.Turn
+	if err := p.do(action, args); err != nil {
+		return nil, err
+	}
+	if p.game == nil {
+		return nil, fmt.Errorf("no game")
+	}
+	screen := p.game.Render(size)
+	screen.Alert = p.game.Turn != turn && p.game.Over == "" && newEnemy(p.game, seen)
+	if action == "log" {
+		// The whole log, for the Vim script to show in a buffer.
+		screen.Log = slices.Clone(p.game.Log)
+	}
+	return sdk.Generic(screen)
+}
+
+// handleLast serves the request last (Handlers).
+func (p *Plugin) handleLast(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var path string
+	if err := sdk.DecodeArgs(params, sdk.Optional(&path)); err != nil {
+		return nil, err
+	}
+	path = orPath(path, lastReplayPath())
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return sdk.Generic(p.lastRun(path))
+}
+
+// handleSetup serves the request setup (Handlers).
+func (p *Plugin) handleSetup(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var s Setup
+	if err := sdk.DecodeArgs(params, &s); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	s.apply()
+	return nil, nil
+}
+
+// handlePaths serves the request paths (Handlers).
+func (p *Plugin) handlePaths(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return sdk.Generic(dataPaths())
+}
+
+// handleHighlights serves the request highlights (Handlers).
+func (p *Plugin) handleHighlights(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var background string
+	if err := sdk.DecodeArgs(params, &background); err != nil {
+		return nil, err
+	}
+	return sdk.Generic(highlightCommands(background))
+}
+
+// handleTr serves the request tr (Handlers).
+func (p *Plugin) handleTr(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var text string
+	if err := sdk.DecodeArgs(params, &text); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return tr(text), nil
+}
+
+// handleMenu serves the request menu (Handlers).
+func (p *Plugin) handleMenu(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var o MenuOptions
+	if err := sdk.DecodeArgs(params, &o); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	o.Replay = orPath(o.Replay, lastReplayPath())
+	o.DataDir = orPath(o.DataDir, dataDir)
+	m, r, err := newMenu(o, p.lastRun(o.Replay))
+	p.menu = m
+	if err != nil {
+		p.menu = nil
+		return nil, err
+	}
+	return sdk.Generic(p.menuReply(r))
+}
+
+// handleMenuAnswer serves the request menu_answer (Handlers).
+func (p *Plugin) handleMenuAnswer(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var answer any
+	if len(params) > 0 {
+		answer = params[0]
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.menu == nil || p.menu.answer == nil {
+		return nil, errors.New("no menu")
+	}
+	r, err := p.menu.answer(menuAnswer(answer))
+	if err != nil {
+		p.menu = nil
+		return nil, err
+	}
+	return sdk.Generic(p.menuReply(r))
+}
+
+// handleResume serves the request resume (Handlers).
+func (p *Plugin) handleResume(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var path string
+	var size Size
+	if err := sdk.DecodeArgs(params, &path, &size); err != nil {
+		return nil, err
+	}
+	path = orPath(path, lastReplayPath())
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.stop()
+	_, g, err := replayGame(path)
+	if err != nil {
+		return nil, err
+	}
+	if g.Over != "" {
+		return nil, fmt.Errorf("resume: the run of %s is over", path)
+	}
+	rec, err := AppendRecorder(path)
+	if err != nil {
+		return nil, fmt.Errorf("replay: %w", err)
+	}
+	// The play time goes on from where it was suspended.
+	g.Started = time.Now()
+	g.beginAction()
+	g.say("冒険を再開した。")
+	p.game, p.rec = g, rec
+	return sdk.Generic(g.Render(size))
+}
+
+// handleContinue serves the request continue (Handlers).
+func (p *Plugin) handleContinue(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var opts ContinueOptions
+	var size Size
+	if err := sdk.DecodeArgs(params, &opts, &size); err != nil {
+		return nil, err
+	}
+	opts.Replay = orPath(opts.Replay, lastReplayPath())
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if opts.Replay != "" && samePath(opts.From, opts.Replay) {
+		return nil, fmt.Errorf("continue: %s is the replay of the last run: resume it, or save it first", opts.From)
+	}
+	rp, err := ReadReplay(opts.From)
+	if err != nil {
+		return nil, err
+	}
+	d, err := loadDungeon(rp.Dungeon)
+	if err != nil {
+		return nil, fmt.Errorf("dungeon %q: %w", rp.Dungeon, err)
+	}
+	g, from, err := Continue(rp, d, opts.Turn)
+	if err != nil {
+		return nil, fmt.Errorf("continue %s: %w", opts.From, err)
+	}
+	p.stop()
+	if opts.Replay != "" {
+		if err := keepReplay(opts.Replay, opts.Keep); err != nil {
+			return nil, fmt.Errorf("keep the last replay: %w", err)
+		}
+		rec, err := newRecorder(opts.Replay, g, from)
+		if err != nil {
+			return nil, fmt.Errorf("replay: %w", err)
+		}
+		p.rec = rec
+	}
+	p.game = g
+	return sdk.Generic(g.Render(size))
+}
+
+// handlePlay serves the request play (Handlers).
+func (p *Plugin) handlePlay(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var ms int
+	if err := sdk.DecodeArgs(params, &ms); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.watching == nil && p.driver == nil {
+		return nil, fmt.Errorf("play: nothing to play")
+	}
+	p.startClock(h, time.Duration(ms)*time.Millisecond)
+	return nil, nil
+}
+
+// handlePause serves the request pause (Handlers).
+func (p *Plugin) handlePause(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.ticking {
+		p.stopClock()
+		return false, nil
+	}
+	if p.watching != nil || p.driver != nil {
+		p.startClock(h, p.interval)
+	}
+	return p.ticking, nil
+}
+
+// handleHalt serves the request halt (Handlers).
+func (p *Plugin) handleHalt(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.stopClock()
+	// (The game window gone: the player has the run back.)
+	if p.driver != nil {
+		return nil, p.drive("")
+	}
+	return nil, nil
+}
+
+// handleBotPlay serves the request bot_play (Handlers).
+func (p *Plugin) handleBotPlay(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var style string
+	var ms int
+	var size Size
+	if err := sdk.DecodeArgs(params, &style, &ms, &size); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.driver != nil {
+		style = ""
+	}
+	if err := p.drive(style); err != nil {
+		return nil, err
+	}
+	if p.game == nil {
+		return nil, fmt.Errorf("no game")
+	}
+	if p.driver != nil {
+		p.startClock(h, time.Duration(ms)*time.Millisecond)
+	}
+	return sdk.Generic(p.driveScreen(size))
+}
+
+// handleDrive serves the request drive (Handlers).
+func (p *Plugin) handleDrive(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var style string
+	var size Size
+	if err := sdk.DecodeArgs(params, &style, &size); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if err := p.drive(style); err != nil {
+		return nil, err
+	}
+	if p.game == nil {
+		return nil, fmt.Errorf("no game")
+	}
+	return sdk.Generic(p.driveScreen(size))
+}
+
+// handleDriveStep serves the request drive_step (Handlers).
+func (p *Plugin) handleDriveStep(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var n int
+	var size Size
+	if err := sdk.DecodeArgs(params, &n, &size); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.driver == nil {
+		return nil, fmt.Errorf("drive_step: no bot plays the run")
+	}
+	done, err := p.driveStep(n)
+	if err != nil {
+		return nil, err
+	}
+	return sdk.Generic(map[string]any{"screen": p.driveScreen(size), "done": done})
+}
+
+// handleWatch serves the request watch (Handlers).
+func (p *Plugin) handleWatch(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var path string
+	var size Size
+	if err := sdk.DecodeArgs(params, &path, &size); err != nil {
+		return nil, err
+	}
+	path = orPath(path, lastReplayPath())
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	// Replayed whole first: it tells whether this version replays
+	// it the same, before watching it.
+	rp, _, err := replayGame(path)
+	if err != nil {
+		return nil, err
+	}
+	d, err := loadDungeon(rp.Dungeon)
+	if err != nil {
+		return nil, err
+	}
+	g, err := rp.NewReplayGame(d)
+	if err != nil {
+		return nil, err
+	}
+	p.stop()
+	p.game, p.watching = g, &watch{replay: rp}
+	return sdk.Generic(p.watchScreen(size))
+}
+
+// handleBot serves the request bot (Handlers).
+func (p *Plugin) handleBot(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var opts BotOptions
+	var size Size
+	if err := sdk.DecodeArgs(params, &opts, &size); err != nil {
+		return nil, err
+	}
+	opts.Replay = orPath(opts.Replay, botReplayPath())
+	if opts.Seed == "" {
+		opts.Seed = fmt.Sprint(rand.N(100000000))
+	}
+	if opts.Dungeon == "" {
+		opts.Dungeon = DefaultDungeon
+	}
+	if opts.Style == "" {
+		opts.Style = BotCareful.String()
+	}
+	style, ok := BotStyles[opts.Style]
+	if !ok {
+		return nil, fmt.Errorf("bot: unknown style %q", opts.Style)
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	d, err := loadDungeon(opts.Dungeon)
+	if err != nil {
+		return nil, fmt.Errorf("dungeon %q: %w", opts.Dungeon, err)
+	}
+	// No record, and a replay file of its own: the run is the
+	// bot's, not the player's.
+	p.stop()
+	g := NewGame(d, opts.Seed)
+	if opts.Replay != "" {
+		dir := filepath.Join(filepath.Dir(opts.Replay), keptBots)
+		if err := keepReplayIn(opts.Replay, dir, opts.Keep); err != nil {
+			return nil, fmt.Errorf("keep the last replay of a bot: %w", err)
+		}
+		rec, err := NewRecorder(opts.Replay, g)
+		if err != nil {
+			return nil, fmt.Errorf("replay: %w", err)
+		}
+		p.rec = rec
+	}
+	p.game = g
+	p.watching = &watch{bot: NewBot(style, rand.Uint64())}
+	return sdk.Generic(p.watchScreen(size))
+}
+
+// handleCompare serves the request compare (Handlers).
+func (p *Plugin) handleCompare(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var path, name string
+	if err := sdk.DecodeArgs(params, &path, &name); err != nil {
+		return nil, err
+	}
+	path = orPath(path, lastReplayPath())
+	if name == "" {
+		name = BotCareful.String()
+	}
+	style, ok := BotStyles[name]
+	if !ok {
+		return nil, fmt.Errorf("compare: unknown style %q", name)
+	}
+	lines, err := CompareReport(path, style)
+	if err != nil {
+		return nil, fmt.Errorf("compare %s: %w", path, err)
+	}
+	return sdk.Generic(lines)
+}
+
+// handleBots serves the request bots (Handlers).
+func (p *Plugin) handleBots(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var list []map[string]any
+	for _, s := range []BotStyle{BotCareful, BotReckless} {
+		list = append(list, map[string]any{"style": s.String(), "name": botNames[s]})
+	}
+	return sdk.Generic(list)
+}
+
+// handleRecords serves the request records (Handlers).
+func (p *Plugin) handleRecords(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var path string
+	if err := sdk.DecodeArgs(params, sdk.Optional(&path)); err != nil {
+		return nil, err
+	}
+	path = orPath(path, dataPath(recordsFile))
+	rs, err := readRecords(path)
+	if err != nil {
+		return nil, err
+	}
+	names := map[string]string{}
+	for _, id := range allDungeons() {
+		if d, err := loadDungeon(id); err == nil {
+			names[id] = d.Name
+		}
+	}
+	return sdk.Generic(recordLines(rs, names))
+}
+
+// handleStep serves the request step (Handlers).
+func (p *Plugin) handleStep(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var n int
+	var size Size
+	if err := sdk.DecodeArgs(params, &n, &size); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.watching == nil {
+		return nil, fmt.Errorf("step: no replay nor bot is being watched")
+	}
+	done, err := p.step(n)
+	if err != nil {
+		return nil, err
+	}
+	return sdk.Generic(map[string]any{"screen": p.watchScreen(size), "done": done})
+}
