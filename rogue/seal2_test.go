@@ -19,6 +19,8 @@ func withSealStrength(d *Dungeon, glyph string, c Category, n int) *Dungeon {
 		}
 		cd.Seals = append(cd.Seals, s)
 	}
+	// (Its indexes, of its own seals.)
+	cd.index()
 	return &cd
 }
 

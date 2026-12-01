@@ -94,6 +94,8 @@ type Dungeon struct {
 	itemByID    map[string]*ItemDef
 	monsterByID map[string]*MonsterDef
 	trapByID    map[string]*TrapDef
+	// sealsByGlyph are the seals by glyph, in their order (Seal, SealOn).
+	sealsByGlyph map[string][]*SealDef
 	// ItemTables are the item tables, by name (itemtable.go).
 	ItemTables map[string]*ItemTable
 	// Guaranteed are the items that surely appear on one floor of
@@ -1592,6 +1594,7 @@ func (d *Dungeon) Item(id string) *ItemDef {
 }
 
 // index makes the indexes of the items, the monsters and the traps by ID,
+// and of the seals by glyph,
 // once they are all read (the first of an ID, as the lookups without them
 // find): Item, Monster and Trap are called a lot (the checks of the item
 // tables, the floors).
@@ -1599,6 +1602,10 @@ func (d *Dungeon) index() {
 	d.itemByID = byID(d.Items, func(it *ItemDef) string { return it.ID })
 	d.monsterByID = byID(d.Monsters, func(m *MonsterDef) string { return m.ID })
 	d.trapByID = byID(d.Traps, func(t *TrapDef) string { return t.ID })
+	d.sealsByGlyph = map[string][]*SealDef{}
+	for _, s := range d.Seals {
+		d.sealsByGlyph[s.Glyph] = append(d.sealsByGlyph[s.Glyph], s)
+	}
 }
 
 // byID is the map of the defs by their IDs (the first of each).
@@ -1709,6 +1716,12 @@ func (d *Dungeon) Trap(id string) *TrapDef {
 // Seal returns the seal of the glyph, or nil: the first, if the glyph
 // has one seal for weapons and another for shields.
 func (d *Dungeon) Seal(glyph string) *SealDef {
+	if d.sealsByGlyph != nil {
+		if ss := d.sealsByGlyph[glyph]; len(ss) > 0 {
+			return ss[0]
+		}
+		return nil
+	}
 	for _, s := range d.Seals {
 		if s.Glyph == glyph {
 			return s
@@ -1720,7 +1733,11 @@ func (d *Dungeon) Seal(glyph string) *SealDef {
 // SealOn returns the seal of the glyph that goes on an item of the
 // category c (a weapon or a shield), or nil.
 func (d *Dungeon) SealOn(glyph string, c Category) *SealDef {
-	for _, s := range d.Seals {
+	ss := d.Seals
+	if d.sealsByGlyph != nil {
+		ss = d.sealsByGlyph[glyph]
+	}
+	for _, s := range ss {
 		if s.Glyph == glyph && (s.For == "" || s.For == c) {
 			return s
 		}
