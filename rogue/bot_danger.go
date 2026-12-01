@@ -525,49 +525,8 @@ func (b *Bot) answers(g *Game, near, ms []*Monster) []botAnswer {
 		if len(kinds) == 0 {
 			continue
 		}
-		cost := b.itemCost(g, it, kinds)
 		first := len(answers)
-		switch it.Def.Category {
-		case CategoryGrass:
-			chance := meanOf(kinds, func(def *ItemDef) float64 { return drinkDeath(g, ms, def) })
-			answers = append(answers, botAnswer{cost, chance, it, commandDrink, nil, nil, false, ""})
-			// A known grass that is better thrown.
-			if g.identified[it.Def.ID] {
-				if target, chance := b.best(near, func(m *Monster) float64 { return throwDeath(g, ms, m, it.Def) }); target != nil {
-					answers = append(answers, botAnswer{cost, chance, it, commandThrow, target, nil, false, ""})
-				}
-			}
-		case CategoryScroll:
-			chance := meanOf(kinds, func(def *ItemDef) float64 { return readDeath(g, ms, def) })
-			answers = append(answers, botAnswer{cost, chance, it, commandRead, nil, nil, false, ""})
-		case CategoryFood:
-			// At a hungry ghost: it eats it and is gone.
-			if target, chance := b.best(near, func(m *Monster) float64 { return feedDeath(g, ms, m) }); target != nil {
-				answers = append(answers, botAnswer{b.worth(g, it, false), chance, it, commandThrow, target, nil, false, ""})
-			}
-		case CategoryStaff:
-			if it.Known && it.Charges == 0 {
-				continue
-			}
-			// At the enemy next to it on which it helps most, for
-			// what the staff may be.
-			// (Not at a mirror: it sends the bolt back.)
-			var at []*Monster
-			for _, m := range near {
-				if !sendsBack(m, reflectStaffs) {
-					at = append(at, m)
-				}
-			}
-			target, chance := b.best(at, func(m *Monster) float64 {
-				return meanOf(kinds, func(def *ItemDef) float64 { return waveDeath(g, ms, m, def) })
-			})
-			if target != nil {
-				answers = append(answers, botAnswer{cost, chance, it, commandWave, target, nil, false, ""})
-			}
-			if len(kinds) == 1 {
-				answers = append(answers, b.staffAnswers(g, ms, it, kinds[0], cost)...)
-			}
-		}
+		answers = append(answers, b.itemAnswers(g, near, ms, it, kinds)...)
 		if len(kinds) > 1 {
 			for n := first; n < len(answers); n++ {
 				answers[n].unsure = true
@@ -578,13 +537,79 @@ func (b *Bot) answers(g *Game, near, ms []*Monster) []botAnswer {
 	if pot, fuel, ok := b.healingPot(g); ok {
 		answers = append(answers, botAnswer{b.healPrice(g) + b.worth(g, fuel, false), fightDeath(g, ms, g.MaxHP, 1), pot, commandPutIn, nil, fuel, false, ""})
 	}
-	// (Held, it cannot step away.)
-	if len(ms) > 1 && g.Stuck == 0 {
+	return append(answers, b.moveAnswers(g, ms)...)
+}
+
+// itemAnswers are the answers of the item it, which may be of kinds: a
+// grass drunk or (known) thrown, a scroll read, food thrown at a hungry
+// ghost, a staff waved.
+func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemDef) []botAnswer {
+	cost := b.itemCost(g, it, kinds)
+	switch it.Def.Category {
+	case CategoryGrass:
+		chance := meanOf(kinds, func(def *ItemDef) float64 { return drinkDeath(g, ms, def) })
+		answers := []botAnswer{{cost, chance, it, commandDrink, nil, nil, false, ""}}
+		// A known grass that is better thrown.
+		if g.identified[it.Def.ID] {
+			if target, chance := b.best(near, func(m *Monster) float64 { return throwDeath(g, ms, m, it.Def) }); target != nil {
+				answers = append(answers, botAnswer{cost, chance, it, commandThrow, target, nil, false, ""})
+			}
+		}
+		return answers
+	case CategoryScroll:
+		chance := meanOf(kinds, func(def *ItemDef) float64 { return readDeath(g, ms, def) })
+		return []botAnswer{{cost, chance, it, commandRead, nil, nil, false, ""}}
+	case CategoryFood:
+		// At a hungry ghost: it eats it and is gone.
+		if target, chance := b.best(near, func(m *Monster) float64 { return feedDeath(g, ms, m) }); target != nil {
+			return []botAnswer{{b.worth(g, it, false), chance, it, commandThrow, target, nil, false, ""}}
+		}
+	case CategoryStaff:
+		if it.Known && it.Charges == 0 {
+			return nil
+		}
+		var answers []botAnswer
+		// At the enemy next to it on which it helps most, for what the
+		// staff may be.
+		target, chance := b.best(staffAt(near), func(m *Monster) float64 {
+			return meanOf(kinds, func(def *ItemDef) float64 { return waveDeath(g, ms, m, def) })
+		})
+		if target != nil {
+			answers = append(answers, botAnswer{cost, chance, it, commandWave, target, nil, false, ""})
+		}
+		if len(kinds) == 1 {
+			answers = append(answers, b.staffAnswers(g, ms, it, kinds[0], cost)...)
+		}
+		return answers
+	}
+	return nil
+}
+
+// staffAt are the monsters of near a staff is waved at: not a mirror (it
+// sends the bolt back).
+func staffAt(near []*Monster) []*Monster {
+	var at []*Monster
+	for _, m := range near {
+		if !sendsBack(m, reflectStaffs) {
+			at = append(at, m)
+		}
+	}
+	return at
+}
+
+// moveAnswers are the answers by a step: back to where ms come at it one
+// at a time (stepBack), or toward the stairs in sight; none when held.
+func (b *Bot) moveAnswers(g *Game, ms []*Monster) []botAnswer {
+	if g.Stuck != 0 {
+		return nil
+	}
+	var answers []botAnswer
+	if len(ms) > 1 {
 		if d, ok := b.stepBack(g, ms); ok {
 			answers = append(answers, botAnswer{0, oneByOneDeath(g, ms, g.HP), nil, "move " + d, nil, nil, false, ""})
 		}
 	}
-	if b.seesStairs(g) && g.Stuck == 0 {
+	if b.seesStairs(g) {
 		if step, dist, ok := b.route(g, func(p Point) bool { return b.stairs(g, p) }); ok && g.MonsterAt(step) == nil {
 			cost := 0.0
 			if b.Style == BotCareful {
