@@ -71,6 +71,38 @@ func TestDumpState(t *testing.T) {
 	}
 }
 
+// TestDumpStateStates: the states of the player and of a monster that a
+// staff or a grass brings (無敵, 怒り, 透明) are kept in a state file; a
+// monster enraged by its ability (怒り alone) apart from the state of the
+// staff (怒り=N).
+func TestDumpStateStates(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.DebugMode = true
+	g.Unhurt, g.Rage = 5, 3
+	m := place(g, kind("nezumi1"), Point{r.X + 2, r.Y + 1})
+	m.Unhurt, m.Rage, m.Invisible, m.Enraged = 4, 6, true, true
+	text := g.DumpState()
+	for _, want := range []string{"無敵=5", "怒り=3", "無敵=4", "怒り=6", "透明", "怒り "} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q in:\n%s", want, text)
+		}
+	}
+	h := NewGame(cave(), "other")
+	h.DebugMode = true
+	if err := h.Do("debug", []string{"state", text}); err != nil {
+		t.Fatal(err)
+	}
+	if h.Unhurt != 5 || h.Rage != 3 {
+		t.Errorf("player: 無敵 %d, 怒り %d", h.Unhurt, h.Rage)
+	}
+	if hm := h.MonsterAt(m.Pos); hm == nil || hm.Unhurt != 4 || hm.Rage != 6 || !hm.Invisible || !hm.Enraged {
+		t.Errorf("monster %+v", hm)
+	}
+	if again := h.DumpState(); strings.SplitN(again, "\n", 2)[1] != strings.SplitN(text, "\n", 2)[1] {
+		t.Errorf("dumped again:\n%s\nfirst:\n%s", again, text)
+	}
+}
+
 // TestStateErrors: a wrong state file says where.
 func TestStateErrors(t *testing.T) {
 	g := NewGame(cave(), "state")

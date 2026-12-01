@@ -749,7 +749,8 @@ func statesAttrs(s States) []string {
 	for _, f := range []struct {
 		n    int
 		name string
-	}{{s.Confused, "混乱"}, {s.Slowed, "鈍足"}, {s.Hasted, "倍速"}, {s.Asleep, "睡眠"}, {s.Blind, "目つぶし"}, {s.Bound, "かなしばり"}, {s.Zowa, "同士討ち"}, {s.Whiff, "空振り"}} {
+	}{{s.Confused, "混乱"}, {s.Slowed, "鈍足"}, {s.Hasted, "倍速"}, {s.Asleep, "睡眠"}, {s.Blind, "目つぶし"}, {s.Bound, "かなしばり"}, {s.Zowa, "同士討ち"}, {s.Whiff, "空振り"},
+		{s.Unhurt, "無敵"}, {s.Rage, "怒り"}} {
 		if f.n > 0 {
 			a = append(a, fmt.Sprintf("%s=%d", f.name, f.n))
 		}
@@ -757,18 +758,26 @@ func statesAttrs(s States) []string {
 	if s.Sealed {
 		a = append(a, "封印")
 	}
+	if s.Invisible {
+		a = append(a, "透明")
+	}
 	return a
 }
 
 // stateAttr sets the state of the attribute a (k=v) on s; it says whether
 // a is one.
 func stateAttr(s *States, k, v string) (bool, error) {
-	if k == "封印" {
+	switch k {
+	case "封印":
 		s.Sealed = true
+		return true, nil
+	case "透明":
+		s.Invisible = true
 		return true, nil
 	}
 	turns := map[string]*int{"混乱": &s.Confused, "鈍足": &s.Slowed, "倍速": &s.Hasted, "睡眠": &s.Asleep,
-		"目つぶし": &s.Blind, "かなしばり": &s.Bound, "同士討ち": &s.Zowa, "空振り": &s.Whiff}
+		"目つぶし": &s.Blind, "かなしばり": &s.Bound, "同士討ち": &s.Zowa, "空振り": &s.Whiff,
+		"無敵": &s.Unhurt, "怒り": &s.Rage}
 	p, ok := turns[k]
 	if !ok {
 		return false, nil
@@ -807,7 +816,13 @@ func monsterAttrs(m *Monster) []string {
 
 // monsterAttr sets the attribute a of a monster in a state file on m.
 func monsterAttr(m *Monster, a string) error {
-	k, v, _ := strings.Cut(a, "=")
+	k, v, valued := strings.Cut(a, "=")
+	// (怒り alone is a monster enraged by its ability; 怒り=N the state of
+	// the staff, of the states below.)
+	if k == "怒り" && valued {
+		_, err := stateAttr(&m.States, k, v)
+		return err
+	}
 	point := func() (Point, error) {
 		var p Point
 		_, err := fmt.Sscanf(v, "%d,%d", &p.X, &p.Y)

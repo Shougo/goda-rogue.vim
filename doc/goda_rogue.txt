@@ -1696,15 +1696,16 @@ The attributes of an item: +N or -N (the upgrade value), 印=会,錆 (seals),
 回数=N or 容量=N (the charges of a staff, the room of a pot), 数=N (arrows),
 金額=N (money), 中身=id;id (in a pot), 売り物, 貼りつき, ミミック=id (a
 mimic hidden as it).  Of a monster: 眠り, 仲間, HP=N, its states (below),
-速さ=鈍足, 通常, 倍速 or 移動倍速 (other than its kind's), 怒り (enraged),
-逃げ (fled), 導火 (about to explode), ハウス (of the monster house), 店主
-with 家=x,y and 戸=x,y (its place and the door it guards), 敵対 (an angry
-shopkeeper).  Of a trap: 見える.
+速さ=鈍足, 通常, 倍速 or 移動倍速 (other than its kind's), 怒り (enraged by
+its ability; 怒り=N is the state), 逃げ (fled), 導火 (about to explode),
+ハウス (of the monster house), 店主 with 家=x,y and 戸=x,y (its place and the
+door it guards), 敵対 (an angry shopkeeper).  Of a trap: 見える.
 
 The states, of a monster or of the player (the line 状態): 混乱=N, 鈍足=N,
-倍速=N, 睡眠=N, 封印, 目つぶし=N, かなしばり=N, 同士討ち=N, 空振り=N (the
-turns left); of the player only: 攻撃ダウン=N, 防御ダウン=N, パワーアップ=N,
-予防, 手ぶら, 千里眼, あかり, 停止 (debug freeze), 不死身 (debug invincible).
+倍速=N, 睡眠=N, 封印, 目つぶし=N, かなしばり=N, 同士討ち=N, 空振り=N, 無敵=N,
+怒り=N (the turns left), 透明; of the player only: 攻撃ダウン=N, 防御ダウン=N,
+パワーアップ=N, 予防, 手ぶら, 千里眼, あかり, 停止 (debug freeze), 不死身
+(debug invincible).
 
 The shop is its ID in shops.txt and its area x,y,w,h; its shopkeepers are
 the monsters with 店主.  The monster house is a tile of its room, and
