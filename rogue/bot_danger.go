@@ -363,6 +363,27 @@ func deathDP(g *Game, hp int, foes []foe) float64 {
 	if hp <= 0 {
 		return 1
 	}
+	// alive[h] is the chance of having h HP left (and being alive).
+	alive := make([]float64, hp+1)
+	alive[hp] = 1
+	next := make([]float64, hp+1)
+	dead := 0.0
+	for t, end := 1, fightEnd(foes); t <= end; t++ {
+		for _, f := range foes {
+			hits, ok := f.hitsAt(t)
+			if !ok {
+				continue
+			}
+			for range f.m.Speed.attacks(g.Turn + t) {
+				alive, next = strike(alive, next, hits, &dead), alive
+			}
+		}
+	}
+	return dead
+}
+
+// fightEnd is the last turn any of foes may attack.
+func fightEnd(foes []foe) int {
 	end := 0
 	for _, f := range foes {
 		end = max(end, f.last)
@@ -370,44 +391,48 @@ func deathDP(g *Game, hp int, foes []foe) float64 {
 			end = max(end, f.last+1)
 		}
 	}
-	// alive[h] is the chance of having h HP left (and being alive).
-	alive := make([]float64, hp+1)
-	alive[hp] = 1
-	next := make([]float64, hp+1)
-	dead := 0.0
-	for t := 1; t <= end; t++ {
-		for _, f := range foes {
-			hits := f.hits
-			switch {
-			case t < f.first || t > f.last+1 || t == f.last+1 && f.tail == 0:
-				continue
-			case t == f.last+1:
-				// It is alive to attack by the chance tail.
-				hits = make([]float64, len(f.hits))
-				for d, q := range f.hits {
-					hits[d] = f.tail * q
-				}
-				hits[0] += 1 - f.tail
-			}
-			for range f.m.Speed.attacks(g.Turn + t) {
-				clear(next)
-				for h, p := range alive {
-					if p == 0 {
-						continue
-					}
-					for d, q := range hits {
-						if h-d <= 0 {
-							dead += p * q
-						} else {
-							next[h-d] += p * q
-						}
-					}
-				}
-				alive, next = next, alive
+	return end
+}
+
+// hitsAt is the damage f deals by a blow on the turn t, by its chance,
+// if it attacks then: on the turn after its last, it is alive to attack
+// by the chance tail.
+func (f foe) hitsAt(t int) ([]float64, bool) {
+	switch {
+	case t < f.first || t > f.last+1 || t == f.last+1 && f.tail == 0:
+		return nil, false
+	case t == f.last+1:
+		hits := make([]float64, len(f.hits))
+		for d, q := range f.hits {
+			hits[d] = f.tail * q
+		}
+		hits[0] += 1 - f.tail
+		return hits, true
+	}
+	return f.hits, true
+}
+
+// strike is the chances of the HP left after a blow of the damage hits
+// (by its chance), from those of alive, into next (cleared first); the
+// chance of dying of it is added to dead.
+func strike(alive, next, hits []float64, dead *float64) []float64 {
+	clear(next)
+	// (Added to in the same order as to *dead, kept in a variable.)
+	sum := *dead
+	for h, p := range alive {
+		if p == 0 {
+			continue
+		}
+		for d, q := range hits {
+			if h-d <= 0 {
+				sum += p * q
+			} else {
+				next[h-d] += p * q
 			}
 		}
 	}
-	return dead
+	*dead = sum
+	return next
 }
 
 // cmpFloat compares a and c.
