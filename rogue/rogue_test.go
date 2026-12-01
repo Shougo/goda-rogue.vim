@@ -950,10 +950,12 @@ func TestFirstFloorsRank(t *testing.T) {
 
 // cave returns the built-in dungeon.
 func cave() *Dungeon {
-	d, err := LoadBuiltin(DefaultDungeon)
-	if err != nil {
-		panic(err)
+	caveOnce.Do(func() { caveDef, caveErr = LoadBuiltin(DefaultDungeon) })
+	if caveErr != nil {
+		panic(caveErr)
 	}
+	d := deepCopy(caveDef)
+	d.index()
 	return d
 }
 

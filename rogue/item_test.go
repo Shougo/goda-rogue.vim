@@ -733,6 +733,8 @@ func TestCrackSwitch(t *testing.T) {
 			g.Inventory = []*Item{it}
 			for floors := 1; ; floors++ {
 				it.used = true
+				// (A floor each: the messages of the one before go.)
+				g.beginAction()
 				g.wearAndTear()
 				if !slices.Contains(g.Inventory, it) {
 					sum += floors
