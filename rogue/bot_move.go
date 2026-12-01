@@ -242,7 +242,9 @@ func frontier(g *Game, p Point) bool {
 	if p == g.Player {
 		return false
 	}
-	for _, d := range Directions {
+	// (around, not the map Directions: going through a map is slow, and
+	// the bots ask this of every tile they can reach.)
+	for _, d := range around {
 		q := p.Add(d)
 		if _, ok := g.index(q); ok && !g.IsSeen(q) {
 			return true
