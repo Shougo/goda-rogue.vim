@@ -1,7 +1,8 @@
 # The English messages: the Japanese, a tab, the English (i18n.go). The
 # Japanese of a format (sayf) keeps its verbs (%s, %d); the English may
 # take its arguments in another order (%[2]s). Lines without English are
-# left Japanese. go run ./cmd/i18n lists what is not here yet.
+# left Japanese. go run ./cmd/i18n lists what is not here yet. \s is a
+# space, for one at the end of a line (an editor may take it away).
 
 %sは怒った！	%s got angry!
 痛恨の一撃！	A critical blow!
@@ -737,3 +738,174 @@ HP が満タンのとき、受けるダメージを %d%% 減らす。	At full HP
 %s（%s）	%s (%s)
 投げて当てると、攻撃力を矢の攻撃力として敵を傷つけ、なくなる。	Thrown, it hits with its attack as the attack of an arrow, and is gone.
 投げて当てると、防御力を矢の攻撃力として敵を傷つけ、なくなる。	Thrown, it hits with its defense as the attack of an arrow, and is gone.
+鈍足	slow
+通常	normal
+倍速	fast
+移動倍速	fast moving
+見えるものはない。	You see nothing.
+見えるもの	What you see
+右%d	right %d
+左%d	left %d
+下%d	down %d
+上%d	up %d
+%s：%s	%s: %s
+%s：ランク%d  %s	%s: rank %d  %s
+  仲間 Lv%d  HP %d/%d  攻撃 %d  防御 %d  %s  命令：%s	  ally Lv%d  HP %d/%d  Atk %d  Def %d  %s  order: %s
+  店主	  shopkeeper
+  怒っている	  angry
+  眠っている	  asleep
+  HP %d  攻撃 %d  防御 %d  経験値 %d	  HP %d  Atk %d  Def %d  EXP %d
+（深さ補正 攻撃 +%d%%）	 (depth bonus: attack +%d%%)
+（深さ補正 +%d%%）	 (depth bonus +%d%%)
+封印	Sealed
+  状態：	  States:
+。	.\s
+（封印中）	(sealed)\s
+直線上%dマス以内から	From within %d tiles in a line,\s
+HPが%d%%以下になると怒り、攻撃が%d%%になる	At %d%% HP or less, gets angry: attacks at %d%%
+攻撃の%d%%が痛恨の一撃（ダメージ%d%%）	%d%% of its attacks are critical blows (%d%% damage)
+行動の%d%%はふらふら歩く	Wanders %d%% of the time
+突進してくる（ダメージ%d、吹き飛ばす）	charges at you (%d damage, blows you away)
+同じ部屋のどこからでも	From anywhere in the same room,\s
+%d%%で引き寄せる	pulls you in at %d%%
+（そのあと殴る）	 (and hits you)
+殴りが当たると%d%%で、ちからを%d下げる	A hit lowers your strength by %[2]d at %[1]d%%
+隣から%d%%で、殴る代わりにレベルを%d下げる（外れない）	Next to you, at %d%%, lowers your level by %d instead of hitting (never misses)
+殴りが当たると%d%%で、防御に関係なくHPを%d吸い取る	A hit drains %[2]d HP at %[1]d%%, whatever your defense
+直線上から	From a line,\s
+フロアのどこからでも	From anywhere on the floor,\s
+%dマス以内から壁ごしにも	From within %d tiles, through walls too,\s
+%d%%で冷気を吐く（ダメージ%d、防御力は関係ない。当たると鈍足）	breathes cold at %d%% (%d damage, whatever your defense; slows you)
+%d%%で毒の息を吐く（ダメージ%d、防御力は関係ない。当たるとちから-%d）	breathes poison at %d%% (%d damage, whatever your defense; strength -%d)
+%d%%で炎を吐く（ダメージ%d、防御力は関係ない）	breathes fire at %d%% (%d damage, whatever your defense)
+直線上%dマス以内から%sを撃つ	From within %d tiles in a line, shoots %s
+（%d%%）	 (%d%%)
+（貫通）	 (piercing)
+%d%%で杖を振る（%s）	waves a staff at %d%% (%s)
+、	,\s
+殴ると%d%%で分裂する	Splits at %d%% when hit
+%d%%で、見えている傷ついた仲間のHPを%d回復する	At %d%%, heals %d HP of a hurt ally in sight
+%d%%で、見えている仲間のランクを上げる。祈る者どうしは上げない	At %d%%, raises the rank of an ally in sight (not of another praying one)
+%d匹の仲間と群れで現れる	Comes in a pack of %d
+プレイヤーから逃げる。追い詰められると戦う。他のモンスターに狩られる（倒したモンスターはランクが上がる）	Flees from the player, fighting when cornered. Other monsters hunt it (raising their rank)
+%d%%で足元に罠を仕掛ける。倒すとそこに罠が残る	Sets a trap at its feet at %d%%. Defeated, the trap stays
+まっすぐ2マス先まで攻撃が届く	Its attacks reach 2 tiles straight ahead
+見えていると%d%%で目の前に現れる	In sight, appears in front of you at %d%%
+桂馬のように跳んで動く。桂馬の位置から舞い降りて%dのダメージ（防御は効かない）	Moves by a knight's leap. Swoops down from a knight's square for %d damage (defense does not count)
+姿が見えない。目薬草を飲むと、その階では見える	Invisible. Drinking an eye-drop grass shows it on that floor
+どこにいても、壁の中を通り抜けて向かってくる。壁の中では攻撃しない	Comes at you through walls from anywhere. Does not attack from a wall
+一度倒しても、最大HPの%d%%で起き上がる	Defeated once, rises again with %d%% of its max HP
+HPが%d%%以下になると、次の行動で爆発する。周りのHPを%d%%減らし、周りの道具を燃やす	At %d%% HP or less, explodes on its next action: those around lose %d%% of their HP, and the items around burn
+その場から動かない	Does not move from its place
+投げたものや矢は燃やされて効かない。殴るしかない	Burns what is thrown and arrows: only hitting works
+投げた道具を%d個まで飲み込んで合成し、倒すと落とす	Swallows up to %d thrown items, merging them, and drops them when defeated
+。隣にいると%d%%で、持っている武器か盾を吸い込む（装備中のものも）	. Next to you, at %d%%, sucks in a weapon or a shield you carry (worn too)
+隣にいると%d%%でお金を盗み、ワープして逃げる（倒すと盗んだものを落とす）	Next to you, at %d%%, steals money and warps away (drops what it stole when defeated)
+隣にいるとお金を盗み、ワープして逃げる（倒すと盗んだものを落とす）	Next to you, steals money and warps away (drops what it stole when defeated)
+道具を%d個	%d items
+装備中のものも含めて道具を%d個	%d items, those you wear too
+隣にいると%[1]d%%で%[2]sを盗み、ワープして逃げる（倒すと盗んだものを落とす）	Next to you, at %[1]d%%, steals %[2]s and warps away (drops what it stole when defeated)
+隣にいると%sを盗み、ワープして逃げる（倒すと盗んだものを落とす）	Next to you, steals %s and warps away (drops what it stole when defeated)
+%dマス以内の見える所なら	Within %d tiles in sight,\s
+%d%%で、足元の道具を投げつけてくる（草はその効果が出る）。プレイヤーより先に、見える道具のところへ行く	throws the item at its feet at %d%% (a grass works). Goes for the items in sight before the player
+投げた道具や矢を%d%%でかわす	Dodges thrown items and arrows at %d%%
+投げた道具や矢をかわす	Dodges thrown items and arrows
+杖の魔法弾も巻物も効かない	Staff bolts and scrolls have no effect
+杖の魔法弾	staff bolts
+杖の魔法弾と矢	staff bolts and arrows
+杖の魔法弾と、矢や投げた道具	staff bolts, arrows and thrown items
+%[1]d%%で%[2]sをはね返す	Bounces %[2]s back at %[1]d%%
+%sをはね返す	Bounces %s back
+杖の回数を0にする	empties a staff
+草か巻物を1つなくす	takes a grass or a scroll away
+壺を普通の壺に変える	turns a pot into a plain pot
+杖の回数を0にするか、草か巻物をなくすか、壺を普通の壺に変える	empties a staff, takes a grass or a scroll away, or turns a pot into a plain pot
+隣にいると%d%%で、持ち物の%s（盗みよけで防げる）	Next to you, at %d%%, %s of your items (theft-proofing keeps it away)
+隣にいると	Next to you,\s
+見えていると	In sight,\s
+%s%d%%で、口を封じる（その階のあいだ）	%sat %d%%, seals your mouth (for the floor)
+目つぶし（隣しか見えない）にする	blinds you (you see only next to you)
+眠らせる	puts you to sleep
+混乱させる	confuses you
+攻撃力か防御力を下げる（30%、その階のあいだ）	lowers your attack or defense (30%, for the floor)
+%s%d%%で、%dターン%s	%sat %d%%, for %d turns, %s
+装備している武器か盾を%dさびさせる	rusts the weapon or the shield you wear by %d
+装備している武器と盾を%dさびさせる	rusts the weapon and the shield you wear by %d
+装備している武器か盾を%dさびさせるか、印を1つ消す	rusts the weapon or the shield you wear by %d, or erases a seal
+攻撃しない。隣にいると%d%%で、	Does not attack. Next to you, at %d%%,\s
+（サビよけの印を先に消す。素の能力のサビよけには効かない）	 (erases a rust-proof seal first; no effect on innate rust-proofing)
+道具や階段に化け、持ち物の中でも気づかれない（使うか、次のフロアで正体を現す。識別で見破れる）	Disguises itself as items or stairs, unnoticed even among your items (shows itself when used or on the next floor; identifying reveals it)
+道具や店の品に化ける（拾おうとすると正体を現す。気配察知や目薬で見破れる）	Disguises itself as items or goods (shows itself when you pick it up; sensing or eye drops reveal it)
+捨てて続きを遊ぶ	Drop it and play on
+やめる	Quit
+再開する	Resume
+捨てて新しく始める	Drop it and start anew
+再開できない冒険があります（%s%s）	A run cannot be resumed (%s%s)
+リプレイを保存して新しく始める	Save the replay and start anew
+中断した冒険があります（%s %dF  %dターン  %s）	A run is suspended (%s %dF  turn %d  %s)
+%s（読み込めない）	%s (cannot be read)
+・調整中	, tuning
+・ユーザー	, user
+問題を解く	Solve problems
+ダンジョン（goda-rogue %s）	Dungeons (goda-rogue %s)
+冒険に出る	Go on a run
+縛りを選んで冒険に出る	Go on a run with a challenge
+説明を見る	Read the description
+Bot の冒険を見る	Watch a bot run
+%sの縛り	Challenges of %s
+%s（? に入れる数）	%s (the number for ?)
+（調整中：%s）	 (tuning: %s)
+戻る	Back
+問題集	Problems
+[解いた] %s	[solved] %s
+冒険の結果	Result
+踏破！	Cleared!
+  結果      %s	  Result    %s
+  到達      %dF	  Reached   %dF
+  レベル    Lv%d	  Level     Lv%d
+  倒した敵  %d	  Defeated  %d
+  ターン    %d	  Turns     %d
+  歩数      %d	  Steps     %d
+  時間      %s	  Time      %s
+  シード    %s	  Seed      %s
+  所持金    %dG	  Money     %dG
+  持ち物 %d/%d	  Items %d/%d
+何も持っていない	nothing
+  新しい冒険は goda_rogue#start() で。	  A new run: goda_rogue#start().
+  リプレイの保存は goda_rogue#save_replay() で。	  To save the replay: goda_rogue#save_replay().
+問題の結果	Result of the problem
+正解！	Solved!
+（制限 %d）	 (limit %d)
+  問題      %s（%s）	  Problem   %s (%s)
+  やり直しは goda_rogue#retry() で。	  To try again: goda_rogue#retry().
+  ほかの問題や冒険は goda_rogue#start() で。	  Other problems or runs: goda_rogue#start().
+満腹 %s	Full %s
+（空腹！）	 (starving!)
+30階を目指す、持ち込みなしの素潜りダンジョン。	A dive to 30F, bringing nothing in.
+武器と盾を合成しない。合成の壺や合成する魔物で合成した時点で失敗。	No merging weapons and shields. Merging in a pot or by a merging monster fails it.
+復活の草で生き返らない。	No coming back to life by the revival grass.
+最大HPが?を超えた時点で失敗。	Max HP over ? fails it.
+クリアしたときに最大HPが?に届かなければ失敗。	Max HP short of ? when cleared fails it.
+草を飲めず、投げられない。	You cannot drink nor throw grasses.
+巻物を読めず、投げられない。	You cannot read nor throw scrolls.
+杖を振れず、投げられない。	You cannot wave nor throw staffs.
+壺を使えない（入れる、投げる）。	You cannot use pots (put in, throw).
+盾を装備できない。	You cannot equip shields.
+腕輪を装備できない。	You cannot equip bracelets.
+鼠を仲間に冒険に出る。仲間が倒れるか、置いていった時点で失敗。最後の仲間とは別れられない。	Go with a rat ally. Fails when an ally falls or is left behind. You cannot part with your last ally.
+50階を目指す、持ち込みなしの素潜りダンジョン。深い階にはランク3・4の魔物が出る。	A dive to 50F, bringing nothing in. Monsters of ranks 3 and 4 appear deep down.
+99階を目指す、持ち込みなしの素潜りダンジョン。4つのランクすべての魔物が出る。	A dive to 99F, bringing nothing in. Monsters of all four ranks appear.
+子熊にはかなわない。草を一本使って、階段にたどり着こう。	You are no match for the bear cub. Use one grass to get to the stairs.
+階段の部屋へは道がない。杖は一度しか振れない。振る場所が大事。	No path leads to the room of the stairs. The staff can be waved once: where you wave it is what matters.
+子熊を倒せばよい。まともに戦えば勝てない。	Defeat the bear cub. You cannot win a fair fight.
+6 ターンのうちに階段へ。	To the stairs in 6 turns.
+部屋に出口がない。光る壁を殴ってみよう。	The room has no exit. Hit the shining wall.
+水は渡れない。向こう岸の鼠に杖を振ろう。	You cannot cross the water. Wave the staff at the rat on the other side.
+子熊を倒せばよい。柱の一本に杖が隠れている。もう一本には……。	Defeat the bear cub. A staff is hidden in one of the pillars. In the other...
+問題を解いていない。	You are not solving a problem.
+キーが割り当てられていません。:help goda-rogue-examples を見てください。	No keys are mapped. See :help goda-rogue-examples.
+冒険を中断した。	You suspended the run.
+goda_rogue#start() で再開できる。	goda_rogue#start() resumes it.
+状態ファイル	State file
+番号（カンマで区切って複数）	Numbers (separated by commas)
+番号（q か空でやめる）	Number (q or nothing to quit)

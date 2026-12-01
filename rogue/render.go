@@ -226,14 +226,14 @@ func (g *Game) result(s *Screen, width int) {
 	s.Lines = append(s.Lines,
 		"  "+title,
 		"",
-		tr("  結果      ")+g.OverText(),
+		trf("  結果      %s", g.OverText()),
 		trf("  到達      %dF", g.Depth),
 		trf("  レベル    Lv%d", g.PlayerLevel),
 		trf("  倒した敵  %d", g.Kills),
 		trf("  ターン    %d", g.Turn),
 		trf("  歩数      %d", g.Steps),
-		tr("  時間      ")+playTime(g.PlayTime()),
-		tr("  シード    ")+g.Seed,
+		trf("  時間      %s", playTime(g.PlayTime())),
+		trf("  シード    %s", g.Seed),
 		trf("  所持金    %dG", g.Gold),
 		"",
 		trf("  持ち物 %d/%d", len(g.Inventory), g.Dungeon.Rules.Capacity),
@@ -269,10 +269,10 @@ func (g *Game) problemResult(s *Screen) {
 	s.Lines = append(s.Lines,
 		"  "+title,
 		"",
-		tr("  問題      ")+g.Problem.Title+tr("（")+g.Problem.ID()+"）",
-		tr("  結果      ")+g.OverText(),
+		trf("  問題      %s（%s）", g.Problem.Title, g.Problem.ID()),
+		trf("  結果      %s", g.OverText()),
 		turns,
-		tr("  時間      ")+playTime(g.PlayTime()),
+		trf("  時間      %s", playTime(g.PlayTime())),
 		"",
 		"  "+g.Summary(),
 		"",
@@ -333,7 +333,7 @@ func (g *Game) messages(s *Screen) {
 // level, HP with its bar). The bar is spaces with a background, so that it
 // needs no characters of ambiguous width; its spans go to hl.
 func (g *Game) topLine(hl map[string][]Span) string {
-	head := trf("%dF  Lv%d  HP %3d/%3d ", g.Depth, g.PlayerLevel, g.HP, g.MaxHP)
+	head := fmt.Sprintf("%dF  Lv%d  HP %3d/%3d ", g.Depth, g.PlayerLevel, g.HP, g.MaxHP)
 	filled := 0
 	if g.HP > 0 {
 		filled = max((g.HP*hpBarWidth+g.MaxHP-1)/g.MaxHP, 1)
@@ -350,14 +350,14 @@ func (g *Game) topLine(hl map[string][]Span) string {
 		hl[hlHPEmpty] = append(hl[hlHPEmpty], Span{1, col + filled, col + hpBarWidth})
 	}
 	line := head + strings.Repeat(" ", hpBarWidth) + "  "
-	full := tr("満腹 ") + g.fullnessLabel()
+	full := trf("満腹 %s", g.fullnessLabel())
 	if g.Fullness*100 <= g.Dungeon.Rules.Fullness*hungryShare {
 		if g.Fullness == 0 {
 			full += tr("（空腹！）")
 		}
 		hl[hlHungry] = append(hl[hlHungry], Span{1, len(line) + 1, len(line) + len(full) + 1})
 	}
-	return line + full + trf("  %dG", g.Gold)
+	return line + full + fmt.Sprintf("  %dG", g.Gold)
 }
 
 // hungryShare is the fullness (a percent of the rule) from which the top

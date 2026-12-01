@@ -307,11 +307,11 @@ func (m *menu) problemSets() (MenuReply, error) {
 func (m *menu) problems(s *ProblemSet, solved map[string]bool) MenuReply {
 	var choices []string
 	for _, p := range s.Problems {
-		mark := ""
 		if solved[p.ID()] {
-			mark = tr("[解いた] ")
+			choices = append(choices, trf("[解いた] %s", p.Title))
+		} else {
+			choices = append(choices, p.Title)
 		}
-		choices = append(choices, mark+p.Title)
 	}
 	return m.ask(s.Name, choices, func(i int) (MenuReply, error) {
 		if i < 0 || i >= len(s.Problems) {

@@ -50,9 +50,10 @@ func catalog(lang string) map[string]string {
 	return c
 }
 
-// unescapeTSV reads \t and \n of a line of a catalog.
+// unescapeTSV reads \t, \n and \s (a space, kept at the end of a line,
+// where an editor may take it away) of a line of a catalog.
 func unescapeTSV(s string) string {
-	return strings.NewReplacer(`\t`, "\t", `\n`, "\n", `\\`, `\`).Replace(s)
+	return strings.NewReplacer(`\t`, "\t", `\n`, "\n", `\s`, " ", `\\`, `\`).Replace(s)
 }
 
 // tr returns the text s (Japanese) in the language of the messages.

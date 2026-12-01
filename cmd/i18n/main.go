@@ -268,5 +268,5 @@ func escape(s string) string {
 }
 
 func unescape(s string) string {
-	return strings.NewReplacer(`\t`, "\t", `\n`, "\n", `\\`, `\`).Replace(s)
+	return strings.NewReplacer(`\t`, "\t", `\n`, "\n", `\s`, " ", `\\`, `\`).Replace(s)
 }

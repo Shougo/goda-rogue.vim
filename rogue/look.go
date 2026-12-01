@@ -113,11 +113,11 @@ func (g *Game) lookAt(n int) {
 		// (Its max HP: Shougo 2026-11-29.)
 		msg += trf("  HP %d  攻撃 %d  防御 %d  経験値 %d", m.MaxHP, m.Attack, m.Defense, m.EXP)
 		if m.Deep > 0 {
-			what := ""
 			if g.Dungeon.Rules.DeepAttackOnly {
-				what = tr("攻撃 ")
+				msg += trf("（深さ補正 攻撃 +%d%%）", m.Deep)
+			} else {
+				msg += trf("（深さ補正 +%d%%）", m.Deep)
 			}
-			msg += trf("（深さ補正 %s+%d%%）", what, m.Deep)
 		}
 	}
 	if names := m.States.names(phrase("封印"), m.Ally); len(names) > 0 {
@@ -198,7 +198,7 @@ func (g *Game) abilityText(a Ability) string {
 		}
 		return from + trf("%d%%で炎を吐く（ダメージ%d、防御力は関係ない）", v[1], v[2])
 	case AbilityShoot:
-		s := line(v[0]) + g.Dungeon.Item(a.Item).Name + tr("を撃つ")
+		s := trf("直線上%dマス以内から%sを撃つ", v[0], g.Dungeon.Item(a.Item).Name)
 		if v[1] < 100 {
 			s += trf("（%d%%）", v[1])
 		}
@@ -259,18 +259,20 @@ func (g *Game) abilityText(a Ability) string {
 		}
 		return s
 	case AbilitySteal:
-		what := tr("お金を盗み")
-		if v[1] == stealItems {
-			what = trf("道具を%d個盗み", v[2])
-			if v[3] == 1 {
-				what = trf("装備中のものも含めて道具を%d個盗み", v[2])
+		if v[1] != stealItems {
+			if v[0] < 100 {
+				return trf("隣にいると%d%%でお金を盗み、ワープして逃げる（倒すと盗んだものを落とす）", v[0])
 			}
+			return tr("隣にいるとお金を盗み、ワープして逃げる（倒すと盗んだものを落とす）")
 		}
-		chance := ""
+		what := trf("道具を%d個", v[2])
+		if v[3] == 1 {
+			what = trf("装備中のものも含めて道具を%d個", v[2])
+		}
 		if v[0] < 100 {
-			chance = trf("%d%%で", v[0])
+			return trf("隣にいると%[1]d%%で%[2]sを盗み、ワープして逃げる（倒すと盗んだものを落とす）", v[0], what)
 		}
-		return tr("隣にいると") + chance + what + tr("、ワープして逃げる（倒すと盗んだものを落とす）")
+		return trf("隣にいると%sを盗み、ワープして逃げる（倒すと盗んだものを落とす）", what)
 	case AbilityThrow:
 		where := line(v[0])
 		if v[2] == 1 {
@@ -278,20 +280,18 @@ func (g *Game) abilityText(a Ability) string {
 		}
 		return where + trf("%d%%で、足元の道具を投げつけてくる（草はその効果が出る）。プレイヤーより先に、見える道具のところへ行く", v[1])
 	case AbilityDodge:
-		chance := ""
 		if v[0] < 100 {
-			chance = trf("%d%%で", v[0])
+			return trf("投げた道具や矢を%d%%でかわす", v[0])
 		}
-		return tr("投げた道具や矢を") + chance + tr("かわす")
+		return tr("投げた道具や矢をかわす")
 	case AbilityNoMagic:
 		return tr("杖の魔法弾も巻物も効かない")
 	case AbilityReflect:
 		what := [...]string{tr("杖の魔法弾"), tr("杖の魔法弾と矢"), tr("杖の魔法弾と、矢や投げた道具")}[v[1]]
-		chance := ""
 		if v[0] < 100 {
-			chance = trf("%d%%で", v[0])
+			return trf("%[1]d%%で%[2]sをはね返す", v[0], what)
 		}
-		return chance + what + tr("をはね返す")
+		return trf("%sをはね返す", what)
 	case AbilityRuin:
 		what := [...]string{tr("杖の回数を0にする"), tr("草か巻物を1つなくす"), tr("壺を普通の壺に変える"), tr("杖の回数を0にするか、草か巻物をなくすか、壺を普通の壺に変える")}[v[1]]
 		return trf("隣にいると%d%%で、持ち物の%s（盗みよけで防げる）", v[0], what)
