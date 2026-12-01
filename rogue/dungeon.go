@@ -962,31 +962,9 @@ func (l *loader) loadRules() {
 	r.PlayerHitRate = l.keyInt("rules.txt", rk, "主の命中", 0)
 	r.MonsterHitRate = l.keyInt("rules.txt", rk, "敵の命中", 0)
 	r.StrongerBy = l.keyInt("rules.txt", rk, "強敵ランク差", 0)
-	// (Optional, as お金投げ: without them, no correction.)
-	if _, ok := rk["深さ補正"]; ok {
-		r.DeepFrom = l.keyInt("rules.txt", rk, "深さ補正開始", 1)
-		r.DeepRate = l.keyInt("rules.txt", rk, "深さ補正", 0)
-		r.DeepEvery = 1
-		if _, ok := rk["深さ補正の間隔"]; ok {
-			r.DeepEvery = l.keyInt("rules.txt", rk, "深さ補正の間隔", 1)
-		}
-		if ln, ok := rk["深さ補正の対象"]; ok {
-			switch ln.fields[1] {
-			case "攻撃":
-				r.DeepAttackOnly = true
-			case "HPと攻撃":
-			default:
-				l.errorf("rules.txt", ln.n, "深さ補正の対象: want 攻撃 or HPと攻撃, not %q", ln.fields[1])
-			}
-		}
-	}
-	r.HiddenItems, r.HiddenTraps = defaultHiddenItems, defaultHiddenTraps
-	if _, ok := rk["隠れた道具"]; ok {
-		r.HiddenItems = l.keyInt("rules.txt", rk, "隠れた道具", 0)
-	}
-	if _, ok := rk["隠れた罠"]; ok {
-		r.HiddenTraps = l.keyInt("rules.txt", rk, "隠れた罠", 0)
-	}
+	l.deepRules(rk, r)
+	r.HiddenItems = l.optInt(rk, "隠れた道具", 0, defaultHiddenItems)
+	r.HiddenTraps = l.optInt(rk, "隠れた罠", 0, defaultHiddenTraps)
 	if r.HiddenItems+r.HiddenTraps > 100 {
 		l.errorf("rules.txt", 0, "隠れた道具 and 隠れた罠: %d%% together", r.HiddenItems+r.HiddenTraps)
 	}
@@ -996,21 +974,10 @@ func (l *loader) loadRules() {
 	r.Fullness = l.keyInt("rules.txt", rk, "満腹度", 1)
 	// (Optional: dungeons from before it keep their hash, so their runs
 	// and replays.)
-	r.GoldThrow = defaultGoldThrow
-	if _, ok := rk["お金投げ"]; ok {
-		r.GoldThrow = l.keyInt("rules.txt", rk, "お金投げ", 1)
-	}
-	r.AllyHitRate = r.MonsterHitRate
-	if _, ok := rk["仲間の命中"]; ok {
-		r.AllyHitRate = l.keyInt("rules.txt", rk, "仲間の命中", 0)
-	}
-	r.PlayerThrowRate, r.MonsterThrowRate = r.PlayerHitRate, r.MonsterHitRate
-	if _, ok := rk["主の投擲命中"]; ok {
-		r.PlayerThrowRate = l.keyInt("rules.txt", rk, "主の投擲命中", 0)
-	}
-	if _, ok := rk["敵の投擲命中"]; ok {
-		r.MonsterThrowRate = l.keyInt("rules.txt", rk, "敵の投擲命中", 0)
-	}
+	r.GoldThrow = l.optInt(rk, "お金投げ", 1, defaultGoldThrow)
+	r.AllyHitRate = l.optInt(rk, "仲間の命中", 0, r.MonsterHitRate)
+	r.PlayerThrowRate = l.optInt(rk, "主の投擲命中", 0, r.PlayerHitRate)
+	r.MonsterThrowRate = l.optInt(rk, "敵の投擲命中", 0, r.MonsterHitRate)
 	for _, key := range []string{"主の命中", "敵の命中", "仲間の命中", "主の投擲命中", "敵の投擲命中"} {
 		if ln, ok := rk[key]; ok {
 			if n, err := strconv.Atoi(ln.fields[1]); err == nil && n > 100 {
@@ -1024,17 +991,7 @@ func (l *loader) loadRules() {
 			l.errorf("rules.txt", rk["落とし物"].n, "落とし物: %d above 100", r.DropRate)
 		}
 	}
-	if ln, ok := rk["見つけた罠"]; !ok {
-		l.errorf("rules.txt", 0, "no %q", "見つけた罠")
-	} else {
-		switch ln.fields[1] {
-		case "安全":
-			r.FoundTrapsSafe = true
-		case "発動":
-		default:
-			l.errorf("rules.txt", ln.n, "見つけた罠: want 安全 or 発動, not %q", ln.fields[1])
-		}
-	}
+	r.FoundTrapsSafe = l.keyFlag(rk, "見つけた罠", "安全", "発動", true)
 	r.HungerTurns = l.keyInt("rules.txt", rk, "腹減りターン", 1)
 	if ln, ok := rk["成長"]; ok {
 		r.Growth = ln.fields[1]
@@ -1044,57 +1001,63 @@ func (l *loader) loadRules() {
 	if ln, ok := rk["最初の仲間"]; ok {
 		r.FirstAlly = ln.fields[1]
 	}
-	r.MaxAllies = 3
-	if _, ok := rk["仲間の上限"]; ok {
-		r.MaxAllies = l.keyInt("rules.txt", rk, "仲間の上限", 1)
-	}
-	if _, ok := rk["武具の呪い"]; ok {
-		r.CurseGear = l.keyInt("rules.txt", rk, "武具の呪い", 0)
-	}
-	if _, ok := rk["腕輪の呪い"]; ok {
-		r.CurseBracelet = l.keyInt("rules.txt", rk, "腕輪の呪い", 0)
-	}
-	if _, ok := rk["道具の呪い"]; ok {
-		r.CurseItem = l.keyInt("rules.txt", rk, "道具の呪い", 0)
-	}
-	if _, ok := rk["ラッキー"]; ok {
-		r.Lucky = l.keyInt("rules.txt", rk, "ラッキー", 0)
-	}
-	if _, ok := rk["祝福"]; ok {
-		r.Bless = l.keyInt("rules.txt", rk, "祝福", 0)
-	}
-	if _, ok := rk["神器"]; ok {
-		r.Relic = l.keyInt("rules.txt", rk, "神器", 0)
-	}
+	r.MaxAllies = l.optInt(rk, "仲間の上限", 1, 3)
+	r.CurseGear = l.optInt(rk, "武具の呪い", 0, 0)
+	r.CurseBracelet = l.optInt(rk, "腕輪の呪い", 0, 0)
+	r.CurseItem = l.optInt(rk, "道具の呪い", 0, 0)
+	r.Lucky = l.optInt(rk, "ラッキー", 0, 0)
+	r.Bless = l.optInt(rk, "祝福", 0, 0)
+	r.Relic = l.optInt(rk, "神器", 0, 0)
 	// (Shiren's shares: a third of the houses of the floors, half of
 	// those of the scroll.)
-	r.SpecialHouse, r.SpecialHouseScroll = 33, 50
-	if _, ok := rk["特殊モンスターハウス"]; ok {
-		r.SpecialHouse = l.keyInt("rules.txt", rk, "特殊モンスターハウス", 0)
-	}
-	if _, ok := rk["特殊モンスターハウス（巻物）"]; ok {
-		r.SpecialHouseScroll = l.keyInt("rules.txt", rk, "特殊モンスターハウス（巻物）", 0)
-	}
-	if _, ok := rk["食料の呪い"]; ok {
-		r.CurseFood = l.keyInt("rules.txt", rk, "食料の呪い", 0)
-	}
-	r.OverAttack, r.OverDefense = defaultOverAttack, defaultOverDefense
-	if _, ok := rk["超過攻撃"]; ok {
-		r.OverAttack = l.keyInt("rules.txt", rk, "超過攻撃", 100)
-	}
-	if _, ok := rk["超過防御"]; ok {
-		r.OverDefense = l.keyInt("rules.txt", rk, "超過防御", 100)
-	}
+	r.SpecialHouse = l.optInt(rk, "特殊モンスターハウス", 0, 33)
+	r.SpecialHouseScroll = l.optInt(rk, "特殊モンスターハウス（巻物）", 0, 50)
+	r.CurseFood = l.optInt(rk, "食料の呪い", 0, 0)
+	r.OverAttack = l.optInt(rk, "超過攻撃", 100, defaultOverAttack)
+	r.OverDefense = l.optInt(rk, "超過防御", 100, defaultOverDefense)
 	// Optional: most dungeons have no debug mode.
-	if ln, ok := rk["デバッグ"]; ok {
-		switch ln.fields[1] {
-		case "可":
-			r.Debug = true
-		case "不可":
-		default:
-			l.errorf("rules.txt", ln.n, "デバッグ: want 可 or 不可, not %q", ln.fields[1])
-		}
+	r.Debug = l.keyFlag(rk, "デバッグ", "可", "不可", false)
+}
+
+// deepRules reads the correction by depth of rules.txt (optional, as
+// お金投げ: without it, no correction).
+func (l *loader) deepRules(rk map[string]line, r *Rules) {
+	if _, ok := rk["深さ補正"]; !ok {
+		return
 	}
+	r.DeepFrom = l.keyInt("rules.txt", rk, "深さ補正開始", 1)
+	r.DeepRate = l.keyInt("rules.txt", rk, "深さ補正", 0)
+	r.DeepEvery = l.optInt(rk, "深さ補正の間隔", 1, 1)
+	r.DeepAttackOnly = l.keyFlag(rk, "深さ補正の対象", "攻撃", "HPと攻撃", false)
+}
+
+// optInt is the number of the optional key of rules.txt, at least min,
+// or def without it.
+func (l *loader) optInt(rk map[string]line, key string, min, def int) int {
+	if _, ok := rk[key]; !ok {
+		return def
+	}
+	return l.keyInt("rules.txt", rk, key, min)
+}
+
+// keyFlag says whether the key of rules.txt is the word yes, not the word
+// no (an error, any other); without it, false (an error if required).
+func (l *loader) keyFlag(rk map[string]line, key, yes, no string, required bool) bool {
+	ln, ok := rk[key]
+	if !ok {
+		if required {
+			l.errorf("rules.txt", 0, "no %q", key)
+		}
+		return false
+	}
+	switch ln.fields[1] {
+	case yes:
+		return true
+	case no:
+	default:
+		l.errorf("rules.txt", ln.n, "%s: want %s or %s, not %q", key, yes, no, ln.fields[1])
+	}
+	return false
 }
 
 // loadGrowth reads the growth tables.
