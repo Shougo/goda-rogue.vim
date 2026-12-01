@@ -133,6 +133,28 @@ func potHeals(g *Game) int {
 	return n
 }
 
+// countItem counts the item it picked up (else used) in r, and on its
+// last floor.
+func (r *BotRun) countItem(it *ItemDef, picked bool) {
+	counts := r.Used
+	if picked {
+		counts = r.Picked
+	}
+	counts[it.Category]++
+	if !picked && it.Effect == EffectHeal {
+		r.Heals++
+	}
+	if len(r.Floors) == 0 {
+		return
+	}
+	fl := r.Floors[len(r.Floors)-1]
+	if picked {
+		fl.Picked[it.Category]++
+	} else {
+		fl.Used[it.Category]++
+	}
+}
+
 // count counts the events of an action in r.
 func (r *BotRun) count(d *Dungeon, events []string) {
 	for _, e := range events {
@@ -144,22 +166,7 @@ func (r *BotRun) count(d *Dungeon, events []string) {
 		switch {
 		case len(f) == 2 && (f[0] == "pickup" || f[0] == "use"):
 			if it := d.Item(f[1]); it != nil {
-				counts := r.Used
-				if f[0] == "pickup" {
-					counts = r.Picked
-				}
-				counts[it.Category]++
-				if f[0] == "use" && it.Effect == EffectHeal {
-					r.Heals++
-				}
-				if len(r.Floors) > 0 {
-					fl := r.Floors[len(r.Floors)-1]
-					if f[0] == "pickup" {
-						fl.Picked[it.Category]++
-					} else {
-						fl.Used[it.Category]++
-					}
-				}
+				r.countItem(it, f[0] == "pickup")
 			}
 		case len(f) == 2 && f[0] == "kill":
 			r.Kills++
