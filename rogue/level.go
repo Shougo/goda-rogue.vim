@@ -421,56 +421,73 @@ const islandItems = 3
 // once a floor). The water keeps off the edge of the room, so its doors
 // stay joined by the floor around it.
 func (l *Level) flood(rng *rand.Rand) {
+	rooms := l.floodable()
+	rng.Shuffle(len(rooms), func(i, j int) { rooms[i], rooms[j] = rooms[j], rooms[i] })
+	island := false
+	for _, i := range rooms[:min(len(rooms), 1+rng.IntN(floodRooms))] {
+		r := l.Rooms[i]
+		// The inside of the room, its edge left out.
+		in := Room{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}
+		if !island && in.W >= 5 && in.H >= 3 && rng.IntN(2) == 0 {
+			island = true
+			l.raiseIsland(rng, in)
+			continue
+		}
+		l.pond(rng, in)
+	}
+}
+
+// floodable are the rooms a pond or an island fits in.
+func (l *Level) floodable() []int {
 	var rooms []int
 	for i, r := range l.Rooms {
 		if !r.Dummy && r.W >= 5 && r.H >= 5 {
 			rooms = append(rooms, i)
 		}
 	}
-	rng.Shuffle(len(rooms), func(i, j int) { rooms[i], rooms[j] = rooms[j], rooms[i] })
-	island := false
-	for _, i := range rooms[:min(len(rooms), 1+rng.IntN(floodRooms))] {
-		r := l.Rooms[i]
-		// The inside of the room, its edge left out.
-		x0, y0, iw, ih := r.X+1, r.Y+1, r.W-2, r.H-2
-		if !island && iw >= 5 && ih >= 3 && rng.IntN(2) == 0 {
-			island = true
-			cw := between(rng, 1, min(iw-2, 4))
-			ch := between(rng, 1, min(ih-2, 3))
-			if cw*ch < islandItems {
-				cw = min(iw-2, (islandItems+ch-1)/ch)
+	return rooms
+}
+
+// raiseIsland puts an island in the inside in of a room: a floor of at
+// least islandItems tiles in a ring of water (none if it does not fit).
+func (l *Level) raiseIsland(rng *rand.Rand, in Room) {
+	cw := between(rng, 1, min(in.W-2, 4))
+	ch := between(rng, 1, min(in.H-2, 3))
+	if cw*ch < islandItems {
+		cw = min(in.W-2, (islandItems+ch-1)/ch)
+	}
+	if cw*ch < islandItems {
+		return
+	}
+	x, y := in.X+rng.IntN(in.W-cw-1), in.Y+rng.IntN(in.H-ch-1)
+	if l.Island == nil {
+		l.Island = map[Point]bool{}
+	}
+	for dy := range ch + 2 {
+		for dx := range cw + 2 {
+			p := Point{x + dx, y + dy}
+			if dx == 0 || dy == 0 || dx == cw+1 || dy == ch+1 {
+				l.set(p, TileWater)
+			} else {
+				l.Island[p] = true
+				l.Isles = append(l.Isles, p)
 			}
-			if cw*ch < islandItems {
+		}
+	}
+}
+
+// pond puts a pond in the inside in of a room: a rectangle, its corners
+// cut now and then.
+func (l *Level) pond(rng *rand.Rand, in Room) {
+	pw, ph := between(rng, 1, in.W), between(rng, 1, in.H)
+	x, y := in.X+rng.IntN(in.W-pw+1), in.Y+rng.IntN(in.H-ph+1)
+	for dy := range ph {
+		for dx := range pw {
+			corner := (dx == 0 || dx == pw-1) && (dy == 0 || dy == ph-1)
+			if corner && pw > 2 && ph > 2 && rng.IntN(2) == 0 {
 				continue
 			}
-			x, y := x0+rng.IntN(iw-cw-1), y0+rng.IntN(ih-ch-1)
-			if l.Island == nil {
-				l.Island = map[Point]bool{}
-			}
-			for dy := range ch + 2 {
-				for dx := range cw + 2 {
-					p := Point{x + dx, y + dy}
-					if dx == 0 || dy == 0 || dx == cw+1 || dy == ch+1 {
-						l.set(p, TileWater)
-					} else {
-						l.Island[p] = true
-						l.Isles = append(l.Isles, p)
-					}
-				}
-			}
-			continue
-		}
-		// A pond: a rectangle, its corners cut now and then.
-		pw, ph := between(rng, 1, iw), between(rng, 1, ih)
-		x, y := x0+rng.IntN(iw-pw+1), y0+rng.IntN(ih-ph+1)
-		for dy := range ph {
-			for dx := range pw {
-				corner := (dx == 0 || dx == pw-1) && (dy == 0 || dy == ph-1)
-				if corner && pw > 2 && ph > 2 && rng.IntN(2) == 0 {
-					continue
-				}
-				l.set(Point{x + dx, y + dy}, TileWater)
-			}
+			l.set(Point{x + dx, y + dy}, TileWater)
 		}
 	}
 }
