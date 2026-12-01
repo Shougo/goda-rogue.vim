@@ -22,7 +22,8 @@ their rank is their color.
 > Status: version 0.1.0, the first for others to try. はじまりの洞窟 (30
 > floors) is balanced and can be played from start to end; 奈落の洞窟 and
 > 果ての洞窟 are not balanced yet (調整中 in the menu). The messages are in
-> Japanese only.
+> Japanese, or in English (`g:goda_rogue#language`); the names of items and
+> monsters stay Japanese.
 
 What there is: floors made from a seed (big rooms, mazes, monster houses,
 shops to buy from, sell to or steal from), 62 families of monsters in up to
@@ -31,14 +32,16 @@ up to two bracelets, grasses, scrolls, staffs, pots and food to identify,
 curses and blessings, traps, hunger, allies, and the wind that ends a run
 lingering on a floor. A run can be suspended and resumed, and watched again
 as a replay; bots play the dungeons to show how they play, and to compare
-with your run.
+with your run. Challenges are rules to play a run by (no synthesis, at most
+so much max HP, ...), and problems are scenes to solve (a floor, an
+inventory and a goal). Your own dungeons, challenges and problems can be
+added as data files.
 
 ## Requirements
 
 - Vim 9.1 or Neovim 0.11
 - Go 1.26 (to build the binary)
-- [goda.vim](https://github.com/Shougo/goda.vim) 0.14.2 or later (to build
-  the binary again by itself after an update)
+- [goda.vim](https://github.com/Shougo/goda.vim) 0.16.0 or later
 
 ## Usage
 
@@ -114,8 +117,9 @@ Dungeons are data: tab-separated text files in `rogue/dungeons/{id}/`
 There are three: `cave` (はじまりの洞窟, 30 floors), `deep` (奈落の洞窟, 50
 floors, with the monsters of the higher ranks) and `far` (果ての洞窟, 99
 floors); `deep` and `far` are not balanced yet. A dungeon can be based on
-another and have only the files that differ.
-See `:help goda-rogue-dungeons`.
+another and have only the files that differ. Your own dungeons go in the
+data directory, as `user/{name}`, and are in the menu with the others.
+See `:help goda-rogue-dungeons` and `:help goda-rogue-user-dungeons`.
 
 To see how a dungeon plays, let bots play it many times:
 

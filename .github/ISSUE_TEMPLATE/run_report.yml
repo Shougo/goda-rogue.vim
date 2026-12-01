@@ -11,10 +11,10 @@ body:
 
         `:echo goda_rogue#save_replay()` saves the replay of the last run and
         prints its path (the replays of older runs are in the directory
-        "replays" of `g:goda_rogue#data_dir`). GitHub does not take
+        "replays/auto" of `g:goda_rogue#data_dir`). GitHub does not take
         `.replay` files: rename it to `.txt` (or zip several) before
         attaching it.
-        `:echo goda_rogue#save_replay()` で最後の冒険のリプレイを保存し、そのパスを表示します（前の冒険のリプレイは `g:goda_rogue#data_dir` の "replays" にあります）。
+        `:echo goda_rogue#save_replay()` で最後の冒険のリプレイを保存し、そのパスを表示します（前の冒険のリプレイは `g:goda_rogue#data_dir` の "replays/auto" にあります）。
         GitHub は `.replay` を添付できないので、`.txt` に名前を変えるか、いくつかまとめて zip にしてから添付してください。
   - type: dropdown
     id: dungeon

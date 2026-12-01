@@ -222,7 +222,7 @@ stronger, in red reversed), the third time the run is over.
 ==============================================================================
 INSTALL                                                   *goda-rogue-install*
 
-It needs Vim 9.1 or Neovim 0.11, Go 1.26 and goda.vim:
+It needs Vim 9.1 or Neovim 0.11, Go 1.26 and goda.vim 0.16.0 or later:
 
 https://github.com/Shougo/goda.vim
 
@@ -230,8 +230,8 @@ The binary is built on the first start, by goda.vim (|goda#configured#new()|,
 with "dir"), into a cache directory: the directory "goda-rogue" under
 |stdpath()| "cache" in Neovim, $XDG_CACHE_HOME/vim or ~/.cache/vim in Vim.
 After an update of this plugin (or a change of the dungeons), it is built
-again by itself when it starts: its sources are newer (|goda#outdated()|,
-goda.vim 0.14.2 or later).  Build it again yourself with |goda_rogue#build()|.
+again by itself when it starts: its sources are newer (|goda#outdated()|).
+Build it again yourself with |goda_rogue#build()|.
 
 ==============================================================================
 EXAMPLES                                                 *goda-rogue-examples*
@@ -726,11 +726,15 @@ g:goda_rogue#data_dir
 		The directory of the replay file of the last run
 		("last.replay"), of the saved replays ("replays"), of the
 		replays of the runs before ("replays/auto",
-		|g:goda_rogue#kept_replays|), of the records
-		(|goda_rogue#records()|, "records.tsv"), of the user's
-		dungeons ("dungeons", |goda-rogue-user-dungeons|) and of the
-		user's challenges ("challenges.txt",
-		|goda-rogue-challenges|).
+		|g:goda_rogue#kept_replays|), of the replays of the bots
+		("replays/bot.replay" and "replays/bot",
+		|goda_rogue#bot_replay()|), of the records
+		(|goda_rogue#records()|, "records.tsv"; "problems.tsv" for the
+		problems), of the state files ("states", |goda-rogue-states|),
+		and of the user's dungeons ("dungeons",
+		|goda-rogue-user-dungeons|), challenges ("challenges.txt",
+		|goda-rogue-challenges|) and problems ("problems",
+		|goda-rogue-problems|).
 		Default: "goda-rogue" in |stdpath()| "data" (Neovim), or in
 		$XDG_DATA_HOME/vim, $LOCALAPPDATA/vim (Windows) or
 		~/.local/share/vim (Vim).
@@ -911,8 +915,8 @@ dungeon, after its own (their IDs "user/" and theirs).
 
                                                          *goda-rogue-problems*
 A problem (問題, as Fei's) is a scene to solve: a state file
-(|goda_rogue#dump()|) with its title (問題), what to do (説明, optional) and
-its goal (目標: 階段, going down the stairs, or 全滅, no enemy left) and
+(|goda_rogue#dump_state()|) with its title (問題), what to do (説明, optional)
+and its goal (目標: 階段, going down the stairs, or 全滅, no enemy left) and
 its limit of turns (制限 N, optional), with a terrain (地形) and the player
 (主人公) on it: >
 	問題	壁の向こう
@@ -980,8 +984,12 @@ The built-in dungeons:
 				調整中, what is left to tune of a dungeon not
 				balanced yet: the menu shows 調整中 by its
 				name.
-	rules.txt		The rules: the player at the start, HP
-				regeneration, fullness, spawning, the wind,
+	rules.txt		The rules: the player at the start (最大HP,
+				ちから) and how many items it carries
+				(持ち物の数), HP regeneration, fullness,
+				spawning, the wind (風1 to 風3, and
+				強敵ランク差: how many ranks above the
+				floor's the monster of the second wind is),
 				combat constants, the growth table of the
 				player, the first ally, how many allies at
 				most (仲間の上限, optional, default 3), how
