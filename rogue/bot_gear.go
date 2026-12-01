@@ -1,5 +1,7 @@
 package rogue
 
+import "slices"
+
 // The bot and its gear: eating, equipping, its bracelets, what gear is
 // worth, the shops and identifying.
 
@@ -81,81 +83,106 @@ func (b *Bot) bracelet(g *Game, worn *Item) (string, []string) {
 	if (worn != nil && worn.Cursed) || len(g.visibleEnemies()) > 0 {
 		return "", nil
 	}
-	swap := func(it *Item) (string, []string) {
-		if worn != nil {
-			return b.use(worn, commandUnequip)
-		}
-		return b.use(it, commandEquip)
-	}
-	regen := func(it *Item) bool { return b.known(g, it, EffectRegen) }
-	// A bracelet of hunger (twice as hungry, for stronger blows) comes
-	// off when the food runs short, and goes on again with food for a
-	// few floors, as one of regeneration does.
-	hungry := func(it *Item) bool { return b.known(g, it, EffectHungry) }
-	short := b.foodFloors(g) < regenOn
-	// The bracelets that are only a price for the bots: they do not use
-	// them (calling monsters to rise, leaping or blowing up on purpose;
-	// 垂れ流し: it walked back to what it dropped, again and again).
-	bad := func(it *Item) bool {
-		for _, e := range []Effect{EffectCall, EffectLeap, EffectBlast, EffectCritTaken, EffectClumsy, EffectDrops} {
-			if b.known(g, it, e) {
-				return true
-			}
-		}
-		return false
-	}
-	other := carried(g, func(it *Item) bool {
-		return it.Def.Category == CategoryBracelet && !it.Equipped && !regen(it) && !(short && hungry(it)) && !bad(it)
-	})
-	// A bracelet worth a second: known, and none of those above.
-	good := func(it *Item) bool { return !b.unsure(g, it) && !regen(it) && !hungry(it) && !bad(it) }
 	// The bots wear a second bracelet (two crack twice as fast) only
 	// when both are known to be good; another comes on after the worn
 	// one comes off.
 	if bs := g.bracelets(); len(bs) > 1 {
-		if good(bs[0]) && good(bs[1]) {
+		if b.goodBracelet(g, bs[0]) && b.goodBracelet(g, bs[1]) {
 			return "", nil
 		}
 		return b.use(bs[len(bs)-1], commandUnequip)
 	}
-	if worn != nil && bad(worn) {
-		if other != nil {
-			return swap(other)
-		}
-		return b.use(worn, commandUnequip)
-	}
-	if worn != nil && hungry(worn) && b.foodFloors(g) < regenOff {
-		if other != nil {
-			return swap(other)
-		}
-		return b.use(worn, commandUnequip)
-	}
-	if worn != nil && regen(worn) {
-		if g.HP < g.MaxHP && b.foodFloors(g) >= regenOff {
+	if worn != nil {
+		// (Another bracelet comes on once it is off, by the rules below,
+		// on the next turn.)
+		switch off, keep := b.braceletOff(g, worn); {
+		case keep:
 			return "", nil
+		case off:
+			return b.use(worn, commandUnequip)
 		}
-		if other != nil {
-			return swap(other)
-		}
-		return b.use(worn, commandUnequip)
 	}
 	if g.HP*10 < g.MaxHP*regenFrom && b.foodFloors(g) >= regenOn {
-		if it := carried(g, func(it *Item) bool { return it.Def.Category == CategoryBracelet && regen(it) && !it.Equipped }); it != nil {
-			return swap(it)
+		if it := carried(g, func(it *Item) bool {
+			return it.Def.Category == CategoryBracelet && b.regenBracelet(g, it) && !it.Equipped
+		}); it != nil {
+			if worn != nil {
+				return b.use(worn, commandUnequip)
+			}
+			return b.use(it, commandEquip)
 		}
 	}
-	if worn == nil && other != nil {
+	if other := b.spareBracelet(g); worn == nil && other != nil {
 		return b.use(other, commandEquip)
 	}
-	if worn != nil && good(worn) {
-		if second := carried(g, func(it *Item) bool {
-			// (Not a second of the same kind: it adds nothing.)
-			return it.Def.Category == CategoryBracelet && !it.Equipped && it.Def != worn.Def && good(it)
-		}); second != nil {
-			return b.use(second, commandEquip)
-		}
+	if second := b.secondBracelet(g, worn); second != nil {
+		return b.use(second, commandEquip)
 	}
 	return "", nil
+}
+
+// braceletOff says whether the bracelet worn comes off: a bad one, one of
+// hunger with the food running short, or one of regeneration at full HP
+// or short of food; or whether it is kept on (one of regeneration
+// healing).
+func (b *Bot) braceletOff(g *Game, worn *Item) (off, keep bool) {
+	switch {
+	case b.badBracelet(g, worn):
+		return true, false
+	case b.hungryBracelet(g, worn) && b.foodFloors(g) < regenOff:
+		return true, false
+	case b.regenBracelet(g, worn):
+		if g.HP < g.MaxHP && b.foodFloors(g) >= regenOff {
+			return false, true
+		}
+		return true, false
+	}
+	return false, false
+}
+
+// spareBracelet is a bracelet carried to wear when none is: not one of
+// regeneration (only to heal), nor of hunger with the food short, nor a
+// bad one.
+func (b *Bot) spareBracelet(g *Game) *Item {
+	short := b.foodFloors(g) < regenOn
+	return carried(g, func(it *Item) bool {
+		return it.Def.Category == CategoryBracelet && !it.Equipped && !b.regenBracelet(g, it) &&
+			!(short && b.hungryBracelet(g, it)) && !b.badBracelet(g, it)
+	})
+}
+
+// secondBracelet is a good bracelet carried to wear with the good one
+// worn, not of the same kind (it adds nothing).
+func (b *Bot) secondBracelet(g *Game, worn *Item) *Item {
+	if worn == nil || !b.goodBracelet(g, worn) {
+		return nil
+	}
+	return carried(g, func(it *Item) bool {
+		return it.Def.Category == CategoryBracelet && !it.Equipped && it.Def != worn.Def && b.goodBracelet(g, it)
+	})
+}
+
+// regenBracelet says whether it is known a bracelet of regeneration.
+func (b *Bot) regenBracelet(g *Game, it *Item) bool { return b.known(g, it, EffectRegen) }
+
+// hungryBracelet says whether it is known a bracelet of hunger (twice as
+// hungry, for stronger blows): it comes off when the food runs short, and
+// goes on again with food for a few floors, as one of regeneration does.
+func (b *Bot) hungryBracelet(g *Game, it *Item) bool { return b.known(g, it, EffectHungry) }
+
+// badBracelet says whether it is known a bracelet that is only a price
+// for the bots: they do not use them (calling monsters to rise, leaping
+// or blowing up on purpose; 垂れ流し: it walked back to what it dropped,
+// again and again).
+func (b *Bot) badBracelet(g *Game, it *Item) bool {
+	return slices.ContainsFunc([]Effect{EffectCall, EffectLeap, EffectBlast, EffectCritTaken, EffectClumsy, EffectDrops},
+		func(e Effect) bool { return b.known(g, it, e) })
+}
+
+// goodBracelet says whether it is a bracelet worth a second: known, and
+// none of regeneration, hunger or the bad ones.
+func (b *Bot) goodBracelet(g *Game, it *Item) bool {
+	return !b.unsure(g, it) && !b.regenBracelet(g, it) && !b.hungryBracelet(g, it) && !b.badBracelet(g, it)
 }
 
 // foodFloors is for how many floors the food lasts, the fullness and that
