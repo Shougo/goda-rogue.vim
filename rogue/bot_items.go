@@ -268,6 +268,10 @@ func (b *Bot) workOutLeast(g *Game, foot *Item) *Item {
 // wants says whether the bot walks to the item on p: one it would pick
 // up (wanted), or, with a full inventory, one worth a trade.
 func (b *Bot) wants(g *Game, p Point) bool {
+	// (Both ways below need an item on p.)
+	if !b.mayHaveItem(g, p) {
+		return false
+	}
 	if wanted(g, p) {
 		return true
 	}
@@ -277,6 +281,33 @@ func (b *Bot) wants(g *Game, p Point) bool {
 	it, ok := g.ItemAt(p)
 	return ok && g.IsSeen(p) && p != g.Player && len(g.Inventory) >= g.Dungeon.Rules.Capacity &&
 		!g.inShop(p) && !it.Stuck && !g.NoPickup && !g.Sealed && b.least(g, it) != nil
+}
+
+// mayHaveItem says whether an item may lie on p: false when the bot,
+// deciding on an action, knows there is none.
+func (b *Bot) mayHaveItem(g *Game, p Point) bool {
+	if !b.deciding {
+		return true
+	}
+	i, ok := g.index(p)
+	if !ok {
+		return false
+	}
+	if !b.hasItemTiles {
+		n := len(g.Level.Tiles)
+		if cap(b.itemTiles) < n {
+			b.itemTiles = make([]bool, n)
+		}
+		b.itemTiles = b.itemTiles[:n]
+		clear(b.itemTiles)
+		for _, it := range g.Items {
+			if j, ok := g.index(it.Pos); ok {
+				b.itemTiles[j] = true
+			}
+		}
+		b.hasItemTiles = true
+	}
+	return b.itemTiles[i]
 }
 
 // fits says whether eating the food it now wastes none of it.

@@ -105,6 +105,11 @@ type Bot struct {
 	// kind of the item: its rules ask it of the items carried again and
 	// again.
 	kinds map[*ItemDef]kindCount
+	// itemTiles says, by index, whether an item lies on a tile, while the
+	// bot decides on an action (hasItemTiles): the rules of walking ask
+	// wants of every tile they can reach, most with nothing on them.
+	itemTiles    []bool
+	hasItemTiles bool
 	// awaited is the enemy the bot waited for last (await), and where
 	// it was then.
 	awaited   *Monster
@@ -144,6 +149,7 @@ func (b *Bot) Next(g *Game) (string, []string) {
 	b.searched[0].done, b.searched[1].done = false, false
 	clear(b.leasts)
 	clear(b.kinds)
+	b.hasItemTiles = false
 	defer func() { b.deciding = false }()
 	b.track(g)
 	b.pacing(g)
