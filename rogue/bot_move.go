@@ -347,36 +347,47 @@ func linesOf(g *Game, ms []*Monster) map[Point]bool {
 		if m.Dozing {
 			continue
 		}
-		reach := 0
-		for _, n := range lineAbilities {
-			if a, ok := m.ability(n); ok {
-				reach = max(reach, a.Values[0])
-			}
-		}
 		if a, ok := m.ability(AbilityAfflict); ok && a.Values[1] == 0 {
 			// Next to one that brings a state: kept off (afflict.go).
 			for _, d := range around {
-				if lines == nil {
-					lines = map[Point]bool{}
-				}
-				lines[m.Pos.Add(d)] = true
+				lines = addLine(lines, m.Pos.Add(d))
 			}
 		}
+		reach := lineReach(m)
 		for _, d := range around {
 			p := m.Pos
 			for range reach {
 				p = p.Add(d)
 				if _, _, ok := g.lineTo(m.Pos, p, reach); ok {
-					if lines == nil {
-						lines = map[Point]bool{}
-					}
-					lines[p] = true
+					lines = addLine(lines, p)
 				} else if chebyshev(m.Pos, p) > 1 {
 					break
 				}
 			}
 		}
 	}
+	return lines
+}
+
+// lineReach is how far m charges, pulls or shoots along a line (0 if it
+// does none).
+func lineReach(m *Monster) int {
+	reach := 0
+	for _, n := range lineAbilities {
+		if a, ok := m.ability(n); ok {
+			reach = max(reach, a.Values[0])
+		}
+	}
+	return reach
+}
+
+// addLine adds p to lines, made when the first comes (most turns have
+// none: no map then).
+func addLine(lines map[Point]bool, p Point) map[Point]bool {
+	if lines == nil {
+		lines = map[Point]bool{}
+	}
+	lines[p] = true
 	return lines
 }
 
