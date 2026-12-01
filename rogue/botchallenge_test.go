@@ -41,10 +41,18 @@ func TestBotChallenges(t *testing.T) {
 		if refused > 0 {
 			t.Errorf("%s: refused %d times", spec, refused)
 		}
-		for o := range over {
+		lost := 0
+		for o, n := range over {
 			if strings.Contains(o, "合成した") || strings.Contains(o, "置いていった") {
 				t.Errorf("%s: %q", spec, o)
 			}
+			if strings.Contains(o, "倒れた") {
+				lost += n
+			}
+		}
+		// (The 鼠 keeps alive most of the time: the bots guard it.)
+		if lost > 2 {
+			t.Errorf("%s: the ally lost %d times of 4", spec, lost)
 		}
 		t.Logf("%s: %v", spec, over)
 	}

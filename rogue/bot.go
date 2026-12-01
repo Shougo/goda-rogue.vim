@@ -153,7 +153,7 @@ func (b *Bot) Next(g *Game) (string, []string) {
 		return "move", []string{clockwise[b.rng.IntN(len(clockwise))]}
 	}
 	for i, rule := range []func(*Game) (string, []string){
-		b.heal, b.afflicted, b.fused, b.danger, b.feedSynth, b.shoot, b.fight, b.chase, b.await, b.eat, b.boost, b.equip, b.synthesize, b.probePot, b.identify, b.toShop, b.light,
+		b.heal, b.afflicted, b.fused, b.danger, b.feedSynth, b.shoot, b.fight, b.guard, b.chase, b.await, b.eat, b.boost, b.equip, b.synthesize, b.probePot, b.identify, b.toShop, b.light,
 		b.tidy, b.trade, b.rest, b.leave, b.pick, b.explore,
 	} {
 		if b.challengeSkips(g, i) {
@@ -253,7 +253,7 @@ var ruleDanger = slices.Index(botRules, "危険に答える")
 // botRules are the names of the rules of Next, in their order: what the
 // bot is doing, for a reader (compare.go).
 var botRules = []string{
-	"回復する", "状態異常の敵や状態に答える", "爆発から離れる", "危険に答える", "合成の敵に投げる", "矢を撃つ", "戦う", "離れて打つ敵を追う", "敵を待つ", "食べる", "強化する", "装備する",
+	"回復する", "状態異常の敵や状態に答える", "爆発から離れる", "危険に答える", "合成の敵に投げる", "矢を撃つ", "戦う", "仲間を守る", "離れて打つ敵を追う", "敵を待つ", "食べる", "強化する", "装備する",
 	"合成する", "壺を試す", "識別する", "店で値段を見る", "あかりを使う", "不要品を置く", "入れ替える", "休む", "階段へ向かう", "拾いに行く", "探索する",
 }
 
@@ -1678,12 +1678,71 @@ func (b *Bot) fight(g *Game) (string, []string) {
 		return "", nil
 	}
 	m := slices.MinFunc(ms, func(a, c *Monster) int { return a.HP - c.HP })
+	// The one on an ally first (Shougo 2026-12-01: the bots keep their
+	// allies alive, with 仲間を失わない or not).
+	if i := slices.IndexFunc(ms, func(e *Monster) bool { return b.onAlly(g, e) }); i >= 0 {
+		m = ms[i]
+	}
 	name := directionName(m.Pos.Sub(g.Player))
 	if g.Facing != name {
 		return "turn", []string{name}
 	}
 	return "attack", nil
 }
+
+// onAlly says whether the enemy m is next to an ally.
+func (b *Bot) onAlly(g *Game, m *Monster) bool {
+	return slices.ContainsFunc(g.allies(), func(a *Monster) bool { return chebyshev(a.Pos, m.Pos) <= 1 })
+}
+
+// guard keeps the allies alive (Shougo 2026-12-01, with 仲間を失わない or
+// not: under it, the bots lost their 鼠 on the first floor): a grass of
+// HP thrown at one hurt next to the player, and a walk to the enemy on
+// one (guardReach at most).
+func (b *Bot) guard(g *Game) (string, []string) {
+	for _, a := range g.allies() {
+		if a.HP*2 >= a.MaxHP || chebyshev(a.Pos, g.Player) != 1 || !g.clearFrom(g.Player, a.Pos.Sub(g.Player)) {
+			continue
+		}
+		grass := carried(g, func(it *Item) bool {
+			return it.Def.Category == CategoryGrass && b.known(g, it, EffectHeal)
+		})
+		if grass == nil {
+			break
+		}
+		if name := directionName(a.Pos.Sub(g.Player)); g.Facing != name {
+			return "turn", []string{name}
+		}
+		return b.use(grass, commandThrow)
+	}
+	// (Out of sight too: the messages of its fight tell where it is.)
+	var near *Monster
+	for _, m := range g.Monsters {
+		if !m.hostile() || m.Dozing || !b.onAlly(g, m) {
+			continue
+		}
+		// (Next to the player already, fight has it, or it cannot be
+		// struck from here: a corner.)
+		if d := chebyshev(m.Pos, g.Player); d > 1 && d <= guardReach && (near == nil || d < chebyshev(near.Pos, g.Player)) {
+			near = m
+		}
+	}
+	if near != nil {
+		return b.walk(g, func(p Point) bool { return chebyshev(p, near.Pos) == 1 })
+	}
+	// An ally away (hurt, or any under 仲間を失わない): to it, to keep
+	// together (and rest by it).
+	_, keep := g.rule(ChallengeKeepAllies)
+	for _, a := range g.allies() {
+		if (keep || a.HP < a.MaxHP) && chebyshev(a.Pos, g.Player) > 2 && chebyshev(a.Pos, g.Player) <= guardReach {
+			return b.walk(g, func(p Point) bool { return chebyshev(p, a.Pos) <= 1 })
+		}
+	}
+	return "", nil
+}
+
+// guardReach is how far the bot goes to an enemy on an ally.
+const guardReach = 8
 
 // await waits for an enemy coming, two tiles away, so as to strike
 // first when it steps next to the player, as players do (Shougo's replay
@@ -2142,7 +2201,9 @@ func (b *Bot) identify(g *Game) (string, []string) {
 // rest waits to heal (the careful bot), with no enemy in sight and the
 // wind still far.
 func (b *Bot) rest(g *Game) (string, []string) {
-	if b.Style != BotCareful || g.HP*10 >= g.MaxHP*7 || !b.canRest(g) {
+	// (For a hurt ally too, whatever the bot.)
+	hurtAlly := slices.ContainsFunc(g.allies(), func(a *Monster) bool { return a.HP*10 < a.MaxHP*7 })
+	if !hurtAlly && (b.Style != BotCareful || g.HP*10 >= g.MaxHP*7) || !b.canRest(g) {
 		return "", nil
 	}
 	if g.Level.RoomAt(g.Player) < 0 {
