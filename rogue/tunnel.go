@@ -19,7 +19,9 @@ func (g *Game) tunnel(n int) {
 		if p.X <= 0 || p.Y <= 0 || p.X >= g.Level.W-1 || p.Y >= g.Level.H-1 || g.Shop != nil && g.Shop.Area.Around(p) {
 			return false
 		}
-		g.Level.set(p, TileCorridor)
+		if !g.breakHidden(p) {
+			g.Level.set(p, TileCorridor)
+		}
 		dug++
 		return true
 	}

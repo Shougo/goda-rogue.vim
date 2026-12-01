@@ -99,6 +99,7 @@ let s:colors = #{
       \   wall: ['73', '#5fafaf'], floor: ['240', '#585858'],
       \   safe: ['180', '#d7af87'], stairs: ['220', '#ffd700'],
       \   trap: ['208', '#ff8700'], water: ['33', '#0087ff'],
+      \   pillar: ['37', '#00afaf'], sparkle: ['226', '#ffff00'],
       \   facing: ['238', '#444444'], facingfar: ['235', '#262626'],
       \   hp: ['34', '#00af00'], hplow: ['160', '#d70000'],
       \   hpempty: ['238', '#444444'],
@@ -109,6 +110,7 @@ let s:colors = #{
       \   wall: ['30', '#008787'], floor: ['250', '#bcbcbc'],
       \   safe: ['130', '#af5f00'], stairs: ['136', '#af8700'],
       \   trap: ['166', '#d75f00'], water: ['25', '#005faf'],
+      \   pillar: ['23', '#005f5f'], sparkle: ['136', '#af8700'],
       \   facing: ['253', '#dadada'], facingfar: ['255', '#eeeeee'],
       \   hp: ['71', '#5faf5f'], hplow: ['160', '#d70000'],
       \   hpempty: ['252', '#d0d0d0'],
@@ -126,6 +128,8 @@ function! s:highlights() abort
         \ ['GodaRogueStairs', c.stairs, 'bold'],
         \ ['GodaRogueTrap', c.trap, 'bold'],
         \ ['GodaRogueWater', c.water, ''],
+        \ ['GodaRoguePillar', c.pillar, 'bold'],
+        \ ['GodaRogueSparkle', c.sparkle, 'bold'],
         \ ]
     call s:highlight(group, color, attr)
   endfor

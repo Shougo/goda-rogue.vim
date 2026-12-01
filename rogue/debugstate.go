@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -299,6 +300,30 @@ func (g *Game) loadState(text string) error {
 			}
 			g.Traps = slices.DeleteFunc(g.Traps, func(x *Trap) bool { return x.Pos == p })
 			g.Traps = append(g.Traps, t)
+		case "隠し":
+			// x,y 柱|キラキラ壁 道具=id|罠=id|敵=id (hidden.go)
+			p, err := statePoint(l, 0)
+			if err != nil {
+				return errf(l, "%v", err)
+			}
+			if len(l.fields) != 3 || HiddenKind(l.fields[1]) != HiddenPillar && HiddenKind(l.fields[1]) != HiddenSparkle {
+				return errf(l, "x,y, 柱 or キラキラ壁, and what it hides expected")
+			}
+			h := &Hidden{Kind: HiddenKind(l.fields[1])}
+			what, id, _ := strings.Cut(l.fields[2], "=")
+			switch {
+			case what == "道具" && g.Dungeon.Item(id) != nil:
+				h.Item = g.newItemOf(g.rng, g.Dungeon.Item(id), p)
+			case what == "罠" && g.Dungeon.Trap(id) != nil:
+				h.Trap = g.Dungeon.Trap(id)
+			case what == "敵" && g.Dungeon.Monster(id) != nil:
+				h.Monster = g.Dungeon.Monster(id)
+			default:
+				return errf(l, "道具=id, 罠=id or 敵=id expected, not %q", l.fields[2])
+			}
+			g.Level.set(p, TileRock)
+			g.Level.hide(p, h.Kind)
+			g.Level.Hidden[p] = h
 		default:
 			return errf(l, "unknown line")
 		}
@@ -539,6 +564,23 @@ func (g *Game) DumpState() string {
 			s += " 見える"
 		}
 		fmt.Fprintf(&b, "罠\t%s\n", s)
+	}
+	hidden := slices.Collect(maps.Keys(g.Level.Hidden))
+	slices.SortFunc(hidden, func(a, c Point) int { return (a.Y-c.Y)*g.Level.W + a.X - c.X })
+	for _, p := range hidden {
+		h := g.Level.Hidden[p]
+		what := ""
+		switch {
+		case h.Item != nil:
+			what = "道具=" + h.Item.Def.ID
+		case h.Trap != nil:
+			what = "罠=" + h.Trap.ID
+		case h.Monster != nil:
+			what = "敵=" + h.Monster.ID
+		default:
+			continue
+		}
+		fmt.Fprintf(&b, "隠し\t%d,%d %s %s\n", p.X, p.Y, h.Kind, what)
 	}
 	b.WriteString("地形\n")
 	for y := range g.Level.H {

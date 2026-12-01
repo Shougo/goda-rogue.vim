@@ -541,8 +541,14 @@ type FloorCounts struct {
 	Shop int
 	// Water is the chance (percent) of waterways in the rooms (a pond, an
 	// island) on a floor of rooms (水路, optional: none).
-	Water      int
-	Brightness Brightness
+	Water int
+	// Pillars is the chance (%) that a room of the floor (7x5 or more)
+	// has pillars (柱), Sparkles how many sparkling walls (キラキラ壁) the
+	// floor has, min-max: each hides an item, a trap or a monster
+	// (hidden.go). Optional: none.
+	Pillars                  int
+	MinSparkles, MaxSparkles int
+	Brightness               Brightness
 	// SpawnTurns and MaxMonsters are the lingering of the floors (湧き
 	// ターン, 最大モンスター数, optional, - or none: those of rules.txt).
 	SpawnTurns, MaxMonsters int
@@ -1455,6 +1461,10 @@ func (l *loader) loadFloors() {
 		}
 		c.BigRoom, c.Maze, c.House = percent("大部屋"), percent("迷路"), percent("モンスターハウス")
 		c.Shop, c.Water = percent("店"), percent("水路")
+		c.Pillars = percent("柱")
+		if v, ok := row.cols["キラキラ壁"]; ok && v != "-" {
+			c.MinSparkles, c.MaxSparkles = l.span(row, "キラキラ壁")
+		}
 		if c.BigRoom+c.Maze > 100 {
 			l.errorf(row.file, row.n, "大部屋 and 迷路: %d%% together", c.BigRoom+c.Maze)
 		}

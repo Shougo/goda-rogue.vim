@@ -14,6 +14,8 @@ const (
 	glyphUnknown = "　"
 	glyphStairs  = "段"
 	glyphWater   = "～"
+	glyphPillar  = "柱"
+	glyphSparkle = "＊"
 	glyphBytes   = 3
 )
 
@@ -23,6 +25,10 @@ const (
 	hlWall   = "GodaRogueWall"
 	hlFloor  = "GodaRogueFloor"
 	hlWater  = "GodaRogueWater"
+	// hlPillar and hlSparkle are the pillars and the sparkling walls
+	// (hidden.go).
+	hlPillar  = "GodaRoguePillar"
+	hlSparkle = "GodaRogueSparkle"
 	// hlSafe is the floor known to have no trap.
 	hlSafe   = "GodaRogueFloorSafe"
 	hlStairs = "GodaRogueStairs"
@@ -506,6 +512,9 @@ func (g *Game) glyph(p Point) (string, string) {
 	}
 	if g.Level.At(p) == TileWater {
 		return glyphWater, hlWater
+	}
+	if glyph, hl, ok := g.hiddenGlyph(p); ok {
+		return glyph, hl
 	}
 	if g.Level.At(p).Walkable() {
 		if g.IsSafe(p) {

@@ -82,6 +82,9 @@ type Level struct {
 	// Made are the walls a staff of 壁作り made, with the tiles they took
 	// the place of: a blow breaks one (staff2.go).
 	Made map[Point]Tile
+	// Hidden are the pillars and the sparkling walls (rock) that hide
+	// something (hidden.go).
+	Hidden map[Point]*Hidden
 	// version counts the changes of its tiles (set), for what is worked
 	// out from them (Game.distances).
 	version int

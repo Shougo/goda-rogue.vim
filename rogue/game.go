@@ -331,6 +331,13 @@ func (g *Game) newLevel(rng *rand.Rand) {
 	if c.Water > 0 && !g.Level.Maze && len(g.Level.Rooms) > 1 && rng.IntN(100) < c.Water {
 		g.Level.flood(rng)
 	}
+	// (No roll without them: the floors stay as they were.)
+	if c.Pillars > 0 && !g.Level.Maze {
+		g.Level.raisePillars(rng, c.Pillars)
+	}
+	if c.MaxSparkles > 0 && !g.Level.Maze {
+		g.Level.sparkle(rng, between(rng, c.MinSparkles, c.MaxSparkles))
+	}
 	g.House, g.houseFound, g.houseKind = -1, false, nil
 	g.Shop, g.selling = nil, nil
 	g.Seen = make([]bool, len(g.Level.Tiles))
@@ -413,6 +420,9 @@ func (g *Game) populate(rng *rand.Rand, rooms []int, start int) {
 	}
 	g.placeTraps(rng, rooms)
 	g.hideMimics(rng, rooms)
+	if len(g.Level.Hidden) > 0 {
+		g.fillHidden(rng)
+	}
 }
 
 // bringAllies puts the allies that came along (and the first one, on
@@ -813,6 +823,9 @@ func (g *Game) attack() bool {
 	if m == nil && g.breakWall(g.Player.Add(d)) {
 		return true
 	}
+	if m == nil && g.breakHidden(g.Player.Add(d)) {
+		return true
+	}
 	if m == nil && g.sealShare(SealDig) > 0 && g.digAhead(d) {
 		return true
 	}
@@ -953,6 +966,9 @@ func (g *Game) digAhead(d Point) bool {
 	if g.Level.At(p) != TileRock || p.X <= 0 || p.Y <= 0 || p.X >= g.Level.W-1 || p.Y >= g.Level.H-1 ||
 		g.Shop != nil && g.Shop.Area.Around(p) {
 		return false
+	}
+	if g.breakHidden(p) {
+		return true
 	}
 	if d.X != 0 && d.Y != 0 && !g.clearFrom(g.Player, d) {
 		// Diagonally past a corner: the tile beside first, as the staff.
