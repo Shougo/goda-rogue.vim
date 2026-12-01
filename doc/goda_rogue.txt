@@ -205,7 +205,8 @@ hits an ally, up to the dungeon's limit (3 in the cave).  Looking at an
 ally (|goda-rogue-look|) asks what to tell it: ついてきて (follow the
 player and fight the enemies near it; so it does at first), 自由に (go
 where it likes and fight the enemies it sees) or 待って (stay there and
-fight the enemies next to it).  A sealed mouth gives no orders.  At the end of
+fight the enemies next to it), or 別れる (part with it: it leaves the
+dungeon; a turn).  A sealed mouth gives no orders.  At the end of
 a run, the result screen shows how it ended, the floor, the level, the enemies
 defeated, the turns, the play time and the seed, and under it the floor as it
 was at the end, with the last messages, to see what happened.
@@ -602,8 +603,8 @@ look                                                         *goda-rogue-look*
 		and what the dungeon says of it (monsters.txt 説明), the
 		level and order of an ally; the
 		kind of a trap and what it does.  Looking at an ally then
-		asks what to tell it (ついてきて, 自由に, 待って).  It costs
-		no turn.
+		asks what to tell it (ついてきて, 自由に, 待って), at no turn,
+		or to part with it (別れる), a turn.
 
 catalog                                                   *goda-rogue-catalog*
 		Show the catalog of the kinds of items (識別帳): for each
@@ -862,7 +863,8 @@ be broken: what the game can refuse, it refuses (no turn passes); what it
 cannot, ends the run as a failure (縛りを破った).  Only the player's own
 doings count.  The challenges of a dungeon are its challenges.txt (ID, 名前,
 縛り, 説明), or the common ones ("rogue/dungeons/challenges.txt", which tells
-the rules: 合成なし, 復活なし, 最大HP以上:N, 最大HP以下:N, 使用禁止:C).  They
+the rules: 合成なし, 復活なし, 最大HP以上:N, 最大HP以下:N, 使用禁止:C,
+仲間を失わない).  They
 are not of the hash of the dungeon: the replay keeps the rules of its own,
 and the record its name.  A number written ? (最大HP以下:?) is asked as the
 challenge is chosen, and the ? of its name and description become it

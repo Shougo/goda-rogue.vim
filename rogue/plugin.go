@@ -567,12 +567,18 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 				if challenge, err = challenge.WithNumber(opts.ChallengeNumber); err != nil {
 					return nil, err
 				}
+				if err := challenge.checkFor(d); err != nil {
+					return nil, err
+				}
 			}
 			p.stop()
 			g := NewGame(d, opts.Seed)
 			g.DebugMode = opts.Debug
-			if g.Challenge = challenge; challenge != nil {
+			if challenge != nil {
 				g.say("縛り：" + challenge.Name + "。")
+				if err := g.takeChallenge(challenge); err != nil {
+					return nil, err
+				}
 			}
 			if opts.Replay != "" {
 				if err := keepReplay(opts.Replay, opts.Keep); err != nil {

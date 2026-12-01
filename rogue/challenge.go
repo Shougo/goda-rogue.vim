@@ -38,6 +38,8 @@ type ChallengeRule struct {
 	N int
 	// Categories are the categories of items 使用禁止 forbids.
 	Categories []Category
+	// Monster is the kind of the ally 仲間を失わない starts with.
+	Monster string
 }
 
 // ChallengeKind is a kind of rule of a challenge.
@@ -57,7 +59,15 @@ const (
 	// equipped, eaten, drunk, read, waved nor thrown (a pot: nothing is
 	// put in it either).
 	ChallengeForbid ChallengeKind = "使用禁止"
+	// ChallengeKeepAllies: the run starts with an ally (a 鼠, or the
+	// kind of its argument), and fails as one is lost: defeated, or left
+	// on a floor; parting is refused with one ally (Shougo 2026-12-01).
+	ChallengeKeepAllies ChallengeKind = "仲間を失わない"
 )
+
+// firstAlly is the kind of the ally 仲間を失わない starts with, unless it
+// says.
+const firstAlly = "nezumi1"
 
 // parseChallenge parses the rules of a challenge: kinds or kind:argument,
 // separated by spaces.
@@ -70,6 +80,14 @@ func parseChallenge(spec string) ([]ChallengeRule, error) {
 		case ChallengeNoSynthesis, ChallengeNoRevival:
 			if hasArg {
 				return nil, fmt.Errorf("%s: no argument", kind)
+			}
+		case ChallengeKeepAllies:
+			r.Monster = firstAlly
+			if hasArg {
+				if arg == "" {
+					return nil, fmt.Errorf("%s: no monster", kind)
+				}
+				r.Monster = arg
 			}
 		case ChallengeMaxHPAtLeast, ChallengeMaxHPAtMost:
 			if arg == askNumber {
@@ -290,4 +308,46 @@ func (g *Game) clearsChallenge() (string, bool) {
 		return fmt.Sprintf("最大HPが%dに届かなかった", r.N), false
 	}
 	return "", true
+}
+
+// takeChallenge makes c the challenge of the run, as it starts (a run or
+// its replay): 仲間を失わない brings its ally next to the player.
+func (g *Game) takeChallenge(c *Challenge) error {
+	g.Challenge = c
+	r, ok := g.rule(ChallengeKeepAllies)
+	if !ok {
+		return nil
+	}
+	if err := c.checkFor(g.Dungeon); err != nil {
+		return err
+	}
+	m := newMonster(g.Dungeon.Monster(r.Monster))
+	m.Ally, m.Order = true, OrderFollow
+	if p, ok := g.freeNeighbor(g.Player); ok {
+		m.Pos = p
+		g.Monsters = append(g.Monsters, m)
+		g.say(m.Name + "が仲間になった。")
+	}
+	return nil
+}
+
+// lostAlly is the ally m lost (why): 仲間を失わない fails.
+func (g *Game) lostAlly(m *Monster, why string) {
+	if _, ok := g.rule(ChallengeKeepAllies); ok {
+		g.failChallenge(m.Name + why)
+	}
+}
+
+// checkFor says whether c can be the challenge of a run of d: the ally
+// of 仲間を失わない is a monster of d.
+func (c *Challenge) checkFor(d *Dungeon) error {
+	for _, r := range c.Rules {
+		if r.Kind != ChallengeKeepAllies {
+			continue
+		}
+		if def := d.Monster(r.Monster); def == nil || def.Kind != "" {
+			return fmt.Errorf("challenge %q: %s: no monster %q", c.ID, r.Kind, r.Monster)
+		}
+	}
+	return nil
 }

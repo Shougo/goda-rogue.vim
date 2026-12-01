@@ -272,3 +272,65 @@ func TestAlliesRegen(t *testing.T) {
 		t.Errorf("over its max: %d", a.HP)
 	}
 }
+
+// TestPart: 別れる, in the orders, takes a turn and the ally leaves the
+// dungeon; 仲間を失わない starts with a 鼠, refuses parting with the last
+// ally, and fails as one is defeated or left behind.
+func TestPart(t *testing.T) {
+	part := func(g *Game) {
+		t.Helper()
+		g.Do("look", nil)
+		g.Do("choose", []string{"0"})
+		if g.Prompt == nil || g.Prompt.Choices[len(g.Prompt.Choices)-1] != partChoice {
+			t.Fatalf("prompt %+v", g.Prompt)
+		}
+		chooseLabel(t, g, partChoice)
+	}
+	g, r := roomGame(t, 12, 3)
+	g.Monsters = nil
+	a := place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
+	a.Ally = true
+	turn := g.Turn
+	part(g)
+	if g.Turn != turn+1 || len(g.allies()) != 0 || !strings.Contains(g.Message, "鼠と別れた。") {
+		t.Fatalf("turns %d, allies %d, %q", g.Turn-turn, len(g.allies()), g.Message)
+	}
+
+	// 仲間を失わない.
+	g = challenged(t, "仲間を失わない")
+	g.Monsters = nil
+	c := g.Challenge
+	if err := g.takeChallenge(c); err != nil || len(g.allies()) != 1 || g.allies()[0].Def.ID != "nezumi1" {
+		t.Fatalf("the first ally: %v, %d", err, len(g.allies()))
+	}
+	turn = g.Turn
+	part(g)
+	if g.Turn != turn || len(g.allies()) != 1 || !strings.Contains(g.Message, "最後の仲間とは別れられない。") {
+		t.Errorf("parted with the last: %q", g.Message)
+	}
+	b := place(g, kind("nezumi1"), g.allies()[0].Pos.Add(Point{0, 1}))
+	b.Ally = true
+	part(g)
+	if len(g.allies()) != 1 || g.Over != "" {
+		t.Errorf("two: allies %d, over %q", len(g.allies()), g.Over)
+	}
+	g.kill(g.allies()[0], nil, false, true)
+	if g.Over != "縛りを破った（鼠が倒れた）" {
+		t.Errorf("defeated: %q", g.Over)
+	}
+
+	g = challenged(t, "仲間を失わない")
+	g.Monsters = nil
+	g.takeChallenge(g.Challenge)
+	g.allies()[0].Pos = g.Player.Add(Point{5, 5})
+	g.descend()
+	if !strings.HasPrefix(g.Over, "縛りを破った（鼠を置いていった") {
+		t.Errorf("left: %q", g.Over)
+	}
+	if _, err := NewChallenge("x", "X", "仲間を失わない:nothing"); err != nil {
+		t.Error(err)
+	}
+	if c, _ := NewChallenge("x", "X", "仲間を失わない:nothing"); c.checkFor(g.Dungeon) == nil {
+		t.Error("no such monster")
+	}
+}

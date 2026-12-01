@@ -17,6 +17,10 @@
 #                     巻物, 杖, 壺, 食料) are not equipped, eaten, drunk,
 #                     read, waved nor thrown; with 壺, nothing is put in a
 #                     pot either
+#   仲間を失わない[:M]  the run starts with an ally, a monster of the kind
+#                     M (nezumi1 without it), and fails as one is
+#                     defeated or left on a floor; parting (別れる) with
+#                     the last ally is refused
 #
 # The challenges are not of the hash of the dungeon: a replay keeps the
 # rules of its own. A dungeon may have its own challenges.txt; the user's
@@ -33,3 +37,4 @@ nostaff	杖なし	使用禁止:杖	杖を振れず、投げられない。
 nopot	壺なし	使用禁止:壺	壺を使えない（入れる、投げる）。
 noshield	盾なし	使用禁止:盾	盾を装備できない。
 nobracelet	腕輪なし	使用禁止:腕輪	腕輪を装備できない。
+keepallies	仲間を失わない	仲間を失わない	鼠を仲間に冒険に出る。仲間が倒れるか、置いていった時点で失敗。最後の仲間とは別れられない。

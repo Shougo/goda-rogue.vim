@@ -264,7 +264,12 @@ func (g *Game) descend() {
 	for _, m := range g.allies() {
 		if g.comesAlong(m) {
 			along = append(along, m)
+		} else {
+			g.lostAlly(m, "を置いていった")
 		}
+	}
+	if g.Over != "" {
+		return
 	}
 
 	g.grow()

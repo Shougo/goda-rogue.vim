@@ -15,8 +15,12 @@ const (
 	OrderWait Order = "待って"
 )
 
-// orders are the orders, as the prompt lists them.
+// orders are the orders, as the prompt lists them, then 別れる (part).
 var orders = []Order{OrderFollow, OrderFree, OrderWait}
+
+// partChoice is the choice of the prompt of orders that parts with the
+// ally: it leaves the dungeon (Shougo 2026-12-01).
+const partChoice = "別れる"
 
 // promptOrder asks what to tell an ally.
 const promptOrder = "order"
@@ -56,19 +60,39 @@ func (g *Game) askOrder(m *Monster, status string) {
 		}
 		p.Choices = append(p.Choices, c)
 	}
+	p.Choices = append(p.Choices, partChoice)
 	g.Prompt = p
 	g.ordered = m
 }
 
-// giveOrder tells the ally of the prompt the order n. It costs no turn.
-func (g *Game) giveOrder(n int) {
+// giveOrder tells the ally of the prompt the order n, at no turn; or
+// parts with it (the last choice), which takes a turn, and says whether
+// a turn passed.
+func (g *Game) giveOrder(n int) bool {
 	m := g.ordered
 	g.ordered = nil
 	if m == nil || !m.Ally || !slices.Contains(g.Monsters, m) {
-		return
+		return false
+	}
+	if n == len(orders) {
+		return g.part(m)
 	}
 	m.Order, m.hasTarget = orders[n], false
 	g.say(m.Name + "に「" + string(orders[n]) + "」と伝えた。")
+	return false
+}
+
+// part parts with the ally m: it leaves the dungeon, with what it
+// carries. 仲間を失わない refuses the last one.
+func (g *Game) part(m *Monster) bool {
+	if _, ok := g.rule(ChallengeKeepAllies); ok && len(g.allies()) <= 1 {
+		g.say("縛り（" + g.Challenge.Name + "）で、最後の仲間とは別れられない。")
+		return false
+	}
+	g.event("part %s", m.Def.ID)
+	g.remove(m)
+	g.say(m.Name + "と別れた。")
+	return true
 }
 
 // recruit sends a bolt that makes the monster it hits an ally: not a

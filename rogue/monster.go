@@ -627,6 +627,9 @@ func (g *Game) kill(m, by *Monster, byPlayer, shown bool) {
 	if !m.Ally && (byPlayer || by != nil && by.Ally) {
 		g.defeated(m)
 	}
+	if m.Ally {
+		g.lostAlly(m, "が倒れた")
+	}
 	g.dropStolen(m)
 	g.dropBelly(m)
 	if by != nil && !byPlayer {

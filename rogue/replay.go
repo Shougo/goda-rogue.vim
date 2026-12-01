@@ -269,7 +269,11 @@ func (rp *Replay) NewReplayGame(d *Dungeon) (*Game, error) {
 	g := NewGame(d, rp.Seed)
 	g.DebugMode = rp.Debug
 	g.Continued = rp.Continued > 0
-	g.Challenge = rp.Challenge
+	if rp.Challenge != nil {
+		if err := g.takeChallenge(rp.Challenge); err != nil {
+			return nil, err
+		}
+	}
 	if err := checkEvents(0, rp.Events, g.takeEvents()); err != nil {
 		return nil, err
 	}

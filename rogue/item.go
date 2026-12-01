@@ -636,8 +636,7 @@ func (g *Game) choose(arg string) (bool, error) {
 		g.lookAt(n)
 		return false, nil
 	case promptOrder:
-		g.giveOrder(n)
-		return false, nil
+		return g.giveOrder(n), nil
 	case promptPutIn:
 		g.putIn(g.Inventory[p.item], g.Inventory[p.items[n]])
 		return true, nil
