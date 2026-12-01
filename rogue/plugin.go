@@ -217,8 +217,8 @@ const (
 	reasonUnreadable     = "リプレイが読めない"
 )
 
-// userDungeonDir is the directory of the user's dungeons (Vim tells it:
-// g:goda_rogue#data_dir/dungeons).
+// userDungeonDir is the directory of the user's dungeons (dungeons in the
+// data directory: Setup).
 var userDungeonDir string
 
 // loadDungeon loads the dungeon id, of the binary or of the user, with
@@ -553,19 +553,22 @@ func (p *Plugin) watchScreen(size Size) Screen {
 	return s
 }
 
-// Handlers implements sdk.Plugin.
+// Handlers implements sdk.Plugin. A path left empty is that of the data
+// directory (paths.go): the replay of the last run, say.
 //
+//	setup(setup): what the Vim script tells before each request (Setup).
+//	paths(): the paths of the data directory the Vim script shows.
 //	start(options, size): start a new game, and return its Screen.
 //	dungeons(): the dungeons there are: id, name, description, floors.
 //	do(action, args, size): run an action of the game, and return the
 //	Screen after it. "suspend" suspends the run, and returns nothing.
-//	last(path): what the replay file path of the last run holds
+//	last([path]): what the replay file path of the last run holds
 //	(LastRun).
-//	save_replay(src, dir, name): copy the replay file src into dir as
-//	name (files.go), and return its path.
-//	states(dir), read_state(dir, name), dump_state(dir, name): the names
-//	of the state files of dir, the text of one, and the scene of the run
-//	written as one (its path).
+//	save_replay(src, [name]): copy the replay file src into the replays
+//	as name (files.go), and return its path.
+//	states(), read_state(name), dump_state([name]): the names of the
+//	state files, the text of one, and the scene of the run written as
+//	one (its path).
 //	tr(text): text (Japanese) in the language of the messages.
 //	menu(options): start the menus before a run (MenuOptions), and
 //	return what to do (MenuReply).
@@ -583,7 +586,9 @@ func (p *Plugin) watchScreen(size Size) Screen {
 //	file with a bot (compare.go).
 //	step(n, size): watch n more actions of the replay or of the bot (-1:
 //	to the end), and return {screen, done}.
-//	records(path): the lines that show the records of the file path.
+//	records([path]): the lines that show the records of the file path.
+//	problems([dir]): the sets of problems, and those solved (of the data
+//	directory dir).
 func (p *Plugin) Handlers() map[string]sdk.Handler {
 	return map[string]sdk.Handler{
 		"start": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
@@ -592,6 +597,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			if err := sdk.DecodeArgs(params, &opts, &size); err != nil {
 				return nil, err
 			}
+			opts.Replay = orPath(opts.Replay, lastReplayPath())
 			if opts.Seed == "" {
 				opts.Seed = fmt.Sprint(rand.N(100000000))
 			}
@@ -666,17 +672,18 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			return sdk.Generic(g.Render(size))
 		},
 		"problems": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
-			var dataDir string
-			if err := sdk.DecodeArgs(params, &dataDir); err != nil {
+			var dir string
+			if err := sdk.DecodeArgs(params, sdk.Optional(&dir)); err != nil {
 				return nil, err
 			}
+			dir = orPath(dir, dataDir)
 			p.mu.Lock()
 			defer p.mu.Unlock()
 			sets, err := ProblemSets(userProblemDir(userDungeonDir))
 			if err != nil {
 				return nil, err
 			}
-			solved := solvedProblems(filepath.Join(dataDir, problemsFile))
+			solved := solvedProblems(filepath.Join(dir, problemsFile))
 			list := []map[string]any{}
 			for _, s := range sets {
 				ps := []map[string]any{}
@@ -698,50 +705,26 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			}
 			return p.game.Problem.ID(), nil
 		},
-		"language": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
-			var lang string
-			if err := sdk.DecodeArgs(params, &lang); err != nil {
-				return nil, err
-			}
-			p.mu.Lock()
-			defer p.mu.Unlock()
-			Language = lang
-			return nil, nil
-		},
-		"user_dungeons": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
-			var dir string
-			if err := sdk.DecodeArgs(params, &dir); err != nil {
-				return nil, err
-			}
-			p.mu.Lock()
-			defer p.mu.Unlock()
-			userDungeonDir = dir
-			return nil, nil
-		},
 		"save_replay": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
-			var src, dir, name string
-			if err := sdk.DecodeArgs(params, &src, &dir, &name); err != nil {
+			var src, name string
+			if err := sdk.DecodeArgs(params, &src, sdk.Optional(&name)); err != nil {
 				return nil, err
 			}
-			return saveReplay(src, dir, name, time.Now())
+			return saveReplay(orPath(src, lastReplayPath()), replayDir(), name, time.Now())
 		},
 		"states": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
-			var dir string
-			if err := sdk.DecodeArgs(params, &dir); err != nil {
-				return nil, err
-			}
-			return sdk.Generic(stateNames(dir))
+			return sdk.Generic(stateNames(stateDir()))
 		},
 		"read_state": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
-			var dir, name string
-			if err := sdk.DecodeArgs(params, &dir, &name); err != nil {
+			var name string
+			if err := sdk.DecodeArgs(params, &name); err != nil {
 				return nil, err
 			}
-			return readState(dir, name)
+			return readState(stateDir(), name)
 		},
 		"dump_state": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
-			var dir, name string
-			if err := sdk.DecodeArgs(params, &dir, &name); err != nil {
+			var name string
+			if err := sdk.DecodeArgs(params, sdk.Optional(&name)); err != nil {
 				return nil, err
 			}
 			p.mu.Lock()
@@ -749,7 +732,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			if p.game == nil {
 				return nil, fmt.Errorf("no game: start one with goda_rogue#start()")
 			}
-			return writeState(dir, name, p.game.DumpState(), time.Now())
+			return writeState(stateDir(), name, p.game.DumpState(), time.Now())
 		},
 		"version": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
 			return Version, nil
@@ -838,12 +821,28 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 		},
 		"last": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
 			var path string
-			if err := sdk.DecodeArgs(params, &path); err != nil {
+			if err := sdk.DecodeArgs(params, sdk.Optional(&path)); err != nil {
+				return nil, err
+			}
+			path = orPath(path, lastReplayPath())
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			return sdk.Generic(p.lastRun(path))
+		},
+		"setup": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var s Setup
+			if err := sdk.DecodeArgs(params, &s); err != nil {
 				return nil, err
 			}
 			p.mu.Lock()
 			defer p.mu.Unlock()
-			return sdk.Generic(p.lastRun(path))
+			s.apply()
+			return nil, nil
+		},
+		"paths": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			return sdk.Generic(dataPaths())
 		},
 		"tr": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
 			var text string
@@ -861,6 +860,8 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			}
 			p.mu.Lock()
 			defer p.mu.Unlock()
+			o.Replay = orPath(o.Replay, lastReplayPath())
+			o.DataDir = orPath(o.DataDir, dataDir)
 			m, r, err := newMenu(o, p.lastRun(o.Replay))
 			p.menu = m
 			if err != nil {
@@ -892,6 +893,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			if err := sdk.DecodeArgs(params, &path, &size); err != nil {
 				return nil, err
 			}
+			path = orPath(path, lastReplayPath())
 			p.mu.Lock()
 			defer p.mu.Unlock()
 			p.stop()
@@ -919,6 +921,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			if err := sdk.DecodeArgs(params, &opts, &size); err != nil {
 				return nil, err
 			}
+			opts.Replay = orPath(opts.Replay, lastReplayPath())
 			p.mu.Lock()
 			defer p.mu.Unlock()
 			if opts.Replay != "" && samePath(opts.From, opts.Replay) {
@@ -989,6 +992,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			if err := sdk.DecodeArgs(params, &path, &size); err != nil {
 				return nil, err
 			}
+			path = orPath(path, lastReplayPath())
 			p.mu.Lock()
 			defer p.mu.Unlock()
 			// Replayed whole first: it tells whether this version replays
@@ -1015,6 +1019,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			if err := sdk.DecodeArgs(params, &opts, &size); err != nil {
 				return nil, err
 			}
+			opts.Replay = orPath(opts.Replay, botReplayPath())
 			if opts.Seed == "" {
 				opts.Seed = fmt.Sprint(rand.N(100000000))
 			}
@@ -1058,6 +1063,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			if err := sdk.DecodeArgs(params, &path, &name); err != nil {
 				return nil, err
 			}
+			path = orPath(path, lastReplayPath())
 			if name == "" {
 				name = BotCareful.String()
 			}
@@ -1080,9 +1086,10 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 		},
 		"records": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
 			var path string
-			if err := sdk.DecodeArgs(params, &path); err != nil {
+			if err := sdk.DecodeArgs(params, sdk.Optional(&path)); err != nil {
 				return nil, err
 			}
+			path = orPath(path, dataPath(recordsFile))
 			rs, err := readRecords(path)
 			if err != nil {
 				return nil, err

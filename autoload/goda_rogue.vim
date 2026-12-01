@@ -30,13 +30,15 @@ let s:float_bufs = {}
 " ---------------------------------------------------------------------------
 " Setup
 
-" goda#request() of the plugin for {method}, which may load a dungeon:
-" the plugin is told first where the user's dungeons are
-" (g:goda_rogue#data_dir/dungeons, a directory each, user/{name}).
+" goda#request() of the plugin for {method}, told first what only the
+" editor knows (setup): g:goda_rogue#data_dir, the data directory of
+" Neovim, and g:goda_rogue#language.  The plugin makes the paths of the
+" data directory: the replays, the records, the user's dungeons...
 function! s:request(method, ...) abort
-  call goda#request('rogue', 'user_dungeons', s:data_dir() . '/dungeons')
-  " (And the language of the messages: g:goda_rogue#language.)
-  call goda#request('rogue', 'language', get(g:, 'goda_rogue#language', ''))
+  call goda#request('rogue', 'setup', #{
+        \ data_dir: exists('g:goda_rogue#data_dir') ? expand(g:goda_rogue#data_dir, 1) : '',
+        \ nvim_data: has('nvim') ? stdpath('data') : '',
+        \ language: get(g:, 'goda_rogue#language', '')})
   return call('goda#request', ['rogue', a:method] + a:000)
 endfunction
 
@@ -50,37 +52,21 @@ function! s:tr(text) abort
   endtry
 endfunction
 
-" The runs are kept in a data directory: the replay file of the last run
-" (also the suspended run), the replays saved by goda_rogue#save_replay(),
-" and those of the runs before (replays/auto).
-function! s:data_dir() abort
-  if exists('g:goda_rogue#data_dir')
-    return expand(g:goda_rogue#data_dir, 1)
-  endif
-  if has('nvim')
-    let base = stdpath('data')
-  elseif !empty($XDG_DATA_HOME)
-    let base = $XDG_DATA_HOME . '/vim'
-  elseif has('win32') && !empty($LOCALAPPDATA)
-    let base = $LOCALAPPDATA . '/vim'
-  else
-    let base = expand('~/.local/share/vim', 1)
-  endif
-  return base . '/goda-rogue'
+" The paths of the data directory (where the runs are kept: the replay of
+" the last run, also the suspended run, the replays saved by
+" goda_rogue#save_replay(), those of the runs before, the memos).
+function! s:paths() abort
+  return s:request('paths')
 endfunction
 
 " The replay file of the last run.
 function! goda_rogue#last_replay() abort
-  return s:data_dir() . '/last.replay'
+  return s:paths().last_replay
 endfunction
 
 " The replay file of the last run a bot played (goda_rogue#watch_bot()).
 function! goda_rogue#bot_replay() abort
-  return s:replay_dir() . '/bot.replay'
-endfunction
-
-function! s:replay_dir() abort
-  return s:data_dir() . '/replays'
+  return s:paths().bot_replay
 endfunction
 
 " The binary is built from this repository by goda.vim, into the cache
@@ -227,8 +213,7 @@ endfunction
 " Start the menus of {mode} ("start" or "continue") with {options}.
 function! s:menu(mode, options) abort
   try
-    let reply = s:request('menu', #{mode: a:mode, options: a:options,
-          \ replay: goda_rogue#last_replay(), data_dir: s:data_dir()})
+    let reply = s:request('menu', #{mode: a:mode, options: a:options})
   catch
     call s:print_error(v:exception)
     return
@@ -288,7 +273,7 @@ function! s:menu_ask(prompt) abort
 endfunction
 
 function! goda_rogue#problems() abort
-  return s:request('problems', s:data_dir())
+  return s:request('problems')
 endfunction
 
 " Start the problem played now again, from its start (what was played of
@@ -330,8 +315,8 @@ endfunction
 
 function! s:start_game(options) abort
   call s:open_buffer()
-  let options = extend(copy(a:options), #{replay: goda_rogue#last_replay(),
-        \ keep: get(g:, 'goda_rogue#kept_replays', 50)})
+  let options = extend(copy(a:options),
+        \ #{keep: get(g:, 'goda_rogue#kept_replays', 50)})
   " (A boolean for the Go side, whatever was given: 1, v:true, ...)
   let options.debug = get(options, 'debug', get(g:, 'goda_rogue#debug', v:false))
         \ ? v:true : v:false
@@ -359,7 +344,7 @@ endfunction
 function! s:resume() abort
   call s:open_buffer()
   try
-    let screen = s:request('resume', goda_rogue#last_replay(), s:size())
+    let screen = s:request('resume', '', s:size())
   catch
     call s:print_error(v:exception)
     return
@@ -385,7 +370,7 @@ function! goda_rogue#memo(which = 'run') abort
 endfunction
 
 function! s:memo_path(which) abort
-  return s:data_dir() . (a:which ==# 'all' ? '/memo.txt' : '/run_memo.txt')
+  return s:paths()[a:which ==# 'all' ? 'memo' : 'run_memo']
 endfunction
 
 " Suspend the run: it is kept in its replay file, and goda_rogue#start()
@@ -418,9 +403,8 @@ endfunction
 " be saved).  {file} is the replay to save instead of that of the last run:
 " goda_rogue#bot_replay(), say.
 function! goda_rogue#save_replay(name = '', file = '') abort
-  let src = empty(a:file) ? goda_rogue#last_replay() : expand(a:file, 1)
   try
-    let dst = s:request('save_replay', src, s:replay_dir(), a:name)
+    let dst = s:request('save_replay', expand(a:file, 1), a:name)
   catch
     call s:print_error(v:exception)
     return ''
@@ -429,10 +413,8 @@ function! goda_rogue#save_replay(name = '', file = '') abort
   return dst
 endfunction
 
-" State files (|goda-rogue-states|): a scene of the debug mode, as text.
-function! s:state_dir() abort
-  return s:data_dir() . '/states'
-endfunction
+" State files (|goda-rogue-states|): a scene of the debug mode, as text, in
+" the data directory.
 
 " Start a run in the debug mode from the state file {name} (a path, or a
 " name in the state directory; asked, with completion, if empty).
@@ -440,13 +422,13 @@ function! goda_rogue#load_state(name = '') abort
   let name = a:name
   try
     if empty(name)
-      let s:complete = s:request('states', s:state_dir())
+      let s:complete = s:request('states')
       let name = input(s:tr('状態ファイル') . ': ', '', 'customlist,goda_rogue#_complete_text')
       if empty(name)
         return
       endif
     endif
-    let text = s:request('read_state', s:state_dir(), expand(name, 1))
+    let text = s:request('read_state', expand(name, 1))
   catch
     call s:print_error(v:exception)
     return
@@ -458,7 +440,7 @@ endfunction
 " directory (default: the date and time), and return its path.
 function! goda_rogue#dump_state(name = '') abort
   try
-    let path = s:request('dump_state', s:state_dir(), a:name)
+    let path = s:request('dump_state', a:name)
   catch
     call s:print_error(v:exception)
     return ''
@@ -471,7 +453,7 @@ endfunction
 " "goda-rogue://records": the best run of each dungeon, then every run.
 function! goda_rogue#records() abort
   try
-    let lines = s:request('records', s:data_dir() . '/records.tsv')
+    let lines = s:request('records')
   catch
     call s:print_error(v:exception)
     return
@@ -496,9 +478,8 @@ endfunction
 " step in another direction is the same kind), how often each, and each
 " one with the state it was taken in.
 function! goda_rogue#compare_bot(file = '', style = '') abort
-  let file = empty(a:file) ? goda_rogue#last_replay() : expand(a:file, 1)
   try
-    let lines = s:request('compare', file, a:style)
+    let lines = s:request('compare', expand(a:file, 1), a:style)
   catch
     call s:print_error(v:exception)
     return
@@ -521,10 +502,10 @@ endfunction
 " milliseconds; goda_rogue#replay_pause() pauses it or plays it again, and
 " goda_rogue#replay_step() steps it an action.
 function! goda_rogue#replay(file = '') abort
-  let file = empty(a:file) ? goda_rogue#last_replay() : expand(a:file, 1)
+  let file = empty(a:file) ? '' : fnamemodify(expand(a:file, 1), ':p')
   call s:open_buffer()
   try
-    let screen = s:request('watch', fnamemodify(file, ':p'), s:size())
+    let screen = s:request('watch', file, s:size())
   catch
     call s:print_error(v:exception)
     return
@@ -541,7 +522,6 @@ endfunction
 " records; its replay starts with the actions of {file}.
 function! goda_rogue#continue(file, turn = 0) abort
   call s:menu('continue', #{from: fnamemodify(expand(a:file, 1), ':p'), turn: a:turn,
-        \ replay: goda_rogue#last_replay(),
         \ keep: get(g:, 'goda_rogue#kept_replays', 50)})
 endfunction
 
@@ -655,7 +635,6 @@ function! goda_rogue#watch_bot(options = {}) abort
             \ ? string(a:options[key]) : a:options[key]
     endif
   endfor
-  let options.replay = goda_rogue#bot_replay()
   let options.keep = get(g:, 'goda_rogue#kept_bot_replays', 10)
   call s:open_buffer()
   try
