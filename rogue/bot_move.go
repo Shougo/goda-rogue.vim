@@ -384,8 +384,12 @@ func linesOf(g *Game, ms []*Monster) map[Point]bool {
 // reached).
 type botWays struct {
 	order, from []int
-	start       int
-	done        bool
+	// blocked says, by index, whether the search may not step onto a tile
+	// (avoided, or not passable): 0 not asked yet, 1 open, 2 blocked. A
+	// tile is asked once, not from each of its neighbors.
+	blocked []int8
+	start   int
+	done    bool
 }
 
 // ways returns the ways from the player, not through the tiles avoid.
@@ -408,6 +412,11 @@ func (b *Bot) ways(g *Game, avoid map[Point]bool) *botWays {
 	for i := range w.from {
 		w.from[i] = -1
 	}
+	if cap(w.blocked) < len(l.Tiles) {
+		w.blocked = make([]int8, len(l.Tiles))
+	}
+	w.blocked = w.blocked[:len(l.Tiles)]
+	clear(w.blocked)
 	w.order, w.done = w.order[:0], true
 	start, ok := g.index(g.Player)
 	if !ok {
@@ -422,7 +431,16 @@ func (b *Bot) ways(g *Game, avoid map[Point]bool) *botWays {
 		for _, d := range straightFirst {
 			q := p.Add(d)
 			qi, ok := g.index(q)
-			if !ok || w.from[qi] >= 0 || (len(avoid) > 0 && avoid[q]) || !b.passable(g, q) || !g.clearFrom(p, d) {
+			if !ok || w.from[qi] >= 0 {
+				continue
+			}
+			if w.blocked[qi] == 0 {
+				w.blocked[qi] = 1
+				if (len(avoid) > 0 && avoid[q]) || !b.passable(g, q) {
+					w.blocked[qi] = 2
+				}
+			}
+			if w.blocked[qi] == 2 || !g.clearFrom(p, d) {
 				continue
 			}
 			w.from[qi] = pi
