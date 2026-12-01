@@ -615,7 +615,9 @@ look                                                         *goda-rogue-look*
 		上2"), to read about it: the rank and the speed of a
 		monster, its HP, attack, defense and EXP (of an ally: its
 		EXP and the EXP to its next level), whether it is asleep,
-		its states (混乱, 鈍足, 睡眠, 封印), what its abilities do
+		its states with the turns left (混乱(7), 鈍足, 倍速, 睡眠,
+		封印, 目つぶし, かなしばり, 同士討ち, 無敵, 怒り, 空振り,
+		透明), what its abilities do
 		and what the dungeon says of it (monsters.txt 説明), the
 		level and order of an ally; the
 		kind of a trap and what it does.  Looking at an ally then
@@ -734,7 +736,8 @@ g:goda_rogue#data_dir
 		and of the user's dungeons ("dungeons",
 		|goda-rogue-user-dungeons|), challenges ("challenges.txt",
 		|goda-rogue-challenges|) and problems ("problems",
-		|goda-rogue-problems|).
+		|goda-rogue-problems|), and of the memos ("memo.txt" and
+		"run_memo.txt", |goda_rogue#memo()|).
 		Default: "goda-rogue" in |stdpath()| "data" (Neovim), or in
 		$XDG_DATA_HOME/vim, $LOCALAPPDATA/vim (Windows) or
 		~/.local/share/vim (Vim).
@@ -846,10 +849,9 @@ Every tile is one full-width character, two cells wide:
 		the bracelets) shows what they hide
 	剣 盾 腕 草 巻 杖 壺 矢 金 食
 		items
-	鼠 蛇 狼 霊 盗 骸 鬼 蟹 蜂 蛙 茸 竜 熊 亀 猪 鎧
-		enemies (their color is their rank); in each rank, the
-		first five are weak, the next six middle, the last five
-		strong
+	鼠 蛇 狼 霊 …
+		enemies: a kanji for each family (24 in はじまりの洞窟,
+		60 in 奈落の洞窟 and 果ての洞窟), their color their rank
 
 The background of the tile the player faces (and attacks) is
 "GodaRogueFacing".
@@ -1238,9 +1240,11 @@ The built-in dungeons:
 				             its attack or its defense down,
 				             at random, 30%, longer by T if
 				             down already, until the next
-				             floor): next to it instead of a
-				             blow, or with S 1 from anywhere
-				             it sees the player; the bracelets
+				             floor; 4: its mouth sealed for
+				             the floor, T unused): next to
+				             it instead of a blow, or with S
+				             1 from anywhere it sees the
+				             player; the bracelets
 				             of 睡眠よけ, 混乱よけ,
 				             目つぶしよけ and 弱りよけ ward
 				             them off
@@ -1301,6 +1305,37 @@ The built-in dungeons:
 				             they are; a grass the player
 				             drinks makes them the more
 				             of the two.
+				  炎:R:C:D   C% of its actions breathe fire
+				             at the player for D damage,
+				             defense aside, never next to it:
+				             R 0 along one of its lines, 1
+				             anywhere in its room, 2 to 98
+				             within R tiles, 99 anywhere on
+				             the floor (the fire of the last
+				             three flies over the walls); it
+				             waits half the distance (in
+				             tiles) before the next
+				  冷気:R:C:D  as 炎, a breath of cold: D
+				             damage, and the player slow
+				  毒息:R:C:D:S  as 炎, a breath of venom:
+				             D damage, and S of the player's
+				             strength (予防 and 毒よけ ward
+				             that off)
+				  毒:C:N     C% of its blows that hit take
+				             N of the strength of the player
+				             away (not under 1); 予防 and
+				             毒よけ ward it off
+				  吸収:C:N   C% of its blows that hit
+				             drain N HP instead, defense
+				             aside, and heal it as much
+				  レベル:C:N  C% of its attacks next to
+				             the player take N levels from
+				             it instead of a blow, never
+				             missing
+				  投げ避け:C  C% of what the player throws
+				             or shoots at it, it dodges
+				  魔法無効    the bolts of staffs and the
+				             scrolls do nothing to it
 				眠り, optional, is the share of the kind
 				asleep on a new floor, a percent (- for a
 				third).  入室で起きる and 隣で起きる,
@@ -1526,14 +1561,14 @@ the wind comes, when its food runs short, or when an enemy would likely
 beat it; the reckless one goes down as soon as it finds the stairs
 (-bots chooses them).  In a fight they reckon the chance of dying and
 answer it with the cheapest item that is enough.  The comments of
-rogue/bot.go tell the details.
+rogue/bot*.go tell the details.
 
-It prints how many cleared, where and why they fell (deaths from full HP
-in one action count as unfair), for each floor the HP on arriving, the
-turns spent and the items picked up and used, and the items used on the
-last floors before a death.  The runs are the same for the same seeds
-(-seed), so a change of the data shows in the numbers.  The bots are
-simple: they measure, they do not play well.
+It prints how many cleared, where and why they fell (deaths from full HP in
+one action, or within 10 turns of arriving on a floor, count as unfair), for
+each floor the HP on arriving, the turns spent and the items picked up and
+used, and the items used on the last floors before a death.  The runs are the
+same for the same seeds (-seed), so a change of the data shows in the numbers.
+The bots are simple: they measure, they do not play well.
 
 ==============================================================================
 MINI-MAP                                                 *goda-rogue-mini-map*
@@ -1547,6 +1582,8 @@ while the game buffer is not shown.
 	.	the floor of a room or a corridor (walls are left out)
 	>	the stairs
 	*	an item
+	~	a waterway
+	^	a trap the player has found
 	o	a monster the player sees (the color of its rank) or an
 		ally (underlined)
 

@@ -486,8 +486,8 @@ func (g *Game) erratic(m *Monster) bool {
 	return true
 }
 
-// dozes says, by chance, whether m is asleep on a new floor: a third of
-// the monsters, or as many as its kind says (monsters.txt 眠り).
+// dozes says, by chance, whether m is asleep on a new floor: half of the
+// monsters, or as many as its kind says (monsters.txt 眠り).
 func (m *Monster) dozes(rng *rand.Rand) bool {
 	if m.Def.Asleep < 0 {
 		return rng.IntN(2) == 0
