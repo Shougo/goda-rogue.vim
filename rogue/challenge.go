@@ -263,16 +263,22 @@ var forbiddenCommands = []string{commandEquip, commandEat, commandDrink, command
 // challengeBlocks says whether the challenge refuses the command c on the
 // item it (in pot, if not nil), and says so.
 func (g *Game) challengeBlocks(it, pot *Item, c string) bool {
-	r, ok := g.rule(ChallengeForbid)
-	if !ok {
-		return false
-	}
-	forbidden := slices.Contains(r.Categories, it.Def.Category) && slices.Contains(forbiddenCommands, c) ||
-		c == commandPutIn && slices.Contains(r.Categories, CategoryPot)
+	forbidden := g.challengeForbids(it, c)
 	if forbidden {
 		g.say("縛り（" + g.Challenge.Name + "）で、それはできない。")
 	}
 	return forbidden
+}
+
+// challengeForbids says whether the challenge refuses the command c on
+// the item it (使用禁止), saying nothing: the bots ask it.
+func (g *Game) challengeForbids(it *Item, c string) bool {
+	r, ok := g.rule(ChallengeForbid)
+	if !ok {
+		return false
+	}
+	return slices.Contains(r.Categories, it.Def.Category) && slices.Contains(forbiddenCommands, c) ||
+		c == commandPutIn && slices.Contains(r.Categories, CategoryPot)
 }
 
 // failChallenge ends the run: the player broke the challenge (why). No

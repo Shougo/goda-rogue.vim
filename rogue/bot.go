@@ -156,7 +156,18 @@ func (b *Bot) Next(g *Game) (string, []string) {
 		b.heal, b.afflicted, b.fused, b.danger, b.feedSynth, b.shoot, b.fight, b.chase, b.await, b.eat, b.boost, b.equip, b.synthesize, b.probePot, b.identify, b.toShop, b.light,
 		b.tidy, b.trade, b.rest, b.leave, b.pick, b.explore,
 	} {
+		if b.challengeSkips(g, i) {
+			continue
+		}
 		if action, args := rule(g); action != "" {
+			if b.breaksChallenge(g) {
+				// (Refused, it would try again and again.)
+				if it := b.plan[0].item; it != nil && (it.Def.Category == CategoryGrass || it.Def.Category == CategoryScroll) {
+					b.consumed-- // (counted by use)
+				}
+				b.plan = nil
+				continue
+			}
 			if g.Sealed && b.needsMouth() {
 				// A sealed mouth eats, drinks and reads nothing: the
 				// bots tried again and again, and starved on the
@@ -180,7 +191,7 @@ func (b *Bot) Next(g *Game) (string, []string) {
 			return action, args
 		}
 	}
-	if b.seesStairs(g) {
+	if b.seesStairs(g) && (g.Depth >= g.Dungeon.Floors || b.alliesAlong(g)) {
 		if action, args := b.toStairs(g); action != "" {
 			b.rule = "階段へ向かう"
 			return action, args
@@ -188,6 +199,40 @@ func (b *Bot) Next(g *Game) (string, []string) {
 	}
 	b.rule = "することがない"
 	return "wait", nil
+}
+
+// challengeSkips says whether the bot leaves the rule i out, for the
+// challenge of the run: 合成なし, the rules that synthesize.
+func (b *Bot) challengeSkips(g *Game, i int) bool {
+	if _, ok := g.rule(ChallengeNoSynthesis); ok {
+		switch botRules[i] {
+		case "合成する", "合成の敵に投げる":
+			return true
+		}
+	}
+	return false
+}
+
+// breaksChallenge says whether the plan of the bot breaks the challenge
+// of the run: a command 使用禁止 refuses, or (最大HP以下) a grass of max HP.
+func (b *Bot) breaksChallenge(g *Game) bool {
+	if g.Challenge == nil {
+		return false
+	}
+	breaks := func(it *Item, c string) bool {
+		_, atMost := g.rule(ChallengeMaxHPAtMost)
+		return g.challengeForbids(it, c) || atMost && c == commandDrink && it.Def.Effect == EffectMaxHP
+	}
+	// (A plan of the item at its feet: the command only.)
+	if len(b.plan) > 0 && b.plan[0].item == nil && g.foot() != nil && breaks(g.foot(), b.plan[0].label) {
+		return true
+	}
+	for i, s := range b.plan {
+		if s.item != nil && i+1 < len(b.plan) && breaks(s.item, b.plan[i+1].label) {
+			return true
+		}
+	}
+	return false
 }
 
 // needsMouth says whether the plan of the bot eats, drinks or reads.
@@ -2137,6 +2182,9 @@ func (b *Bot) leave(g *Game) (string, []string) {
 	if !b.seesStairs(g) {
 		return "", nil
 	}
+	if !last && !b.alliesAlong(g) {
+		return "", nil
+	}
 	// Once on its way, it keeps on for a few turns: a reason that holds
 	// on one tile and not on the next (an enemy in sight from there)
 	// would send it back and forth.
@@ -2149,6 +2197,15 @@ func (b *Bot) leave(g *Game) (string, []string) {
 		b.leaving.depth, b.leaving.until = g.Depth, g.Turn+leaveTurns
 	}
 	return b.toStairs(g)
+}
+
+// alliesAlong says whether the bot may go down for 仲間を失わない: every
+// ally would come along (else it waits; they follow it).
+func (b *Bot) alliesAlong(g *Game) bool {
+	if _, ok := g.rule(ChallengeKeepAllies); !ok {
+		return true
+	}
+	return !slices.ContainsFunc(g.allies(), func(m *Monster) bool { return !g.comesAlong(m) })
 }
 
 // leaveTurns is for how many turns a bot that turned to the stairs keeps
