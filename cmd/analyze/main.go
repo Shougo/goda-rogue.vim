@@ -356,7 +356,7 @@ const lastFloors = 3
 // its last choice before a death by a monster, and the items used on the
 // floors before a death.
 func summarizeEnds(w io.Writer, rs []rogue.BotRun) {
-	var cleared, died []rogue.BotRun
+	var cleared, died runs
 	for _, r := range rs {
 		switch r.Cause {
 		case "cleared":
@@ -365,29 +365,33 @@ func summarizeEnds(w io.Writer, rs []rogue.BotRun) {
 			died = append(died, r)
 		}
 	}
-	meanOf := func(rs []rogue.BotRun, f func(rogue.BotRun) int) float64 {
-		t := 0
-		for _, r := range rs {
-			t += f(r)
-		}
-		return float64(t) / float64(max(len(rs), 1))
-	}
+	summarizeLeft(w, cleared, died)
+	summarizeRisks(w, died)
+	summarizeLastUsed(w, died)
+}
+
+// summarizeLeft prints the items left at a clear and at a death, and the
+// heals left and used.
+func summarizeLeft(w io.Writer, cleared, died runs) {
 	fmt.Fprintf(w, "items left at the end (mean; %d cleared / %d died)\n", len(cleared), len(died))
 	for _, c := range rogue.Categories() {
-		a := meanOf(cleared, func(r rogue.BotRun) int { return r.Left[c] })
-		b := meanOf(died, func(r rogue.BotRun) int { return r.Left[c] })
+		a := cleared.mean(func(r rogue.BotRun) int { return r.Left[c] })
+		b := died.mean(func(r rogue.BotRun) int { return r.Left[c] })
 		if a > 0 || b > 0 {
 			fmt.Fprintf(w, "  %-6s %4.1f / %4.1f\n", c, a, b)
 		}
 	}
 
 	fmt.Fprintf(w, "  %-6s %4.1f / %4.1f  (healing grasses and room in pots of healing)\n", "heals",
-		meanOf(cleared, func(r rogue.BotRun) int { return r.HealsLeft }), meanOf(died, func(r rogue.BotRun) int { return r.HealsLeft }))
+		cleared.mean(func(r rogue.BotRun) int { return r.HealsLeft }), died.mean(func(r rogue.BotRun) int { return r.HealsLeft }))
 	fmt.Fprintf(w, "heals used (mean): %.1f / %.1f\n",
-		meanOf(cleared, func(r rogue.BotRun) int { return r.Heals }), meanOf(died, func(r rogue.BotRun) int { return r.Heals }))
+		cleared.mean(func(r rogue.BotRun) int { return r.Heals }), died.mean(func(r rogue.BotRun) int { return r.Heals }))
+}
 
-	// The chance of dying at the last choice: a risk taken, or a surprise.
-	var monster []rogue.BotRun
+// summarizeRisks prints the deaths by monsters by the chance of dying
+// the bot reckoned at the last choice: a risk taken, or a surprise.
+func summarizeRisks(w io.Writer, died runs) {
+	var monster runs
 	for _, r := range died {
 		if r.Cause == "monster" {
 			monster = append(monster, r)
@@ -404,25 +408,20 @@ func summarizeEnds(w io.Writer, rs []rogue.BotRun) {
 		{"20-50%", func(p float64) bool { return p >= 0.20 && p < 0.50 }},
 		{"50% or more", func(p float64) bool { return p >= 0.50 }},
 	} {
-		start, last := 0, 0
-		for _, r := range monster {
-			if b.in(r.FightRisk) {
-				start++
-			}
-			if b.in(r.Risk) {
-				last++
-			}
-		}
+		start := monster.count(func(r rogue.BotRun) bool { return b.in(r.FightRisk) })
+		last := monster.count(func(r rogue.BotRun) bool { return b.in(r.Risk) })
 		fmt.Fprintf(w, "  %-26s %3d / %3d\n", b.name, start, last)
 	}
+}
 
-	// The items used on the last floors before a death.
+// summarizeLastUsed prints the items used on the last floors before a
+// death, and the deaths with none used.
+func summarizeLastUsed(w io.Writer, died runs) {
 	fmt.Fprintf(w, "items used on the last %d floors before a death (mean)\n", lastFloors)
-	none := 0
 	for _, c := range rogue.Categories() {
-		u := meanOf(died, func(r rogue.BotRun) int {
+		u := died.mean(func(r rogue.BotRun) int {
 			n := 0
-			for _, f := range r.Floors[max(len(r.Floors)-lastFloors, 0):] {
+			for _, f := range lastFloorsOf(r) {
 				n += f.Used[c]
 			}
 			return n
@@ -431,16 +430,19 @@ func summarizeEnds(w io.Writer, rs []rogue.BotRun) {
 			fmt.Fprintf(w, "  %-6s %4.1f\n", c, u)
 		}
 	}
-	for _, r := range died {
+	none := died.count(func(r rogue.BotRun) bool {
 		n := 0
-		for _, f := range r.Floors[max(len(r.Floors)-lastFloors, 0):] {
+		for _, f := range lastFloorsOf(r) {
 			n += answers(f.Used)
 		}
-		if n == 0 {
-			none++
-		}
-	}
+		return n == 0
+	})
 	fmt.Fprintf(w, "  deaths with no answer used on them: %d of %d\n", none, len(died))
+}
+
+// lastFloorsOf are the last lastFloors floors of the run r.
+func lastFloorsOf(r rogue.BotRun) []rogue.BotFloor {
+	return r.Floors[max(len(r.Floors)-lastFloors, 0):]
 }
 
 // top returns the n keys of m with the largest counts.
