@@ -117,6 +117,18 @@
 #              taken away first, one born with it makes it fail
 #   毒:C:N    C% of its blows that hit take N of the strength of the player
 #              away (not under 1); 予防 and 毒よけ ward it off
+#   吸収:C:N   C% of its blows that hit drain N HP instead, defense aside,
+#              and heal it as much as it took
+#   レベル:C:N  C% of its attacks next to the player take N levels from it
+#              instead of a blow, never missing
+#   炎:R:C:D   C% of its actions breathe fire at the player for D damage,
+#              defense aside, never next to it: R 0 along one of its lines,
+#              1 anywhere in its room, 2 to 98 within R tiles, 99 anywhere
+#              on the floor (the fire of the last three flies over the
+#              walls); it waits half the distance (in tiles) before the next
+#   冷気:R:C:D  as 炎, a breath of cold: D damage, and the player slow
+#   毒息:R:C:D:S  as 炎, a breath of venom: D damage, and S of the
+#              player's strength (予防 and 毒よけ ward that off)
 #   状態:C:S:W:T  C% of its actions bring a state to the player for T turns
 #              (W 0: blind, sees only next to it; 1: asleep; 2: confused;
 #              3: its attack or its defense down, at random, 30%, longer

@@ -32,7 +32,10 @@
 #              drinking, reading or talking on the floor; a monster: no
 #              abilities), HP1/2, HP1/4, レベル-1, レベル-3 (a monster:
 #              ranks), 目つぶし (10 turns: the player sees only next to
-#              it, a monster walks at random)
+#              it, a monster walks at random), かなしばり (an enemy until a
+#              blow; the player and allies until they lose HP, or for 20
+#              turns), レベル+1, 無敵 (20 turns: no damage), 毒 (5 damage,
+#              and a point of strength; a monster: half its attack, and slowed)
 #   分裂:C     a blow of the player that leaves it with 2 HP or more
 #              splits it C% of the time: its HP halves, and another with
 #              that HP appears next to it (it gives nothing when defeated)
@@ -123,6 +126,11 @@
 #              and heal it as much as it took
 #   レベル:C:N  C% of its attacks next to the player take N levels from it
 #              instead of a blow, never missing
+#   炎:R:C:D   C% of its actions breathe fire at the player for D damage,
+#              defense aside, never next to it: R 0 along one of its lines,
+#              1 anywhere in its room, 2 to 98 within R tiles, 99 anywhere
+#              on the floor (the fire of the last three flies over the
+#              walls); it waits half the distance (in tiles) before the next
 #   冷気:R:C:D  as 炎, a breath of cold: D damage, and the player slow
 #   毒息:R:C:D:S  as 炎, a breath of venom: D damage, and S of the
 #              player's strength (予防 and 毒よけ ward that off)
