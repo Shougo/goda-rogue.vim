@@ -807,6 +807,25 @@ func (b *Bot) mayBe(g *Game, it *Item) []*ItemDef {
 // known, or may be several (known and unsure ask it at every choice; a
 // list is not needed).
 func (b *Bot) kindsOf(g *Game, it *Item) (*ItemDef, int) {
+	if !b.deciding {
+		return workOutKinds(g, it)
+	}
+	if k, ok := b.kinds[it.Def]; ok {
+		return k.first, k.n
+	}
+	first, n := workOutKinds(g, it)
+	b.kinds[it.Def] = kindCount{first, n}
+	return first, n
+}
+
+// kindCount is what kindsOf returns.
+type kindCount struct {
+	first *ItemDef
+	n     int
+}
+
+// workOutKinds is kindsOf, worked out: it depends on the kind of it only.
+func workOutKinds(g *Game, it *Item) (*ItemDef, int) {
 	if g.identified[it.Def.ID] {
 		return it.Def, 1
 	}

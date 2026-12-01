@@ -233,6 +233,19 @@ func foodWorth(g *Game, it *Item) float64 {
 // for the item foot on the floor, if foot is worth more by tradeMargin;
 // nil if none.
 func (b *Bot) least(g *Game, foot *Item) *Item {
+	if !b.deciding {
+		return b.workOutLeast(g, foot)
+	}
+	if low, ok := b.leasts[foot]; ok {
+		return low
+	}
+	low := b.workOutLeast(g, foot)
+	b.leasts[foot] = low
+	return low
+}
+
+// workOutLeast is least, worked out.
+func (b *Bot) workOutLeast(g *Game, foot *Item) *Item {
 	if foot.ForSale || foot.Def.Category == CategoryMoney || useless(g, foot) {
 		return nil
 	}

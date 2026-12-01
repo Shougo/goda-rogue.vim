@@ -98,6 +98,13 @@ type Bot struct {
 	worst map[worstKey]int
 	// floorDangers remembers floorDanger.
 	floorDangers map[floorDangerKey]float64
+	// leasts remembers least while the bot decides on an action: the
+	// rules of walking ask it of an item on every tile they look at.
+	leasts map[*Item]*Item
+	// kinds remembers kindsOf while the bot decides on an action, by the
+	// kind of the item: its rules ask it of the items carried again and
+	// again.
+	kinds map[*ItemDef]kindCount
 	// awaited is the enemy the bot waited for last (await), and where
 	// it was then.
 	awaited   *Monster
@@ -123,7 +130,8 @@ type botStep struct {
 // NewBot returns a bot of style, with its randomness from seed.
 func NewBot(style BotStyle, seed uint64) *Bot {
 	return &Bot{Style: style, rng: rand.New(rand.NewPCG(seed, 0x60da)), risks: map[riskKey]bool{}, worst: map[worstKey]int{},
-		floorDangers: map[floorDangerKey]float64{}}
+		floorDangers: map[floorDangerKey]float64{}, leasts: map[*Item]*Item{},
+		kinds: map[*ItemDef]kindCount{}}
 }
 
 // Next returns the next action of the bot in g, and its arguments.
@@ -134,6 +142,8 @@ func (b *Bot) Next(g *Game) (string, []string) {
 	b.plan = nil
 	b.deciding, b.hasLines, b.hasRooms = true, false, false
 	b.searched[0].done, b.searched[1].done = false, false
+	clear(b.leasts)
+	clear(b.kinds)
 	defer func() { b.deciding = false }()
 	b.track(g)
 	b.pacing(g)
