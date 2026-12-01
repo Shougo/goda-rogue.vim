@@ -623,21 +623,7 @@ func (g *Game) choose(arg string) (bool, error) {
 	g.Prompt = nil
 	switch p.kind {
 	case promptInventory:
-		i := p.items[n]
-		if i == footTrapIndex {
-			g.footTrapPrompt(g.foundTrapAt(g.Player))
-			return false, nil
-		}
-		if i == footIndex {
-			g.footPrompt(g.foot())
-			return false, nil
-		}
-		it := g.Inventory[i]
-		g.Prompt = &Prompt{
-			Title:   g.Label(it),
-			Choices: g.itemCommands(it),
-			kind:    promptItem, item: i,
-		}
+		g.chooseFromInventory(p.items[n])
 		return false, nil
 	case promptFoot:
 		return g.doAtFoot(p.Choices[n]), nil
@@ -671,23 +657,7 @@ func (g *Game) choose(arg string) (bool, error) {
 		g.chosen(p, p.targets[n])
 		return false, nil
 	case promptIdentify:
-		it := p.targets[n]
-		if !slices.Contains(g.Inventory, it) && g.foot() != it {
-			g.say("それはもう手元にない。")
-			return false, nil
-		}
-		if it.Mimic != nil {
-			g.label(it)
-			g.used(p)
-			return false, nil
-		}
-		if !g.unknown(it) {
-			g.say("何も起こらなかった。")
-			return false, nil
-		}
-		g.learn(it)
-		g.sayf("%sを識別した。", g.describe(it))
-		g.used(p)
+		g.identifyChosen(p, p.targets[n])
 		return false, nil
 	case promptErase:
 		g.eraseSeal(p.targets[n], p.items[n])
@@ -705,49 +675,91 @@ func (g *Game) choose(arg string) (bool, error) {
 		g.selling = nil
 		return false, nil
 	case promptItem:
-		it := g.Inventory[p.item]
-		if ok, turn := g.allowed(it, nil, placeCarried, p.Choices[n]); !ok {
-			return turn, nil
-		}
-		switch p.Choices[n] {
-		// Arrows are equipped and taken off without a turn, as in Shiren.
-		case commandEquip:
-			g.equip(it)
-			return it.Def.Category != CategoryArrow, nil
-		case commandUnequip:
-			g.unequip(it)
-			return it.Def.Category != CategoryArrow, nil
-		case commandDrop:
-			return g.drop(p.item), nil
-		case commandSwap:
-			return g.swap(it), nil
-		case commandPutIn:
-			return g.askPutIn(p.item), nil
-		case commandLook:
-			g.lookIn(p.item)
-			return false, nil
-		case commandInfo:
-			g.showInfo(it)
-			return false, nil
-		case commandName:
-			g.askName(it)
-			return false, nil
-		case commandPurse:
-			// Putting money away costs no turn.
-			g.toPurse(it)
-			return false, nil
-		case commandThrow:
-			g.throwItem(g.Inventory[p.item])
-			return true, nil
-		case commandDrink, commandRead, commandWave, commandEat:
-			if g.blank(g.Inventory[p.item]) {
-				return g.askBlank(g.Inventory[p.item]), nil
-			}
-			g.useItem(g.Inventory[p.item])
-			return true, nil
-		}
+		return g.doCarried(p.item, p.Choices[n]), nil
 	}
 	return false, nil
+}
+
+// chooseFromInventory asks what to do with the entry i of the list of
+// the inventory: an item carried (its index), the item under the player
+// (footIndex) or the trap there (footTrapIndex).
+func (g *Game) chooseFromInventory(i int) {
+	switch i {
+	case footTrapIndex:
+		g.footTrapPrompt(g.foundTrapAt(g.Player))
+	case footIndex:
+		g.footPrompt(g.foot())
+	default:
+		it := g.Inventory[i]
+		g.Prompt = &Prompt{
+			Title:   g.Label(it),
+			Choices: g.itemCommands(it),
+			kind:    promptItem, item: i,
+		}
+	}
+}
+
+// identifyChosen identifies it, chosen in the prompt p of a scroll of
+// identifying, which is used up then.
+func (g *Game) identifyChosen(p *Prompt, it *Item) {
+	switch {
+	case !slices.Contains(g.Inventory, it) && g.foot() != it:
+		g.say("それはもう手元にない。")
+	case it.Mimic != nil:
+		g.label(it)
+		g.used(p)
+	case !g.unknown(it):
+		g.say("何も起こらなかった。")
+	default:
+		g.learn(it)
+		g.sayf("%sを識別した。", g.describe(it))
+		g.used(p)
+	}
+}
+
+// doCarried does the command c with the item i of the inventory (as
+// doAtFoot with the item under the player); it says whether the turn
+// passes.
+func (g *Game) doCarried(i int, c string) bool {
+	it := g.Inventory[i]
+	if ok, turn := g.allowed(it, nil, placeCarried, c); !ok {
+		return turn
+	}
+	switch c {
+	// Arrows are equipped and taken off without a turn, as in Shiren.
+	case commandEquip:
+		g.equip(it)
+		return it.Def.Category != CategoryArrow
+	case commandUnequip:
+		g.unequip(it)
+		return it.Def.Category != CategoryArrow
+	case commandDrop:
+		return g.drop(i)
+	case commandSwap:
+		return g.swap(it)
+	case commandPutIn:
+		return g.askPutIn(i)
+	case commandLook:
+		g.lookIn(i)
+	case commandInfo:
+		g.showInfo(it)
+	case commandName:
+		g.askName(it)
+	case commandPurse:
+		// Putting money away costs no turn.
+		g.toPurse(it)
+	// (These take the item again after allowed, as they always did.)
+	case commandThrow:
+		g.throwItem(g.Inventory[i])
+		return true
+	case commandDrink, commandRead, commandWave, commandEat:
+		if g.blank(g.Inventory[i]) {
+			return g.askBlank(g.Inventory[i])
+		}
+		g.useItem(g.Inventory[i])
+		return true
+	}
+	return false
 }
 
 // doAtFoot does the command c with the item under the player; it says
