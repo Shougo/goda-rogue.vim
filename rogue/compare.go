@@ -74,69 +74,97 @@ func CompareBot(rp *Replay, d *Dungeon, style BotStyle) ([]Difference, int, erro
 			i++
 			continue
 		}
-		df := Difference{Depth: g.Depth, Turn: g.Turn, HP: g.HP, MaxHP: g.MaxHP,
-			Enemies: len(g.visibleEnemies()), Carried: len(g.Inventory), Times: 1, Last: g.Turn}
-		for _, m := range g.visibleEnemies() {
-			if chebyshev(m.Pos, g.Player) <= 1 {
-				df.Adjacent++
-			}
-		}
+		df := newDifference(g)
 		// What the bot would do, before the player does its thing.
 		action, _ := b.Next(g)
 		df.Bot, df.Rule = botDecision(g, b, action), b.rule
 		b.plan = nil
 
-		// What the player did: the action, and the answers to its
-		// prompts.
 		turn, depth := g.Turn, g.Depth
-		a := rp.Actions[i]
-		df.Player = decision{Kind: actionKinds[a.Action]}
-		if df.Player.Kind == "" {
-			df.Player.Kind = a.Action
-		}
-		for {
-			var label, item string
-			if p := g.Prompt; p != nil && a.Action == "choose" && len(a.Args) == 1 {
-				var c int
-				if _, err := fmt.Sscan(a.Args[0], &c); err == nil && c >= 0 && c < len(p.Choices) {
-					label = p.Choices[c]
-					if p.kind == promptInventory && c < len(p.items) && p.items[c] >= 0 && p.items[c] < len(g.Inventory) {
-						item = g.Name(g.Inventory[p.items[c]])
-					}
-				}
-			}
-			if err := g.replayAction(a); err != nil {
-				return nil, 0, err
-			}
-			i++
-			switch {
-			case item != "":
-				df.Player.With = item
-			case label != "":
-				df.Player.Kind = label
-			}
-			if g.Prompt == nil || g.Over != "" || i >= len(rp.Actions) || g.Turn != turn || g.Depth != depth {
-				break
-			}
-			a = rp.Actions[i]
+		if df.Player, i, err = playerDecision(g, rp.Actions, i); err != nil {
+			return nil, 0, err
 		}
 		if g.Turn == turn && g.Depth == depth {
 			// No turn passed: looking, turning, a prompt cancelled.
 			continue
 		}
 		n++
-		if df.Player.Kind == df.Bot.Kind && (df.Player.With == df.Bot.With || df.Player.With == "" || df.Bot.With == "") {
-			continue
+		if df.Player.Kind != df.Bot.Kind || df.Player.With != df.Bot.With && df.Player.With != "" && df.Bot.With != "" {
+			diffs = addDifference(diffs, df)
 		}
-		if k := len(diffs); k > 0 && diffs[k-1].Depth == df.Depth && diffs[k-1].Player == df.Player &&
-			diffs[k-1].Bot == df.Bot && diffs[k-1].Rule == df.Rule && df.Turn-diffs[k-1].Last <= 2 {
-			diffs[k-1].Times++
-			diffs[k-1].Last = df.Turn
-			continue
-		}
-		diffs = append(diffs, df)
 	}
 	return diffs, n, nil
+}
+
+// newDifference is the state of g before a decision, for a difference.
+func newDifference(g *Game) Difference {
+	df := Difference{Depth: g.Depth, Turn: g.Turn, HP: g.HP, MaxHP: g.MaxHP,
+		Enemies: len(g.visibleEnemies()), Carried: len(g.Inventory), Times: 1, Last: g.Turn}
+	for _, m := range g.visibleEnemies() {
+		if chebyshev(m.Pos, g.Player) <= 1 {
+			df.Adjacent++
+		}
+	}
+	return df
+}
+
+// playerDecision replays the action i of actions and the answers to the
+// prompts it opened, until a turn passes or the prompts are over: what
+// the player did (the action, or the command chosen, with its item). It
+// returns the index of the next action.
+func playerDecision(g *Game, actions []ReplayAction, i int) (decision, int, error) {
+	turn, depth := g.Turn, g.Depth
+	a := actions[i]
+	dc := decision{Kind: actionKinds[a.Action]}
+	if dc.Kind == "" {
+		dc.Kind = a.Action
+	}
+	for {
+		label, item := chosen(g, a)
+		if err := g.replayAction(a); err != nil {
+			return dc, i, err
+		}
+		i++
+		switch {
+		case item != "":
+			dc.With = item
+		case label != "":
+			dc.Kind = label
+		}
+		if g.Prompt == nil || g.Over != "" || i >= len(actions) || g.Turn != turn || g.Depth != depth {
+			return dc, i, nil
+		}
+		a = actions[i]
+	}
+}
+
+// chosen returns, for the action a answering the prompt of g, the label
+// chosen, and the name of the item chosen in the inventory.
+func chosen(g *Game, a ReplayAction) (label, item string) {
+	p := g.Prompt
+	if p == nil || a.Action != "choose" || len(a.Args) != 1 {
+		return "", ""
+	}
+	var c int
+	if _, err := fmt.Sscan(a.Args[0], &c); err != nil || c < 0 || c >= len(p.Choices) {
+		return "", ""
+	}
+	if p.kind == promptInventory && c < len(p.items) && p.items[c] >= 0 && p.items[c] < len(g.Inventory) {
+		item = g.Name(g.Inventory[p.items[c]])
+	}
+	return p.Choices[c], item
+}
+
+// addDifference adds df to diffs: to the last one, the same a few turns
+// before on the floor, as one more time.
+func addDifference(diffs []Difference, df Difference) []Difference {
+	if k := len(diffs); k > 0 && diffs[k-1].Depth == df.Depth && diffs[k-1].Player == df.Player &&
+		diffs[k-1].Bot == df.Bot && diffs[k-1].Rule == df.Rule && df.Turn-diffs[k-1].Last <= 2 {
+		diffs[k-1].Times++
+		diffs[k-1].Last = df.Turn
+		return diffs
+	}
+	return append(diffs, df)
 }
 
 // botDecision returns what the bot decided with action: the action, or
