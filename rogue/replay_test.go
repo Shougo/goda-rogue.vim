@@ -447,3 +447,49 @@ func TestGearEvent(t *testing.T) {
 		t.Errorf("a replay without gear events: %v", err)
 	}
 }
+
+// TestLastRunUserDungeon: the run of a user's dungeon cannot be resumed
+// once the dungeon is removed, broken or changed, and says which.
+func TestLastRunUserDungeon(t *testing.T) {
+	dir := t.TempDir()
+	saved := userDungeonDir
+	userDungeonDir = dir
+	t.Cleanup(func() { userDungeonDir = saved })
+	mine := filepath.Join(dir, "mine")
+	os.MkdirAll(mine, 0o755)
+	header := filepath.Join(mine, "header.txt")
+	os.WriteFile(header, []byte("名前\tM\n階数\t30\n元\tcave\n"), 0o644)
+	d, err := loadDungeon("user/mine")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := NewGame(d, "mine")
+	path := filepath.Join(t.TempDir(), "last.replay")
+	rec, err := NewRecorder(path, g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec.Close()
+	if got := lastRun(path); got.State != "suspended" {
+		t.Fatalf("%+v", got)
+	}
+	for _, c := range []struct {
+		header, reason string
+	}{
+		{"名前\tM\n階数\t30\n元\tcave\n# changed\n", reasonChangedDungeon},
+		{"名前\tM\n階数\tx\n元\tcave\n", reasonBadDungeon},
+		{"", reasonNoDungeon},
+	} {
+		if c.header == "" {
+			os.RemoveAll(mine)
+		} else {
+			os.WriteFile(header, []byte(c.header), 0o644)
+		}
+		if got := lastRun(path); got.State != "broken" || got.Reason != c.reason || got.Name != "user/mine" && c.reason != reasonChangedDungeon {
+			t.Errorf("%s: %+v", c.reason, got)
+		}
+	}
+	if got := lastRun(path); !strings.Contains(got.Error, "no such dungeon: no "+header) {
+		t.Errorf("error %q", got.Error)
+	}
+}

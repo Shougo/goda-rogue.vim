@@ -188,7 +188,21 @@ function! s:start() abort
   call s:check('broken user dungeon', len(broken) == 1 && get(broken[0], 'error', '') !=# '', 1)
   call goda_rogue#start(#{dungeon: 'user/mycave', seed: 'e2e'})
   call s:check('user dungeon start', getline(1) =~# '^1F', 1)
+  " Suspended, and the dungeon removed: it cannot be resumed, and says
+  " why.
+  call goda_rogue#suspend()
   call delete(user, 'rf')
+  let g:goda_rogue#prompt_func = function('s:fake_prompt')
+  call goda_rogue#start(#{seed: 'e2e'})
+  call s:check('removed dungeon', get(s:asked, 'title', ''),
+        \ '再開できない冒険があります（user/mycave：ダンジョンがない）')
+  call s:check('removed dungeon message', execute('messages') =~# 'no such dungeon: no .*mycave.header\.txt', 1)
+  " (A new run in the cave: the replay of the removed one goes.)
+  call s:answer(2)
+  call s:answer(1)
+  call s:answer(1)
+  unlet g:goda_rogue#prompt_func
+  call s:check('after removed dungeon', getline(1) =~# '^1F', 1)
 
   " A challenge asking its number; the user's challenges, for every
   " dungeon.

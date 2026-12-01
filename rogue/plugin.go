@@ -207,9 +207,12 @@ type LastRun struct {
 
 // The reasons a run cannot be resumed (LastRun.Reason).
 const (
-	reasonUpdated    = "ゲームが更新された"
-	reasonNoDungeon  = "ダンジョンがない"
-	reasonUnreadable = "リプレイが読めない"
+	reasonUpdated   = "ゲームが更新された"
+	reasonNoDungeon = "ダンジョンがない"
+	// (A user's dungeon: one that its maker broke, or changed.)
+	reasonBadDungeon     = "ダンジョンが読み込めない"
+	reasonChangedDungeon = "ダンジョンが変わった"
+	reasonUnreadable     = "リプレイが読めない"
 )
 
 // userDungeonDir is the directory of the user's dungeons (Vim tells it:
@@ -258,13 +261,22 @@ func lastRun(path string) LastRun {
 	}
 	d, err := loadDungeon(rp.Dungeon)
 	if err != nil {
-		return LastRun{State: "broken", Error: fmt.Sprintf("dungeon %q: %v", rp.Dungeon, err), Reason: reasonNoDungeon}
+		// (Named by its ID: a user's dungeon removed has no name now.)
+		reason := reasonBadDungeon
+		if errors.Is(err, ErrNoDungeon) {
+			reason = reasonNoDungeon
+		}
+		return LastRun{State: "broken", Error: fmt.Sprintf("dungeon %q: %v", rp.Dungeon, err),
+			Reason: reason, Dungeon: rp.Dungeon, Name: rp.Dungeon}
 	}
 	suspended, g, err := rp.Suspended(d)
 	if err != nil {
 		reason := reasonUnreadable
 		if errors.Is(err, ErrReplayMismatch) {
 			reason = reasonUpdated
+			if strings.HasPrefix(d.ID, UserPrefix) {
+				reason = reasonChangedDungeon
+			}
 		}
 		return LastRun{State: "broken", Error: err.Error(), Reason: reason, Dungeon: d.ID, Name: d.Name}
 	}

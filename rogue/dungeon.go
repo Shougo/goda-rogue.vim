@@ -580,6 +580,9 @@ func (e *DungeonError) Error() string {
 	return fmt.Sprintf("%s:%d: %s", e.File, e.Line, e.Msg)
 }
 
+// ErrNoDungeon is a dungeon that is not there (a user's removed).
+var ErrNoDungeon = errors.New("no such dungeon")
+
 // BuiltinDungeons returns the IDs of the dungeons in the binary.
 func BuiltinDungeons() []string {
 	entries, _ := fs.ReadDir(builtinFS, "dungeons")
@@ -636,15 +639,22 @@ func UserDungeons(userDir string) []string {
 func dungeonFiles(id, userDir string, seen []string) (fs.FS, error) {
 	var sub fs.FS
 	var err error
+	// where is where its header.txt would be, to tell when it is not.
+	where := "the dungeon " + id + " of goda-rogue"
 	if name, ok := strings.CutPrefix(id, UserPrefix); ok {
 		if userDir == "" || name == "" || !fs.ValidPath(name) || strings.Contains(name, "/") {
-			return nil, &DungeonError{"header.txt", 0, fmt.Sprintf("dungeon %q: no such dungeon of the user", id)}
+			return nil, fmt.Errorf("%w: %s", ErrNoDungeon, id)
 		}
+		where = filepath.Join(userDir, name, "header.txt")
 		sub = os.DirFS(filepath.Join(userDir, name))
 	} else if sub, err = fs.Sub(builtinFS, path.Join("dungeons", id)); err != nil {
 		return nil, err
 	}
 	b, err := fs.ReadFile(sub, "header.txt")
+	if errors.Is(err, fs.ErrNotExist) {
+		// (A user's dungeon removed, say: the run of it cannot go on.)
+		return nil, fmt.Errorf("%w: no %s", ErrNoDungeon, where)
+	}
 	if err != nil {
 		return nil, &DungeonError{"header.txt", 0, fmt.Sprintf("dungeon %q: %v", id, err)}
 	}
