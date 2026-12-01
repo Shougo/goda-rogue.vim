@@ -47,9 +47,16 @@ func TestLayouts(t *testing.T) {
 	}
 }
 
-// TestFloorTypes: floor_types.txt picks the kind of the floors.
+// TestFloorTypes: floor_types.txt picks the kind of the floors (deep and
+// far; the cave has none: 通常 only).
 func TestFloorTypes(t *testing.T) {
-	d := cave()
+	if c := cave(); len(c.LayoutRows) != 0 {
+		t.Errorf("the cave has %d kinds of floors", len(c.LayoutRows))
+	}
+	d, err := LoadBuiltin("deep")
+	if err != nil {
+		t.Fatal(err)
+	}
 	kinds := map[int]int{}
 	for floor := 1; floor <= d.Floors; floor++ {
 		for seed := range uint64(20) {
