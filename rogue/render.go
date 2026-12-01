@@ -19,7 +19,7 @@ const (
 	glyphBytes   = 3
 )
 
-// The highlight groups, defined by the Vim script.
+// The highlight groups (their colors: highlight.go).
 const (
 	hlPlayer = "GodaRoguePlayer"
 	hlWall   = "GodaRogueWall"

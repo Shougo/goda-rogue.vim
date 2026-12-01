@@ -160,6 +160,17 @@ function! s:start() abort
   for group in ['GodaRogueWall', 'GodaRogueFloor', 'GodaRoguePlayer']
     call s:check('group ' . group, index(groups, group) >= 0, 1)
   endfor
+  " Their colors, by the background (highlight.go).  (The test runs at
+  " startup, -S, when OptionSet does not come by itself.)
+  let bg = &background
+  for [b, color] in [['dark', 73], ['light', 30]]
+    let &background = b
+    doautocmd <nomodeline> goda-rogue OptionSet background
+    call s:check(b . ' colors', execute('highlight GodaRogueWallDefault') =~# 'ctermfg=' . color . ' ', 1)
+  endfor
+  call s:check('linked', execute('highlight GodaRogueWall') =~# 'links to GodaRogueWallDefault', 1)
+  let &background = bg
+  doautocmd <nomodeline> goda-rogue OptionSet background
   " No ally comes along from the start.
   call s:check('ally', len(filter(copy(groups), {_, g -> g =~# '^GodaRogueAlly[1-4]$'})), 0)
 

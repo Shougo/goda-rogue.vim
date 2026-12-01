@@ -780,7 +780,8 @@ HIGHLIGHTS                                             *goda-rogue-highlights*
 
 Define them yourself to change them.  By default, each is linked to the
 group of the same name with "Default" appended (GodaRogueWallDefault, ...),
-whose colors follow 'background'.
+whose colors follow 'background'.  They are defined when a game is first
+shown, and again after a |:colorscheme| or a new 'background'.
 
 GodaRoguePlayer		The player.
 GodaRogueWall		Walls.

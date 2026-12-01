@@ -569,6 +569,8 @@ func (p *Plugin) watchScreen(size Size) Screen {
 //	states(), read_state(name), dump_state([name]): the names of the
 //	state files, the text of one, and the scene of the run written as
 //	one (its path).
+//	highlights(background): the Ex commands that define the highlight
+//	groups for the 'background' (highlight.go).
 //	tr(text): text (Japanese) in the language of the messages.
 //	menu(options): start the menus before a run (MenuOptions), and
 //	return what to do (MenuReply).
@@ -843,6 +845,13 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			p.mu.Lock()
 			defer p.mu.Unlock()
 			return sdk.Generic(dataPaths())
+		},
+		"highlights": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var background string
+			if err := sdk.DecodeArgs(params, &background); err != nil {
+				return nil, err
+			}
+			return sdk.Generic(highlightCommands(background))
 		},
 		"tr": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
 			var text string

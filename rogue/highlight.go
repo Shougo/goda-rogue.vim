@@ -1,0 +1,103 @@
+package rogue
+
+import "fmt"
+
+// The colors of the highlight groups (render.go), by the background of the
+// editor: the Vim script runs the commands highlightCommands returns, at
+// the first run and when the colors change (a :colorscheme, a new
+// 'background'). Ranks are colors, and an ally is its rank's color,
+// underlined. Each group links to <group>Default, which takes the colors,
+// so that the user's own highlight of the group stays. (They were the Vim
+// script's: Shougo 2026-12-01.)
+
+// hlColor is a color of a terminal (cterm, of 256) and of the GUI.
+type hlColor struct{ cterm, gui string }
+
+// hlPalette is the colors for a background.
+type hlPalette struct {
+	wall, floor, safe, stairs, trap, water, pillar, sparkle hlColor
+	// facing and facingFar are backgrounds: the tile the player faces,
+	// and the axis past the reach of a throw.
+	facing, facingFar hlColor
+	// The HP bar: backgrounds.
+	hp, hpLow, hpEmpty hlColor
+	ranks              [4]hlColor
+}
+
+// palettes are the colors for a dark and a light background.
+var palettes = map[string]hlPalette{
+	"dark": {
+		wall: hlColor{"73", "#5fafaf"}, floor: hlColor{"240", "#585858"},
+		safe: hlColor{"180", "#d7af87"}, stairs: hlColor{"220", "#ffd700"},
+		trap: hlColor{"208", "#ff8700"}, water: hlColor{"33", "#0087ff"},
+		pillar: hlColor{"37", "#00afaf"}, sparkle: hlColor{"226", "#ffff00"},
+		facing: hlColor{"238", "#444444"}, facingFar: hlColor{"235", "#262626"},
+		hp: hlColor{"34", "#00af00"}, hpLow: hlColor{"160", "#d70000"},
+		hpEmpty: hlColor{"238", "#444444"},
+		ranks: [4]hlColor{{"77", "#5fd75f"}, {"69", "#5f87ff"},
+			{"170", "#d75fd7"}, {"203", "#ff5f5f"}},
+	},
+	"light": {
+		wall: hlColor{"30", "#008787"}, floor: hlColor{"250", "#bcbcbc"},
+		safe: hlColor{"130", "#af5f00"}, stairs: hlColor{"136", "#af8700"},
+		trap: hlColor{"166", "#d75f00"}, water: hlColor{"25", "#005faf"},
+		pillar: hlColor{"23", "#005f5f"}, sparkle: hlColor{"136", "#af8700"},
+		facing: hlColor{"253", "#dadada"}, facingFar: hlColor{"255", "#eeeeee"},
+		hp: hlColor{"71", "#5faf5f"}, hpLow: hlColor{"160", "#d70000"},
+		hpEmpty: hlColor{"252", "#d0d0d0"},
+		ranks: [4]hlColor{{"28", "#008700"}, {"25", "#005faf"},
+			{"90", "#870087"}, {"160", "#d70000"}},
+	},
+}
+
+// highlightCommands returns the Ex commands that define the highlight
+// groups for the background ("light", or else dark).
+func highlightCommands(background string) []string {
+	c, ok := palettes[background]
+	if !ok {
+		c = palettes["dark"]
+	}
+	var cmds []string
+	// define sets group by group+"Default", of color as kind ("fg" or
+	// "bg") with the attribute attr.
+	define := func(group string, color hlColor, attr, kind string) {
+		a := ""
+		if attr != "" {
+			a = fmt.Sprintf(" term=%s cterm=%s gui=%s", attr, attr, attr)
+		}
+		cmds = append(cmds,
+			"highlight clear "+group+"Default",
+			fmt.Sprintf("highlight %sDefault cterm%s=%s gui%s=%s%s", group, kind, color.cterm, kind, color.gui, a),
+			fmt.Sprintf("highlight default link %s %sDefault", group, group))
+	}
+	for _, g := range []struct {
+		group string
+		color hlColor
+		attr  string
+	}{
+		{hlWall, c.wall, ""}, {hlFloor, c.floor, ""}, {hlSafe, c.safe, ""},
+		{hlStairs, c.stairs, "bold"}, {hlTrap, c.trap, "bold"}, {hlWater, c.water, ""},
+		{hlPillar, c.pillar, "bold"}, {hlSparkle, c.sparkle, "bold"},
+	} {
+		define(g.group, g.color, g.attr, "fg")
+	}
+	define(hlFacing, c.facing, "", "bg")
+	define(hlFacingFar, c.facingFar, "", "bg")
+	cmds = append(cmds,
+		"highlight default link "+hlOldMessage+" Comment",
+		"highlight default link "+hlTitle+" Title",
+		"highlight default link "+hlHungry+" WarningMsg")
+	define(hlHP, c.hp, "", "bg")
+	define(hlHPLow, c.hpLow, "", "bg")
+	define(hlHPEmpty, c.hpEmpty, "", "bg")
+	cmds = append(cmds, "highlight default "+hlPlayer+" term=bold cterm=bold gui=bold")
+	for i, rc := range c.ranks {
+		n := fmt.Sprint(i + 1)
+		define(hlRank+n, rc, "", "fg")
+		define(hlAlly+n, rc, "underline", "fg")
+		define(hlKeeper+n, rc, "reverse", "fg")
+	}
+	// An enemy beyond rank 4: the color of rank 4, reversed and bold.
+	define(hlOver, c.ranks[3], "reverse,bold", "fg")
+	return cmds
+}

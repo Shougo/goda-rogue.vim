@@ -88,87 +88,29 @@ endfunction
 call s:goda.register()
 
 " ---------------------------------------------------------------------------
-" Highlights: the groups of the Go side. Ranks are colors, and an ally is
-" its rank's color, underlined. The default colors depend on 'background'.
+" Highlights: the groups of the Go side, whose colors it gives too
+" (highlight.go), by 'background'.  Defined when a game is first shown,
+" and again when the colors change.
 
-" [cterm, gui] colors for a dark and a light background.
-let s:colors = #{
-      \ dark: #{
-      \   wall: ['73', '#5fafaf'], floor: ['240', '#585858'],
-      \   safe: ['180', '#d7af87'], stairs: ['220', '#ffd700'],
-      \   trap: ['208', '#ff8700'], water: ['33', '#0087ff'],
-      \   pillar: ['37', '#00afaf'], sparkle: ['226', '#ffff00'],
-      \   facing: ['238', '#444444'], facingfar: ['235', '#262626'],
-      \   hp: ['34', '#00af00'], hplow: ['160', '#d70000'],
-      \   hpempty: ['238', '#444444'],
-      \   ranks: [['77', '#5fd75f'], ['69', '#5f87ff'],
-      \           ['170', '#d75fd7'], ['203', '#ff5f5f']],
-      \ },
-      \ light: #{
-      \   wall: ['30', '#008787'], floor: ['250', '#bcbcbc'],
-      \   safe: ['130', '#af5f00'], stairs: ['136', '#af8700'],
-      \   trap: ['166', '#d75f00'], water: ['25', '#005faf'],
-      \   pillar: ['23', '#005f5f'], sparkle: ['136', '#af8700'],
-      \   facing: ['253', '#dadada'], facingfar: ['255', '#eeeeee'],
-      \   hp: ['71', '#5faf5f'], hplow: ['160', '#d70000'],
-      \   hpempty: ['252', '#d0d0d0'],
-      \   ranks: [['28', '#008700'], ['25', '#005faf'],
-      \           ['90', '#870087'], ['160', '#d70000']],
-      \ },
-      \ }
+let s:highlighted = v:false
 
 function! s:highlights() abort
-  let c = s:colors[&background ==# 'light' ? 'light' : 'dark']
-  for [group, color, attr] in [
-        \ ['GodaRogueWall', c.wall, ''],
-        \ ['GodaRogueFloor', c.floor, ''],
-        \ ['GodaRogueFloorSafe', c.safe, ''],
-        \ ['GodaRogueStairs', c.stairs, 'bold'],
-        \ ['GodaRogueTrap', c.trap, 'bold'],
-        \ ['GodaRogueWater', c.water, ''],
-        \ ['GodaRoguePillar', c.pillar, 'bold'],
-        \ ['GodaRogueSparkle', c.sparkle, 'bold'],
-        \ ]
-    call s:highlight(group, color, attr)
+  try
+    let cmds = s:request('highlights', &background)
+  catch
+    call s:print_error(v:exception)
+    return
+  endtry
+  for cmd in cmds
+    execute cmd
   endfor
-  " The tile the player faces: a background over the highlight of the tile.
-  call s:highlight('GodaRogueFacing', c.facing, '', 'bg')
-  " The axis past the reach of a throw or an arrow.
-  call s:highlight('GodaRogueFacingFar', c.facingfar, '', 'bg')
-  highlight default link GodaRogueOldMessage Comment
-  highlight default link GodaRogueTitle Title
-  highlight default link GodaRogueHungry WarningMsg
-  " The HP bar of the top line: spaces with a background.
-  call s:highlight('GodaRogueHP', c.hp, '', 'bg')
-  call s:highlight('GodaRogueHPLow', c.hplow, '', 'bg')
-  call s:highlight('GodaRogueHPEmpty', c.hpempty, '', 'bg')
-  highlight default GodaRoguePlayer term=bold cterm=bold gui=bold
-  for i in range(len(c.ranks))
-    call s:highlight('GodaRogueRank' . (i + 1), c.ranks[i], '')
-    call s:highlight('GodaRogueAlly' . (i + 1), c.ranks[i], 'underline')
-    call s:highlight('GodaRogueKeeper' . (i + 1), c.ranks[i], 'reverse')
-  endfor
-  " An enemy beyond rank 4: the color of rank 4, reversed and bold.
-  call s:highlight('GodaRogueRankOver', c.ranks[-1], 'reverse,bold')
+  let s:highlighted = v:true
 endfunction
-
-" Set the color of {group} by {group}Default: it follows 'background', and
-" {group} itself is left to the user. {kind} is 'fg' or 'bg'.
-function! s:highlight(group, color, attr, kind = 'fg') abort
-  let attr = empty(a:attr) ? ''
-        \ : printf(' term=%s cterm=%s gui=%s', a:attr, a:attr, a:attr)
-  execute 'highlight clear' a:group . 'Default'
-  execute printf('highlight %sDefault cterm%s=%s gui%s=%s%s',
-        \ a:group, a:kind, a:color[0], a:kind, a:color[1], attr)
-  execute printf('highlight default link %s %sDefault', a:group, a:group)
-endfunction
-
-call s:highlights()
 
 augroup goda-rogue
   autocmd!
-  autocmd ColorScheme * call s:highlights()
-  autocmd OptionSet background call s:highlights()
+  autocmd ColorScheme * if s:highlighted | call s:highlights() | endif
+  autocmd OptionSet background if s:highlighted | call s:highlights() | endif
   autocmd VimResized,WinResized * call s:redraw_all()
 augroup END
 
@@ -294,6 +236,9 @@ endfunction
 
 " Show the game buffer in the current window.
 function! s:open_buffer() abort
+  if !s:highlighted
+    call s:highlights()
+  endif
   call s:stop_watching()
   let bufnr = bufadd('goda-rogue://game')
   call setbufvar(bufnr, '&buftype', 'nofile')
