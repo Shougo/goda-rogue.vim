@@ -142,117 +142,27 @@ func ReadReplay(path string) (*Replay, error) {
 
 // ParseReplay reads a replay. Its errors begin with the line number.
 func ParseReplay(r io.Reader) (*Replay, error) {
-	rp := &Replay{}
-	var problemSet, problemName, problemText string
+	p := &replayParser{rp: &Replay{}, header: true}
 	sc := bufio.NewScanner(r)
 	sc.Buffer(nil, 1<<20)
 	n := 0
-	header := true
 	for sc.Scan() {
 		n++
-		line := sc.Text()
-		if header {
-			switch {
-			case line == "---":
-				header = false
-				if problemText != "" {
-					p, err := parseProblem(problemSet, problemName, problemText)
-					if err != nil {
-						return nil, fmt.Errorf("%d: problem: %w", n, err)
-					}
-					rp.Problem = p
-				}
-			case line == "" || strings.HasPrefix(line, "#"):
-			default:
-				key, value, _ := strings.Cut(line, "\t")
-				switch key {
-				case "format":
-					f, err := strconv.Atoi(value)
-					if err != nil {
-						return nil, fmt.Errorf("%d: format: %w", n, err)
-					}
-					rp.Format = f
-				case "dungeon":
-					rp.Dungeon = value
-				case "hash":
-					rp.Hash = value
-				case "seed":
-					rp.Seed = value
-				case "started":
-					// Only for information: a bad time is no error.
-					rp.Started, _ = time.Parse(time.RFC3339, value)
-				case "version":
-					rp.Version = value
-				case "revision":
-					rp.Revision = value
-				case "debug":
-					rp.Debug = value == "1"
-				case "problem":
-					f := strings.Split(value, "\t")
-					if len(f) != 2 {
-						return nil, fmt.Errorf("%d: problem: want the set and the name", n)
-					}
-					problemSet, problemName = f[0], f[1]
-				case "problem_text":
-					text, err := strconv.Unquote(value)
-					if err != nil {
-						return nil, fmt.Errorf("%d: problem_text: %w", n, err)
-					}
-					problemText = text
-				case "challenge":
-					f := strings.Split(value, "\t")
-					if len(f) != 3 {
-						return nil, fmt.Errorf("%d: challenge: want ID, name and rules", n)
-					}
-					c, err := NewChallenge(f[0], f[1], f[2])
-					if err != nil {
-						return nil, fmt.Errorf("%d: challenge: %w", n, err)
-					}
-					rp.Challenge = c
-				case "continued":
-					c, err := strconv.Atoi(value)
-					if err != nil {
-						return nil, fmt.Errorf("%d: continued: %w", n, err)
-					}
-					rp.Continued = c
-				}
-			}
-			continue
+		var err error
+		if p.header {
+			err = p.headerLine(sc.Text())
+		} else {
+			err = p.bodyLine(sc.Text(), n)
 		}
-		if e, ok := strings.CutPrefix(line, "# "); ok {
-			if len(rp.Actions) == 0 {
-				rp.Events = append(rp.Events, e)
-			} else {
-				a := &rp.Actions[len(rp.Actions)-1]
-				a.Events = append(a.Events, e)
-			}
-			continue
-		}
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		fields := strings.Split(line, "\t")
-		if len(fields) < 2 {
-			return nil, fmt.Errorf("%d: an action expected: %q", n, line)
-		}
-		ms, err := strconv.ParseInt(fields[0], 10, 64)
 		if err != nil {
-			return nil, fmt.Errorf("%d: the time of an action: %w", n, err)
+			return nil, fmt.Errorf("%d: %w", n, err)
 		}
-		args := fields[2:]
-		for i, a := range args {
-			if args[i], err = unquoteArg(a); err != nil {
-				return nil, fmt.Errorf("%d: %w", n, err)
-			}
-		}
-		rp.Actions = append(rp.Actions, ReplayAction{
-			Time: time.Duration(ms) * time.Millisecond, Action: fields[1], Args: args, Line: n,
-		})
 	}
 	if err := sc.Err(); err != nil {
 		return nil, fmt.Errorf("%d: %w", n, err)
 	}
-	if header {
+	rp := p.rp
+	if p.header {
 		return nil, fmt.Errorf("%d: no \"---\" after the header", n)
 	}
 	if rp.Format != ReplayFormat {
@@ -262,6 +172,129 @@ func ParseReplay(r io.Reader) (*Replay, error) {
 		return nil, fmt.Errorf("1: no dungeon or seed in the header")
 	}
 	return rp, nil
+}
+
+// replayParser is ParseReplay reading: the replay so far, whether in its
+// header still, and the problem of the header (made at its end, of its
+// set, name and text).
+type replayParser struct {
+	rp                                   *Replay
+	header                               bool
+	problemSet, problemName, problemText string
+}
+
+// headerLine reads a line of the header: "---" ends it.
+func (p *replayParser) headerLine(line string) error {
+	switch {
+	case line == "---":
+		p.header = false
+		if p.problemText != "" {
+			pr, err := parseProblem(p.problemSet, p.problemName, p.problemText)
+			if err != nil {
+				return fmt.Errorf("problem: %w", err)
+			}
+			p.rp.Problem = pr
+		}
+	case line == "" || strings.HasPrefix(line, "#"):
+	default:
+		key, value, _ := strings.Cut(line, "\t")
+		return p.headerField(key, value)
+	}
+	return nil
+}
+
+// headerField reads the field key of the header (unknown keys are left
+// alone).
+func (p *replayParser) headerField(key, value string) error {
+	rp := p.rp
+	switch key {
+	case "format":
+		f, err := strconv.Atoi(value)
+		if err != nil {
+			return fmt.Errorf("format: %w", err)
+		}
+		rp.Format = f
+	case "dungeon":
+		rp.Dungeon = value
+	case "hash":
+		rp.Hash = value
+	case "seed":
+		rp.Seed = value
+	case "started":
+		// Only for information: a bad time is no error.
+		rp.Started, _ = time.Parse(time.RFC3339, value)
+	case "version":
+		rp.Version = value
+	case "revision":
+		rp.Revision = value
+	case "debug":
+		rp.Debug = value == "1"
+	case "problem":
+		f := strings.Split(value, "\t")
+		if len(f) != 2 {
+			return fmt.Errorf("problem: want the set and the name")
+		}
+		p.problemSet, p.problemName = f[0], f[1]
+	case "problem_text":
+		text, err := strconv.Unquote(value)
+		if err != nil {
+			return fmt.Errorf("problem_text: %w", err)
+		}
+		p.problemText = text
+	case "challenge":
+		f := strings.Split(value, "\t")
+		if len(f) != 3 {
+			return fmt.Errorf("challenge: want ID, name and rules")
+		}
+		c, err := NewChallenge(f[0], f[1], f[2])
+		if err != nil {
+			return fmt.Errorf("challenge: %w", err)
+		}
+		rp.Challenge = c
+	case "continued":
+		c, err := strconv.Atoi(value)
+		if err != nil {
+			return fmt.Errorf("continued: %w", err)
+		}
+		rp.Continued = c
+	}
+	return nil
+}
+
+// bodyLine reads the line n after the header: an event ("# "), of the
+// run before any action or of the last action, or an action.
+func (p *replayParser) bodyLine(line string, n int) error {
+	rp := p.rp
+	if e, ok := strings.CutPrefix(line, "# "); ok {
+		if len(rp.Actions) == 0 {
+			rp.Events = append(rp.Events, e)
+		} else {
+			a := &rp.Actions[len(rp.Actions)-1]
+			a.Events = append(a.Events, e)
+		}
+		return nil
+	}
+	if line == "" || strings.HasPrefix(line, "#") {
+		return nil
+	}
+	fields := strings.Split(line, "\t")
+	if len(fields) < 2 {
+		return fmt.Errorf("an action expected: %q", line)
+	}
+	ms, err := strconv.ParseInt(fields[0], 10, 64)
+	if err != nil {
+		return fmt.Errorf("the time of an action: %w", err)
+	}
+	args := fields[2:]
+	for i, a := range args {
+		if args[i], err = unquoteArg(a); err != nil {
+			return err
+		}
+	}
+	rp.Actions = append(rp.Actions, ReplayAction{
+		Time: time.Duration(ms) * time.Millisecond, Action: fields[1], Args: args, Line: n,
+	})
+	return nil
 }
 
 // Suspended says whether the run of the replay was suspended (or cut
