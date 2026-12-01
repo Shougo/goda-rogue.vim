@@ -61,20 +61,18 @@ like rogue: the map is drawn with full-width characters, enemies are kanji,
 and their rank is their color.  The game is Go, in a binary built from this
 plugin, and Vim talks to it through goda.vim.
 
-This is version 0.1.0 (|goda_rogue#version()|), the first for others to
-try: はじまりの洞窟 (30 floors) is balanced, 奈落の洞窟 and 果ての洞窟 are
-not yet (調整中 in the menu).  The player moves around and attacks, and the
-enemies wander, chase and attack the player.  Going down the stairs of the
-last floor clears the dungeon.  Items can be
-picked up and dropped, and a weapon, a shield and up to two bracelets
-equipped (weapons add to the attack, shields make the defense, a bracelet
-has its effect while it is worn; two worn crack twice as fast).
-Grasses are drunk, scrolls read, staffs waved
-(a magic bolt to the front) and food eaten, arrows shot, and any item
-thrown.  Pots hold items: a pot of keeping to take them out again, a pot
-of synthesis merges them (a weapon or a shield gets the seals and the
-upgrade value of another of its kind put in after it; a bracelet is
-mended by the same bracelet).  A thrown pot breaks, and what was in it
+This is version 0.2.0 (|goda_rogue#version()|): はじまりの洞窟 (30 floors) is
+balanced, 奈落の洞窟 and 果ての洞窟 are not yet (調整中 in the menu).  The
+player moves around and attacks, and the enemies wander, chase and attack the
+player.  Going down the stairs of the last floor clears the dungeon.  Items
+can be picked up and dropped, and a weapon, a shield and up to two bracelets
+equipped (weapons add to the attack, shields make the defense, a bracelet has
+its effect while it is worn; two worn crack twice as fast).  Grasses are
+drunk, scrolls read, staffs waved (a magic bolt to the front) and food eaten,
+arrows shot, and any item thrown.  Pots hold items: a pot of keeping to take
+them out again, a pot of synthesis merges them (a weapon or a shield gets the
+seals and the upgrade value of another of its kind put in after it; a bracelet
+is mended by the same bracelet).  A thrown pot breaks, and what was in it
 falls around.
 
 Weapons and shields can have seals (印), one kanji each, shown in the
@@ -354,7 +352,7 @@ goda_rogue#retry()
 
                                                         *goda_rogue#version()*
 goda_rogue#version()
-		The version of goda-rogue.vim, as "0.1.0".  The menu of
+		The version of goda-rogue.vim, as "0.2.0".  The menu of
 		the dungeons shows it, and a replay keeps it.
 
                                                              *goda_rogue#do()*

@@ -28,7 +28,7 @@ import (
 //	hash	1a2b3c4d
 //	seed	12345
 //	started	2026-11-18T08:30:00+09:00
-//	version	0.1.0
+//	version	0.2.0
 //	revision	abcdef0
 //	debug	1
 //	challenge	nosynth	合成なし	合成なし
