@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"fmt"
 	"math"
 )
 
@@ -92,7 +91,7 @@ func (g *Game) burnMonster(m *Monster, n int) {
 	m.HP -= n
 	m.Bound = 0
 	m.Dozing = false
-	g.say(fmt.Sprintf("%sは炎に包まれた。%dのダメージ。", m.Name, n))
+	g.sayf("%sは炎に包まれた。%dのダメージ。", m.Name, n)
 	if m.HP > 0 {
 		g.wounded(m)
 		return

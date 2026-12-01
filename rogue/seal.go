@@ -257,7 +257,7 @@ func (g *Game) grow() {
 		}
 		if share := g.itemShare(it, SealGrow); share > 0 && g.rng.Float64() < share {
 			it.Upgrade++
-			g.say(g.Name(it) + "が成長した！")
+			g.sayf("%sが成長した！", g.Name(it))
 		}
 	}
 }

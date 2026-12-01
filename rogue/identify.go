@@ -52,7 +52,7 @@ func (g *Game) identify(it *Item) {
 	fake := g.Name(it)
 	g.identified[it.Def.ID] = true
 	g.event("identify %s", it.Def.ID)
-	g.say(fake + "は" + it.Def.Name + "だった。")
+	g.sayf("%sは%sだった。", fake, it.Def.Name)
 }
 
 // learn makes it known: its kind, and its upgrade value or charges.
@@ -132,5 +132,5 @@ func (g *Game) forget() {
 	}
 	id := ids[g.rng.IntN(len(ids))]
 	delete(g.identified, id)
-	g.say(g.Dungeon.Item(id).Name + "が何だったか忘れてしまった。")
+	g.sayf("%sが何だったか忘れてしまった。", g.Dungeon.Item(id).Name)
 }

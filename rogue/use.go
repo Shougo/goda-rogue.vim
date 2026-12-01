@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"fmt"
 	"math"
 	"slices"
 )
@@ -21,11 +20,11 @@ func (g *Game) useItem(it *Item) {
 	g.event("use %s", it.Def.ID)
 	switch it.Def.Category {
 	case CategoryGrass:
-		g.say(name + "を飲んだ。")
+		g.sayf("%sを飲んだ。", name)
 	case CategoryScroll:
-		g.say(name + "を読んだ。")
+		g.sayf("%sを読んだ。", name)
 	case CategoryStaff:
-		g.say(name + "を振った。")
+		g.sayf("%sを振った。", name)
 		if it.Charges == 0 {
 			// It does not tell what it is, but it is empty.
 			it.Known = true
@@ -41,14 +40,14 @@ func (g *Game) useItem(it *Item) {
 		g.say("祝福の力で回数は減らなかった。")
 		if g.rng.IntN(100) < blessedStaff {
 			it.Blessed = false
-			g.say(name + "の祝福が解けた。")
+			g.sayf("%sの祝福が解けた。", name)
 		}
 	case CategoryFood:
-		g.say(name + "を食べた。")
+		g.sayf("%sを食べた。", name)
 	}
 
 	if blessed && it.Def.Category != CategoryStaff {
-		g.say("祝福の力で" + name + "はなくならなかった。")
+		g.sayf("祝福の力で%sはなくならなかった。", name)
 	}
 
 	// Using it tells what it is; a scroll that chooses, once its effect
@@ -98,24 +97,24 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 			up := max(n/50, 1)
 			g.MaxHP += up
 			g.HP = g.MaxHP
-			g.say(fmt.Sprintf("最大HPが%d上がった。", up))
+			g.sayf("最大HPが%d上がった。", up)
 			return
 		}
 		healed := min(n, g.MaxHP-g.HP)
 		g.HP += healed
-		g.say(fmt.Sprintf("HPが%d回復した。", healed))
+		g.sayf("HPが%d回復した。", healed)
 	case EffectStrength:
 		// Under its max, the strength comes back (not above it); at its
 		// max, both go up (as Shiren).
 		if g.Strength < g.MaxStrength {
 			up := min(n, g.MaxStrength-g.Strength)
 			g.Strength += up
-			g.say(fmt.Sprintf("ちからが%d回復した。", up))
+			g.sayf("ちからが%d回復した。", up)
 			return
 		}
 		g.MaxStrength += n
 		g.Strength += n
-		g.say(fmt.Sprintf("ちからが%d上がった。", n))
+		g.sayf("ちからが%d上がった。", n)
 	case EffectLight:
 		g.light()
 		g.say("フロアが明るくなった。")
@@ -148,7 +147,7 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 		g.forget()
 	case EffectAntidote:
 		if g.Strength < g.MaxStrength {
-			g.say(fmt.Sprintf("ちからが%d回復した。", g.MaxStrength-g.Strength))
+			g.sayf("ちからが%d回復した。", g.MaxStrength-g.Strength)
 			g.Strength = g.MaxStrength
 		} else {
 			g.say("しかし何も起こらなかった。")
@@ -162,11 +161,11 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 		g.fill(n)
 		healed := min(n, g.MaxHP-g.HP)
 		g.HP += healed
-		g.say(fmt.Sprintf("お腹がふくれて、HPが%d回復した。", healed))
+		g.sayf("お腹がふくれて、HPが%d回復した。", healed)
 	case EffectMaxHP:
 		g.MaxHP += n
 		g.HP += n
-		g.say(fmt.Sprintf("最大HPが%d上がった。", n))
+		g.sayf("最大HPが%d上がった。", n)
 	case EffectMaxFull:
 		g.stomach(n)
 	case EffectLessFull:
@@ -337,9 +336,9 @@ func (g *Game) upgrade(c Category, n int, lucky bool) {
 	// The blessing takes the curse away too.
 	cursed := it.Cursed
 	it.Cursed = false
-	g.say(fmt.Sprintf("%sが強くなった。", g.describe(it)))
+	g.sayf("%sが強くなった。", g.describe(it))
 	if cursed {
-		g.say(g.Name(it) + "の呪いが解けた。")
+		g.sayf("%sの呪いが解けた。", g.Name(it))
 	}
 }
 
@@ -355,7 +354,7 @@ func (g *Game) swapPlaces() {
 	g.provoke(m)
 	to := m.Pos
 	m.Pos = g.Player
-	g.say(m.Name + "と場所が入れ替わった。")
+	g.sayf("%sと場所が入れ替わった。", m.Name)
 	g.shove(to)
 }
 
@@ -370,7 +369,7 @@ func (g *Game) bolt() *Monster {
 		}
 		if m := g.MonsterAt(p); m != nil {
 			if magicProof(m) {
-				g.say(m.Name + "には魔法が効かない！")
+				g.sayf("%sには魔法が効かない！", m.Name)
 				return nil
 			}
 			return m
@@ -401,7 +400,7 @@ func (g *Game) blowAway() {
 	}
 	m.Dozing = false
 	g.provoke(m)
-	g.say(m.Name + "を吹き飛ばした。")
+	g.sayf("%sを吹き飛ばした。", m.Name)
 	g.fling(m, Directions[g.Facing], true)
 }
 
@@ -414,7 +413,7 @@ func (g *Game) fling(m *Monster, d Point, byPlayer bool) {
 		if g.Level.At(m.Pos) == TileWater && !m.swims() && slices.Contains(g.Monsters, m) {
 			if p, ok := g.freeTile(); ok {
 				m.Pos = p
-				g.say(m.Name + "は水路に落ちて、どこかへ流された。")
+				g.sayf("%sは水路に落ちて、どこかへ流された。", m.Name)
 			}
 		}
 	}()
@@ -428,7 +427,7 @@ func (g *Game) fling(m *Monster, d Point, byPlayer bool) {
 		m.HP -= n
 		// (A blow frees it of かなしばり.)
 		m.Bound = 0
-		g.say(fmt.Sprintf("%sはぶつかって%dのダメージ。", m.Name, n))
+		g.sayf("%sはぶつかって%dのダメージ。", m.Name, n)
 		if m.HP > 0 {
 			g.wounded(m)
 			return
@@ -511,9 +510,9 @@ func (g *Game) stomach(n int) {
 	g.Fullness = min(g.Fullness, g.fullnessCap())
 	switch {
 	case g.MaxFullness > from:
-		g.say(fmt.Sprintf("最大満腹度が%d上がった。", g.MaxFullness-from))
+		g.sayf("最大満腹度が%d上がった。", g.MaxFullness-from)
 	case g.MaxFullness < from:
-		g.say(fmt.Sprintf("最大満腹度が%d下がった。", from-g.MaxFullness))
+		g.sayf("最大満腹度が%d下がった。", from-g.MaxFullness)
 	default:
 		g.say("何も起こらなかった。")
 	}

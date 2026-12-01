@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"fmt"
 	"slices"
 )
 
@@ -48,10 +47,10 @@ func (g *Game) throwAt(m *Monster, a Ability) bool {
 		return false
 	}
 	g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == it })
-	g.say(m.Name + "は" + g.Name(it) + "を投げつけた！")
+	g.sayf("%sは%sを投げつけた！", m.Name, g.Name(it))
 	if anywhere {
 		if !hits(g.rng, g.Dungeon.Rules.MonsterThrowRate) {
-			g.say(g.Name(it) + "は当たらなかった。")
+			g.sayf("%sは当たらなかった。", g.Name(it))
 			g.landThrown(it, g.Player)
 			return true
 		}
@@ -66,7 +65,7 @@ func (g *Game) throwAt(m *Monster, a Ability) bool {
 		next := p.Add(d)
 		if next == g.Player {
 			if !hits(g.rng, g.Dungeon.Rules.MonsterThrowRate) {
-				g.say(g.Name(it) + "は当たらなかった。")
+				g.sayf("%sは当たらなかった。", g.Name(it))
 				p = next
 				continue
 			}
@@ -100,7 +99,7 @@ func (g *Game) hitPlayerWith(it *Item, m *Monster) {
 	if g.dodgeThrown(it) {
 		return
 	}
-	g.say(g.Name(it) + "が当たった。")
+	g.sayf("%sが当たった。", g.Name(it))
 	switch {
 	case it.Def.Category == CategoryArrow:
 		g.playerHurt(damage(g.rng, m.Attack/2+it.Def.Strength, g.Defense(), r), m)
@@ -141,7 +140,7 @@ func (g *Game) reflects(m *Monster, what int) bool {
 		return false
 	}
 	m.Dozing = false
-	g.say(m.Name + "ははね返した！")
+	g.sayf("%sははね返した！", m.Name)
 	return true
 }
 
@@ -173,7 +172,7 @@ func (g *Game) ruin(m *Monster, a Ability) bool {
 		}
 		if g.wears(EffectNoTheft) || g.sealChance(SealNoTheft) {
 			g.use(EffectNoTheft)
-			g.say(m.Name + "は道具を狙ったが、盗みよけで防いだ。")
+			g.sayf("%sは道具を狙ったが、盗みよけで防いだ。", m.Name)
 			return true
 		}
 		it := can[g.rng.IntN(len(can))]
@@ -182,13 +181,13 @@ func (g *Game) ruin(m *Monster, a Ability) bool {
 		switch k {
 		case ruinStaff:
 			it.Charges = 0
-			g.say(fmt.Sprintf("%sは%sをつついた！　%sの力がなくなった。", m.Name, name, name))
+			g.sayf("%sは%sをつついた！　%sの力がなくなった。", m.Name, name, name)
 		case ruinGrass:
 			g.discard(it)
-			g.say(fmt.Sprintf("%sは%sをついばんだ！　%sはなくなった。", m.Name, name, name))
+			g.sayf("%sは%sをついばんだ！　%sはなくなった。", m.Name, name, name)
 		case ruinPot:
 			g.plainPot(it)
-			g.say(fmt.Sprintf("%sは%sをつついた！　%sは%sになった。", m.Name, name, name, g.Name(it)))
+			g.sayf("%sは%sをつついた！　%sは%sになった。", m.Name, name, name, g.Name(it))
 		}
 		return true
 	}
@@ -253,7 +252,7 @@ func (g *Game) reflectThrown(m *Monster, it *Item) bool {
 	if it.Def.Category == CategoryArrow {
 		r := g.Dungeon.Rules
 		attack := playerAttack(g.PlayerLevel, g.CurrentStrength())/2 + it.Def.Strength
-		g.say(g.Name(it) + "が当たった。")
+		g.sayf("%sが当たった。", g.Name(it))
 		g.playerHurt(damage(g.rng, attack, g.Defense(), r), m)
 		return true
 	}
@@ -288,7 +287,7 @@ func (g *Game) rust(cs []Category, n int) bool {
 			continue
 		}
 		it.Upgrade -= n
-		g.say(g.Name(it) + "がさびてしまった。")
+		g.sayf("%sがさびてしまった。", g.Name(it))
 	}
 	return true
 }
@@ -310,7 +309,7 @@ const (
 // It always acts.
 func (g *Game) rustBy(m *Monster, a Ability) bool {
 	if g.rng.IntN(100) >= a.Values[0] {
-		g.say(m.Name + "は様子を見ている。")
+		g.sayf("%sは様子を見ている。", m.Name)
 		return true
 	}
 	var its []*Item
@@ -330,20 +329,20 @@ func (g *Game) rustBy(m *Monster, a Ability) bool {
 	g.event("rusted %s", m.Def.ID)
 	for _, it := range its {
 		if s := g.Dungeon.SealOn(it.Def.Seal, it.Def.Category); s != nil && s.Effect == SealNoRust {
-			g.say(m.Name + "はサビを吹きかけたが、" + g.Name(it) + "はサビない。")
+			g.sayf("%sはサビを吹きかけたが、%sはサビない。", m.Name, g.Name(it))
 			return true
 		}
 	}
 	for _, it := range its {
 		for i, glyph := range it.Seals {
 			if s := g.Dungeon.SealOn(glyph, it.Def.Category); s != nil && s.Effect == SealNoRust {
-				g.say(m.Name + "はサビを吹きかけた！")
+				g.sayf("%sはサビを吹きかけた！", m.Name)
 				g.eraseSeal(it, i)
 				return true
 			}
 		}
 	}
-	g.say(m.Name + "はサビを吹きかけた！")
+	g.sayf("%sはサビを吹きかけた！", m.Name)
 	switch a.Values[2] {
 	case rustBoth:
 	case rustOrSeal:
@@ -371,7 +370,7 @@ func (g *Game) rustBy(m *Monster, a Ability) bool {
 			continue
 		}
 		it.Upgrade -= a.Values[1]
-		g.say(g.Name(it) + "がさびてしまった。")
+		g.sayf("%sがさびてしまった。", g.Name(it))
 	}
 	return true
 }
@@ -391,9 +390,9 @@ func sendsBack(m *Monster, what int) bool {
 func (g *Game) dodgeThrown(it *Item) bool {
 	switch {
 	case g.scented(EffectIncenseDodge):
-		g.say(g.Name(it) + "は当たらなかった。")
+		g.sayf("%sは当たらなかった。", g.Name(it))
 	case g.sealChance(SealDodgeThrown):
-		g.say(g.Name(it) + "を身をかわしてよけた！")
+		g.sayf("%sを身をかわしてよけた！", g.Name(it))
 	default:
 		return false
 	}

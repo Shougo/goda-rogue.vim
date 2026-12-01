@@ -194,13 +194,13 @@ func (g *Game) unmask(it *Item, turn bool) {
 	g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == it })
 	m := g.appear(def, at)
 	if m == nil {
-		g.say(name + "は消えてしまった。")
+		g.sayf("%sは消えてしまった。", name)
 		return
 	}
 	if !it.Unmasked {
-		g.say(name + "は" + def.Name + "だった！")
+		g.sayf("%sは%sだった！", name, def.Name)
 	} else {
-		g.say(def.Name + "が正体を現した！")
+		g.sayf("%sが正体を現した！", def.Name)
 	}
 	g.event("mimic %s", def.ID)
 	// What it looked like is what it may drop.
@@ -219,7 +219,7 @@ func (g *Game) unmaskDecoy(i int, turn bool) {
 		g.say("階段は消えてしまった。")
 		return
 	}
-	g.say("階段は" + def.Name + "だった！")
+	g.sayf("階段は%sだった！", def.Name)
 	g.event("mimic %s", def.ID)
 	g.strikeFirst(m, turn)
 }
@@ -229,7 +229,7 @@ func (g *Game) unmaskDecoy(i int, turn bool) {
 func (g *Game) label(it *Item) {
 	name := g.Name(it)
 	it.Unmasked, it.Glyph = true, it.Mimic.Glyph
-	g.say(name + "は" + it.Mimic.Name + "が化けたものだった！")
+	g.sayf("%sは%sが化けたものだった！", name, it.Mimic.Name)
 }
 
 // showSensed shows the shallow mimics a sensing bracelet reaches: they
@@ -254,7 +254,7 @@ func (g *Game) showUp(it *Item) {
 		return
 	}
 	if g.sees(g.Player, m.Pos) {
-		g.say(name + "は" + def.Name + "だった！")
+		g.sayf("%sは%sだった！", name, def.Name)
 	}
 	it.Mimic, it.Unmasked, it.Glyph = nil, false, it.Def.Glyph
 	m.loot, m.Spawned = it, it.spawned

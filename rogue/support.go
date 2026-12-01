@@ -1,7 +1,5 @@
 package rogue
 
-import "fmt"
-
 // support is m helping another monster it sees, by its abilities, in
 // the place of its action: healing one that is hurt (AbilityHeal), or
 // ranking one up (AbilityCheer). It says whether it did.
@@ -11,7 +9,7 @@ func (g *Game) support(m *Monster) bool {
 			n := min(a.Values[1], f.MaxHP-f.HP)
 			f.HP += n
 			if g.sees(g.Player, m.Pos) {
-				g.say(fmt.Sprintf("%sは%sのHPを%d回復した。", m.Name, f.Name, n))
+				g.sayf("%sは%sのHPを%d回復した。", m.Name, f.Name, n)
 			}
 			return true
 		}
@@ -24,7 +22,7 @@ func (g *Game) support(m *Monster) bool {
 			name := f.Name
 			g.rankUp(f)
 			if g.sees(g.Player, m.Pos) || g.sees(g.Player, f.Pos) {
-				g.say(fmt.Sprintf("%sの祈りで%sは%sになった！", m.Name, name, f.Name))
+				g.sayf("%sの祈りで%sは%sになった！", m.Name, name, f.Name)
 			}
 			return true
 		}

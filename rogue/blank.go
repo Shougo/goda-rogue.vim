@@ -64,12 +64,12 @@ func (g *Game) writeBlank(name string) bool {
 		}
 	}
 	if def == nil {
-		g.say("「" + name + "」という巻物は知らない。")
+		g.sayf("「%s」という巻物は知らない。", name)
 		g.askBlank(it)
 		return false
 	}
 	g.identify(it)
-	g.say(g.Name(it) + "に「" + def.Name + "」と書いた。")
+	g.sayf("%sに「%s」と書いた。", g.Name(it), def.Name)
 	g.discard(it)
 	// (The written scroll keeps the blessing or the curse of the blank.)
 	g.useItem(&Item{Def: def, Glyph: def.Glyph, Blessed: it.Blessed, Cursed: it.Cursed, CurseTold: true})

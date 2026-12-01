@@ -11,7 +11,7 @@ func (g *Game) castAt(m *Monster, a Ability) bool {
 		return false
 	}
 	e := a.Effects[g.rng.IntN(len(a.Effects))]
-	g.say(m.Name + "は杖を振った！")
+	g.sayf("%sは杖を振った！", m.Name)
 	for p := m.Pos.Add(d); ; p = p.Add(d) {
 		if p == g.Player {
 			if g.scented(EffectIncenseEcho) {
@@ -64,7 +64,7 @@ func (g *Game) magicOnPlayer(e MagicEffect, d Point, m *Monster) {
 	case MagicHeal:
 		healed := min(healBolt, g.MaxHP-g.HP)
 		g.HP += healed
-		g.say(fmt.Sprintf("HPが%d回復した。", healed))
+		g.sayf("HPが%d回復した。", healed)
 	case MagicDrain:
 		g.say("HPを吸い取られた。")
 		if m != nil {
@@ -90,7 +90,7 @@ func (g *Game) magicOnPlayer(e MagicEffect, d Point, m *Monster) {
 		g.poisoned(m)
 	case MagicHalf, MagicQuarter:
 		g.HP = max(g.HP/fraction(e), 1)
-		g.say(fmt.Sprintf("HPが%dになった。", g.HP))
+		g.sayf("HPが%dになった。", g.HP)
 	case MagicLevel1, MagicLevel3:
 		g.levelDown(levels(e))
 	}
@@ -180,13 +180,13 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 			g.rankDown(f)
 		}
 		if shown && f.Name != name {
-			g.say(name + "は" + f.Name + "になった。")
+			g.sayf("%sは%sになった。", name, f.Name)
 		}
 	case MagicLevelUp:
 		name := f.Name
 		g.rankUp(f)
 		if shown && f.Name != name {
-			g.say(name + "は" + f.Name + "になった。")
+			g.sayf("%sは%sになった。", name, f.Name)
 		}
 	case MagicPoison:
 		n := g.harm(f, poisonDamage)
@@ -246,7 +246,7 @@ func (g *Game) loseStrength(n int) {
 	}
 	n = min(n, g.Strength-1)
 	g.Strength -= n
-	g.say(fmt.Sprintf("ちからが%d下がった。", n))
+	g.sayf("ちからが%d下がった。", n)
 }
 
 // fraction is what the bolt e divides HP by.
@@ -304,7 +304,7 @@ func (g *Game) levelDown(n int) {
 	}
 	g.HP = min(g.HP, g.MaxHP)
 	g.event("level %d", g.PlayerLevel)
-	g.say(fmt.Sprintf("主はレベル%dに下がった。", g.PlayerLevel))
+	g.sayf("主はレベル%dに下がった。", g.PlayerLevel)
 }
 
 // rankDown makes m the kind of its family one rank below, if there is
@@ -327,7 +327,7 @@ func (g *Game) mouthBlocks(c string) bool {
 	}
 	switch c {
 	case commandEat, commandDrink, commandRead:
-		g.say("口が封じられていて" + c + "ことができない。")
+		g.sayf("口が封じられていて%sことができない。", c)
 		return true
 	}
 	return false

@@ -222,7 +222,7 @@ func NewProblemGame(d *Dungeon, p *Problem) (*Game, error) {
 	}
 	g.Log = nil
 	g.beginAction()
-	g.say("問題「" + p.Title + "」。")
+	g.sayf("問題「%s」。", p.Title)
 	if p.Description != "" {
 		g.say(p.Description)
 	}
@@ -252,7 +252,7 @@ func (g *Game) checkProblem() {
 // overLimit fails the problem: past its limit of turns.
 func (g *Game) overLimit() {
 	g.Over, g.Cleared = fmt.Sprintf("%dターンで解けなかった", g.Problem.Limit), false
-	g.say(g.Over + "。")
+	g.sayf("%s。", g.Over)
 	g.event("end false %s", g.Over)
 }
 
@@ -274,7 +274,7 @@ func (g *Game) problemDescends(stairs bool) {
 		return
 	}
 	g.Over, g.Cleared = "問題の階から落ちた", false
-	g.say(g.Over + "。")
+	g.sayf("%s。", g.Over)
 	g.event("end false %s", g.Over)
 }
 

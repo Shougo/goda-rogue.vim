@@ -22,6 +22,6 @@ func (g *Game) revived() bool {
 	g.identify(grass)
 	g.HP = g.MaxHP
 	g.event("revive %s", grass.Def.ID)
-	g.say(g.Name(grass) + "の力で生き返った！")
+	g.sayf("%sの力で生き返った！", g.Name(grass))
 	return true
 }

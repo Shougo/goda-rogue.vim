@@ -63,8 +63,8 @@ func (g *Game) uncurseOne(it *Item) {
 		in.Cursed = false
 	}
 	if found {
-		g.say(g.Name(it) + "の呪いが解けた。")
+		g.sayf("%sの呪いが解けた。", g.Name(it))
 	} else {
-		g.say(g.Name(it) + "は呪われていなかった。")
+		g.sayf("%sは呪われていなかった。", g.Name(it))
 	}
 }

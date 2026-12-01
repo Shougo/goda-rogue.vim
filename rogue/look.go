@@ -90,11 +90,11 @@ func (g *Game) lookAt(n int) {
 	s := g.sights[n]
 	g.sights = nil
 	if s.item != nil {
-		g.say(g.describe(s.item) + "が落ちている。")
+		g.sayf("%sが落ちている。", g.describe(s.item))
 		return
 	}
 	if t := s.trap; t != nil {
-		g.say(t.Def.Name + "：" + trapTexts[t.Def.Effect])
+		g.sayf("%s：%s", t.Def.Name, trapTexts[t.Def.Effect])
 		return
 	}
 	m := s.monster

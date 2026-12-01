@@ -79,7 +79,7 @@ func (g *Game) giveOrder(n int) bool {
 		return g.part(m)
 	}
 	m.Order, m.hasTarget = orders[n], false
-	g.say(m.Name + "に「" + string(orders[n]) + "」と伝えた。")
+	g.sayf("%sに「%s」と伝えた。", m.Name, string(orders[n]))
 	return false
 }
 
@@ -87,12 +87,12 @@ func (g *Game) giveOrder(n int) bool {
 // carries. 仲間を失わない refuses the last one.
 func (g *Game) part(m *Monster) bool {
 	if _, ok := g.rule(ChallengeKeepAllies); ok && len(g.allies()) <= 1 {
-		g.say("縛り（" + g.Challenge.Name + "）で、最後の仲間とは別れられない。")
+		g.sayf("縛り（%s）で、最後の仲間とは別れられない。", g.Challenge.Name)
 		return false
 	}
 	g.event("part %s", m.Def.ID)
 	g.remove(m)
-	g.say(m.Name + "と別れた。")
+	g.sayf("%sと別れた。", m.Name)
 	return true
 }
 
@@ -105,16 +105,16 @@ func (g *Game) recruit() {
 	}
 	switch {
 	case m.Ally:
-		g.say(m.Name + "はもう仲間だ。")
+		g.sayf("%sはもう仲間だ。", m.Name)
 	case m.Keeper || m.Def.Kind != "":
-		g.say(m.Name + "には効かなかった。")
+		g.sayf("%sには効かなかった。", m.Name)
 	case len(g.allies()) >= g.Dungeon.Rules.MaxAllies:
 		g.say("これ以上仲間を連れて行けない。")
 	default:
 		m.Ally, m.Order = true, OrderFollow
 		m.Dozing, m.Hunter, m.Angry, m.House, m.hasTarget = false, false, false, false, false
 		m.Asleep, m.Confused = 0, 0
-		g.say(m.Name + "が仲間になった！")
+		g.sayf("%sが仲間になった！", m.Name)
 	}
 }
 

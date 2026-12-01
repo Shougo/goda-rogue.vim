@@ -128,7 +128,7 @@ func (g *Game) check(p Point) {
 		g.markSafe(p)
 	case !t.Found:
 		t.Found = true
-		g.say(t.Def.Name + "を見つけた！")
+		g.sayf("%sを見つけた！", t.Def.Name)
 	}
 }
 
@@ -171,22 +171,22 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		// by walking.
 		t.Found = true
 		g.use(EffectTrapper)
-		g.say(t.Def.Name + "がある。")
+		g.sayf("%sがある。", t.Def.Name)
 		return false
 	}
 	if !force && g.sealChance(SealNoTrap) {
 		// A ward of the shield: the trap is found, and does not go off.
 		t.Found = true
-		g.say(t.Def.Name + "を踏んだが、盾が守った。")
+		g.sayf("%sを踏んだが、盾が守った。", t.Def.Name)
 		return false
 	}
 	if t.Found && g.Dungeon.Rules.FoundTrapsSafe && !force {
-		g.say(t.Def.Name + "がある。")
+		g.sayf("%sがある。", t.Def.Name)
 		return false
 	}
 	t.Found = true
 	g.sprung = true
-	g.say(t.Def.Name + "だ！")
+	g.sayf("%sだ！", t.Def.Name)
 	n := t.Def.Strength
 	switch t.Def.Effect {
 	case TrapPit:
@@ -200,7 +200,7 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		g.say("爆発に巻き込まれた！")
 		lost := g.blastDamage(g.HP - mineLeft(t.Def.Effect, g.HP))
 		g.HP -= lost
-		g.say(fmt.Sprintf("%dのダメージを受けた。", lost))
+		g.sayf("%dのダメージを受けた。", lost)
 		g.grillCarried()
 	case TrapSnare:
 		g.Stuck, g.heldBy = n, nil
@@ -290,7 +290,7 @@ func (g *Game) mayBreak(t *Trap) {
 	}
 	g.Traps = slices.DeleteFunc(g.Traps, func(x *Trap) bool { return x == t })
 	if g.sees(g.Player, t.Pos) {
-		g.say(t.Def.Name + "は壊れた。")
+		g.sayf("%sは壊れた。", t.Def.Name)
 	}
 }
 
@@ -389,7 +389,7 @@ func mineLeft(e TrapEffect, hp int) int {
 func (g *Game) trapDamage(n int, why string) bool {
 	n = g.weakened(n)
 	g.HP -= n
-	g.say(fmt.Sprintf("%dのダメージ。", n))
+	g.sayf("%dのダメージ。", n)
 	g.event("hurt %d %s", n, why)
 	if g.HP <= 0 {
 		g.HP = 0

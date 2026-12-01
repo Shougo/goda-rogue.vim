@@ -30,7 +30,7 @@ func (g *Game) split(m *Monster) {
 	// (As corrected by the depth as the one it splits from.)
 	c.MaxHP, c.Attack, c.Deep = m.MaxHP, m.Attack, m.Deep
 	g.Monsters = append(g.Monsters, c)
-	g.say(m.Name + "が分裂した！")
+	g.sayf("%sが分裂した！", m.Name)
 }
 
 // rotted returns the kind of the rotten onigiri (an item of the effect
@@ -57,7 +57,7 @@ func (g *Game) rot(it *Item, rotten *ItemDef) {
 	}
 	name := g.Name(it)
 	*it = Item{Def: rotten, Glyph: rotten.Glyph, ForSale: it.ForSale}
-	g.say(name + "が腐ってしまった！")
+	g.sayf("%sが腐ってしまった！", name)
 }
 
 // rotOnigiri rots up to n of the onigiri the player carries (not those

@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"fmt"
 	"math"
 )
 
@@ -111,10 +110,10 @@ func (g *Game) afflictBy(m *Monster, a Ability) bool {
 	g.event("afflicted %s", m.Def.ID)
 	switch a.Values[2] {
 	case afflictMute:
-		g.say(m.Name + "は口をふさいできた！")
+		g.sayf("%sは口をふさいできた！", m.Name)
 		g.afflict(MagicSeal)
 	case afflictBlind:
-		g.say(m.Name + "は目をくらませてきた！")
+		g.sayf("%sは目をくらませてきた！", m.Name)
 		before := g.Blind
 		g.afflict(MagicBlind)
 		if before == 0 && g.Blind > 0 {
@@ -122,21 +121,21 @@ func (g *Game) afflictBy(m *Monster, a Ability) bool {
 			g.Blind = turns
 		}
 	case afflictSleep:
-		g.say(m.Name + "は眠りの霧を吹きかけた！")
+		g.sayf("%sは眠りの霧を吹きかけた！", m.Name)
 		before := g.Asleep
 		g.afflict(MagicSleep)
 		if before == 0 && g.Asleep > 0 {
 			g.Asleep = turns
 		}
 	case afflictConfuse:
-		g.say(m.Name + "はにらみつけた！")
+		g.sayf("%sはにらみつけた！", m.Name)
 		before := g.Confused
 		g.afflict(MagicConfuse)
 		if before == 0 && g.Confused > 0 {
 			g.Confused = turns
 		}
 	case afflictWeaken:
-		g.say(m.Name + "は力を吸い取ろうとした！")
+		g.sayf("%sは力を吸い取ろうとした！", m.Name)
 		if g.Prevent {
 			g.say("予防の力で防いだ。")
 			return true
@@ -156,10 +155,10 @@ func (g *Game) afflictBy(m *Monster, a Ability) bool {
 		}
 		if *w > 0 {
 			*w += turns
-			g.say(fmt.Sprintf("%sがさらに下がり続ける……。", name))
+			g.sayf("%sがさらに下がり続ける……。", name)
 		} else {
 			*w = turns
-			g.say(name + "が下がった！")
+			g.sayf("%sが下がった！", name)
 		}
 	}
 	return true

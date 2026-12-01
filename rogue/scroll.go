@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"fmt"
 	"slices"
 )
 
@@ -41,7 +40,7 @@ func (g *Game) slash(n int) {
 		m.HP -= k
 		// (A blow frees it of かなしばり.)
 		m.Bound = 0
-		g.say(fmt.Sprintf("%sに%dのダメージ。", m.Name, k))
+		g.sayf("%sに%dのダメージ。", m.Name, k)
 		if m.HP > 0 {
 			g.wounded(m)
 			continue
@@ -235,13 +234,13 @@ func (g *Game) toOnigiri(it *Item) {
 	o := g.Dungeon.plainOnigiri()
 	name := g.Name(it)
 	*it = Item{Def: o, Glyph: o.Glyph}
-	g.say(name + "がおにぎりになった。")
+	g.sayf("%sがおにぎりになった。", name)
 }
 
 // potUp makes the pot it hold one more.
 func (g *Game) potUp(it *Item) {
 	it.Charges++
-	g.say(g.Name(it) + "が大きくなった。")
+	g.sayf("%sが大きくなった。", g.Name(it))
 }
 
 // suckOut takes everything out of the pot it, to the tiles around the
@@ -251,14 +250,14 @@ func (g *Game) suckOut(it *Item) {
 	for _, in := range it.Contents {
 		p, ok := g.freeFloor(g.Player)
 		if !ok {
-			g.say(g.Name(in) + "は消えてしまった。")
+			g.sayf("%sは消えてしまった。", g.Name(in))
 			continue
 		}
 		in.Pos = p
 		g.Items = append(g.Items, in)
 	}
 	it.Contents = nil
-	g.say(g.Name(it) + "の中身が飛び出した。")
+	g.sayf("%sの中身が飛び出した。", g.Name(it))
 }
 
 // bless blesses it; a cursed item loses its curse instead (an item is
@@ -267,11 +266,11 @@ func (g *Game) bless(it *Item) {
 	it.CurseTold = true
 	if it.Cursed {
 		it.Cursed = false
-		g.say(g.Name(it) + "の呪いが解けた。")
+		g.sayf("%sの呪いが解けた。", g.Name(it))
 		return
 	}
 	it.Blessed = true
-	g.say(g.Name(it) + "は祝福された。")
+	g.sayf("%sは祝福された。", g.Name(it))
 }
 
 // plate puts 錆 on it (Shougo, 2026-11-27: 錆止め is a seal, as in
@@ -281,11 +280,11 @@ func (g *Game) bless(it *Item) {
 func (g *Game) plate(it *Item) {
 	if it.Def.Category == CategoryBracelet {
 		it.Cracks = 0
-		g.say(g.Name(it) + "のひびが直った。")
+		g.sayf("%sのひびが直った。", g.Name(it))
 		return
 	}
 	it.Seals = append(it.Seals, "錆")
-	g.say(g.Name(it) + "にサビよけの印が付いた。")
+	g.sayf("%sにサビよけの印が付いた。", g.Name(it))
 }
 
 // hasNoRust says whether it has サビよけ, as a seal or born with it.
@@ -498,7 +497,7 @@ func (g *Game) actZowa(m *Monster) bool {
 			return true
 		}
 		if g.sees(g.Player, m.Pos) {
-			g.say(m.Name + "はそっぽを向いて攻撃した。")
+			g.sayf("%sはそっぽを向いて攻撃した。", m.Name)
 		}
 		return true
 	}

@@ -292,7 +292,7 @@ func (g *Game) descend() {
 	g.bringAllies(along)
 	g.look()
 	g.markSafe(g.Player)
-	g.say(fmt.Sprintf("%dF に着いた。", g.Depth))
+	g.sayf("%dF に着いた。", g.Depth)
 	g.tellDeep()
 	g.enterHouse()
 	g.relicGlint()
@@ -607,7 +607,7 @@ func (g *Game) Do(action string, args []string) error {
 		}
 		g.Botted = true
 		g.beginAction()
-		g.say(fmt.Sprintf("Bot（%s）に交代した。", botShortNames[s]))
+		g.sayf("Bot（%s）に交代した。", botShortNames[s])
 		return nil
 	case actionHuman:
 		g.beginAction()
@@ -881,7 +881,7 @@ func (g *Game) blow(m *Monster, share float64, ahead bool) {
 		return
 	}
 	if !hits(g.rng, r.PlayerHitRate) && !g.sealChance(SealSure) {
-		g.say(m.Name + "にかわされた。")
+		g.sayf("%sにかわされた。", m.Name)
 		return
 	}
 	n := damage(g.rng, g.Attack(), m.Defense, r)
@@ -913,7 +913,7 @@ func (g *Game) blow(m *Monster, share float64, ahead bool) {
 	m.HP -= n
 	// (A blow frees it of かなしばり.)
 	m.Bound = 0
-	g.say(fmt.Sprintf("%sに%dのダメージ。", m.Name, n))
+	g.sayf("%sに%dのダメージ。", m.Name, n)
 	if m.HP > 0 {
 		g.wounded(m)
 		g.split(m)
@@ -1208,7 +1208,7 @@ func (g *Game) end(why string, cleared bool) {
 		}
 	}
 	g.Over, g.Cleared, g.Ended = why, cleared, time.Now()
-	g.say(why + "。")
+	g.sayf("%s。", why)
 	g.event("end %v %s", cleared, why)
 }
 
@@ -1278,7 +1278,7 @@ func (g *Game) step(d Point, pick bool) bool {
 			return false
 		}
 		if !m.Ally {
-			g.say(m.Name + "がいる。")
+			g.sayf("%sがいる。", m.Name)
 			return false
 		}
 		// Change places with an ally.
@@ -1316,7 +1316,7 @@ func (g *Game) step(d Point, pick bool) bool {
 	if it, ok := g.ItemAt(to); ok {
 		// Walking onto an item picks it up; a dash only stops on it.
 		if !pick || !g.pickUp(true) {
-			g.say(g.Name(it) + "が落ちている。")
+			g.sayf("%sが落ちている。", g.Name(it))
 		}
 	}
 	if to == g.Stairs {
@@ -1350,7 +1350,7 @@ func (g *Game) shove(to Point) {
 		g.markSafe(to)
 	}
 	if it, ok := g.ItemAt(to); ok {
-		g.say(g.Name(it) + "が落ちている。")
+		g.sayf("%sが落ちている。", g.Name(it))
 	}
 }
 
@@ -1462,10 +1462,10 @@ func (g *Game) struggle() {
 	g.Stuck--
 	switch {
 	case g.heldBy != nil && g.Stuck == 0:
-		g.say(g.heldBy.Name + "から抜け出した。")
+		g.sayf("%sから抜け出した。", g.heldBy.Name)
 		g.heldBy = nil
 	case g.heldBy != nil:
-		g.say(g.heldBy.Name + "に捕まっていて動けない。")
+		g.sayf("%sに捕まっていて動けない。", g.heldBy.Name)
 	case g.Stuck == 0:
 		g.say("トラばさみから抜け出した。")
 	default:

@@ -55,6 +55,6 @@ func Continue(rp *Replay, d *Dungeon, turn int) (*Game, *Replay, error) {
 	g.Continued = true
 	g.Started = time.Now()
 	g.beginAction()
-	g.say(fmt.Sprintf("冒険の続きを始めた（%dF、%dターン）。", g.Depth, g.Turn))
+	g.sayf("冒険の続きを始めた（%dF、%dターン）。", g.Depth, g.Turn)
 	return g, &from, nil
 }

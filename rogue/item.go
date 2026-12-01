@@ -251,7 +251,7 @@ func (g *Game) chooseMany(p *Prompt, arg string) (bool, error) {
 	pot := g.Inventory[p.item]
 	for i, it := range its {
 		if len(pot.Contents) >= pot.Charges {
-			g.say(g.Name(pot) + "はいっぱいだ。")
+			g.sayf("%sはいっぱいだ。", g.Name(pot))
 			return i > 0, nil
 		}
 		if i > 0 {
@@ -355,11 +355,11 @@ func (g *Game) pickUp(walked bool) bool {
 		return true
 	}
 	if it.Stuck {
-		g.say(g.Name(it) + "は床に貼りついていて拾えない。")
+		g.sayf("%sは床に貼りついていて拾えない。", g.Name(it))
 		return true
 	}
 	if g.NoPickup {
-		g.say(g.Name(it) + "を拾えない！")
+		g.sayf("%sを拾えない！", g.Name(it))
 		return true
 	}
 	if it.Def.Category == CategoryMoney && walked {
@@ -371,21 +371,21 @@ func (g *Game) pickUp(walked bool) bool {
 		if j := slices.IndexFunc(g.Inventory, func(x *Item) bool { return x.Def == it.Def && x.ForSale == it.ForSale }); j >= 0 {
 			g.Items = slices.Delete(g.Items, i, i+1)
 			g.Inventory[j].Count += it.Count
-			g.say(fmt.Sprintf("%sを%d本拾った。", g.Name(it), it.Count))
+			g.sayf("%sを%d本拾った。", g.Name(it), it.Count)
 			return true
 		}
 	}
 	if len(g.Inventory) >= g.Dungeon.Rules.Capacity {
-		g.say("持ち物がいっぱいで、" + g.Name(it) + "を拾えない。")
+		g.sayf("持ち物がいっぱいで、%sを拾えない。", g.Name(it))
 		return true
 	}
 	g.Items = slices.Delete(g.Items, i, i+1)
 	g.Inventory = append(g.Inventory, it)
 	g.sortInventory()
-	g.say(g.Name(it) + "を拾った。")
+	g.sayf("%sを拾った。", g.Name(it))
 	g.event("pickup %s", it.Def.ID)
 	if it.ForSale {
-		g.say(fmt.Sprintf("店主「%dG です。」", g.buyPrice(it)))
+		g.sayf("店主「%dG です。」", g.buyPrice(it))
 	}
 	return true
 }
@@ -405,7 +405,7 @@ func (g *Game) foot() *Item {
 func (g *Game) toPurse(it *Item) {
 	g.discard(it)
 	g.Gold += it.Amount
-	g.say(fmt.Sprintf("%dG を財布に入れた。", it.Amount))
+	g.sayf("%dG を財布に入れた。", it.Amount)
 }
 
 // footIndex and footTrapIndex stand for the item and the found trap under
@@ -570,7 +570,7 @@ func (g *Game) swap(it *Item) bool {
 	g.Items = append(g.Items, it)
 	g.Inventory = append(g.Inventory, foot)
 	g.sortInventory()
-	g.say(g.Name(it) + "を置いて、" + g.Name(foot) + "を拾った。")
+	g.sayf("%sを置いて、%sを拾った。", g.Name(it), g.Name(foot))
 	g.event("pickup %s", foot.Def.ID)
 	return true
 }
@@ -664,7 +664,7 @@ func (g *Game) choose(arg string) (bool, error) {
 			return false, nil
 		}
 		g.learn(it)
-		g.say(g.describe(it) + "を識別した。")
+		g.sayf("%sを識別した。", g.describe(it))
 		g.used(p)
 		return false, nil
 	case promptErase:
@@ -780,7 +780,7 @@ func (g *Game) drop(i int) bool {
 	}
 	it.Pos = g.Player
 	g.Items = append(g.Items, it)
-	g.say(g.Name(it) + "を置いた。")
+	g.sayf("%sを置いた。", g.Name(it))
 	if it.Def.Effect == EffectSanctuary {
 		// (As in Shiren: put down, it sticks.)
 		it.Stuck = true
@@ -818,9 +818,9 @@ func (g *Game) equip(it *Item) {
 		old.Equipped = false
 	}
 	it.Equipped, it.CurseTold = true, true
-	g.say(g.Name(it) + "を装備した。")
+	g.sayf("%sを装備した。", g.Name(it))
 	if it.Cursed {
-		g.say(g.Name(it) + "は呪われていた！")
+		g.sayf("%sは呪われていた！", g.Name(it))
 	}
 	// Wearing a weapon or a shield tells its upgrade value; a bracelet
 	// tells what it is only when its effect shows (use).
@@ -831,7 +831,7 @@ func (g *Game) equip(it *Item) {
 
 func (g *Game) unequip(it *Item) {
 	it.Equipped = false
-	g.say(g.Name(it) + "を外した。")
+	g.sayf("%sを外した。", g.Name(it))
 }
 
 // wears says whether the player wears a bracelet with the effect e.
@@ -991,13 +991,13 @@ func (g *Game) wearAndTear() {
 		switch {
 		case it.Cracks >= g.Dungeon.Rules.CrackStages:
 			g.lose(it)
-			g.say(g.Name(it) + "が壊れた。")
+			g.sayf("%sが壊れた。", g.Name(it))
 		case it.Cracks == 0:
 			it.Cracks++
-			g.say(g.Name(it) + "にひびが入った。")
+			g.sayf("%sにひびが入った。", g.Name(it))
 		default:
 			it.Cracks++
-			g.say(g.Name(it) + "のひびが広がった。")
+			g.sayf("%sのひびが広がった。", g.Name(it))
 		}
 	}
 }

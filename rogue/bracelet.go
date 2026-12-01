@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"fmt"
 	"math"
 	"slices"
 )
@@ -73,10 +72,10 @@ func (g *Game) blast() bool {
 		switch {
 		case m.Ally, m.Keeper:
 			m.HP = max((m.HP+1)/2, 1)
-			g.say(fmt.Sprintf("%sのHPが半分になった。", m.Name))
+			g.sayf("%sのHPが半分になった。", m.Name)
 			g.provoke(m)
 		default:
-			g.say(m.Name + "は消し飛んだ。")
+			g.sayf("%sは消し飛んだ。", m.Name)
 			g.remove(m)
 			g.dropStolen(m)
 		}
@@ -119,7 +118,7 @@ func (g *Game) clumsy(it *Item, m *Monster) {
 // missed is the thrown item it missing m: it falls at m's feet (a pot
 // breaks there), and a trap under m goes off on m.
 func (g *Game) missed(it *Item, m *Monster) {
-	g.say(m.Name + "に当たらなかった。")
+	g.sayf("%sに当たらなかった。", m.Name)
 	g.fallAt(it, m.Pos)
 	if t := g.TrapAt(m.Pos); t != nil && slices.Contains(g.Monsters, m) {
 		g.monsterSprings(m, t)

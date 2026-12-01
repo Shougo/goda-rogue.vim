@@ -18,7 +18,7 @@ func (it *Item) slots() int {
 // addSlot adds a slot to it.
 func (g *Game) addSlot(it *Item) {
 	it.MoreSlots++
-	g.say(fmt.Sprintf("%sの印の枠が%dになった。", g.Name(it), it.slots()))
+	g.sayf("%sの印の枠が%dになった。", g.Name(it), it.slots())
 }
 
 // askSeal asks which seal of it (a weapon or shield, chosen for the
@@ -45,5 +45,5 @@ func (g *Game) eraseSeal(it *Item, i int) {
 	}
 	s := it.Seals[i]
 	it.Seals = append(it.Seals[:i:i], it.Seals[i+1:]...)
-	g.say(fmt.Sprintf("%sの【%s】が消えた。", g.Name(it), s))
+	g.sayf("%sの【%s】が消えた。", g.Name(it), s)
 }

@@ -144,21 +144,21 @@ func (g *Game) breakHidden(p Point) bool {
 	} else {
 		g.Level.set(p, TileCorridor)
 	}
-	g.say(string(h.Kind) + "が崩れた。")
+	g.sayf("%sが崩れた。", string(h.Kind))
 	g.event("hidden %s", h.Kind)
 	switch {
 	case h.Item != nil:
 		h.Item.Pos = p
 		g.Items = append(g.Items, h.Item)
-		g.say(g.Name(h.Item) + "が出てきた。")
+		g.sayf("%sが出てきた。", g.Name(h.Item))
 	case h.Trap != nil:
 		g.Traps = append(g.Traps, &Trap{Def: h.Trap, Pos: p, Found: true})
-		g.say(h.Trap.Name + "が出てきた。")
+		g.sayf("%sが出てきた。", h.Trap.Name)
 	case h.Monster != nil:
 		m := g.deepen(newMonster(h.Monster))
 		m.Pos = p
 		g.Monsters = append(g.Monsters, m)
-		g.say(m.Name + "が出てきた！")
+		g.sayf("%sが出てきた！", m.Name)
 	}
 	return true
 }

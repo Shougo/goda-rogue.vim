@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"fmt"
 	"slices"
 )
 
@@ -34,7 +33,7 @@ func (g *Game) thieve(m *Monster, a Ability) bool {
 		n := min(between(g.rng, lo, hi), g.Gold)
 		g.Gold -= n
 		m.stolen = append(m.stolen, g.money(n))
-		g.say(fmt.Sprintf("%sに%dG を盗まれた！", m.Name, n))
+		g.sayf("%sに%dG を盗まれた！", m.Name, n)
 	default:
 		for range a.Values[2] {
 			var can []*Item
@@ -53,7 +52,7 @@ func (g *Game) thieve(m *Monster, a Ability) bool {
 			g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == it })
 			it.used = false
 			m.stolen = append(m.stolen, it)
-			g.say(g.Name(it) + "を" + m.Name + "に盗まれた！")
+			g.sayf("%sを%sに盗まれた！", g.Name(it), m.Name)
 		}
 		if len(m.stolen) == 0 {
 			return false
@@ -63,7 +62,7 @@ func (g *Game) thieve(m *Monster, a Ability) bool {
 	m.Fled, m.hasTarget = true, false
 	if p, ok := g.freeTile(); ok {
 		m.Pos = p
-		g.say(m.Name + "は消えた。")
+		g.sayf("%sは消えた。", m.Name)
 	}
 	return true
 }

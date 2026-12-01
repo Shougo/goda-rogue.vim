@@ -270,7 +270,7 @@ func (g *Game) pay() {
 	}
 	// What was bought cost less.
 	g.use(EffectBargain)
-	g.say(fmt.Sprintf("%dG 払った。", debt))
+	g.sayf("%dG 払った。", debt)
 	g.say(sayThanks)
 }
 
@@ -297,7 +297,7 @@ func (g *Game) sell() {
 	}
 	it.ForSale = true
 	g.Gold += sellPrice(it)
-	g.say(fmt.Sprintf("%sを %dG で売った。", g.Name(it), sellPrice(it)))
+	g.sayf("%sを %dG で売った。", g.Name(it), sellPrice(it))
 }
 
 // steal makes the player a thief, leaving the shop with what it owes or
@@ -376,7 +376,7 @@ func (g *Game) enterShop(wasIn bool) {
 	in := g.inShop(g.Player)
 	switch {
 	case in && !wasIn && g.keepersCalm():
-		g.say(g.Shop.Def.Name + "だ。")
+		g.sayf("%sだ。", g.Shop.Def.Name)
 		g.say(sayWelcome)
 	case !in && wasIn && g.debt() > 0:
 		g.steal()

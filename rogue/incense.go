@@ -69,7 +69,7 @@ func isIncense(e Effect) bool {
 func (g *Game) burnIncense(pot, it *Item) {
 	pot.Charges--
 	e := pot.Def.Effect
-	g.say(g.Name(it) + "は燃えて、" + incenseNames[e] + "が立ちこめた。")
+	g.sayf("%sは燃えて、%sが立ちこめた。", g.Name(it), incenseNames[e])
 	g.identify(pot)
 	if g.Incense == e && g.IncenseTurns > 0 {
 		// (The same again lasts no longer: from the first.)
@@ -85,7 +85,7 @@ func (g *Game) scented(e Effect) bool { return g.IncenseTurns > 0 && g.Incense =
 func (g *Game) incensePasses() {
 	if g.IncenseTurns > 0 {
 		if g.IncenseTurns--; g.IncenseTurns == 0 {
-			g.say(incenseNames[g.Incense] + "の香りが消えた。")
+			g.sayf("%sの香りが消えた。", incenseNames[g.Incense])
 			g.Incense = ""
 		}
 	}

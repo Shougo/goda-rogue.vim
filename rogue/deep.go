@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"fmt"
 	"math"
 )
 
@@ -64,6 +63,6 @@ func (g *Game) tellDeep() {
 		if g.Dungeon.Rules.DeepAttackOnly {
 			what = "攻撃"
 		}
-		g.say(fmt.Sprintf("ここから敵が強くなっている（%s +%d%%）。", what, s))
+		g.sayf("ここから敵が強くなっている（%s +%d%%）。", what, s)
 	}
 }

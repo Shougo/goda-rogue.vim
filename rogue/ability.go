@@ -427,7 +427,7 @@ func (g *Game) wounded(m *Monster) {
 	m.Enraged = true
 	m.Attack = m.Attack * a.Values[1] / 100
 	if g.sees(g.Player, m.Pos) {
-		g.say(m.Name + "は怒った！")
+		g.sayf("%sは怒った！", m.Name)
 	}
 }
 
@@ -565,12 +565,12 @@ func (g *Game) charge(m *Monster, a Ability) bool {
 	for next := m.Pos.Add(d); next != g.Player && g.MonsterAt(next) == nil; next = m.Pos.Add(d) {
 		m.Pos = next
 	}
-	g.say(m.Name + "が突進してきた！")
+	g.sayf("%sが突進してきた！", m.Name)
 	n := a.Values[1]
 	if f := g.MonsterAt(m.Pos.Add(d)); f != nil {
 		if f.Keeper && !f.Angry {
 			// A shopkeeper keeps its shop (as against the bolts).
-			g.say(f.Name + "には効かなかった。")
+			g.sayf("%sには効かなかった。", f.Name)
 			return true
 		}
 		f.Dozing = false
@@ -578,13 +578,13 @@ func (g *Game) charge(m *Monster, a Ability) bool {
 		f.HP -= n
 		// (A blow frees it of かなしばり.)
 		f.Bound = 0
-		g.say(fmt.Sprintf("%sに%dのダメージ。", f.Name, n))
+		g.sayf("%sに%dのダメージ。", f.Name, n)
 		if f.HP <= 0 {
 			g.kill(f, m, false, true)
 			return true
 		}
 		g.wounded(f)
-		g.say(f.Name + "は吹き飛ばされた。")
+		g.sayf("%sは吹き飛ばされた。", f.Name)
 		g.fling(f, d, false)
 		return true
 	}
@@ -634,7 +634,7 @@ func (g *Game) pull(m *Monster, a Ability) bool {
 	if g.rng.IntN(100) >= chance {
 		return false
 	}
-	g.say(m.Name + "に引き寄せられた！")
+	g.sayf("%sに引き寄せられた！", m.Name)
 	g.shove(to)
 	// Pulled over the water onto it, the player falls in (as blown).
 	g.overboard()
@@ -649,7 +649,7 @@ func (g *Game) pull(m *Monster, a Ability) bool {
 func (g *Game) playerHurt(n int, m *Monster) bool {
 	n = g.weakened(n)
 	g.HP -= n
-	g.say(fmt.Sprintf("%dのダメージ。", n))
+	g.sayf("%dのダメージ。", n)
 	g.event("hurt %d %s", n, m.Def.ID)
 	if g.HP <= 0 {
 		g.HP = 0
@@ -695,7 +695,7 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 	pierce := a.Values[3] == 1
 	r := g.Dungeon.Rules
 	attack := m.Attack/2 + def.Strength
-	g.say(m.Name + "は" + def.Name + "を撃った！")
+	g.sayf("%sは%sを撃った！", m.Name, def.Name)
 	p := m.Pos
 	for range throwRange {
 		if !g.clearFrom(p, d) || !g.Level.At(p.Add(d)).Open() {
@@ -711,7 +711,7 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 				return true
 			}
 			n := damage(g.rng, attack, g.Defense(), r)
-			g.say(def.Name + "が当たった。")
+			g.sayf("%sが当たった。", def.Name)
 			if g.playerHurt(n, m) || !pierce {
 				return true
 			}
@@ -724,14 +724,14 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 		shown := g.sees(g.Player, p)
 		if _, ok := f.ability(AbilityBurn); ok {
 			if shown {
-				g.say(def.Name + "は" + f.Name + "に燃やされた！")
+				g.sayf("%sは%sに燃やされた！", def.Name, f.Name)
 			}
 			return true
 		}
 		f.Dozing = false
 		if !hits(g.rng, r.MonsterThrowRate) || g.scented(EffectIncenseDodge) {
 			if shown {
-				g.say(def.Name + "は" + f.Name + "に当たらなかった。")
+				g.sayf("%sは%sに当たらなかった。", def.Name, f.Name)
 			}
 			continue
 		}
@@ -741,7 +741,7 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 		// (A blow frees it of かなしばり.)
 		f.Bound = 0
 		if shown {
-			g.say(fmt.Sprintf("%sが%sに当たった。%dのダメージ。", def.Name, f.Name, n))
+			g.sayf("%sが%sに当たった。%dのダメージ。", def.Name, f.Name, n)
 		}
 		if f.HP > 0 {
 			g.wounded(f)
@@ -767,6 +767,6 @@ func (g *Game) rankUpBy(m *Monster, shown bool) {
 	name := m.Name
 	g.rankUp(m)
 	if shown && m.Name != name {
-		g.say(name + "は" + m.Name + "になった！")
+		g.sayf("%sは%sになった！", name, m.Name)
 	}
 }

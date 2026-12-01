@@ -50,7 +50,7 @@ func (g *Game) askPutIn(i int) bool {
 	}
 	if len(pot.Contents) >= pot.Charges {
 		g.learn(pot)
-		g.say(g.Name(pot) + "はいっぱいだ。")
+		g.sayf("%sはいっぱいだ。", g.Name(pot))
 		return false
 	}
 	p := &Prompt{Title: g.Name(pot) + "に入れる", Multi: true, kind: promptPutIn, item: i}
@@ -79,7 +79,7 @@ func (g *Game) putIn(pot, it *Item) {
 	}
 	g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == it })
 	it.Equipped = false
-	g.say(g.Name(it) + "を" + g.Name(pot) + "に入れた。")
+	g.sayf("%sを%sに入れた。", g.Name(it), g.Name(pot))
 	// Putting things in tells what the pot is, and how much it holds.
 	g.learn(pot)
 	if pot.Def.Effect == EffectSynthesis {
@@ -95,7 +95,7 @@ func (g *Game) putIn(pot, it *Item) {
 	if pot.Def.Effect == EffectBottomless {
 		// (As a pot of healing: its room goes with the item.)
 		pot.Charges--
-		g.say(g.Name(it) + "は底から抜けて消えた。")
+		g.sayf("%sは底から抜けて消えた。", g.Name(it))
 		return
 	}
 	if isIncense(pot.Def.Effect) {
@@ -113,7 +113,7 @@ func (g *Game) putIn(pot, it *Item) {
 		// times as it holds, whatever is put in it.
 		pot.Charges--
 		g.HP = g.MaxHP
-		g.say(g.Name(it) + "は消えて、HPが全部回復した。")
+		g.sayf("%sは消えて、HPが全部回復した。", g.Name(it))
 		return
 	}
 	pot.Contents = append(pot.Contents, it)
@@ -144,7 +144,7 @@ func (g *Game) merge(base, it *Item, mixed bool) bool {
 		// either takes it; a blessing does not come along.
 		base.Cursed = (base.Cursed || it.Cursed) && !(base.Blessed || it.Blessed)
 		base.Blessed = false
-		g.say(g.Name(base) + "と" + g.Name(it) + "が合成された！")
+		g.sayf("%sと%sが合成された！", g.Name(base), g.Name(it))
 		g.synthesized()
 		return true
 	case mixed && (c == CategoryWeapon || c == CategoryShield) && it.Def.Category != CategoryWeapon &&
@@ -153,12 +153,12 @@ func (g *Game) merge(base, it *Item, mixed bool) bool {
 		// player chose to put it in.)
 		g.addSeal(base, it.Def.Seal)
 		g.learn(it)
-		g.say(g.Name(base) + "と" + g.Name(it) + "が合成された！")
+		g.sayf("%sと%sが合成された！", g.Name(base), g.Name(it))
 		g.synthesized()
 		return true
 	case c == CategoryBracelet && it.Def == base.Def:
 		base.Cracks = 0
-		g.say(g.Name(base) + "のひびが直った！")
+		g.sayf("%sのひびが直った！", g.Name(base))
 		return true
 	}
 	return false
@@ -184,7 +184,7 @@ func (g *Game) addSeal(base *Item, glyph string) {
 func (g *Game) lookIn(i int) {
 	pot := g.Inventory[i]
 	if len(pot.Contents) == 0 {
-		g.say(g.Name(pot) + "には何も入っていない。")
+		g.sayf("%sには何も入っていない。", g.Name(pot))
 		return
 	}
 	p := &Prompt{Title: g.Name(pot) + "の中", kind: promptPot, item: i}
@@ -235,7 +235,7 @@ func (g *Game) doInPot(i, n int, c string) bool {
 	case commandTakeOut:
 		if pot.Def.Effect == EffectSynthesis || pot.Def.Effect == EffectPlain {
 			g.learn(pot)
-			g.say(g.Name(pot) + "からは出せない。")
+			g.sayf("%sからは出せない。", g.Name(pot))
 			return true
 		}
 		return g.takeOut(pot, n)
@@ -259,7 +259,7 @@ func (g *Game) takeOut(pot *Item, n int) bool {
 	pot.Contents = slices.Delete(pot.Contents, n, n+1)
 	g.Inventory = append(g.Inventory, it)
 	g.sortInventory()
-	g.say(g.Name(it) + "を" + g.Name(pot) + "から出した。")
+	g.sayf("%sを%sから出した。", g.Name(it), g.Name(pot))
 	return true
 }
 
@@ -276,7 +276,7 @@ func (g *Game) discard(it *Item) {
 // smash breaks a thrown pot on p: what was in it falls around; a pot of
 // 底抜け leaves a pit there.
 func (g *Game) smash(pot *Item, p Point) {
-	g.say(g.Name(pot) + "は割れた。")
+	g.sayf("%sは割れた。", g.Name(pot))
 	for _, it := range pot.Contents {
 		g.land(it, p)
 	}
@@ -360,9 +360,9 @@ func (g *Game) changedIn(pot, it *Item) *Item {
 		if it.Def.Category == CategoryStaff {
 			it.Charges = max(it.Charges+n, 0)
 			if n > 0 {
-				g.say(fmt.Sprintf("%sの回数が%d増えた。", g.Name(it), n))
+				g.sayf("%sの回数が%d増えた。", g.Name(it), n)
 			} else {
-				g.say(fmt.Sprintf("%sの回数が%d減った。", g.Name(it), -n))
+				g.sayf("%sの回数が%d減った。", g.Name(it), -n)
 			}
 			break
 		}
@@ -371,9 +371,9 @@ func (g *Game) changedIn(pot, it *Item) *Item {
 		}
 		it.Upgrade += n
 		if n > 0 {
-			g.say(fmt.Sprintf("%sは%d強くなった。", g.Name(it), n))
+			g.sayf("%sは%d強くなった。", g.Name(it), n)
 		} else {
-			g.say(fmt.Sprintf("%sは%d弱くなった。", g.Name(it), -n))
+			g.sayf("%sは%d弱くなった。", g.Name(it), -n)
 		}
 	case EffectCash:
 		money := g.Dungeon.moneyDef()
@@ -381,7 +381,7 @@ func (g *Game) changedIn(pot, it *Item) *Item {
 			break
 		}
 		cash := &Item{Def: money, Glyph: money.Glyph, Amount: max(sellPrice(it), 1)}
-		g.say(fmt.Sprintf("%sは%dGになった。", g.Name(it), cash.Amount))
+		g.sayf("%sは%dGになった。", g.Name(it), cash.Amount)
 		return cash
 	case EffectBlessPot:
 		if it.cursable() && !it.Blessed {
@@ -393,15 +393,15 @@ func (g *Game) changedIn(pot, it *Item) *Item {
 		case !it.cursable() || it.Cursed:
 		case it.Blessed:
 			it.Blessed, it.CurseTold = false, true
-			g.say(g.Name(it) + "の祝福が消えた。")
+			g.sayf("%sの祝福が消えた。", g.Name(it))
 		default:
 			it.Cursed, it.CurseTold = true, true
-			g.say(g.Name(it) + "は呪われた。")
+			g.sayf("%sは呪われた。", g.Name(it))
 		}
 	case EffectClearPot:
 		if it.Cursed {
 			it.Cursed, it.CurseTold = false, true
-			g.say(g.Name(it) + "の呪いが解けた。")
+			g.sayf("%sの呪いが解けた。", g.Name(it))
 		}
 	case EffectSlotPot:
 		if it.upgradable() && it.slots() < maxSlots {
@@ -410,7 +410,7 @@ func (g *Game) changedIn(pot, it *Item) *Item {
 	case EffectMendPot:
 		if it.Cracks > 0 {
 			it.Cracks = 0
-			g.say(g.Name(it) + "のひびが直った。")
+			g.sayf("%sのひびが直った。", g.Name(it))
 		}
 	case EffectChange:
 		t := g.Dungeon.ItemTable(changeTable)
@@ -422,7 +422,7 @@ func (g *Game) changedIn(pot, it *Item) *Item {
 			break
 		}
 		to := g.newItemOf(g.rng, def, Point{})
-		g.say(g.Name(it) + "は別の物に変わった。")
+		g.sayf("%sは別の物に変わった。", g.Name(it))
 		return to
 	}
 	return it

@@ -1,7 +1,5 @@
 package rogue
 
-import "fmt"
-
 // breathFloor is the reach of a breath from anywhere on the floor.
 const breathFloor = 99
 
@@ -49,18 +47,18 @@ func (g *Game) breatheAt(m *Monster, a Ability, kind AbilityName) bool {
 	}
 	switch kind {
 	case AbilityFrost:
-		g.say(fmt.Sprintf("%sは冷気を吐いた！", g.seenName(m)))
+		g.sayf("%sは冷気を吐いた！", g.seenName(m))
 		if !g.playerHurt(a.Values[2], m) {
 			g.afflict(MagicSlow)
 		}
 	case AbilityVenom:
-		g.say(fmt.Sprintf("%sは毒の息を吐いた！", g.seenName(m)))
+		g.sayf("%sは毒の息を吐いた！", g.seenName(m))
 		if !g.playerHurt(a.Values[2], m) && !g.poisonWarded() {
 			g.say("毒が回った。")
 			g.loseStrength(a.Values[3])
 		}
 	default:
-		g.say(fmt.Sprintf("%sは炎を吐いた！", g.seenName(m)))
+		g.sayf("%sは炎を吐いた！", g.seenName(m))
 		g.burnPlayer(a.Values[2], m)
 	}
 	return true

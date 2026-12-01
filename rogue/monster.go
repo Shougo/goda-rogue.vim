@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"fmt"
 	"math"
 	"slices"
 )
@@ -515,7 +514,7 @@ func (g *Game) hitPlayer(m *Monster) {
 	name := g.seenName(m)
 	if a, ok := m.ability(AbilityLevelDrain); ok && g.rng.IntN(100) < a.Values[0] {
 		// Its special attack, instead of the blow: it never misses.
-		g.say(name + "は経験を吸い取った！")
+		g.sayf("%sは経験を吸い取った！", name)
 		g.levelDown(a.Values[1])
 		return
 	}
@@ -523,7 +522,7 @@ func (g *Game) hitPlayer(m *Monster) {
 		if g.sealShare(SealDodge) > 0 {
 			g.useSeal(SealDodge)
 		}
-		g.say(name + "の攻撃は外れた。")
+		g.sayf("%sの攻撃は外れた。", name)
 		return
 	}
 	if a, ok := m.ability(AbilityDrain); ok && g.rng.IntN(100) < a.Values[0] {
@@ -531,7 +530,7 @@ func (g *Game) hitPlayer(m *Monster) {
 		return
 	}
 	if m.Whiff > 0 {
-		g.say(name + "の攻撃は空振りした。")
+		g.sayf("%sの攻撃は空振りした。", name)
 		return
 	}
 	base := damage(g.rng, m.Attack, g.Defense(), r)
@@ -540,7 +539,7 @@ func (g *Game) hitPlayer(m *Monster) {
 	}
 	n := g.cushioned(g.weakened(g.criticalOn(m, base)))
 	g.HP -= n
-	g.say(fmt.Sprintf("%sの攻撃。%dのダメージ。", name, n))
+	g.sayf("%sの攻撃。%dのダメージ。", name, n)
 	g.event("hurt %d %s", n, m.Def.ID)
 	if g.HP <= 0 {
 		g.HP = 0
@@ -564,7 +563,7 @@ func (g *Game) drainPlayer(m *Monster, name string, n int) {
 	n = min(g.weakened(n), g.HP)
 	g.HP -= n
 	m.HP = min(m.HP+n, m.MaxHP)
-	g.say(fmt.Sprintf("%sにHPを%d吸い取られた。", name, n))
+	g.sayf("%sにHPを%d吸い取られた。", name, n)
 	g.event("hurt %d %s", n, m.Def.ID)
 	if g.HP <= 0 {
 		g.HP = 0
@@ -585,7 +584,7 @@ func (g *Game) hitMonster(a, m *Monster) {
 	}
 	if !hits(g.rng, rate) {
 		if shown {
-			g.say(a.Name + "の攻撃は外れた。")
+			g.sayf("%sの攻撃は外れた。", a.Name)
 		}
 		return
 	}
@@ -595,7 +594,7 @@ func (g *Game) hitMonster(a, m *Monster) {
 		a.HP = min(a.HP+n, a.MaxHP)
 		m.Bound = 0
 		if shown {
-			g.say(fmt.Sprintf("%sは%sのHPを%d吸い取った。", a.Name, m.Name, n))
+			g.sayf("%sは%sのHPを%d吸い取った。", a.Name, m.Name, n)
 		}
 		if m.HP > 0 {
 			g.wounded(m)
@@ -606,7 +605,7 @@ func (g *Game) hitMonster(a, m *Monster) {
 	}
 	if a.Whiff > 0 {
 		if shown {
-			g.say(a.Name + "の攻撃は空振りした。")
+			g.sayf("%sの攻撃は空振りした。", a.Name)
 		}
 		return
 	}
@@ -616,7 +615,7 @@ func (g *Game) hitMonster(a, m *Monster) {
 	// (A blow frees it of かなしばり.)
 	m.Bound = 0
 	if shown {
-		g.say(fmt.Sprintf("%sは%sに%dのダメージ。", a.Name, m.Name, n))
+		g.sayf("%sは%sに%dのダメージ。", a.Name, m.Name, n)
 	}
 	if m.HP > 0 {
 		g.wounded(m)
@@ -641,9 +640,9 @@ func (g *Game) kill(m, by *Monster, byPlayer, shown bool) {
 		g.setTrap(m)
 	}
 	if byPlayer {
-		g.say(m.Name + "を倒した。")
+		g.sayf("%sを倒した。", m.Name)
 	} else if shown {
-		g.say(m.Name + "は倒れた。")
+		g.sayf("%sは倒れた。", m.Name)
 	}
 	if !m.Ally && (byPlayer || by != nil && by.Ally) {
 		g.defeated(m)
@@ -687,7 +686,7 @@ func (g *Game) defeated(m *Monster) {
 			a.HP += gr.HP
 			a.Attack += gr.Attack
 			a.Defense += gr.Defense
-			g.say(fmt.Sprintf("%sはレベル%dに上がった。", a.Name, a.Level))
+			g.sayf("%sはレベル%dに上がった。", a.Name, a.Level)
 		}
 	}
 }
@@ -767,7 +766,7 @@ func (g *Game) leak() {
 	it := its[g.rng.IntN(len(its))]
 	g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == it })
 	g.use(EffectDrops)
-	g.say(g.Name(it) + "を落としてしまった。")
+	g.sayf("%sを落としてしまった。", g.Name(it))
 	g.land(it, g.Player)
 }
 
@@ -837,7 +836,7 @@ func (g *Game) levelUps() {
 		g.MaxHP += gr.HP
 		g.HP += gr.HP
 		g.event("level %d", g.PlayerLevel)
-		g.say(fmt.Sprintf("主はレベル%dに上がった。", g.PlayerLevel))
+		g.sayf("主はレベル%dに上がった。", g.PlayerLevel)
 	}
 }
 

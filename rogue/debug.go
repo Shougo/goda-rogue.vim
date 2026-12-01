@@ -125,7 +125,7 @@ func (g *Game) debug(args []string) error {
 		}
 		// Not a spawned one: it gives EXP.
 		m.Spawned = false
-		g.say(m.Name + "が現れた。")
+		g.sayf("%sが現れた。", m.Name)
 	case debugReveal:
 		g.debugUsed(args)
 		g.light()
@@ -189,17 +189,17 @@ func (g *Game) giveItem(def *ItemDef) {
 	it.Upgrade = max(it.Upgrade, 0)
 	if def.Category == CategoryMoney {
 		g.Gold += it.Amount
-		g.say(fmt.Sprintf("%dG 得た。", it.Amount))
+		g.sayf("%dG 得た。", it.Amount)
 		return
 	}
 	if len(g.Inventory) >= g.Dungeon.Rules.Capacity {
 		g.land(it, g.Player)
-		g.say(g.Name(it) + "が足元に出た。")
+		g.sayf("%sが足元に出た。", g.Name(it))
 		return
 	}
 	g.Inventory = append(g.Inventory, it)
 	g.sortInventory()
-	g.say(g.Name(it) + "を得た。")
+	g.sayf("%sを得た。", g.Name(it))
 }
 
 // chooseDebug answers a prompt of the debug mode with the choice n.
@@ -267,7 +267,7 @@ func (g *Game) debugText(text string) error {
 		}
 	}
 	if id == "" {
-		g.say("「" + text + "」は見つからない。")
+		g.sayf("「%s」は見つからない。", text)
 		g.askDebugInput(c)
 		return nil
 	}

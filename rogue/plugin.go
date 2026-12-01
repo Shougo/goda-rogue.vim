@@ -650,7 +650,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			}
 			g.DebugMode = opts.Debug
 			if challenge != nil {
-				g.say("縛り：" + challenge.Name + "。")
+				g.sayf("縛り：%s。", challenge.Name)
 				if err := g.takeChallenge(challenge); err != nil {
 					return nil, err
 				}

@@ -59,7 +59,7 @@ func (g *Game) curseStops(it *Item) bool {
 		return false
 	}
 	it.CurseTold = true
-	g.say(g.Name(it) + "は呪われていて使えない！")
+	g.sayf("%sは呪われていて使えない！", g.Name(it))
 	return true
 }
 
@@ -107,7 +107,7 @@ func (g *Game) curse(it *Item) bool {
 	if it.Blessed {
 		// (Never both: the blessing takes the curse.)
 		it.Blessed = false
-		g.say(g.Name(it) + "の祝福が消えた。")
+		g.sayf("%sの祝福が消えた。", g.Name(it))
 		return false
 	}
 	it.Cursed = true
@@ -121,7 +121,7 @@ func (g *Game) curseBlocks(it *Item, c string) bool {
 	switch c {
 	case commandUnequip, commandDrop, commandSwap, commandPutIn, commandThrow:
 		if it.Equipped && it.Cursed {
-			g.say(g.Name(it) + "は呪われていて外せない！")
+			g.sayf("%sは呪われていて外せない！", g.Name(it))
 			return true
 		}
 	case commandEquip:
@@ -129,13 +129,13 @@ func (g *Game) curseBlocks(it *Item, c string) bool {
 			// A third bracelet takes the place of one not cursed.
 			bs := g.bracelets()
 			if len(bs) >= maxBracelets && !slices.ContainsFunc(bs, func(b *Item) bool { return !b.Cursed }) {
-				g.say(g.Name(bs[0]) + "は呪われていて外せない！")
+				g.sayf("%sは呪われていて外せない！", g.Name(bs[0]))
 				return true
 			}
 			break
 		}
 		if old := g.equipped(it.Def.Category); old != nil && old.Cursed {
-			g.say(g.Name(old) + "は呪われていて外せない！")
+			g.sayf("%sは呪われていて外せない！", g.Name(old))
 			return true
 		}
 	}

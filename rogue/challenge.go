@@ -265,7 +265,7 @@ var forbiddenCommands = []string{commandEquip, commandEat, commandDrink, command
 func (g *Game) challengeBlocks(it, pot *Item, c string) bool {
 	forbidden := g.challengeForbids(it, c)
 	if forbidden {
-		g.say("縛り（" + g.Challenge.Name + "）で、それはできない。")
+		g.sayf("縛り（%s）で、それはできない。", g.Challenge.Name)
 	}
 	return forbidden
 }
@@ -289,7 +289,7 @@ func (g *Game) failChallenge(why string) {
 	}
 	why = "縛りを破った（" + why + "）"
 	g.Over, g.Cleared, g.Ended = why, false, time.Now()
-	g.say(why + "。")
+	g.sayf("%s。", why)
 	g.event("end false %s", why)
 }
 
@@ -332,7 +332,7 @@ func (g *Game) takeChallenge(c *Challenge) error {
 	if p, ok := g.freeNeighbor(g.Player); ok {
 		m.Pos = p
 		g.Monsters = append(g.Monsters, m)
-		g.say(m.Name + "が仲間になった。")
+		g.sayf("%sが仲間になった。", m.Name)
 	}
 	return nil
 }

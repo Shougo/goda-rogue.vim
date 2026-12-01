@@ -1,8 +1,6 @@
 package rogue
 
-import (
-	"fmt"
-)
+import ()
 
 // throwRange is how far a thrown item flies.
 const throwRange = 10
@@ -27,14 +25,14 @@ func (g *Game) throwItem(it *Item) {
 	if it.Def.Category == CategoryArrow && it.Count > 1 {
 		it.Count--
 		thrown = &Item{Def: it.Def, Glyph: it.Glyph, Count: 1}
-		g.say(g.Name(it) + "を撃った。")
+		g.sayf("%sを撃った。", g.Name(it))
 	} else {
 		g.discard(it)
 		it.Equipped, it.used = false, false
 		if it.Def.Category == CategoryArrow {
-			g.say(g.Name(it) + "を撃った。")
+			g.sayf("%sを撃った。", g.Name(it))
 		} else {
-			g.say(g.Name(it) + "を投げた。")
+			g.sayf("%sを投げた。", g.Name(it))
 		}
 	}
 
@@ -65,14 +63,14 @@ func (g *Game) throwItem(it *Item) {
 			// Missed, it falls at m's feet, and a trap there takes m
 			// (Shougo 2026-12-01), as with 投げ下手.
 			if usedUp {
-				g.say(m.Name + "に当たらなかった。")
+				g.sayf("%sに当たらなかった。", m.Name)
 			} else {
 				g.missed(thrown, m)
 			}
 			return
 		}
 		if g.dodges(m) {
-			g.say(m.Name + "は身をかわした！")
+			g.sayf("%sは身をかわした！", m.Name)
 			continue
 		}
 		if g.reflectThrown(m, thrown) || g.burn(m, thrown) || g.swallow(m, thrown) || g.feed(m, thrown) {
@@ -128,17 +126,17 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 			// No effect: it hurts a little, as any other item.
 			break
 		}
-		g.say(g.Name(it) + "が" + m.Name + "に当たった。")
+		g.sayf("%sが%sに当たった。", g.Name(it), m.Name)
 		switch it.Def.Effect {
 		case EffectHeal:
 			healed := min(it.Def.Strength, m.MaxHP-m.HP)
 			m.HP += healed
-			g.say(fmt.Sprintf("%sのHPが%d回復した。", m.Name, healed))
+			g.sayf("%sのHPが%d回復した。", m.Name, healed)
 			g.identify(it)
 		case EffectMaxHP:
 			m.MaxHP += it.Def.Strength
 			m.HP += it.Def.Strength
-			g.say(m.Name + "の最大HPが上がった。")
+			g.sayf("%sの最大HPが上がった。", m.Name)
 			g.identify(it)
 		case EffectFire:
 			g.identify(it)
@@ -146,7 +144,7 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 		case EffectRefresh:
 			g.identify(it)
 			m.Confused, m.Slowed, m.Blind, m.Bound = 0, 0, 0, 0
-			g.say(m.Name + "の調子が元に戻った。")
+			g.sayf("%sの調子が元に戻った。", m.Name)
 		case EffectForget:
 			g.identify(it)
 			g.provoke(m)
@@ -155,14 +153,14 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 			g.identify(it)
 			g.provoke(m)
 			if _, ok := m.ability(AbilityPoison); ok {
-				g.say(m.Name + "の毒が消え、" + m.Name + "は倒れた。")
+				g.sayf("%sの毒が消え、%sは倒れた。", m.Name, m.Name)
 				m.HP = 0
 				g.kill(m, nil, true, true)
 				break
 			}
 			if m.Attack < m.Def.Attack {
 				m.Attack = m.Def.Attack
-				g.say(m.Name + "の毒が消えた。")
+				g.sayf("%sの毒が消えた。", m.Name)
 			} else {
 				g.say("何も起こらなかった。")
 			}
@@ -178,7 +176,7 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 		}
 		// A blessed grass is not used up: it falls by the monster.
 		if g.kept(it) {
-			g.say("祝福の力で" + g.Name(it) + "はなくならなかった。")
+			g.sayf("祝福の力で%sはなくならなかった。", g.Name(it))
 			return false
 		}
 		return true
@@ -203,7 +201,7 @@ func (g *Game) hurt(m *Monster, n int) {
 	m.HP -= n
 	// (A blow frees it of かなしばり.)
 	m.Bound = 0
-	g.say(fmt.Sprintf("%sに%dのダメージ。", m.Name, n))
+	g.sayf("%sに%dのダメージ。", m.Name, n)
 	if m.HP > 0 {
 		g.wounded(m)
 	}
@@ -216,7 +214,7 @@ func (g *Game) hurt(m *Monster, n int) {
 // stairs); with none, it is lost; in water, it sinks.
 func (g *Game) land(it *Item, p Point) {
 	if g.Level.At(p) == TileWater {
-		g.say(g.Name(it) + "は水に沈んでしまった。")
+		g.sayf("%sは水に沈んでしまった。", g.Name(it))
 		return
 	}
 	for r := 0; r <= 2; r++ {
@@ -231,12 +229,12 @@ func (g *Game) land(it *Item, p Point) {
 				}
 				it.Pos = q
 				g.Items = append(g.Items, it)
-				g.say(g.Name(it) + "が落ちた。")
+				g.sayf("%sが落ちた。", g.Name(it))
 				return
 			}
 		}
 	}
-	g.say(g.Name(it) + "は消えてしまった。")
+	g.sayf("%sは消えてしまった。", g.Name(it))
 }
 
 // dodges says whether m dodges what the player throws or shoots at it

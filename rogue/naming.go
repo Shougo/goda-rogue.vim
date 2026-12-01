@@ -40,11 +40,11 @@ func (g *Game) nameKind(name string) {
 	}
 	if name == "" {
 		delete(g.names, id)
-		g.say(g.fakeNames[id] + "の名前を消した。")
+		g.sayf("%sの名前を消した。", g.fakeNames[id])
 		return
 	}
 	g.names[id] = name
-	g.say(g.fakeNames[id] + "を「" + name + "」と名付けた。")
+	g.sayf("%sを「%s」と名付けた。", g.fakeNames[id], name)
 }
 
 // fakeLabel is the fake name of the kind id, with its name if the player

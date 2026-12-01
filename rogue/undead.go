@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"fmt"
 	"slices"
 )
 
@@ -16,7 +15,7 @@ func (g *Game) revive(m *Monster) bool {
 	m.Revived, m.Fused = true, false
 	m.HP = max(m.MaxHP*a.Values[0]/100, 1)
 	if g.sees(g.Player, m.Pos) {
-		g.say(m.Name + "は倒れたが、また起き上がった！")
+		g.sayf("%sは倒れたが、また起き上がった！", m.Name)
 	}
 	return true
 }
@@ -30,7 +29,7 @@ func (g *Game) fuse(m *Monster) {
 	}
 	m.Fused = true
 	if g.sees(g.Player, m.Pos) {
-		g.say(m.Name + "は今にも爆発しそうだ！")
+		g.sayf("%sは今にも爆発しそうだ！", m.Name)
 	}
 }
 
@@ -41,7 +40,7 @@ func (g *Game) explode(m *Monster) {
 	a, _ := m.ability(AbilityExplode)
 	shown := g.sees(g.Player, m.Pos)
 	g.remove(m)
-	g.say(m.Name + "が爆発した！")
+	g.sayf("%sが爆発した！", m.Name)
 	share := 100
 	if len(a.Values) > 1 {
 		share = a.Values[1]
@@ -58,7 +57,7 @@ func (g *Game) explode(m *Monster) {
 		f.Bound = 0
 		f.Dozing = false
 		if shown {
-			g.say(fmt.Sprintf("%sに%dのダメージ。", f.Name, n))
+			g.sayf("%sに%dのダメージ。", f.Name, n)
 		}
 		if f.HP <= 0 {
 			g.kill(f, nil, false, shown)

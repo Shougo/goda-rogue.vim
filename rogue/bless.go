@@ -53,7 +53,7 @@ func (g *Game) shielded(it *Item) bool {
 		return false
 	}
 	it.Blessed, it.CurseTold = false, true
-	g.say(g.Name(it) + "の祝福が身代わりになった。")
+	g.sayf("%sの祝福が身代わりになった。", g.Name(it))
 	return true
 }
 

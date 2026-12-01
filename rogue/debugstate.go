@@ -349,7 +349,7 @@ func (g *Game) loadState(text string) error {
 	g.Log = nil
 	g.beginAction()
 	g.look()
-	g.say(fmt.Sprintf("%dF の状態を読み込んだ。", g.Depth))
+	g.sayf("%dF の状態を読み込んだ。", g.Depth)
 	return nil
 }
 
