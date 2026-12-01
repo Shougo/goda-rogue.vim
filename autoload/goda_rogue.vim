@@ -200,18 +200,11 @@ function! s:menu_do(reply) abort
 endfunction
 
 function! s:menu_ask(prompt) abort
-  if !get(a:prompt, 'input', v:false)
-    call s:select(a:prompt.title, a:prompt.choices, {idx -> s:menu_answer(idx)})
+  if get(a:prompt, 'input', v:false)
+    call s:ask_text(a:prompt, {text -> s:menu_answer(text)})
     return
   endif
-  let Answer = {text -> s:menu_answer(text)}
-  if !empty(get(g:, 'goda_rogue#prompt_func', ''))
-    call call(g:goda_rogue#prompt_func,
-          \ [#{title: a:prompt.title, input: v:true, default: '', complete: []}, Answer])
-    return
-  endif
-  call s:close_prompt()
-  call timer_start(0, {-> Answer(s:read_text(a:prompt.title, ''))})
+  call s:select(a:prompt.title, a:prompt.choices, {idx -> s:menu_answer(idx)})
 endfunction
 
 function! goda_rogue#problems() abort
@@ -797,20 +790,26 @@ endfunction
 " the command line.  The answer goes back as the action "name", or
 " "cancel".
 function! s:input_text(prompt, winid) abort
+  call s:ask_text(a:prompt, {text -> goda_rogue#_answer_text(a:winid, text)})
+endfunction
+
+" Ask for a text with {prompt} (its title, default and complete): with
+" g:goda_rogue#prompt_func, else on the command line.  {callback} gets the
+" text, or v:null when cancelled.  (For the game and for the menus.)
+function! s:ask_text(prompt, callback) abort
   let default = get(a:prompt, 'default', '')
   let complete = get(a:prompt, 'complete', [])
   if !empty(get(g:, 'goda_rogue#prompt_func', ''))
     call call(g:goda_rogue#prompt_func,
           \ [#{title: a:prompt.title, input: v:true, default: default,
-          \    complete: complete},
-          \ {text -> goda_rogue#_answer_text(a:winid, text)}])
+          \    complete: complete}, a:callback])
     return
   endif
   call s:close_prompt()
   " Once the current action is over: input() does not wait for an answer
   " inside win_execute().
-  call timer_start(0, {-> goda_rogue#_answer_text(a:winid,
-        \ s:read_text(a:prompt.title, default, complete))})
+  let Callback = a:callback
+  call timer_start(0, {-> Callback(s:read_text(a:prompt.title, default, complete))})
 endfunction
 
 " The texts the command line completes (s:read_text).
