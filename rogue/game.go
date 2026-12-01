@@ -970,6 +970,7 @@ func (g *Game) digAhead(d Point) bool {
 // actions do not), and then the monsters act.
 func (g *Game) endTurn(rest bool) {
 	g.checkMaxHP()
+	g.checkProblem()
 	if g.Over != "" {
 		// It ended in the action (a trap).
 		return

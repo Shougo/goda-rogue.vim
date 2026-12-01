@@ -207,6 +207,10 @@ func (g *Game) renderMap(s *Screen, viewW, viewH int) {
 // result adds to s the result of the run: how it ended, the player, and
 // what it carried (in two columns, if width cells hold them).
 func (g *Game) result(s *Screen, width int) {
+	if g.Problem != nil {
+		g.problemResult(s)
+		return
+	}
 	title := "冒険の結果"
 	if g.Cleared {
 		title = "踏破！"
@@ -243,9 +247,41 @@ func (g *Game) result(s *Screen, width int) {
 	)
 }
 
+// problemResult adds to s the result of a problem: solved or not, in how
+// many turns, and how to try it again.
+func (g *Game) problemResult(s *Screen) {
+	title := "問題の結果"
+	if g.Cleared {
+		title = "正解！"
+	}
+	turns := fmt.Sprintf("  ターン    %d", g.Turn)
+	if g.Problem.Limit > 0 {
+		turns += fmt.Sprintf("（制限 %d）", g.Problem.Limit)
+	}
+	s.Lines = append(s.Lines, "")
+	s.Highlights[hlTitle] = []Span{{len(s.Lines) + 1, 3, 3 + len(title)}}
+	s.Lines = append(s.Lines,
+		"  "+title,
+		"",
+		"  問題      "+g.Problem.Title+"（"+g.Problem.ID()+"）",
+		"  結果      "+g.Over,
+		turns,
+		"  時間      "+playTime(g.PlayTime()),
+		"",
+		"  "+g.Summary(),
+		"",
+		"  やり直しは goda_rogue#retry() で。",
+		"  ほかの問題や冒険は goda_rogue#start() で。",
+		"",
+	)
+}
+
 // Summary is the result of the run in a line, to share: the dungeon, the
 // floor and how it ended, the play time, the turns and the seed.
 func (g *Game) Summary() string {
+	if p := g.Problem; p != nil {
+		return fmt.Sprintf("問題「%s」（%s） %s  %s  %dターン", p.Title, p.ID(), g.Over, playTime(g.PlayTime()), g.Turn)
+	}
 	return runTags(g.Debugged, g.Continued, g.Botted, challengeName(g.Challenge)) + fmt.Sprintf("%s %dF %s  %s  %dターン  シード %s",
 		g.Dungeon.Name, g.Depth, g.Over, playTime(g.PlayTime()), g.Turn, g.Seed)
 }

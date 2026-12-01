@@ -8,6 +8,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -24,7 +25,8 @@ import (
 //
 //	問題	its title
 //	説明	what to do, a hint (optional)
-//	目標	階段 (reach the stairs; the only goal yet)
+//	目標	階段 (go down the stairs) or 全滅 (defeat every enemy)
+//	制限	N (optional: solve it in N turns at most)
 //
 // A problem has a terrain (地形) and the player (主人公) on it.
 
@@ -34,11 +36,16 @@ var builtinProblems embed.FS
 // Goal is what solves a problem.
 type Goal string
 
-// GoalStairs: the player goes down the stairs.
-const GoalStairs Goal = "階段"
+const (
+	// GoalStairs: the player goes down the stairs.
+	GoalStairs Goal = "階段"
+	// GoalDefeat: no enemy is left on the floor (a shopkeeper at peace
+	// is none).
+	GoalDefeat Goal = "全滅"
+)
 
 // goals are the goals a problem may have.
-var goals = []Goal{GoalStairs}
+var goals = []Goal{GoalStairs, GoalDefeat}
 
 // Problem is a problem of a set.
 type Problem struct {
@@ -49,6 +56,8 @@ type Problem struct {
 	// Description is what to do, a hint.
 	Description string
 	Goal        Goal
+	// Limit is the turns it is to be solved in (制限), 0 for no limit.
+	Limit int
 	// Text is the state file it is.
 	Text string
 }
@@ -79,6 +88,12 @@ func parseProblem(set, name, text string) (*Problem, error) {
 				return nil, fmt.Errorf("%d: 目標: unknown goal %q", l.n, value)
 			}
 			p.Goal = Goal(value)
+		case "制限":
+			n, err := strconv.Atoi(value)
+			if err != nil || n < 1 {
+				return nil, fmt.Errorf("%d: 制限: want a number of turns, not %q", l.n, value)
+			}
+			p.Limit = n
 		case "主人公":
 			player = true
 		}
@@ -214,12 +229,48 @@ func NewProblemGame(d *Dungeon, p *Problem) (*Game, error) {
 	return g, nil
 }
 
+// checkProblem is a problem after the player's action, before its turn
+// passes: solved when its goal is 全滅 and no enemy is left; failed when
+// the action is past its limit of turns (the turn of the action is the
+// one after g.Turn).
+func (g *Game) checkProblem() {
+	p := g.Problem
+	if p == nil || g.Over != "" {
+		return
+	}
+	if p.Goal == GoalDefeat && !slices.ContainsFunc(g.Monsters, func(m *Monster) bool {
+		return !m.Ally && !(m.Keeper && !m.Angry)
+	}) {
+		g.end("問題を解いた", true)
+		return
+	}
+	if p.Limit > 0 && g.Turn+1 > p.Limit {
+		g.overLimit()
+	}
+}
+
+// overLimit fails the problem: past its limit of turns.
+func (g *Game) overLimit() {
+	g.Over, g.Cleared = fmt.Sprintf("%dターンで解けなかった", g.Problem.Limit), false
+	g.say(g.Over + "。")
+	g.event("end false %s", g.Over)
+}
+
 // problemDescends is the player going down the stairs in a problem: it
 // is solved, if its goal is the stairs; anything else going down (a pit)
 // fails it.
 func (g *Game) problemDescends(stairs bool) {
 	if stairs && g.Problem.Goal == GoalStairs {
+		if g.Problem.Limit > 0 && g.Turn > g.Problem.Limit {
+			g.overLimit()
+			return
+		}
 		g.end("問題を解いた", true)
+		return
+	}
+	if stairs {
+		g.say("この問題の目標は階段ではない。")
+		g.Turn--
 		return
 	}
 	g.Over, g.Cleared = "問題の階から落ちた", false

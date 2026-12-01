@@ -237,7 +237,7 @@ function! s:start() abort
   endif
   call s:check('problems choice', get(s:asked, 'choices', [''])[-1], '問題を解く')
   call s:answer(len(s:asked.choices))
-  call s:check('problem sets', get(s:asked, 'choices', [''])[0], 'はじめての問題（0/2）')
+  call s:check('problem sets', get(s:asked, 'choices', [''])[0], 'はじめての問題（0/4）')
   call s:answer(1)
   call s:answer(2)
   unlet g:goda_rogue#prompt_func
@@ -252,7 +252,10 @@ function! s:start() abort
     call goda_rogue#do(a[0], a[1])
   endfor
   call goda_rogue#do('stairs')
-  call s:check('problem solved', join(getline(1, '$')) =~# '問題を解いた', 1)
+  call s:check('problem solved', join(getline(1, '$')) =~# '正解！', 1)
+  call s:check('problem retry hint', join(getline(1, '$')) =~# 'goda_rogue#retry()', 1)
+  call goda_rogue#retry()
+  call s:check('problem retried', join(getline(1, '$')) =~# '問題「壁の向こう」。', 1)
   call s:check('problem noted', goda_rogue#problems()[0].problems[1].solved, v:true)
 
   " The memos: written when their window is left; the run's goes with a

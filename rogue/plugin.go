@@ -653,12 +653,20 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 				for _, pr := range s.Problems {
 					ps = append(ps, map[string]any{
 						"id": pr.ID(), "title": pr.Title, "description": pr.Description,
-						"goal": string(pr.Goal), "solved": solved[pr.ID()],
+						"goal": string(pr.Goal), "limit": pr.Limit, "solved": solved[pr.ID()],
 					})
 				}
 				list = append(list, map[string]any{"id": s.ID, "name": s.Name, "problems": ps})
 			}
 			return list, nil
+		},
+		"problem": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			if p.game == nil || p.game.Problem == nil {
+				return "", nil
+			}
+			return p.game.Problem.ID(), nil
 		},
 		"user_dungeons": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
 			var dir string

@@ -260,6 +260,22 @@ function! goda_rogue#problems() abort
   return s:request('problems', s:data_dir())
 endfunction
 
+" Start the problem played now again, from its start (what was played of
+" it is not kept as solved or failed).
+function! goda_rogue#retry() abort
+  try
+    let id = goda#request('rogue', 'problem')
+  catch
+    call s:print_error(v:exception)
+    return
+  endtry
+  if id ==# ''
+    call s:print_error('問題を解いていない。')
+    return
+  endif
+  call s:start_game(#{problem: id})
+endfunction
+
 " Ask which set of problems, then which problem, and start it.
 function! s:choose_problem_set(options) abort
   try

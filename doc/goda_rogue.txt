@@ -343,7 +343,13 @@ goda_rogue#problems()
 		The sets of problems there are (|goda-rogue-problems|): a
 		|List| of |Dictionary| with "id", "name" and "problems" (a
 		|List| of |Dictionary| with "id", "title", "description",
-		"goal" and "solved").
+		"goal", "limit" (0 for none) and "solved").
+
+                                                          *goda_rogue#retry()*
+goda_rogue#retry()
+		Start the problem played now again, from its start
+		(|goda-rogue-problems|).  The result screen of a problem
+		tells it.
 
                                                         *goda_rogue#version()*
 goda_rogue#version()
@@ -885,8 +891,9 @@ dungeon, after its own (their IDs "user/" and theirs).
                                                          *goda-rogue-problems*
 A problem (問題, as Fei's) is a scene to solve: a state file
 (|goda_rogue#dump()|) with its title (問題), what to do (説明, optional) and
-its goal (目標: 階段, going down the stairs; the only goal yet), with a
-terrain (地形) and the player (主人公) on it: >
+its goal (目標: 階段, going down the stairs, or 全滅, no enemy left) and
+its limit of turns (制限 N, optional), with a terrain (地形) and the player
+(主人公) on it: >
 	問題	壁の向こう
 	説明	階段の部屋へは道がない。
 	目標	階段
@@ -901,7 +908,8 @@ terrain (地形) and the player (主人公) on it: >
 A problem has no luck: every attack and every throw hits, the damage has
 no randomness, no monster lingers, no wind blows, and the debug mode is
 off; its seed is the same every time.  Going down anything else (a pit)
-fails it.  A set of problems is a directory of them (*.txt, a file a
+fails it, and so does an action past its limit.  |goda_rogue#retry()|
+starts it again.  A set of problems is a directory of them (*.txt, a file a
 problem, by name; header.txt 名前, optional, is its name): the built-in
 ones in "rogue/problems", the user's in "problems" of
 |g:goda_rogue#data_dir| ("user/" and the name of the directory).  They

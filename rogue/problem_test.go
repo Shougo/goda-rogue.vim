@@ -42,7 +42,7 @@ func solve(t *testing.T, id string, actions ...[]string) *Game {
 // TestProblems: the built-in problems are solved by their solutions.
 func TestProblems(t *testing.T) {
 	sets, err := ProblemSets("")
-	if err != nil || len(sets) == 0 || sets[0].Name != "はじめての問題" || len(sets[0].Problems) < 2 {
+	if err != nil || len(sets) == 0 || sets[0].Name != "はじめての問題" || len(sets[0].Problems) < 4 {
 		t.Fatalf("sets %v, %v", sets, err)
 	}
 	// 01: the grass of sleep thrown at the bear, then to the stairs.
@@ -65,6 +65,34 @@ func TestProblems(t *testing.T) {
 		right, right, right, right, right, right, right, []string{"move", "downright"}, []string{"stairs"})
 	if g.Over != "問題を解いた" {
 		t.Errorf("02: %q at %v, log %q", g.Over, g.Player, g.Log)
+	}
+	// 03: 激減, then a blow; blows alone fail.
+	g = solve(t, "basics/03", []string{"turn", "right"}, []string{"use", "0", "振る"}, []string{"attack"}, []string{"attack"})
+	if g.Over != "問題を解いた" {
+		t.Errorf("03: %q, log %q", g.Over, g.Log)
+	}
+	g = solve(t, "basics/03", []string{"turn", "right"}, []string{"attack"}, []string{"attack"}, []string{"attack"}, []string{"attack"})
+	if g.Over == "" || g.Cleared {
+		t.Errorf("03 by blows: %q, log %q", g.Over, g.Log)
+	}
+	// 04: 韋駄天草, then ten steps in five turns; walking fails.
+	steps := [][]string{{"use", "0", "飲む"}}
+	for range 10 {
+		steps = append(steps, right)
+	}
+	g = solve(t, "basics/04", append(steps, []string{"stairs"})...)
+	if g.Over != "問題を解いた" || g.Turn > 6 {
+		t.Errorf("04: %q in %d turns, log %q", g.Over, g.Turn, g.Log)
+	}
+	g = solve(t, "basics/04", append(steps[1:], []string{"stairs"})...)
+	if g.Over != "6ターンで解けなかった" {
+		t.Errorf("04 walking: %q in %d turns", g.Over, g.Turn)
+	}
+	// The stairs of a problem of 全滅 are no goal.
+	g = solve(t, "basics/03")
+	g.Player = g.Stairs
+	if g.Do("stairs", nil); g.Over != "" || g.Turn != 0 {
+		t.Errorf("stairs of 全滅: %q, %d", g.Over, g.Turn)
 	}
 }
 
