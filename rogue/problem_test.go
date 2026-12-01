@@ -42,7 +42,7 @@ func solve(t *testing.T, id string, actions ...[]string) *Game {
 // TestProblems: the built-in problems are solved by their solutions.
 func TestProblems(t *testing.T) {
 	sets, err := ProblemSets("")
-	if err != nil || len(sets) == 0 || sets[0].Name != "はじめての問題" || len(sets[0].Problems) < 4 {
+	if err != nil || len(sets) == 0 || sets[0].Name != "はじめての問題" || len(sets[0].Problems) < 7 {
 		t.Fatalf("sets %v, %v", sets, err)
 	}
 	// 01: the grass of sleep thrown at the bear, then to the stairs.
@@ -87,6 +87,30 @@ func TestProblems(t *testing.T) {
 	g = solve(t, "basics/04", append(steps[1:], []string{"stairs"})...)
 	if g.Over != "6ターンで解けなかった" {
 		t.Errorf("04 walking: %q in %d turns", g.Over, g.Turn)
+	}
+	// 05: break the sparkling wall, out to the stairs.
+	g = solve(t, "basics/05", right, right, []string{"attack"}, right, right, right, right, []string{"stairs"})
+	if g.Over != "問題を解いた" {
+		t.Errorf("05: %q at %v, log %q", g.Over, g.Player, g.Log)
+	}
+	// 06: in line with the 鼠 across the water, and a swap.
+	g = solve(t, "basics/06", []string{"move", "down"}, []string{"move", "down"}, right, right,
+		[]string{"use", "0", "振る"}, []string{"move", "upright"}, []string{"stairs"})
+	if g.Over != "問題を解いた" {
+		t.Errorf("06: %q at %v, log %q", g.Over, g.Player, g.Log)
+	}
+	// 07: 千里眼 tells the pillar of the staff; 激減, then blows.
+	g = solve(t, "basics/07", []string{"use", "0", "読む"},
+		[]string{"move", "downright"}, []string{"move", "down"}, right, []string{"turn", "down"}, []string{"attack"},
+		[]string{"move", "down"}, right, right, right, right, right,
+		[]string{"use", "0", "振る"}, []string{"attack"}, []string{"attack"}, []string{"attack"})
+	if g.Over != "問題を解いた" {
+		t.Errorf("07: %q at %v, HP %d, log %q", g.Over, g.Player, g.HP, g.Log)
+	}
+	// The other pillar: the other bear, and no staff.
+	g = solve(t, "basics/07", right, right, []string{"turn", "down"}, []string{"attack"})
+	if len(g.Monsters) != 2 {
+		t.Errorf("07, the wrong pillar: %d monsters, log %q", len(g.Monsters), g.Log)
 	}
 	// The stairs of a problem of 全滅 are no goal.
 	g = solve(t, "basics/03")

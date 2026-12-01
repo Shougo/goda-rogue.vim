@@ -237,7 +237,7 @@ function! s:start() abort
   endif
   call s:check('problems choice', get(s:asked, 'choices', [''])[-1], '問題を解く')
   call s:answer(len(s:asked.choices))
-  call s:check('problem sets', get(s:asked, 'choices', [''])[0], 'はじめての問題（0/4）')
+  call s:check('problem sets', get(s:asked, 'choices', [''])[0], 'はじめての問題（0/7）')
   call s:answer(1)
   call s:answer(2)
   unlet g:goda_rogue#prompt_func
