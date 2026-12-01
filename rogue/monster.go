@@ -321,13 +321,10 @@ func (g *Game) act(m *Monster) bool {
 	return false
 }
 
-// allyReach is how far from the player an ally goes to fight an enemy.
-const allyReach = 5
-
 // actAlly is one action of an ally: attack an enemy next to it, then as
-// it was told: go for one it sees near the player or follow the player,
-// go where it likes, or wait. It says whether the ally
-// attacked.
+// it was told: follow the player (no enemy it goes for: Shiren 6's stay
+// by the player and strike what comes next to them, Shougo 2026-12-01),
+// go where it likes, or wait. It says whether the ally attacked.
 func (g *Game) actAlly(m *Monster) bool {
 	for _, d := range around {
 		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.hostile() && g.clearFrom(m.Pos, d) {
@@ -348,7 +345,7 @@ func (g *Game) actAlly(m *Monster) bool {
 			m.hasTarget = false
 		}
 	default:
-		if f := g.allyTarget(m); f != nil && g.stepToward(m, f.Pos) {
+		if g.dodgeLines(m) {
 			return false
 		}
 		if chebyshev(m.Pos, g.Player) > 1 {
@@ -358,14 +355,38 @@ func (g *Game) actAlly(m *Monster) bool {
 	return false
 }
 
-// allyTarget returns the enemy the ally m goes for: the nearest awake one
-// it sees (it lets sleeping ones sleep), and, unless it is free, not far
-// from the player.
+// dodgeLines steps the ally m that follows off the lines of the enemies
+// that charge, pull or shoot from afar (as the bots keep off them,
+// Shougo 2026-12-01), to a tile next to it off them and near the player;
+// it says whether it stepped.
+func (g *Game) dodgeLines(m *Monster) bool {
+	var enemies []*Monster
+	for _, f := range g.Monsters {
+		if f.hostile() && !f.Dozing && chebyshev(f.Pos, m.Pos) > 1 {
+			enemies = append(enemies, f)
+		}
+	}
+	lines := linesOf(g, enemies)
+	if !lines[m.Pos] || m.still() {
+		return false
+	}
+	for _, d := range around {
+		p := m.Pos.Add(d)
+		if lines[p] || chebyshev(p, g.Player) > 2 || !g.passable(m, p) || g.occupied(p) || !g.clearFrom(m.Pos, d) {
+			continue
+		}
+		m.Pos = p
+		return true
+	}
+	return false
+}
+
+// allyTarget returns the enemy the free ally m goes for: the nearest awake
+// one it sees (it lets sleeping ones sleep).
 func (g *Game) allyTarget(m *Monster) *Monster {
 	var best *Monster
 	for _, f := range g.Monsters {
-		if !f.hostile() || f.Dozing || !g.sees(m.Pos, f.Pos) ||
-			m.order() != OrderFree && chebyshev(f.Pos, g.Player) > allyReach {
+		if !f.hostile() || f.Dozing || !g.sees(m.Pos, f.Pos) {
 			continue
 		}
 		if best == nil || chebyshev(f.Pos, m.Pos) < chebyshev(best.Pos, m.Pos) {

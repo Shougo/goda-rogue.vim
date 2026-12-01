@@ -7,17 +7,24 @@ import (
 	"testing"
 )
 
-// TestAllyFights: an ally goes for an awake enemy it sees near the
-// player, lets a sleeping one sleep, and stays with the player otherwise.
+// TestAllyFights: an ally that follows stays by the player and strikes
+// only an enemy next to it (as Shiren 6's); a free one goes for an awake
+// enemy it sees, and lets a sleeping one sleep.
 func TestAllyFights(t *testing.T) {
 	g, r := roomGame(t, 8, 3)
 	a := place(g, kind("nezumi1"), Point{r.X + 1, r.Y + 1})
 	a.Ally = true
 	e := place(g, kind("nezumi1"), Point{r.X + 5, r.Y + 1})
 	g.act(a)
-	if d := chebyshev(a.Pos, e.Pos); d != 3 {
-		t.Errorf("ally at %v, %d from the enemy: want a step toward it", a.Pos, d)
+	if a.Pos != (Point{r.X + 1, r.Y + 1}) {
+		t.Errorf("following, the ally went to %v", a.Pos)
 	}
+	a.Order = OrderFree
+	g.act(a)
+	if d := chebyshev(a.Pos, e.Pos); d != 3 {
+		t.Errorf("free, the ally at %v, %d from the enemy: want a step toward it", a.Pos, d)
+	}
+	a.Order = OrderFollow
 	a.Pos = Point{r.X + 4, r.Y + 1}
 	hp := e.HP
 	for range 20 {
@@ -332,5 +339,26 @@ func TestPart(t *testing.T) {
 	}
 	if c, _ := NewChallenge("x", "X", "仲間を失わない:nothing"); c.checkFor(g.Dungeon) == nil {
 		t.Error("no such monster")
+	}
+}
+
+// TestAllyDodgesLines: an ally that follows steps off the line of an
+// enemy that shoots from afar, and stays by the player.
+func TestAllyDodgesLines(t *testing.T) {
+	g, r := roomGame(t, 10, 5)
+	g.Monsters = nil
+	g.Player = Point{r.X + 1, r.Y + 2}
+	a := place(g, kind("nezumi1"), Point{r.X + 2, r.Y + 2})
+	a.Ally = true
+	place(g, kind("shashu1"), Point{r.X + 8, r.Y + 2})
+	g.act(a)
+	if a.Pos.Y == r.Y+2 || chebyshev(a.Pos, g.Player) > 2 {
+		t.Errorf("the ally at %v: want it off the line, by the player at %v", a.Pos, g.Player)
+	}
+	// Off the line, it stays.
+	at := a.Pos
+	g.act(a)
+	if a.Pos != at && chebyshev(a.Pos, g.Player) > 1 {
+		t.Errorf("the ally went to %v", a.Pos)
 	}
 }

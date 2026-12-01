@@ -2528,9 +2528,13 @@ func (b *Bot) lines(g *Game) map[Point]bool {
 
 // reachLines returns the tiles from where the enemies in sight, awake,
 // would charge, pull or shoot the player.
-func reachLines(g *Game) map[Point]bool {
+func reachLines(g *Game) map[Point]bool { return linesOf(g, g.visibleEnemies()) }
+
+// linesOf returns the tiles from where the enemies ms, awake, would
+// charge, pull or shoot (the player, or an ally in the way).
+func linesOf(g *Game, ms []*Monster) map[Point]bool {
 	var lines map[Point]bool
-	for _, m := range g.visibleEnemies() {
+	for _, m := range ms {
 		if m.Dozing {
 			continue
 		}

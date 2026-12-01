@@ -51,7 +51,7 @@ func TestBotChallenges(t *testing.T) {
 			}
 		}
 		// (The 鼠 keeps alive most of the time: the bots guard it.)
-		if lost > 2 {
+		if lost > 1 {
 			t.Errorf("%s: the ally lost %d times of 4", spec, lost)
 		}
 		t.Logf("%s: %v", spec, over)

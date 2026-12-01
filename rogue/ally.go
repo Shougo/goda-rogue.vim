@@ -7,7 +7,8 @@ type Order string
 
 // The orders of an ally. It follows until told otherwise.
 const (
-	// OrderFollow: stay with the player, and fight the enemies near it.
+	// OrderFollow: stay with the player, and fight the enemies that come
+	// next to the ally.
 	OrderFollow Order = "ついてきて"
 	// OrderFree: go where it likes, and fight the enemies it sees.
 	OrderFree Order = "自由に"
