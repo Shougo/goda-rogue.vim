@@ -24,6 +24,20 @@ func TestNoStale(t *testing.T) {
 	}
 }
 
+// TestKeys: the messages of the Go code: a literal said, a format, and a
+// constant said.
+func TestKeys(t *testing.T) {
+	keys, err := Keys(filepath.Join("..", "..", "rogue"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"空振りした。", "%sを飲んだ。", "店主「いらっしゃいませ。」", "ラッキー！"} {
+		if !slices.Contains(keys, k) {
+			t.Errorf("no %q", k)
+		}
+	}
+}
+
 // TestVimKeys: the texts of the Vim script are found.
 func TestVimKeys(t *testing.T) {
 	keys, err := VimKeys(filepath.Join("..", "..", "autoload", "goda_rogue.vim"))

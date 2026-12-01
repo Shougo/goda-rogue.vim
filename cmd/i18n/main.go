@@ -64,15 +64,16 @@ func main() {
 }
 
 // Keys returns the messages of the Go files of dir (not the tests): the
-// string literals that say, sayf and tr take first, in the order they
-// come, once each.
+// string literals that say, sayf and tr take first, or the string
+// constants they take, in the order they come, once each.
 func Keys(dir string) ([]string, error) {
 	fset := token.NewFileSet()
 	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
 	if err != nil {
 		return nil, err
 	}
-	var keys []string
+	var parsed []*ast.File
+	consts := map[string]string{}
 	for _, file := range files {
 		if strings.HasSuffix(file, "_test.go") {
 			continue
@@ -81,6 +82,29 @@ func Keys(dir string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
+		parsed = append(parsed, f)
+		for _, d := range f.Decls {
+			gd, ok := d.(*ast.GenDecl)
+			if !ok || gd.Tok != token.CONST {
+				continue
+			}
+			for _, spec := range gd.Specs {
+				vs := spec.(*ast.ValueSpec)
+				for i, name := range vs.Names {
+					if i >= len(vs.Values) {
+						break
+					}
+					if lit, ok := vs.Values[i].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+						if s, err := strconv.Unquote(lit.Value); err == nil {
+							consts[name.Name] = s
+						}
+					}
+				}
+			}
+		}
+	}
+	var keys []string
+	for _, f := range parsed {
 		ast.Inspect(f, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
 			if !ok || len(call.Args) == 0 {
@@ -96,12 +120,18 @@ func Keys(dir string) ([]string, error) {
 			if name != "say" && name != "sayf" && name != "tr" {
 				return true
 			}
-			lit, ok := call.Args[0].(*ast.BasicLit)
-			if !ok || lit.Kind != token.STRING {
-				return true
+			s, ok := "", false
+			switch a := call.Args[0].(type) {
+			case *ast.BasicLit:
+				if a.Kind == token.STRING {
+					var err error
+					s, err = strconv.Unquote(a.Value)
+					ok = err == nil
+				}
+			case *ast.Ident:
+				s, ok = consts[a.Name]
 			}
-			s, err := strconv.Unquote(lit.Value)
-			if err == nil && !slices.Contains(keys, s) {
+			if ok && !slices.Contains(keys, s) {
 				keys = append(keys, s)
 			}
 			return true
