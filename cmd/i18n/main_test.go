@@ -1,8 +1,11 @@
 package main
 
 import (
+	"maps"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"testing"
 )
 
@@ -69,6 +72,42 @@ func TestDataKeys(t *testing.T) {
 	} {
 		if !slices.Contains(keys, k) {
 			t.Errorf("no %q", k)
+		}
+	}
+}
+
+// verb is a verb of a format: %s, %d, %+d, %[2]s (not %%).
+var verb = regexp.MustCompile(`%(?:\[(\d+)\])?[-+# 0]*\d*(?:\.\d+)?([a-zA-Z%])`)
+
+// verbs returns the kinds of the verbs of the format s by the argument
+// they take (from 1), as fmt reads them.
+func verbs(s string) map[int]string {
+	vs := map[int]string{}
+	n := 0
+	for _, m := range verb.FindAllStringSubmatch(s, -1) {
+		if m[2] == "%" {
+			continue
+		}
+		if m[1] != "" {
+			n, _ = strconv.Atoi(m[1])
+		} else {
+			n++
+		}
+		vs[n] = m[2]
+	}
+	return vs
+}
+
+// TestVerbs: every translation takes the arguments of its Japanese, of
+// the same kinds (in any order).
+func TestVerbs(t *testing.T) {
+	have, err := catalog(filepath.Join("..", "..", "rogue", "lang", "en.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for ja, en := range have {
+		if a, b := verbs(ja), verbs(en); !maps.Equal(a, b) {
+			t.Errorf("%q: %v\n%q: %v", ja, a, en, b)
 		}
 	}
 }

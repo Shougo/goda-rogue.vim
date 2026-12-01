@@ -713,6 +713,29 @@ function! s:timeless(status) abort
   return substitute(a:status, '時間 \S\+', '', '')
 endfunction
 
+" English (g:goda_rogue#language): the messages and the screen; the
+" names stay Japanese.
+function! s:english() abort
+  let g:goda_rogue#language = 'en'
+  try
+    let g:goda_rogue#prompt_func = function('s:fake_prompt')
+    let s:asked = {}
+    call goda_rogue#start(#{dungeon: 'cave', seed: 'e2e'})
+    if !empty(s:asked)
+      " (A run left behind: not resumed.)
+      call s:answer(2)
+    endif
+    unlet g:goda_rogue#prompt_func
+    call s:check('english message', s:messages(), ['You arrived at 1F.'])
+    call s:check('english status', s:status() =~# '^Atk \d\+  Def ', 1)
+    " (Nothing carried at the start.)
+    call goda_rogue#do('inventory')
+    call s:check('english inventory', s:messages()[-1], 'You carry nothing.')
+  finally
+    unlet g:goda_rogue#language
+  endtry
+endfunction
+
 try
   call s:start()
   call s:actions()
@@ -720,6 +743,7 @@ try
   call s:replays()
   call s:debug()
   call s:broken()
+  call s:english()
 catch
   call add(s:errors, v:throwpoint . ': ' . v:exception)
 endtry

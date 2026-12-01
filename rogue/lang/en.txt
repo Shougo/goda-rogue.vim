@@ -2,4 +2,528 @@
 # Japanese of a format (sayf) keeps its verbs (%s, %d); the English may
 # take its arguments in another order (%[2]s). Lines without English are
 # left Japanese. go run ./cmd/i18n lists what is not here yet.
+
+%sは怒った！	%s got angry!
+痛恨の一撃！	A critical blow!
+%sが突進してきた！	%s charged at you!
+%sには効かなかった。	It had no effect on %s.
+%sに%dのダメージ。	%s took %d damage.
+%sは吹き飛ばされた。	%s was blown away.
+吹き飛ばされた。	You were blown away.
+%sに引き寄せられた！	%s pulled you in!
+%dのダメージ。	You took %d damage.
+%sに倒された	defeated by %s
+ぶつかった。	You bumped into something.
+%sは%sを撃った！	%s shot %s!
+矢は当たらなかった。	The arrow missed.
+%sが当たった。	%s hit you.
+%sは%sに燃やされた！	%s was burned up by %s!
+%sは%sに当たらなかった。	%s missed %s.
+%sが%sに当たった。%dのダメージ。	%s hit %s. %d damage.
+%sは%sになった！	%s became %s!
+睡眠よけの腕輪が眠気を払った。	The Bracelet of Sleepless shook off the drowsiness.
+混乱よけの腕輪が守った。	The bracelet kept the confusion away.
+目つぶしよけの腕輪が守った。	The bracelet kept the blindness away.
+口封じよけの腕輪が守った。	The bracelet kept your mouth free.
+盾が守った。	Your shield protected you.
+%sは口をふさいできた！	%s sealed your mouth!
+%sは目をくらませてきた！	%s dazzled your eyes!
+%sは眠りの霧を吹きかけた！	%s breathed a mist of sleep!
+%sはにらみつけた！	%s glared at you!
+%sは力を吸い取ろうとした！	%s tried to drain your strength!
+予防の力で防いだ。	Your prevention kept it away.
+弱りよけの腕輪が守った。	The bracelet kept the weakness away.
+%sがさらに下がり続ける……。	Your %s keeps falling...
+%sが下がった！	Your %s fell!
+店主「お代を払ってからにしてください。」	Shopkeeper: "Please pay first."
+口が封じられていて命令できない。	Your mouth is sealed: you cannot give orders.
+%s [今]	%s [now]
+%sに「%s」と伝えた。	You told %s: "%s".
+縛り（%s）で、最後の仲間とは別れられない。	The challenge (%s) does not let you part with your last ally.
+%sと別れた。	You parted with %s.
+%sはもう仲間だ。	%s is your ally already.
+これ以上仲間を連れて行けない。	You cannot take more allies along.
+%sが仲間になった！	%s became your ally!
+この階に出るモンスターはいない。	No monster appears on this floor.
+この階に出るモンスター（%dF）	Monsters of this floor (%dF)
+書ける巻物を知らない。	You know no scroll to write.
+何の巻物を書く？	Which scroll do you write?
+「%s」という巻物は知らない。	You know no scroll called "%s".
+%sに「%s」と書いた。	You wrote "%[2]s" on %[1]s.
+%sの祝福が身代わりになった。	The blessing of %s took the blow instead.
+高く飛び上がった！	You jumped high!
+どこかへ飛ばされた。	You were blown somewhere.
+腕輪が爆発した！	The bracelet exploded!
+HPが半分になった。	Your HP was halved.
+%sのHPが半分になった。	The HP of %s was halved.
+%sは消し飛んだ。	%s was blown to pieces.
+耐爆の腕輪が爆風を和らげた。	The blast-proof bracelet softened the blast.
+%sに当たらなかった。	It missed %s.
+水路に落ちてしまった！	You fell into the waterway!
+壁の中から押し出された！	You were pushed out of the wall!
+%sは冷気を吐いた！	%s breathed cold air!
+%sは毒の息を吐いた！	%s breathed poison!
+毒が回った。	The poison spread through you.
+%sは炎を吐いた！	%s breathed fire!
+識別する道具はない。	You have nothing to identify.
+識別帳	Catalog
+縛り（%s）で、それはできない。	The challenge (%s) does not allow that.
+縛りを破った（%s）	broke the challenge (%s)
+%sが仲間になった。	%s became your ally.
+冒険の続きを始めた（%dF、%dターン）。	You play on from the run (%dF, turn %d).
+%sは呪われていて使えない！	%s is cursed: you cannot use it!
+呪いよけの腕輪が呪いをはね返した。	The Bracelet of Curse-proof turned the curse away.
+盾が呪いをはね返した。	Your shield turned the curse away.
+%sの祝福が消えた。	The blessing of %s is gone.
+%sは呪われていて外せない！	%s is cursed: you cannot take it off!
+持ち物の呪いが解けた。	The curses of your items are gone.
+呪われたものはなかった。	Nothing was cursed.
+%sは呪いをかけた！	%s cursed you!
+%sが呪われてしまった！	%s was cursed!
+何も起こらなかった。	Nothing happened.
+%sは消え去った。	%s vanished.
+装備中の武器か盾	the weapon or the shield you wear
+装備中の武器か盾か腕輪	the weapon, the shield or the bracelet you wear
+持ち物（装備中のものも）	your items (those you wear too)
+隣にいると%d%%で%sを%d個呪う。おはらいの巻物を読むと消え去る	Next to you, curses %[3]d of %[2]s at %[1]d%%. Vanishes when you read a scroll of Exorcism
+デバッグ	Debug
+敵を置く場所がない。	There is no room for a monster.
+%sが現れた。	%s appeared.
+フロアを見渡した。	You saw the whole floor.
+すべての道具を識別した。	All items are identified.
+不死身になった。	You are undying now.
+不死身ではなくなった。	You are no longer undying.
+1000G 得た。	You got 1000G.
+敵の動きを止めた。	The monsters stopped.
+敵が動き出した。	The monsters move again.
+%dG 得た。	You got %dG.
+%sが足元に出た。	%s appeared at your feet.
+%sを得た。	You got %s.
+何階へ？	Which floor?
+どの道具？（名前か ID）	Which item? (a name or an ID)
+「%s」は見つからない。	"%s" is not found.
+不死身なので倒れなかった。	You are undying: you did not fall.
+%dF の状態を読み込んだ。	Read the state of %dF.
+HP・攻撃	HP and attack
+攻撃	attack
+ここから敵が強くなっている（%s +%d%%）。	Monsters are stronger from here (%s +%d%%).
+%dF に着いた。	You arrived at %dF.
+冒険は終わった。	The run is over.
+Bot（%s）に交代した。	Bot (%s) took over.
+Bot から交代した。	You took over from the bot.
+足元には何もない。	There is nothing at your feet.
+ここに階段はない。	There are no stairs here.
+%dF を踏破した	cleared %dF
+周りに敵はいない。	There is no enemy around.
+仲間は攻撃しない。	You do not attack your ally.
 空振りした。	You swung at the air.
+連続攻撃！	Another blow!
+攻撃は空振りした。	Your attack swung at the air.
+%sにかわされた。	%s dodged.
+会心の一撃！	A great blow!
+壁を掘った。	You dug the wall.
+体の速さが元に戻った。	Your speed is back to normal.
+体が軽くなった。	You feel lighter.
+目が覚めた。	You woke up.
+かなしばりが解けた。	You can move again.
+混乱が治った。	Your confusion is gone.
+目が見えるようになった。	You can see again.
+無敵の効果が切れた。	Your invincibility is over.
+攻撃が当たるようになった。	Your attacks hit again.
+パワーアップの効果が切れた。	Your power-up is over.
+怒りがおさまった。	Your anger calmed down.
+風が吹いてきた……。	The wind is rising...
+強い風が吹いてきた！　何かが近づいてくる。	A strong wind is blowing! Something is coming.
+風に吹き飛ばされた	blown away by the wind
+%s。	%s.
+口が封じられていて話せない。	Your mouth is sealed: you cannot talk.
+%sがいる。	%s is here.
+%sが落ちている。	%s lies here.
+階段がある。	There are stairs here.
+経験値 %d（次まで %d）	EXP %d (next %d)
+経験値 %d	EXP %d
+攻撃 %d  防御 %d  %s  ちから %d/%d  持ち物 %d/%d  ターン %d（この階 %d）  歩数 %d  時間 %s  向き %s  シード %s	Atk %d  Def %d  %s  Str %d/%d  Items %d/%d  Turn %d (floor %d)  Steps %d  Time %s  Facing %s  Seed %s
+  次の風まで %d	  Wind in %d
+口封じ	Sealed
+  攻撃ダウン(%d)	  Atk down(%d)
+  防御ダウン(%d)	  Def down(%d)
+  パワーアップ(%d)	  Power-up(%d)
+  予防	  Prevention
+  手ぶら	  Empty-handed
+  %s(%d)	  %s(%d)
+  デバッグ	  Debug
+  停止	  Stopped
+%sから抜け出した。	You got free of %s.
+%sに捕まっていて動けない。	%s holds you: you cannot move.
+トラばさみから抜け出した。	You got out of the snare.
+トラばさみにかかっていて動けない。	The snare holds you: you cannot move.
+最大満腹度が少し戻った。	Your max fullness came back a little.
+%sは満腹度を吸おうとした。しかし空腹よけの腕輪が守った。	%s tried to drain your fullness, but the bracelet protected you.
+%sは満腹度を吸おうとした。しかし盾が守った。	%s tried to drain your fullness, but your shield protected you.
+%sに最大満腹度を吸われた！	%s drained your max fullness!
+%sに満腹度を吸われた！	%s drained your fullness!
+%sは%sを食べて成仏した。	%s ate %s and passed on.
+満腹度を%d	fullness by %d
+最大満腹度を%d	max fullness by %d
+隣にいると%d%%で%s吸う。食料を投げると成仏する	Next to you, drains your %[2]s at %[1]d%%. Passes on when you throw it food
+持っていたおにぎりが焼きおにぎりになった。	The rice balls you carried were grilled.
+口から炎を吐いた！	You breathed fire!
+炎は何にも当たらなかった。	The fire hit nothing.
+%sは炎に包まれた。%dのダメージ。	%s was engulfed in flames. %d damage.
+炎に包まれた！	You were engulfed in flames!
+しかし、炎は効かなかった。	But the fire had no effect.
+柱が崩れた。	The pillar crumbled.
+キラキラ壁が崩れた。	The sparkling wall crumbled.
+%sが出てきた。	%s came out.
+%sが出てきた！	%s came out!
+%sは%sだった。	%s was %s.
+何を識別する？	Which item do you identify?
+しかし何も起こらなかった。	But nothing happened.
+%sが何だったか忘れてしまった。	You forgot what %s was.
+%sは燃えて、%sが立ちこめた。	%s burned, and %s filled the air.
+%sの香りが消えた。	The smell of %s is gone.
+重力の香りで、ワープしなかった。	The gravity incense kept you from warping.
+%sはいっぱいだ。	%s is full.
+装備する	Equip
+外す	Take off
+置く	Drop
+飲む	Drink
+読む	Read
+振る	Wave
+食べる	Eat
+投げる	Throw
+拾う	Pick up
+財布に入れる	Put in the purse
+名前をつける	Name
+交換	Swap
+見る	Look
+入れる	Put in
+出す	Take out
+踏む	Step on
+説明	Description
+別れる	Part
+武器	Weapon
+盾	Shield
+腕輪	Bracelet
+矢	Arrow
+草	Grass
+巻物	Scroll
+杖	Staff
+壺	Pot
+食料	Food
+お金	Money
+ついてきて	Follow me
+自由に	Go freely
+待って	Wait
+%sは床に貼りついていて拾えない。	%s is stuck to the floor: you cannot pick it up.
+%sを拾えない！	You cannot pick up %s!
+%sを%d本拾った。	You picked up %[2]d of %[1]s.
+持ち物がいっぱいで、%sを拾えない。	Your items are full: you cannot pick up %s.
+%sを拾った。	You picked up %s.
+店主「%dG です。」	Shopkeeper: "That is %dG."
+%dG を財布に入れた。	You put %dG in the purse.
+%s [足元]	%s [at your feet]
+何も持っていない。	You carry nothing.
+持ち物	Items
+%sを置いて、%sを拾った。	You put down %s and picked up %s.
+どれと交換する？	Which one do you swap with?
+それはもう手元にない。	It is not at hand any more.
+%sを識別した。	You identified %s.
+ここには置けない。	You cannot put it down here.
+%sを置いた。	You put down %s.
+%sを装備した。	You equipped %s.
+%sは呪われていた！	%s was cursed!
+%sを外した。	You took off %s.
+%sが壊れた。	%s broke.
+%sにひびが入った。	%s cracked.
+%sのひびが広がった。	The crack of %s grew.
+ラッキー！	Lucky!
+持ち物がすべて識別された。	All your items are identified.
+%sの呪いが解けた。	The curse of %s is gone.
+%sは呪われていなかった。	%s was not cursed.
+%sは杖を振った！	%s waved a staff!
+魔法弾がはね返った！	The bolt bounced back!
+盾が魔法弾をはね返した！	Your shield bounced the bolt back!
+ワープした。	You warped.
+体が速くなった！	You got faster!
+引き寄せられた。	You were pulled in.
+HPが%d回復した。	You recovered %d HP.
+HPを吸い取られた。	Your HP was drained.
+怒りがわいてきた！	Anger welled up in you!
+HPが%dになった。	Your HP became %d.
+%sには魔法が効かない！	Magic has no effect on %s!
+%sはワープした。	%s warped.
+%sは速くなった！	%s got faster!
+%sは引き寄せられた。	%s was pulled in.
+%sのHPが%d回復した。	%s recovered %d HP.
+%sからHPを%d吸い取った。	You drained %[2]d HP from %[1]s.
+%sは怒り出した！	%s got angry!
+%sの姿が消えた！	%s disappeared!
+%sのHPが%dになった。	The HP of %s became %d.
+%sは%sになった。	%s became %s.
+%sに%dのダメージ。攻撃力が下がり、遅くなった。	%s took %d damage, and got weaker and slower.
+盾が毒を防いだ。	Your shield kept the poison away.
+ちからが%d下がった。	Your strength fell by %d.
+主はレベル%dに下がった。	You fell to level %d.
+口が封じられていて%sことができない。	Your mouth is sealed: you cannot %s.
+%sは消えてしまった。	%s disappeared.
+%sは%sだった！	%s was %s!
+%sが正体を現した！	%s showed its true form!
+階段は消えてしまった。	The stairs disappeared.
+階段は%sだった！	The stairs were %s!
+%sは%sが化けたものだった！	%s was %s in disguise!
+目がよく見えるようになった。	You can see well again.
+%sは経験を吸い取った！	%s drained your experience!
+%sの攻撃は外れた。	%s missed you.
+%sの攻撃は空振りした。	The attack of %s swung at the air.
+%sの攻撃。%dのダメージ。	%s attacks. %d damage.
+反撃した！	You struck back!
+%sにHPを%d吸い取られた。	%s drained %d HP from you.
+%sは%sのHPを%d吸い取った。	%[1]s drained %[3]d HP from %[2]s.
+%sは%sに%dのダメージ。	%[1]s did %[3]d damage to %[2]s.
+%sを倒した。	You defeated %s.
+%sは倒れた。	%s fell.
+%sはレベル%dに上がった。	%s rose to level %d.
+%sを落としてしまった。	You dropped %s.
+何かが光った！	Something flashed!
+主はレベル%dに上がった。	You rose to level %d.
+%sが分裂した！	%s split!
+%sが腐ってしまった！	%s rotted!
+お腹がふくれたが、腐っていた……。	You are full, but it was rotten...
+隣にいると%d%%でおにぎりを%d個腐らせる	Next to you, rots %[2]d rice balls at %[1]d%%
+（おにぎりがなければ、装備以外の道具を腐ったおにぎりに変える）	(with no rice ball, turns an item you do not wear into a rotten rice ball)
+%sの名前	Name of %s
+%sの名前を消した。	You erased the name of %s.
+%sを「%s」と名付けた。	You named %s "%s".
+%sは何かを仕掛けた。	%s set something up.
+同じダンジョンに再挑戦する	Try the same dungeon again
+同じシードでもう一度	Once more with the same seed
+ダンジョンを選ぶ	Choose a dungeon
+結果を見る	See the result
+冒険は終わった（%s）	The run is over (%s)
+慎重	careful
+速攻	speedy
+縛り：%s。	Challenge: %s.
+冒険を再開した。	You resumed the run.
+%sに入れる	Put in %s
+入れるものがない。	You have nothing to put in.
+%sを%sに入れた。	You put %s in %s.
+%sは底から抜けて消えた。	%s fell through the bottom and vanished.
+%sは消えて、HPが全部回復した。	%s vanished, and your HP came all back.
+%sと%sが合成された！	%s and %s were merged!
+%sのひびが直った！	The crack of %s is mended!
+%sには何も入っていない。	There is nothing in %s.
+%sの中	In %s
+%sからは出せない。	You cannot take things out of %s.
+持ち物がいっぱいで、出せない。	Your items are full: you cannot take it out.
+%sを%sから出した。	You took %s out of %s.
+%sは割れた。	%s broke.
+眠りの煙が広がった。	A sleeping smoke spread.
+煙が広がった。	A smoke spread.
+落とし穴ができた。	A pit opened.
+%sの回数が%d増えた。	%s got %d more charges.
+%sの回数が%d減った。	%s lost %d charges.
+%sは%d強くなった。	%s got %d stronger.
+%sは%d弱くなった。	%s got %d weaker.
+%sは%dGになった。	%s became %dG.
+%sは呪われた。	%s was cursed.
+%sのひびが直った。	The crack of %s is mended.
+%sは別の物に変わった。	%s turned into something else.
+問題「%s」。	Problem "%s".
+問題を解いた	solved the problem
+%dターンで解けなかった	could not solve it in %d turns
+この問題の目標は階段ではない。	The goal of this problem is not the stairs.
+%sが目の前に現れた！	%s appeared in front of you!
+%sが舞い降りてきた！	%s swooped down!
+%sの力で生き返った！	You came back to life by %s!
+真空の刃が敵を切り裂いた！	A vacuum blade cut through the enemies!
+フロアの罠がすべて消えた。	All the traps of the floor are gone.
+フロアの敵の気配が分かるようになった。	You sense the monsters of the floor.
+フロアの道具が引き寄せられた。	The items of the floor were drawn to you.
+どれをおにぎりにする？	Which one becomes a rice ball?
+どの壺を大きくする？	Which pot do you enlarge?
+どの壺の中身を出す？	Which pot do you empty?
+どれを祝福する？	Which one do you bless?
+どれをメッキする？	Which one do you plate?
+どれの印の枠を増やす？	Which one gets more seal slots?
+どれの呪いを解く？	Which one do you uncurse?
+どれの印を消す？	Which one loses a seal?
+%sがおにぎりになった。	%s became a rice ball.
+%sが大きくなった。	%s got bigger.
+%sの中身が飛び出した。	What was in %s jumped out.
+%sは祝福された。	%s was blessed.
+%sにサビよけの印が付いた。	%s got the rust-proof seal.
+フロアの敵が引き寄せられた！	The monsters of the floor were drawn to you!
+HPが全回復した。	Your HP came all back.
+お腹がいっぱいになった。	You are full.
+装備の呪いが解けた。	The curses of what you wear are gone.
+ちからが元に戻った。	Your strength is back.
+敵がかなしばりになった！	The enemies are bound!
+体の調子が元に戻った。	Your body is back to normal.
+力がみなぎってきた！	Power is welling up in you!
+悪い状態を防ぐようになった。	You are protected from bad states.
+敵は同士討ちしている……。	The enemies fight each other...
+%sはそっぽを向いて攻撃した。	%s turned away and attacked.
+フロアが大部屋になった！	The floor became one big room!
+周りに罠ができた！	Traps appeared around you!
+%sが成長した！	%s grew!
+%sの印の枠が%dになった。	%s now has %d seal slots.
+どの印を消す？	Which seal do you erase?
+%sの【%s】が消えた。	The [%[2]s] of %[1]s is gone.
+店主が入り口に立ちふさがった。	The shopkeeper blocked the entrance.
+店主「いらっしゃいませ。」	Shopkeeper: "Welcome."
+店主「お代は %dG です。」	Shopkeeper: "That will be %dG."
+払う	Pay
+お金が足りない。	You do not have enough money.
+%dG 払った。	You paid %dG.
+店主「まいどありがとうございます。」	Shopkeeper: "Thank you very much."
+店主「%sを %dG で買い取りましょう。」	Shopkeeper: "I will buy %s for %dG."
+売る	Sell
+売らない	Do not sell
+%sを %dG で売った。	You sold %s for %dG.
+店主「泥棒だ！」	Shopkeeper: "Thief!"
+番犬が放たれた！	The watchdogs were let loose!
+階段の周りに店主が現れた！	Shopkeepers appeared around the stairs!
+%sだ。	It is %s.
+値段 %dG（店の商品）	Price %dG (for sale)
+売値 %dG（値段 %dG）	Sells for %dG (price %dG)
+値段からの候補：%s	Candidates by price: %s
+店主を怒らせてしまった！	You angered the shopkeeper!
+%sだ！	It is %s!
+モンスターハウスだ！	It is a monster house!
+目の前に壁ができた。	A wall rose in front of you.
+壁が崩れた。	The wall crumbled.
+飛びついた！	You leaped!
+階段の場所が分かった。	You know where the stairs are.
+混乱した！	You are confused!
+%sは混乱した！	%s is confused!
+体が重くなった……。	Your body feels heavy...
+%sは遅くなった。	%s got slower.
+眠ってしまった……。	You fell asleep...
+%sは眠ってしまった。	%s fell asleep.
+口が封じられた！	Your mouth is sealed!
+%sは能力を封印された。	%s lost its abilities.
+目が見えなくなった！	You cannot see!
+%sは目が見えなくなった。	%s cannot see.
+かなしばりになった！	You are bound!
+%sはかなしばりになった！	%s is bound!
+無敵になった！	You are invincible!
+%sは無敵になった！	%s is invincible!
+攻撃が当たらなくなった！	Your attacks will not hit!
+%sは攻撃が当たらなくなった！	%s's attacks will not hit!
+混乱	Confused
+睡眠	Asleep
+目つぶし	Blind
+かなしばり	Bound
+同士討ち	Infighting
+無敵	Invincible
+怒り	Angry
+空振り	Whiffing
+透明	Invisible
+%sに捕まった！	%s caught you!
+%sに焼かれて、焼きおにぎりになった。	You were grilled by %s into a grilled rice ball.
+攻撃が当たると%d%%で%dターン捕まえる。離れられない	When it hits, catches you for %[2]d turns at %[1]d%%. You cannot get away
+%sは%sのHPを%d回復した。	%s healed %[3]d HP of %[2]s.
+%sの祈りで%sは%sになった！	By the prayer of %s, %s became %s!
+%sは%sを飲み込んだ。	%s swallowed %s.
+%sに%sを吸い込まれた！	%s sucked in %s!
+%sに%dG を盗まれた！	%s stole %dG from you!
+%sを%sに盗まれた！	%[2]s stole %[1]s from you!
+%sは消えた。	%s vanished.
+矢を装備していない。	You have no arrows equipped.
+%sを撃った。	You shot %s.
+%sを投げた。	You threw %s.
+%sは身をかわした！	%s dodged!
+%sが%sに当たった。	%s hit %s.
+%sの最大HPが上がった。	The max HP of %s went up.
+%sの調子が元に戻った。	%s is back to normal.
+%sの毒が消え、%sは倒れた。	The poison of %s is gone, and %s fell.
+%sの毒が消えた。	The poison of %s is gone.
+祝福の力で%sはなくならなかった。	By the blessing, %s was not used up.
+%sは水に沈んでしまった。	%s sank in the water.
+%sが落ちた。	%s fell.
+%sを見つけた！	You found %s!
+落ちて次の階へ。少しダメージを受ける。	Fall to the next floor, with a little damage.
+爆発して HP が半分になる。	Explodes and halves the HP.
+大爆発して HP が 1/4 になる。	Explodes hugely and quarters the HP.
+しばらく動けなくなる。	Holds you for a while.
+毒矢でダメージを受け、ちからが下がる。	A poison arrow does damage and lowers your strength.
+しばらく眠ってしまう。	Puts you to sleep for a while.
+フロアのどこかへ飛ばされる。	Sends you somewhere on the floor.
+お腹が減る。	Makes you hungry.
+装備している武器と盾がさびる。	Rusts the weapon and the shield you wear.
+持っているおにぎりがすべて腐る（壺の中は無事）。	Rots all the rice balls you carry (not those in pots).
+装備以外の持ち物がどれか呪われる。	Curses an item you do not wear.
+口が封じられる（そのフロアの間、食べる・飲む・読むができない）。	Seals your mouth (for the floor: no eating, drinking or reading).
+しばらく攻撃が当たらなくなる（空振り）。	Your attacks will not hit for a while (whiffing).
+持ち物が 1 つおにぎりになる（装備中の物、壺、食料はならない。敵が踏むと、その敵がおにぎりになる）。踏むと壊れることがある。	Turns an item into a rice ball (not what you wear, pots or food; a monster stepping on it becomes a rice ball). It may break when stepped on.
+%sがある。	There is %s.
+%sを踏んだが、盾が守った。	You stepped on %s, but your shield protected you.
+落とし穴に落ちた。	You fell into a pit.
+爆発に巻き込まれた！	You were caught in an explosion!
+%dのダメージを受けた。	You took %d damage.
+トラばさみにかかった。	You were caught in a snare.
+毒矢が刺さった。	A poison arrow hit you.
+空腹よけの腕輪が守った。	The bracelet protected you from hunger.
+お腹が減った。	You got hungry.
+%sは壊れた。	%s broke.
+%sは%sを踏んだ！	%s stepped on %s!
+%sは落とし穴に落ちていった。	%s fell into a pit.
+%sは爆発に巻き込まれた。	%s was caught in an explosion.
+毒矢が刺さった。%sに%dのダメージ。	A poison arrow hit %s. %d damage.
+%sは動けなくなった。	%s cannot move.
+%sはどこかへ飛ばされた。	%s was blown somewhere.
+%sはおにぎりになった！	%s became a rice ball!
+%sで倒れた	fell to %s
+斜めには魔法弾が出なかった。	No bolt goes out diagonally.
+壁が掘られて、通路ができた。	The wall was dug: a corridor opened.
+%sは倒れたが、また起き上がった！	%s fell, but rose again!
+%sは今にも爆発しそうだ！	%s is about to explode!
+%sが爆発した！	%s exploded!
+%sは%sを投げつけた！	%s threw %s at you!
+%sは当たらなかった。	%s missed.
+%sははね返した！	%s bounced it back!
+%sは道具を狙ったが、盗みよけで防いだ。	%s went for your items, but the theft-proofing kept them.
+%sは%sをつついた！　%sの力がなくなった。	%s pecked at %s! %s lost its power.
+%sは%sをついばんだ！　%sはなくなった。	%s pecked up %s! %s is gone.
+%sは%sをつついた！　%sは%sになった。	%s pecked at %s! %s became %s.
+サビよけの腕輪で守られた。	The rust-proof bracelet protected it.
+サビよけの印で守られた。	The rust-proof seal protected it.
+%sがさびてしまった。	%s rusted.
+%sは様子を見ている。	%s is watching you.
+%sはサビを吹きかけたが、何も起こらなかった。	%s breathed rust, but nothing happened.
+%sはサビを吹きかけたが、%sはサビない。	%s breathed rust, but %s does not rust.
+%sはサビを吹きかけた！	%s breathed rust!
+%sを身をかわしてよけた！	You dodged %s!
+%sを飲んだ。	You drank %s.
+%sを読んだ。	You read %s.
+%sを振った。	You waved %s.
+祝福の力で回数は減らなかった。	By the blessing, the charges did not go down.
+%sの祝福が解けた。	The blessing of %s is gone.
+%sを食べた。	You ate %s.
+最大HPが%d上がった。	Your max HP went up by %d.
+ちからが%d回復した。	Your strength recovered by %d.
+ちからが%d上がった。	Your strength went up by %d.
+フロアが明るくなった。	The floor is lit.
+フロアの水路の水がかれた。	The waterways of the floor dried up.
+識別するものはなかった。	There was nothing to identify.
+お腹がふくれた。	You are full.
+お腹がふくれて、HPが%d回復した。	You are full, and recovered %d HP.
+道具を拾えなくなった！	You cannot pick up items!
+%sが強くなった。	%s got stronger.
+%sと場所が入れ替わった。	You swapped places with %s.
+魔法弾は何にも当たらなかった。	The bolt hit nothing.
+%sを吹き飛ばした。	You blew %s away.
+%sは水路に落ちて、どこかへ流された。	%s fell into a waterway and was carried away.
+%sはぶつかって%dのダメージ。	%s bumped into something. %d damage.
+お腹が減ってきた。	You are getting hungry.
+早く何か食べないと……。	You must eat something soon...
+お腹が減って倒れそうだ！	You are so hungry you could faint!
+空腹でHPが減っている！　何か食べないと……。	Starving, you are losing HP! Eat something...
+飢え死にした	starved to death
+最大満腹度が%d上がった。	Your max fullness went up by %d.
+最大満腹度が%d下がった。	Your max fullness went down by %d.
+%sはワープさせようとしてきた！	%s tried to warp you!
+別の部屋	another room
+敵の多い部屋	the room with the most monsters
+隣にいると%d%%で、殴る代わりに%sへワープさせる（仲間は置いていかれる）	Next to you, warps you to %[2]s at %[1]d%%, instead of hitting (your allies are left behind)
