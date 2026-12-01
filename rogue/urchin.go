@@ -318,15 +318,36 @@ func (g *Game) rustBy(m *Monster, a Ability) bool {
 			its = append(its, it)
 		}
 	}
-	failed := trf("%sはサビを吹きかけたが、何も起こらなかった。", m.Name)
 	if len(its) == 0 || g.wears(EffectNoRust) {
 		if len(its) > 0 {
 			g.use(EffectNoRust)
 		}
-		g.say(failed)
+		g.sayf("%sはサビを吹きかけたが、何も起こらなかった。", m.Name)
 		return true
 	}
 	g.event("rusted %s", m.Def.ID)
+	if g.rustWarded(m, its) {
+		return true
+	}
+	g.sayf("%sはサビを吹きかけた！", m.Name)
+	its, done := g.rustTargets(a, its)
+	if done {
+		return true
+	}
+	for _, it := range its {
+		if g.shielded(it) {
+			continue
+		}
+		it.Upgrade -= a.Values[1]
+		g.sayf("%sがさびてしまった。", g.Name(it))
+	}
+	return true
+}
+
+// rustWarded says whether a seal of サビよけ wards the rust of m off its,
+// the gear worn: born with it, nothing rusts; else the first such seal
+// is taken away instead.
+func (g *Game) rustWarded(m *Monster, its []*Item) bool {
 	for _, it := range its {
 		if s := g.Dungeon.SealOn(it.Def.Seal, it.Def.Category); s != nil && s.Effect == SealNoRust {
 			g.sayf("%sはサビを吹きかけたが、%sはサビない。", m.Name, g.Name(it))
@@ -342,9 +363,16 @@ func (g *Game) rustBy(m *Monster, a Ability) bool {
 			}
 		}
 	}
-	g.sayf("%sはサビを吹きかけた！", m.Name)
+	return false
+}
+
+// rustTargets are the gear of its the rust of a takes: both, or one;
+// or, half of the time for rustOrSeal, a seal of one is taken away
+// instead (done).
+func (g *Game) rustTargets(a Ability, its []*Item) (targets []*Item, done bool) {
 	switch a.Values[2] {
 	case rustBoth:
+		return its, false
 	case rustOrSeal:
 		if g.rng.IntN(2) == 0 {
 			var sealed []*Item
@@ -355,24 +383,14 @@ func (g *Game) rustBy(m *Monster, a Ability) bool {
 			}
 			if len(sealed) == 0 {
 				g.say("何も起こらなかった。")
-				return true
+				return nil, true
 			}
 			it := sealed[g.rng.IntN(len(sealed))]
 			g.eraseSeal(it, g.rng.IntN(len(it.Seals)))
-			return true
+			return nil, true
 		}
-		fallthrough
-	default:
-		its = its[g.rng.IntN(len(its)):][:1]
 	}
-	for _, it := range its {
-		if g.shielded(it) {
-			continue
-		}
-		it.Upgrade -= a.Values[1]
-		g.sayf("%sがさびてしまった。", g.Name(it))
-	}
-	return true
+	return its[g.rng.IntN(len(its)):][:1], false
 }
 
 // sendsBack says whether m may send back what (reflectStaffs, ...), as a
