@@ -26,14 +26,16 @@ func TestNoStale(t *testing.T) {
 
 // TestKeys: the messages of the Go code: a literal said, a format, a
 // constant said, a phrase of a table, the reason of the end of a run, and
-// what the local say of a function says.
+// what the local say of a function says; the texts of the description of
+// an item (info.go).
 func TestKeys(t *testing.T) {
 	keys, err := Keys(filepath.Join("..", "..", "rogue"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, k := range []string{"空振りした。", "%sを飲んだ。", "店主「いらっしゃいませ。」", "ラッキー！",
-		"%sは混乱した！", "%sに倒された", "お腹が減ってきた。", "%sには魔法が効かない！", "%sは%sを踏んだ！"} {
+		"%sは混乱した！", "%sに倒された", "お腹が減ってきた。", "%sには魔法が効かない！", "%sは%sを踏んだ！",
+		"攻撃力 +%d。", "%sを混乱させる。", "飲むと、", "印 %d/%d"} {
 		if !slices.Contains(keys, k) {
 			t.Errorf("no %q", k)
 		}

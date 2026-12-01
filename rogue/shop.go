@@ -415,14 +415,14 @@ func (g *Game) shopInfo(it *Item) []string {
 	var lines []string
 	switch {
 	case it.ForSale:
-		lines = append(lines, fmt.Sprintf("値段 %dG（店の商品）", g.buyPrice(it)))
+		lines = append(lines, trf("値段 %dG（店の商品）", g.buyPrice(it)))
 	case g.shopOpen() && sellPrice(it) > 0:
-		lines = append(lines, fmt.Sprintf("売値 %dG（値段 %dG）", sellPrice(it), price(it)))
+		lines = append(lines, trf("売値 %dG（値段 %dG）", sellPrice(it), price(it)))
 	default:
 		return nil
 	}
 	if !g.identified[it.Def.ID] && it.Def.Price > 0 {
-		lines = append(lines, "値段からの候補："+strings.Join(g.priceCandidates(it), "、"))
+		lines = append(lines, trf("値段からの候補：%s", strings.Join(g.priceCandidates(it), tr("、"))))
 	}
 	return lines
 }

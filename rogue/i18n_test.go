@@ -58,3 +58,26 @@ func TestTranslatedArgs(t *testing.T) {
 		t.Errorf("over %q", g.Over)
 	}
 }
+
+// TestInfoTranslated: the description of an item is translated, its
+// table texts and its lines, with the name as it is.
+func TestInfoTranslated(t *testing.T) {
+	saved := Language
+	t.Cleanup(func() { Language = saved })
+	catalogs.Store("test3", map[string]string{
+		"読むと、": "Read: ",
+		"%sを封印する（敵は特技が、自分は口が封じられる）。": "seals %s.",
+		"読むと、部屋の敵（通路では隣の敵）":          "the enemies of the room",
+		"印 %d/%d": "Seals %d/%d",
+	})
+	Language = "test3"
+	g, _ := roomGame(t, 4, 3)
+	if got := effectText(g.Dungeon.Item("tekifuuin")); got != "seals the enemies of the room." {
+		t.Errorf("effect %q", got)
+	}
+	it := &Item{Def: g.Dungeon.Item("katana")}
+	g.identified[it.Def.ID] = true
+	if lines := strings.Join(g.info(it), "|"); !strings.Contains(lines, "Seals 0/") {
+		t.Errorf("info %q", lines)
+	}
+}
