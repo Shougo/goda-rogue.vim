@@ -97,6 +97,8 @@ type Game struct {
 	hasteSkip bool
 	// distCache keeps the distances worked out (distances).
 	distCache distCache
+	// distQueue is the queue of workOutDistances, kept for the next one.
+	distQueue []int
 	// Stuck is how many more turns the player is caught in a snare;
 	// sprung says whether a trap went off on the last step.
 	Stuck int

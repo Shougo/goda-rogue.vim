@@ -490,21 +490,27 @@ func (g *Game) workOutDistances(to Point, swim bool) []int {
 		return dist
 	}
 	dist[start] = 0
-	queue := []Point{to}
-	for len(queue) > 0 {
-		p := queue[0]
-		queue = queue[1:]
-		pi, _ := g.index(p)
+	// The tiles reached, by index, in the order they are reached: the
+	// queue of the search, kept for the next search (it is asked at every
+	// step of the player).
+	queue := append(g.distQueue[:0], start)
+	for n := 0; n < len(queue); n++ {
+		pi := queue[n]
+		p := Point{pi % l.W, pi / l.W}
 		for _, d := range around {
 			q := p.Add(d)
 			qi, ok := g.index(q)
-			if !ok || dist[qi] >= 0 || !(l.At(q).Walkable() || swim && l.At(q) == TileWater) || !g.clearFrom(p, d) {
+			if !ok || dist[qi] >= 0 {
+				continue
+			}
+			if t := l.Tiles[qi]; !(t.Walkable() || swim && t == TileWater) || !g.clearFrom(p, d) {
 				continue
 			}
 			dist[qi] = dist[pi] + 1
-			queue = append(queue, q)
+			queue = append(queue, qi)
 		}
 	}
+	g.distQueue = queue
 	return dist
 }
 
