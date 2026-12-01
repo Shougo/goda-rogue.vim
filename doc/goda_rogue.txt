@@ -205,12 +205,12 @@ hits an ally, up to the dungeon's limit (3 in the cave).  Looking at an
 ally (|goda-rogue-look|) asks what to tell it: ついてきて (stay by the
 player, fight only the enemies that come next to it, and step off the
 lines of those that charge, pull or shoot from afar; so it does at first),
-自由に (go where it likes and fight the enemies it sees) or 待って (stay there and
-fight the enemies next to it), or 別れる (part with it: it leaves the
-dungeon; a turn).  A sealed mouth gives no orders.  At the end of
-a run, the result screen shows how it ended, the floor, the level, the enemies
-defeated, the turns, the play time and the seed, and under it the floor as it
-was at the end, with the last messages, to see what happened.
+自由に (go where it likes and fight the enemies it sees) or 待って (stay there
+and fight the enemies next to it), or 別れる (part with it: it leaves the
+dungeon; a turn).  A sealed mouth gives no orders.  At the end of a run, the
+result screen shows how it ended, the floor, the level, the enemies defeated,
+the turns, the play time and the seed, and under it the floor as it was at the
+end, with the last messages, to see what happened.
 
 Lingering on a floor does not pay: now and then a monster appears out of
 sight, and it gives nothing for defeating it.  Then the wind blows:
@@ -488,8 +488,8 @@ goda_rogue#records()
 		ends adds its line to "records.tsv" in
 		|g:goda_rogue#data_dir| (tab-separated: date, dungeon,
 		seed, floor, cleared, result, turns, play time in
-		milliseconds, debug, continued, bot, challenge).  Records are only a
-		record: nothing of them goes into a run.
+		milliseconds, debug, continued, bot, challenge).  Records are
+		only a record: nothing of them goes into a run.
 
                                                     *goda_rogue#last_replay()*
 goda_rogue#last_replay()
@@ -499,7 +499,8 @@ goda_rogue#last_replay()
 goda_rogue#build()
 		Build the binary again.  The running one is stopped; the next
 		action starts the new one.  After an update of this plugin, it
-		is built again by itself when it starts (|goda-rogue-install|).
+		is built again by itself when it starts
+		(|goda-rogue-install|).
 
 ==============================================================================
 ACTIONS                                                   *goda-rogue-actions*
@@ -576,32 +577,30 @@ inventory                                               *goda-rogue-inventory*
 		breaking there, and a trap under it goes off on it),
 		財布に入れる (put money in the purse, the gold; no turn),
 		見る or 入れる (see what is in a pot, put an item in it), 置く
-		(drop it), 名前を つける (name a kind not identified: its items show the name
-		after their fake name, 橙の草「混乱?」, until it is
-		identified; asked on the command line, or by
-		g:goda_rogue#prompt_func with "input"; an empty name takes
-		it away; no turn), 説明 (what it is and does: the attack of
-		a weapon, its seals, the effect of a grass; no turn).
-		The items are sorted by kind, each with the glyph of its kind
-		as an icon; a pot shows the icons of what is in it
-		(保存の壺[1]【草草巻】).
-		The item under the player comes last, marked [足元]: it can
-		be picked up (拾う; money: 財布に入れる too), swapped with
-		an item carried (交換: one turn, also offered on the items
-		carried; not in a shop), used or thrown where it lies.  A
-		scroll of identification can identify it too.  A found trap
-		under the player is listed too: 踏む sets it off on purpose.
-		見る lists the items in a pot: one of them can be taken out
-		(出す), and in a pot of keeping (保存の壺) also used or
-		thrown where it is.  A pot of synthesis (合成の壺) gives
-		nothing back: a weapon or a shield put in it first gets
-		the seals and upgrades of another of its kind; every item
-		put in takes room, the merged ones too.  A
-		material (an item with a seal, as a grass) is not
-		merged in it: mixed synthesis (異種合成) is a monster's,
-		as in Shiren.  A pot of healing (回復の壺) restores all
-		HP for each item put in it: the item is gone, and its
-		room in the pot with it.
+		(drop it), 名前を つける (name a kind not identified: its
+		items show the name after their fake name, 橙の草「混乱?」,
+		until it is identified; asked on the command line, or by
+		g:goda_rogue#prompt_func with "input"; an empty name takes it
+		away; no turn), 説明 (what it is and does: the attack of a
+		weapon, its seals, the effect of a grass; no turn).  The items
+		are sorted by kind, each with the glyph of its kind as an
+		icon; a pot shows the icons of what is in it
+		(保存の壺[1]【草草巻】).  The item under the player comes
+		last, marked [足元]: it can be picked up (拾う; money:
+		財布に入れる too), swapped with an item carried (交換: one
+		turn, also offered on the items carried; not in a shop), used
+		or thrown where it lies.  A scroll of identification can
+		identify it too.  A found trap under the player is listed too:
+		踏む sets it off on purpose.  見る lists the items in a pot:
+		one of them can be taken out (出す), and in a pot of keeping
+		(保存の壺) also used or thrown where it is.  A pot of
+		synthesis (合成の壺) gives nothing back: a weapon or a shield
+		put in it first gets the seals and upgrades of another of its
+		kind; every item put in takes room, the merged ones too.  A
+		material (an item with a seal, as a grass) is not merged in
+		it: mixed synthesis (異種合成) is a monster's, as in Shiren.
+		A pot of healing (回復の壺) restores all HP for each item put
+		in it: the item is gone, and its room in the pot with it.
 
 choose {index}                                             *goda-rogue-choose*
 cancel                                                     *goda-rogue-cancel*
@@ -971,15 +970,16 @@ The built-in dungeons:
 	header.txt		The name (名前), the description (説明) and
 				the number of floors (階数): key<TAB>value.
 				Optional: its base (元), the ID of another
-				dungeon, built-in or the user's (user/{name}).  The files the dungeon does
-				not have are the base's: a dungeon may be
-				only a header.txt and the files that differ
-				("deep" has its own tables, monsters and
-				growth, and the cave's items, traps, shops
-				and rules).  A file replaces the base's
-				whole file.  Optional: 調整中, what is left
-				to tune of a dungeon not balanced yet: the
-				menu shows 調整中 by its name.
+				dungeon, built-in or the user's (user/{name}).
+				The files the dungeon does not have are the
+				base's: a dungeon may be only a header.txt and
+				the files that differ ("deep" has its own
+				tables, monsters and growth, and the cave's
+				items, traps, shops and rules).  A file
+				replaces the base's whole file.  Optional:
+				調整中, what is left to tune of a dungeon not
+				balanced yet: the menu shows 調整中 by its
+				name.
 	rules.txt		The rules: the player at the start, HP
 				regeneration, fullness, spawning, the wind,
 				combat constants, the growth table of the
@@ -1023,15 +1023,16 @@ The built-in dungeons:
 				10), and what the pillars and the sparkling
 				walls hide (隠れた道具 and 隠れた罠, the
 				percents of an item and of a trap, default
-				50 and 20; the rest a monster).  The hit rates are percents: of the
-				player (主の命中), of the monsters (敵の命中,
-				on the player and on an ally), and,
-				optional, of the allies (仲間の命中, default
-				敵の命中), of what the player throws and
-				shoots (主の投擲命中, default 主の命中) and
-				of what the monsters shoot (敵の投擲命中,
-				default 敵の命中): key<TAB>value.  A later
-				line overrides an earlier one.
+				50 and 20; the rest a monster).  The hit rates
+				are percents: of the player (主の命中), of the
+				monsters (敵の命中, on the player and on an
+				ally), and, optional, of the allies
+				(仲間の命中, default 敵の命中), of what the
+				player throws and shoots (主の投擲命中,
+				default 主の命中) and of what the monsters
+				shoot (敵の投擲命中, default 敵の命中):
+				key<TAB>value.  A later line overrides an
+				earlier one.
 	monsters.txt		The monsters, a table.  A family is a glyph
 				(字), a kind of it a rank (ランク, 1 to 4).
 				速度 is 鈍足 (every other turn), 通常, 倍速
@@ -1298,19 +1299,18 @@ The built-in dungeons:
 				optional, are the chances (%) that one
 				asleep wakes as the player enters or
 				leaves its room, and on its turn next to
-				the player (- for 50).  落とし物, optional, is what it
-				drops when the player kills it, and how
-				often: 道具:P (P% an item of the floor's
-				item table), お金:P, a kind of items:P
-				(矢:P: an arrow of the floor's item
-				table), the ID of an item:P, なし, or -
-				(rules.txt 落とし物: the percent of an
-				item of the floor's item table, 0 without
-				it).  A monster of the floors that
-				defeats another ranks up.  説明, optional,
-				is what the maker says of it, shown under
-				what its abilities do when the player looks
-				at it (- for none).
+				the player (- for 50).  落とし物, optional, is
+				what it drops when the player kills it, and
+				how often: 道具:P (P% an item of the floor's
+				item table), お金:P, a kind of items:P (矢:P:
+				an arrow of the floor's item table), the ID of
+				an item:P, なし, or - (rules.txt 落とし物: the
+				percent of an item of the floor's item table,
+				0 without it).  A monster of the floors that
+				defeats another ranks up.  説明, optional, is
+				what the maker says of it, shown under what
+				its abilities do when the player looks at it
+				(- for none).
 	monster_table.txt	Which monsters appear on which floors (開始
 				to 終了), by weight (頻度), a table.
 	items.txt		The items, a table.  種類 is the kind of an
@@ -1577,10 +1577,10 @@ happened in it (lines "# turn event": floors, damage, kills, levels, items
 picked up, used or identified, the end), and replaying must make the same.
 Another version of the game, or of the data of the dungeon, may not: such a
 run cannot be resumed nor watched with it.  |goda_rogue#start()| says why
-in short (ゲームが更新された; for a user's dungeon, ダンジョンがない once it is
-removed, ダンジョンが読み込めない, ダンジョンが変わった), puts the error in the
-|:messages| (for a bug report), and offers to save it with |goda_rogue#save_replay()|, to watch it
-with the version that played it.
+in short (ゲームが更新された; for a user's dungeon, ダンジョンがない once it
+is removed, ダンジョンが読み込めない, ダンジョンが変わった), puts the error in
+the |:messages| (for a bug report), and offers to save it with
+|goda_rogue#save_replay()|, to watch it with the version that played it.
 
 At the end of a run, the result screen has it in a line, to share (the
 dungeon, the floor and how it ended, the time, the turns and the seed).
@@ -1658,8 +1658,8 @@ shopkeeper).  Of a trap: 見える.
 
 The states, of a monster or of the player (the line 状態): 混乱=N, 鈍足=N,
 倍速=N, 睡眠=N, 封印, 目つぶし=N, かなしばり=N, 同士討ち=N, 空振り=N (the
-turns left); of the player only: 攻撃ダウン=N, 防御ダウン=N, パワーアップ=N, 予防,
-手ぶら, 千里眼, あかり, 停止 (debug freeze), 不死身 (debug invincible).
+turns left); of the player only: 攻撃ダウン=N, 防御ダウン=N, パワーアップ=N,
+予防, 手ぶら, 千里眼, あかり, 停止 (debug freeze), 不死身 (debug invincible).
 
 The shop is its ID in shops.txt and its area x,y,w,h; its shopkeepers are
 the monsters with 店主.  The monster house is a tile of its room, and
