@@ -565,40 +565,50 @@ func stateTerrain(rows []string) (*Level, Point, error) {
 			}
 		}
 	}
-	// The rooms: the rectangles around the floor and water that touch.
-	seen := make([]bool, len(l.Tiles))
-	for i, t := range l.Tiles {
-		if seen[i] || t != TileRoom && t != TileWater {
-			continue
-		}
-		r := Room{X: i % l.W, Y: i / l.W, W: 1, H: 1}
-		x1, y1 := r.X, r.Y
-		stack := []int{i}
-		seen[i] = true
-		for len(stack) > 0 {
-			j := stack[len(stack)-1]
-			stack = stack[:len(stack)-1]
-			p := Point{j % l.W, j / l.W}
-			r.X, r.Y, x1, y1 = min(r.X, p.X), min(r.Y, p.Y), max(x1, p.X), max(y1, p.Y)
-			for _, d := range []Point{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
-				q := p.Add(d)
-				if q.X < 0 || q.Y < 0 || q.X >= l.W || q.Y >= l.H {
-					continue
-				}
-				k := q.Y*l.W + q.X
-				if !seen[k] && (l.Tiles[k] == TileRoom || l.Tiles[k] == TileWater) {
-					seen[k] = true
-					stack = append(stack, k)
-				}
-			}
-		}
-		r.W, r.H = x1-r.X+1, y1-r.Y+1
-		l.Rooms = append(l.Rooms, r)
-	}
+	l.findRooms()
 	if len(l.Rooms) == 0 {
 		return nil, stairs, fmt.Errorf("state: the terrain has no room")
 	}
 	return l, stairs, nil
+}
+
+// findRooms makes the rooms of a floor read from a state file: the
+// rectangles around the floor and water that touch.
+func (l *Level) findRooms() {
+	seen := make([]bool, len(l.Tiles))
+	for i, t := range l.Tiles {
+		if !seen[i] && (t == TileRoom || t == TileWater) {
+			l.Rooms = append(l.Rooms, l.roomAround(i, seen))
+		}
+	}
+}
+
+// roomAround is the rectangle around the floor and water that touch the
+// tile i, which it marks seen.
+func (l *Level) roomAround(i int, seen []bool) Room {
+	r := Room{X: i % l.W, Y: i / l.W, W: 1, H: 1}
+	x1, y1 := r.X, r.Y
+	stack := []int{i}
+	seen[i] = true
+	for len(stack) > 0 {
+		j := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		p := Point{j % l.W, j / l.W}
+		r.X, r.Y, x1, y1 = min(r.X, p.X), min(r.Y, p.Y), max(x1, p.X), max(y1, p.Y)
+		for _, d := range []Point{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+			q := p.Add(d)
+			if q.X < 0 || q.Y < 0 || q.X >= l.W || q.Y >= l.H {
+				continue
+			}
+			k := q.Y*l.W + q.X
+			if !seen[k] && (l.Tiles[k] == TileRoom || l.Tiles[k] == TileWater) {
+				seen[k] = true
+				stack = append(stack, k)
+			}
+		}
+	}
+	r.W, r.H = x1-r.X+1, y1-r.Y+1
+	return r
 }
 
 // DumpState writes the scene as a state file: the terrain of the whole
