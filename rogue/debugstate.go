@@ -242,41 +242,11 @@ var stateReaders = map[string]func(g *Game, l stateLine, st *stateLoad) error{
 		g.PlayerLevel = n
 		return nil
 	},
-	"経験値": func(g *Game, l stateLine, _ *stateLoad) error {
-		n, err := stateInt(l, 0)
-		if err == nil {
-			g.EXP = n
-		}
-		return err
-	},
-	"HP": func(g *Game, l stateLine, _ *stateLoad) error {
-		a, b, err := stateRatio(l)
-		if err == nil {
-			g.HP, g.MaxHP = a, b
-		}
-		return err
-	},
-	"ちから": func(g *Game, l stateLine, _ *stateLoad) error {
-		a, b, err := stateRatio(l)
-		if err == nil {
-			g.Strength, g.MaxStrength = a, b
-		}
-		return err
-	},
-	"満腹度": func(g *Game, l stateLine, _ *stateLoad) error {
-		a, b, err := stateRatio(l)
-		if err == nil {
-			g.Fullness, g.MaxFullness = a, b
-		}
-		return err
-	},
-	"お金": func(g *Game, l stateLine, _ *stateLoad) error {
-		n, err := stateInt(l, 0)
-		if err == nil {
-			g.Gold = n
-		}
-		return err
-	},
+	"経験値": intField(func(g *Game) *int { return &g.EXP }),
+	"HP":  ratioField(func(g *Game) (*int, *int) { return &g.HP, &g.MaxHP }),
+	"ちから": ratioField(func(g *Game) (*int, *int) { return &g.Strength, &g.MaxStrength }),
+	"満腹度": ratioField(func(g *Game) (*int, *int) { return &g.Fullness, &g.MaxFullness }),
+	"お金":  intField(func(g *Game) *int { return &g.Gold }),
 	"識別":  (*Game).stateIdentified,
 	"持ち物": (*Game).stateInventory,
 	"道具":  (*Game).stateFloorItem,
@@ -448,6 +418,31 @@ func stateInt(l stateLine, i int) (int, error) {
 		return 0, fmt.Errorf("a number expected")
 	}
 	return strconv.Atoi(l.fields[i])
+}
+
+// intField reads a line of a number into the field of the game that
+// field returns.
+func intField(field func(*Game) *int) func(*Game, stateLine, *stateLoad) error {
+	return func(g *Game, l stateLine, _ *stateLoad) error {
+		n, err := stateInt(l, 0)
+		if err == nil {
+			*field(g) = n
+		}
+		return err
+	}
+}
+
+// ratioField reads a line of "a/b" into the two fields of the game that
+// fields returns (as HP and the max HP).
+func ratioField(fields func(*Game) (*int, *int)) func(*Game, stateLine, *stateLoad) error {
+	return func(g *Game, l stateLine, _ *stateLoad) error {
+		a, b, err := stateRatio(l)
+		if err == nil {
+			x, y := fields(g)
+			*x, *y = a, b
+		}
+		return err
+	}
 }
 
 // stateRatio is the field "a/b" of l.
