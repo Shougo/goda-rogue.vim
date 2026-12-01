@@ -1,6 +1,7 @@
 // Command i18n lists the messages of goda-rogue not translated yet into a
 // language (rogue/lang/<language>.txt): the Japanese of each string
-// literal said (say, sayf) or translated (tr), and of each description
+// literal said (say, sayf) or translated (tr, and s:tr() in the Vim
+// script), and of each description
 // (説明) of the built-in data (Shougo 2026-12-01: in the same catalog,
 // not in the data, whose hash then stays), a line each, ready to be
 // filled in after a tab. With -stale, the lines of the file the code and
@@ -18,6 +19,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,16 +29,7 @@ func main() {
 	lang := flag.String("lang", "en", "the language (rogue/lang/<lang>.txt)")
 	stale := flag.Bool("stale", false, "list the lines of the file the code no longer says")
 	flag.Parse()
-	keys, err := Keys("rogue")
-	if err == nil {
-		var more []string
-		more, err = DataKeys("rogue")
-		for _, k := range more {
-			if !slices.Contains(keys, k) {
-				keys = append(keys, k)
-			}
-		}
-	}
+	keys, err := AllKeys(".")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -113,6 +106,49 @@ func Keys(dir string) ([]string, error) {
 			}
 			return true
 		})
+	}
+	return keys, nil
+}
+
+// AllKeys returns the texts to translate of the repository root: of the
+// Go code (Keys), of the data (DataKeys) and of the Vim script
+// (VimKeys), once each.
+func AllKeys(root string) ([]string, error) {
+	keys, err := Keys(filepath.Join(root, "rogue"))
+	if err != nil {
+		return nil, err
+	}
+	data, err := DataKeys(filepath.Join(root, "rogue"))
+	if err != nil {
+		return nil, err
+	}
+	vim, err := VimKeys(filepath.Join(root, "autoload", "goda_rogue.vim"))
+	if err != nil {
+		return nil, err
+	}
+	for _, k := range append(data, vim...) {
+		if !slices.Contains(keys, k) {
+			keys = append(keys, k)
+		}
+	}
+	return keys, nil
+}
+
+// vimTr is a call of s:tr() with a string in single quotes.
+var vimTr = regexp.MustCompile(`s:tr\('((?:[^']|'')*)'\)`)
+
+// VimKeys returns the texts the Vim script file path translates (s:tr()).
+func VimKeys(path string) ([]string, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var keys []string
+	for _, m := range vimTr.FindAllStringSubmatch(string(b), -1) {
+		k := strings.ReplaceAll(m[1], "''", "'")
+		if !slices.Contains(keys, k) {
+			keys = append(keys, k)
+		}
 	}
 	return keys, nil
 }

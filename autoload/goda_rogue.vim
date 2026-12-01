@@ -40,6 +40,16 @@ function! s:request(method, ...) abort
   return call('goda#request', ['rogue', a:method] + a:000)
 endfunction
 
+" {text} (Japanese) in the language of the messages (g:goda_rogue#language),
+" as the plugin translates it.  (cmd/i18n finds the texts given to it.)
+function! s:tr(text) abort
+  try
+    return s:request('tr', a:text)
+  catch
+    return a:text
+  endtry
+endfunction
+
 " The runs are kept in a data directory: the replay file of the last run
 " (also the suspended run), the replays saved by goda_rogue#save_replay(),
 " and those of the runs before (replays/auto).
@@ -206,62 +216,77 @@ function! goda_rogue#start(options = {}) abort
   if type(get(options, 'seed', '')) == v:t_number
     let options.seed = string(options.seed)
   endif
+  call s:menu('start', options)
+endfunction
+
+" ---------------------------------------------------------------------------
+" Menus: those before a run are the plugin's (menu.go).  Each step shows a
+" prompt, whose answer goes back (menu_answer), or calls for what to do:
+" start a run, resume it, watch a bot...
+
+" Start the menus of {mode} ("start" or "continue") with {options}.
+function! s:menu(mode, options) abort
   try
-    let last = s:request('last', goda_rogue#last_replay())
+    let reply = s:request('menu', #{mode: a:mode, options: a:options,
+          \ replay: goda_rogue#last_replay(), data_dir: s:data_dir()})
   catch
     call s:print_error(v:exception)
     return
   endtry
-  if last.state ==# 'suspended'
-    call s:select(printf('中断した冒険があります（%s %dF  %dターン  %s）',
-          \ last.name, last.depth, last.turn, last.time),
-          \ ['再開する', '捨てて新しく始める'],
-          \ {idx -> idx == 1 ? s:resume()
-          \       : idx == 2 ? s:choose_dungeon(options) : 0})
-    return
-  elseif last.state ==# 'broken'
-    " Another version, say: it can still be saved, to watch it with the
-    " version that played it.
-    " (The error is long, and for a bug report: in the messages.)
-    echomsg '[goda-rogue] ' . last.error
-    let what = get(last, 'name', '') !=# '' ? last.name . '：' : ''
-    call s:select('再開できない冒険があります（' . what . get(last, 'reason', '') . '）',
-          \ ['リプレイを保存して新しく始める', '捨てて新しく始める'],
-          \ {idx -> idx == 1 ? s:save_and_choose(options)
-          \       : idx == 2 ? s:choose_dungeon(options) : 0})
-    return
-  endif
-  call s:choose_dungeon(options)
+  call s:menu_do(reply)
 endfunction
 
-function! s:save_and_choose(options) abort
-  if !empty(goda_rogue#save_replay())
-    call s:choose_dungeon(a:options)
-  endif
-endfunction
-
-function! s:choose_dungeon(options) abort
-  let options = a:options
-  if has_key(options, 'dungeon')
-    call s:start_game(options)
-    return
-  endif
+" Answer the prompt of the menus with {answer}: a choice from 1 (0 or less
+" for none), a text (v:null when cancelled), or v:true.
+function! s:menu_answer(answer) abort
   try
-    let dungeons = goda_rogue#dungeons()
-    let game_version = goda_rogue#version()
+    let reply = s:request('menu_answer', a:answer)
   catch
     call s:print_error(v:exception)
     return
   endtry
-  let choices = map(copy(dungeons), {_, d -> s:dungeon_label(d)}) + ['問題を解く']
-  call s:select(printf('ダンジョン（goda-rogue %s）', game_version), choices,
-        \ {idx -> idx > len(dungeons) ? s:choose_problem_set(options)
-        \       : idx > 0 ? s:dungeon_menu(options, dungeons[idx - 1]) : 0})
+  call s:menu_do(reply)
 endfunction
 
-" The sets of problems there are (goda-rogue-problems): a |List| of
-" |Dictionary| with "id", "name" and "problems" (with "id", "title",
-" "description", "goal" and "solved").
+" Do what {reply} of the menus says.
+function! s:menu_do(reply) abort
+  let reply = a:reply
+  if get(reply, 'message', '') !=# ''
+    echomsg '[goda-rogue] ' . reply.message
+  endif
+  let call = get(reply, 'call', '')
+  if call ==# 'start'
+    call s:start_game(reply.options)
+  elseif call ==# 'resume'
+    call s:resume()
+  elseif call ==# 'continue'
+    call s:continue(reply.options)
+  elseif call ==# 'watch_bot'
+    call goda_rogue#watch_bot(reply.options)
+  elseif call ==# 'save_replay'
+    if !empty(goda_rogue#save_replay())
+      call s:menu_answer(v:true)
+    endif
+  elseif has_key(reply, 'prompt')
+    call s:menu_ask(reply.prompt)
+  endif
+endfunction
+
+function! s:menu_ask(prompt) abort
+  if !get(a:prompt, 'input', v:false)
+    call s:select(a:prompt.title, a:prompt.choices, {idx -> s:menu_answer(idx)})
+    return
+  endif
+  let Answer = {text -> s:menu_answer(text)}
+  if !empty(get(g:, 'goda_rogue#prompt_func', ''))
+    call call(g:goda_rogue#prompt_func,
+          \ [#{title: a:prompt.title, input: v:true, default: '', complete: []}, Answer])
+    return
+  endif
+  call s:close_prompt()
+  call timer_start(0, {-> Answer(s:read_text(a:prompt.title, ''))})
+endfunction
+
 function! goda_rogue#problems() abort
   return s:request('problems', s:data_dir())
 endfunction
@@ -276,112 +301,10 @@ function! goda_rogue#retry() abort
     return
   endtry
   if id ==# ''
-    call s:print_error('問題を解いていない。')
+    call s:print_error(s:tr('問題を解いていない。'))
     return
   endif
   call s:start_game(#{problem: id})
-endfunction
-
-" Ask which set of problems, then which problem, and start it.
-function! s:choose_problem_set(options) abort
-  try
-    let sets = goda_rogue#problems()
-  catch
-    call s:print_error(v:exception)
-    return
-  endtry
-  call s:select('問題集', map(copy(sets), {_, ps -> printf('%s（%d/%d）', ps.name,
-        \ len(filter(copy(ps.problems), 'v:val.solved')), len(ps.problems))}),
-        \ {idx -> idx > 0 ? s:choose_problem(a:options, sets[idx - 1]) : 0})
-endfunction
-
-function! s:choose_problem(options, set) abort
-  call s:select(a:set.name, map(copy(a:set.problems),
-        \ {_, p -> printf('%s%s', p.solved ? '[解いた] ' : '', p.title)}),
-        \ {idx -> idx > 0
-        \   ? s:start_game(extend(copy(a:options), #{problem: a:set.problems[idx - 1].id}))
-        \   : s:choose_problem_set(a:options)})
-endfunction
-
-" The name of {dungeon} (an entry of goda_rogue#dungeons()) in the menus:
-" its floors, 調整中 when it is not balanced yet, and ユーザー for one of
-" the user's (user/); one of the user's that cannot be read, as such (its
-" description is why).
-function! s:dungeon_label(dungeon) abort
-  if get(a:dungeon, 'error', '') !=# ''
-    return printf('%s（読み込めない）', a:dungeon.id)
-  endif
-  let tuning = get(a:dungeon, 'tuning', '') !=# '' ? '・調整中' : ''
-  let user = a:dungeon.id =~# '^user/' ? '・ユーザー' : ''
-  return printf('%s（%dF%s%s）', a:dungeon.name, a:dungeon.floors, tuning, user)
-endfunction
-
-" What to do with the dungeon {dungeon} (an entry of goda_rogue#dungeons()):
-" play it, read its description, watch a bot play it, or leave it.
-function! s:dungeon_menu(options, dungeon) abort
-  let options = extend(copy(a:options), #{dungeon: a:dungeon.id})
-  call s:select(s:dungeon_label(a:dungeon),
-        \ ['冒険に出る', '縛りを選んで冒険に出る', '説明を見る', 'Bot の冒険を見る', 'やめる'],
-        \ {idx -> idx == 1 ? s:start_game(options)
-        \       : idx == 2 ? s:choose_challenge(a:options, a:dungeon)
-        \       : idx == 3 ? s:describe_dungeon(a:options, a:dungeon)
-        \       : idx == 4 ? s:choose_bot(options) : 0})
-endfunction
-
-" Ask which challenge (縛り) of {dungeon}, and start a run with it.
-function! s:choose_challenge(options, dungeon) abort
-  let challenges = get(a:dungeon, 'challenges', [])
-  call s:select(s:dungeon_label(a:dungeon) . 'の縛り',
-        \ map(copy(challenges), {_, c -> printf('%s：%s', c.name, c.description)}),
-        \ {idx -> idx > 0
-        \   ? s:start_challenge(a:options, a:dungeon, challenges[idx - 1])
-        \   : s:dungeon_menu(a:options, a:dungeon)})
-endfunction
-
-" Start a run of {dungeon} with {challenge}, asking first the number it
-" asks for (its "ask": 最大HP以下:? and the like).
-function! s:start_challenge(options, dungeon, challenge) abort
-  let options = extend(copy(a:options),
-        \ #{dungeon: a:dungeon.id, challenge: a:challenge.id})
-  if get(a:challenge, 'ask', '') ==# ''
-    return s:start_game(options)
-  endif
-  let title = printf('%s（? に入れる数）', a:challenge.name)
-  let Start = {text -> text is v:null || str2nr(text) < 1
-        \ ? s:choose_challenge(a:options, a:dungeon)
-        \ : s:start_game(extend(options, #{challenge_number: str2nr(text)}))}
-  if !empty(get(g:, 'goda_rogue#prompt_func', ''))
-    call call(g:goda_rogue#prompt_func,
-          \ [#{title: title, input: v:true, default: '', complete: []}, Start])
-    return
-  endif
-  call s:close_prompt()
-  call timer_start(0, {-> Start(s:read_text(title, ''))})
-endfunction
-
-" Ask which bot plays, and watch it.
-function! s:choose_bot(options) abort
-  try
-    let bots = goda#request('rogue', 'bots')
-  catch
-    call s:print_error(v:exception)
-    return
-  endtry
-  call s:select('Bot', map(copy(bots), {_, b -> b.name}),
-        \ {idx -> idx > 0
-        \   ? goda_rogue#watch_bot(extend(copy(a:options), #{style: bots[idx - 1].style}))
-        \   : 0})
-endfunction
-
-" Show the description of {dungeon}, then its menu again.
-function! s:describe_dungeon(options, dungeon) abort
-  let text = a:dungeon.description
-  if get(a:dungeon, 'tuning', '') !=# ''
-    let text .= '（調整中：' . a:dungeon.tuning . '）'
-  endif
-  call s:select(printf('%s： %s', s:dungeon_label(a:dungeon), text),
-        \ ['戻る'],
-        \ {idx -> s:dungeon_menu(a:options, a:dungeon)})
 endfunction
 
 " Show the game buffer in the current window.
@@ -428,8 +351,8 @@ endfunction
 " buffer (a first run), tell where the examples are.
 function! s:hint_mappings() abort
   if empty(filter(maplist(), {_, m -> m.buffer && get(m, 'rhs', '') =~# 'goda_rogue#'}))
-    echomsg '[goda-rogue] キーが割り当てられていません。'
-          \ . ':help goda-rogue-examples を見てください。'
+    echomsg '[goda-rogue] '
+          \ . s:tr('キーが割り当てられていません。:help goda-rogue-examples を見てください。')
   endif
 endfunction
 
@@ -485,8 +408,8 @@ function! goda_rogue#suspend() abort
   call s:close_floats()
   setlocal modifiable
   silent %delete _
-  call setline(1, ['', '  冒険を中断した。', '',
-        \ '  goda_rogue#start() で再開できる。'])
+  call setline(1, ['', '  ' . s:tr('冒険を中断した。'), '',
+        \ '  ' . s:tr('goda_rogue#start() で再開できる。')])
   setlocal nomodifiable
 endfunction
 
@@ -540,7 +463,7 @@ function! goda_rogue#load_state(name = '') abort
   if empty(name)
     let s:complete = map(glob(s:state_dir() . '/*.txt', 1, 1),
           \ {_, v -> fnamemodify(v, ':t:r')})
-    let name = input('状態ファイル: ', '', 'customlist,goda_rogue#_complete_text')
+    let name = input(s:tr('状態ファイル') . ': ', '', 'customlist,goda_rogue#_complete_text')
     if empty(name)
       return
     endif
@@ -649,23 +572,9 @@ endfunction
 " current window.  The run is the player's from there, marked [続き] in the
 " records; its replay starts with the actions of {file}.
 function! goda_rogue#continue(file, turn = 0) abort
-  try
-    let last = s:request('last', goda_rogue#last_replay())
-  catch
-    call s:print_error(v:exception)
-    return
-  endtry
-  let options = #{from: fnamemodify(expand(a:file, 1), ':p'), turn: a:turn,
+  call s:menu('continue', #{from: fnamemodify(expand(a:file, 1), ':p'), turn: a:turn,
         \ replay: goda_rogue#last_replay(),
-        \ keep: get(g:, 'goda_rogue#kept_replays', 50)}
-  if last.state ==# 'suspended'
-    call s:select(printf('中断した冒険があります（%s %dF  %dターン  %s）',
-          \ last.name, last.depth, last.turn, last.time),
-          \ ['捨てて続きを遊ぶ', 'やめる'],
-          \ {idx -> idx == 1 ? s:continue(options) : 0})
-    return
-  endif
-  call s:continue(options)
+        \ keep: get(g:, 'goda_rogue#kept_replays', 50)})
 endfunction
 
 function! s:continue(options) abort
@@ -1067,7 +976,7 @@ function! s:select_many(title, choices, callback) abort
 endfunction
 
 function! s:input_many(title, choices) abort
-  let answer = s:input_choices(a:title, a:choices, '番号（カンマで区切って複数）: ')
+  let answer = s:input_choices(a:title, a:choices, s:tr('番号（カンマで区切って複数）') . ': ')
   let idx = []
   for f in split(answer, '\s*,\s*')
     let n = str2nr(trim(f))
@@ -1118,7 +1027,7 @@ endfunction
 " Ask to choose one of {choices} on the command line, with the list in a
 " window (s:input_choices): the choice, from 1 (0 for none).
 function! s:input_one(title, choices) abort
-  let n = str2nr(trim(s:input_choices(a:title, a:choices, '番号（q か空でやめる）: ')))
+  let n = str2nr(trim(s:input_choices(a:title, a:choices, s:tr('番号（q か空でやめる）') . ': ')))
   return n >= 1 && n <= len(a:choices) ? n : 0
 endfunction
 

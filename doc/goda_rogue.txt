@@ -702,16 +702,16 @@ g:goda_rogue#debug
 
                                                        *g:goda_rogue#language*
 g:goda_rogue#language
-		The language of the messages and descriptions: "" (Japanese)
-		or "en" (English).  The screen stays Japanese: the map,
-		the menus, the status line and the names of items,
-		monsters and seals.  What is translated: the messages,
-		and the descriptions of the built-in dungeons, challenges
-		and problems (those of user dungeons stay as written).  A
-		text not translated yet stays Japanese.  The translations
-		are in "rogue/lang/en.txt" (the Japanese, a tab, the
-		English); "go run ./cmd/i18n" lists the texts not there
-		yet.  Default: "".
+		The language of the texts of the game: "" (Japanese) or
+		"en" (English).  The map and the names of items, monsters
+		and seals stay Japanese (an item or a monster is told by
+		its description).  The rest is translated: the messages,
+		the menus, and the descriptions of the built-in dungeons,
+		challenges and problems (those of user dungeons stay as
+		written).  A text not translated yet stays Japanese.  The
+		translations are in "rogue/lang/en.txt" (the Japanese, a
+		tab, the English); "go run ./cmd/i18n" lists the texts not
+		there yet.  Default: "".
 
                                                      *g:goda_rogue#alert_wait*
 g:goda_rogue#alert_wait

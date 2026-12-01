@@ -48,6 +48,8 @@ type Plugin struct {
 	asking bool
 	// driver is the bot playing the player's run, if one does (drive).
 	driver *Bot
+	// menu is the menus before a run being shown, if any (menu.go).
+	menu *menu
 }
 
 // The choices at the end of a run (overPrompt), and what the Vim script
@@ -251,6 +253,23 @@ func challengeList(d *Dungeon) []map[string]any {
 }
 
 // lastRun reads the replay file path.
+// lastRun is what the replay file path of the last run holds; the run
+// being played says so (starting another is asked for, not resuming it).
+func (p *Plugin) lastRun(path string) LastRun {
+	if p.rec != nil && samePath(p.rec.Path, path) && p.game.Over == "" {
+		return LastRun{State: "playing"}
+	}
+	return lastRun(path)
+}
+
+// menuReply is r, the menus left once there is nothing more to ask.
+func (p *Plugin) menuReply(r MenuReply) MenuReply {
+	if r.Prompt == nil && r.Call != menuSaveReplay {
+		p.menu = nil
+	}
+	return r
+}
+
 func lastRun(path string) LastRun {
 	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
 		return LastRun{State: "none"}
@@ -542,6 +561,12 @@ func (p *Plugin) watchScreen(size Size) Screen {
 //	Screen after it. "suspend" suspends the run, and returns nothing.
 //	last(path): what the replay file path of the last run holds
 //	(LastRun).
+//	tr(text): text (Japanese) in the language of the messages.
+//	menu(options): start the menus before a run (MenuOptions), and
+//	return what to do (MenuReply).
+//	menu_answer(answer): answer the prompt of the menus (a choice from 1,
+//	a text, v:null, or true after save_replay), and return what to do
+//	next.
 //	resume(path, size): resume the suspended run of the replay file
 //	path, and return its Screen.
 //	watch(path, size): watch the replay file path from its start, and
@@ -788,12 +813,48 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			}
 			p.mu.Lock()
 			defer p.mu.Unlock()
-			if p.rec != nil && samePath(p.rec.Path, path) && p.game.Over == "" {
-				// The run being played: starting another is asked
-				// for, not resuming it.
-				return sdk.Generic(LastRun{State: "playing"})
+			return sdk.Generic(p.lastRun(path))
+		},
+		"tr": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var text string
+			if err := sdk.DecodeArgs(params, &text); err != nil {
+				return nil, err
 			}
-			return sdk.Generic(lastRun(path))
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			return tr(text), nil
+		},
+		"menu": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var o MenuOptions
+			if err := sdk.DecodeArgs(params, &o); err != nil {
+				return nil, err
+			}
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			m, r, err := newMenu(o, p.lastRun(o.Replay))
+			p.menu = m
+			if err != nil {
+				p.menu = nil
+				return nil, err
+			}
+			return sdk.Generic(p.menuReply(r))
+		},
+		"menu_answer": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var answer any
+			if len(params) > 0 {
+				answer = params[0]
+			}
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			if p.menu == nil || p.menu.answer == nil {
+				return nil, errors.New("no menu")
+			}
+			r, err := p.menu.answer(menuAnswer(answer))
+			if err != nil {
+				p.menu = nil
+				return nil, err
+			}
+			return sdk.Generic(p.menuReply(r))
 		},
 		"resume": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
 			var path string

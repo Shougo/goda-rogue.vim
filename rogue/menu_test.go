@@ -1,0 +1,158 @@
+package rogue
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+// menuStep answers the menu m with a, and returns the reply.
+func menuStep(t *testing.T, m *menu, a any) MenuReply {
+	t.Helper()
+	r, err := m.answer(menuAnswer(a))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+// TestMenuDungeons: the dungeons, what to do with one, its description and
+// challenges and back, and a run started with a challenge asking its
+// number.
+func TestMenuDungeons(t *testing.T) {
+	m, r, err := newMenu(MenuOptions{Mode: "start", Options: map[string]any{"seed": "s"}}, LastRun{State: "none"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Prompt == nil || r.Prompt.Title != "ダンジョン（goda-rogue "+Version+"）" {
+		t.Fatalf("dungeons %+v", r)
+	}
+	if c := r.Prompt.Choices; c[0] != "はじまりの洞窟（30F）" || c[1] != "奈落の洞窟（50F・調整中）" || c[len(c)-1] != "問題を解く" {
+		t.Errorf("choices %q", c)
+	}
+	r = menuStep(t, m, 1)
+	want := []string{"冒険に出る", "縛りを選んで冒険に出る", "説明を見る", "Bot の冒険を見る", "やめる"}
+	if r.Prompt.Title != "はじまりの洞窟（30F）" || !slices.Equal(r.Prompt.Choices, want) {
+		t.Fatalf("dungeon menu %+v", r.Prompt)
+	}
+	r = menuStep(t, m, 3)
+	if !strings.HasPrefix(r.Prompt.Title, "はじまりの洞窟（30F）： ") || len(r.Prompt.Choices) != 1 {
+		t.Errorf("description %+v", r.Prompt)
+	}
+	r = menuStep(t, m, 1)
+	r = menuStep(t, m, 2)
+	if !strings.HasPrefix(r.Prompt.Choices[0], "合成なし：") {
+		t.Fatalf("challenges %q", r.Prompt.Choices)
+	}
+	low := slices.IndexFunc(r.Prompt.Choices, func(c string) bool { return strings.HasPrefix(c, "最大HP ? 以下") })
+	if r = menuStep(t, m, 0); r.Prompt.Choices[0] != "冒険に出る" {
+		t.Fatalf("back from challenges %+v", r.Prompt)
+	}
+	menuStep(t, m, 2)
+	r = menuStep(t, m, low+1)
+	if !r.Prompt.Input || r.Prompt.Title != "最大HP ? 以下（? に入れる数）" {
+		t.Fatalf("number %+v", r.Prompt)
+	}
+	// Cancelled, or not a number: the challenges again.
+	if r = menuStep(t, m, nil); r.Prompt == nil || r.Prompt.Input {
+		t.Fatalf("cancelled %+v", r)
+	}
+	menuStep(t, m, low+1)
+	if r = menuStep(t, m, "x"); r.Prompt == nil || r.Prompt.Input {
+		t.Fatalf("not a number %+v", r)
+	}
+	menuStep(t, m, low+1)
+	r = menuStep(t, m, "80")
+	if r.Call != menuStart || r.Options["dungeon"] != "cave" || r.Options["challenge"] != "lowhp" ||
+		r.Options["challenge_number"] != 80 || r.Options["seed"] != "s" {
+		t.Errorf("start %+v", r)
+	}
+}
+
+// TestMenuBotsProblems: a bot to watch; the problems, and back.
+func TestMenuBotsProblems(t *testing.T) {
+	m, _, err := newMenu(MenuOptions{Mode: "start"}, LastRun{State: "none"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	menuStep(t, m, 1)
+	r := menuStep(t, m, 4)
+	if r.Prompt.Title != "Bot" || len(r.Prompt.Choices) != 2 {
+		t.Fatalf("bots %+v", r.Prompt)
+	}
+	if r = menuStep(t, m, 2); r.Call != menuWatchBot || r.Options["style"] != "reckless" || r.Options["dungeon"] != "cave" {
+		t.Errorf("bot %+v", r)
+	}
+
+	m, r, _ = newMenu(MenuOptions{Mode: "start", DataDir: t.TempDir()}, LastRun{State: "none"})
+	r = menuStep(t, m, len(r.Prompt.Choices))
+	if r.Prompt.Title != "問題集" || r.Prompt.Choices[0] != "はじめての問題（0/7）" {
+		t.Fatalf("problem sets %+v", r.Prompt)
+	}
+	r = menuStep(t, m, 1)
+	if r = menuStep(t, m, 0); r.Prompt.Title != "問題集" {
+		t.Fatalf("back %+v", r.Prompt)
+	}
+	menuStep(t, m, 1)
+	if r = menuStep(t, m, 2); r.Call != menuStart || r.Options["problem"] != "basics/02" {
+		t.Errorf("problem %+v", r)
+	}
+}
+
+// TestMenuLastRun: the run left behind, resumed or not; one that cannot
+// be, saved first; a dungeon given starts at once; continue.
+func TestMenuLastRun(t *testing.T) {
+	last := LastRun{State: "suspended", Name: "はじまりの洞窟", Depth: 3, Turn: 120, Time: "0:05"}
+	m, r, _ := newMenu(MenuOptions{Mode: "start", Options: map[string]any{"dungeon": "cave"}}, last)
+	if r.Prompt.Title != "中断した冒険があります（はじまりの洞窟 3F  120ターン  0:05）" {
+		t.Errorf("suspended %q", r.Prompt.Title)
+	}
+	if r := menuStep(t, m, 1); r.Call != menuResume {
+		t.Errorf("resume %+v", r)
+	}
+	m, _, _ = newMenu(MenuOptions{Mode: "start", Options: map[string]any{"dungeon": "cave"}}, last)
+	if r := menuStep(t, m, 2); r.Call != menuStart || r.Options["dungeon"] != "cave" {
+		t.Errorf("new run %+v", r)
+	}
+
+	broken := LastRun{State: "broken", Name: "user/mycave", Reason: reasonNoDungeon, Error: "no such dungeon"}
+	m, r, _ = newMenu(MenuOptions{Mode: "start"}, broken)
+	if r.Prompt.Title != "再開できない冒険があります（user/mycave：ダンジョンがない）" || r.Message != "no such dungeon" {
+		t.Errorf("broken %+v", r)
+	}
+	if r = menuStep(t, m, 1); r.Call != menuSaveReplay {
+		t.Fatalf("save %+v", r)
+	}
+	if r = menuStep(t, m, true); r.Prompt == nil || !strings.HasPrefix(r.Prompt.Title, "ダンジョン") {
+		t.Errorf("after saving %+v", r)
+	}
+
+	m, r, _ = newMenu(MenuOptions{Mode: "continue", Options: map[string]any{"from": "f"}}, last)
+	if !slices.Equal(r.Prompt.Choices, []string{"捨てて続きを遊ぶ", "やめる"}) {
+		t.Errorf("continue %q", r.Prompt.Choices)
+	}
+	if r = menuStep(t, m, 1); r.Call != menuContinue || r.Options["from"] != "f" {
+		t.Errorf("continued %+v", r)
+	}
+	if _, r, _ = newMenu(MenuOptions{Mode: "continue"}, LastRun{State: "none"}); r.Call != menuContinue {
+		t.Errorf("continue at once %+v", r)
+	}
+}
+
+// TestMenuAnswer: the answers of the Vim script.
+func TestMenuAnswer(t *testing.T) {
+	for _, c := range []struct {
+		a      any
+		choice int
+		text   string
+		ok     bool
+	}{
+		{int64(2), 1, "", true}, {uint64(1), 0, "", true}, {int64(0), -1, "", true}, {int64(-1), -1, "", true},
+		{float64(3), 2, "", true}, {"80", -1, "80", true}, {nil, -1, "", false}, {true, -1, "", true},
+	} {
+		choice, text, ok := menuAnswer(c.a)
+		if choice != c.choice || text != c.text || ok != c.ok {
+			t.Errorf("%#v: %d %q %v", c.a, choice, text, ok)
+		}
+	}
+}

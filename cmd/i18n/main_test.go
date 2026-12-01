@@ -9,15 +9,10 @@ import (
 // TestNoStale: every message of the English catalog is one the code says
 // (a message changed in Japanese leaves its translation behind).
 func TestNoStale(t *testing.T) {
-	keys, err := Keys(filepath.Join("..", "..", "rogue"))
+	keys, err := AllKeys(filepath.Join("..", ".."))
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := DataKeys(filepath.Join("..", "..", "rogue"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	keys = append(keys, data...)
 	have, err := catalog(filepath.Join("..", "..", "rogue", "lang", "en.txt"))
 	if err != nil {
 		t.Fatal(err)
@@ -26,6 +21,17 @@ func TestNoStale(t *testing.T) {
 		if !slices.Contains(keys, k) {
 			t.Errorf("stale: %q", k)
 		}
+	}
+}
+
+// TestVimKeys: the texts of the Vim script are found.
+func TestVimKeys(t *testing.T) {
+	keys, err := VimKeys(filepath.Join("..", "..", "autoload", "goda_rogue.vim"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(keys, "冒険を中断した。") || len(keys) < 7 {
+		t.Errorf("%q", keys)
 	}
 }
 

@@ -1,0 +1,341 @@
+package rogue
+
+import (
+	"fmt"
+	"maps"
+	"path/filepath"
+	"strconv"
+	"strings"
+)
+
+// The menus before a run: the run left behind, the dungeons, what to do
+// with one, its challenges, the problems and the bots. They were the Vim
+// script's; they are the plugin's now (Shougo 2026-12-01), tested here
+// and translated as the messages are. The Vim script shows each Prompt,
+// sends the answer back (menu_answer), and does what a MenuReply calls
+// for: start a run, resume it, watch a bot...
+
+// MenuOptions are what the Vim script starts the menus with.
+type MenuOptions struct {
+	// Mode is "start" (goda_rogue#start()) or "continue"
+	// (goda_rogue#continue(): only the run left behind is asked about).
+	Mode string `json:"mode"`
+	// Options are the options of the run (goda_rogue#start()), passed
+	// back with what the menus add: dungeon, challenge,
+	// challenge_number, problem, style.
+	Options map[string]any `json:"options"`
+	// Replay is the replay file of the last run.
+	Replay string `json:"replay"`
+	// DataDir is the data directory (the problems solved).
+	DataDir string `json:"data_dir"`
+}
+
+// MenuReply is what the Vim script does after a step of the menus: shows
+// Prompt, or calls Call with Options ("start", "resume", "continue",
+// "watch_bot"; "save_replay" saves the replay of the last run, then
+// answers true to go on), with Message in the messages first. An empty
+// one: the menus are left.
+type MenuReply struct {
+	Prompt  *Prompt        `json:"prompt,omitempty"`
+	Call    string         `json:"call,omitempty"`
+	Options map[string]any `json:"options,omitempty"`
+	Message string         `json:"message,omitempty"`
+}
+
+// The calls of a MenuReply.
+const (
+	menuStart      = "start"
+	menuResume     = "resume"
+	menuContinue   = "continue"
+	menuWatchBot   = "watch_bot"
+	menuSaveReplay = "save_replay"
+)
+
+// menu is the menus being shown: the options, and what the answer to the
+// prompt shown does.
+type menu struct {
+	opts MenuOptions
+	// answer takes the answer: a choice from 0 (-1: none, cancelled),
+	// or the text of an Input prompt (ok false: cancelled), or true
+	// after save_replay.
+	answer func(choice int, text string, ok bool) (MenuReply, error)
+}
+
+// newMenu starts the menus, the last run being last.
+func newMenu(o MenuOptions, last LastRun) (*menu, MenuReply, error) {
+	if o.Options == nil {
+		o.Options = map[string]any{}
+	}
+	m := &menu{opts: o}
+	if o.Mode == menuContinue {
+		if last.State != "suspended" {
+			return m, m.call(menuContinue, nil), nil
+		}
+		return m, m.ask(suspendedTitle(last), []string{tr("捨てて続きを遊ぶ"), tr("やめる")},
+			func(i int) (MenuReply, error) {
+				if i == 0 {
+					return m.call(menuContinue, nil), nil
+				}
+				return MenuReply{}, nil
+			}), nil
+	}
+	switch last.State {
+	case "suspended":
+		return m, m.ask(suspendedTitle(last), []string{tr("再開する"), tr("捨てて新しく始める")},
+			func(i int) (MenuReply, error) {
+				switch i {
+				case 0:
+					return MenuReply{Call: menuResume}, nil
+				case 1:
+					return m.dungeons()
+				}
+				return MenuReply{}, nil
+			}), nil
+	case "broken":
+		// Another version, say: it can still be saved, to watch it with
+		// the version that played it. (The error is long, and for a bug
+		// report: in the messages.)
+		what := ""
+		if last.Name != "" {
+			what = last.Name + "："
+		}
+		r := m.ask(fmt.Sprintf(tr("再開できない冒険があります（%s%s）"), what, tr(last.Reason)),
+			[]string{tr("リプレイを保存して新しく始める"), tr("捨てて新しく始める")},
+			func(i int) (MenuReply, error) {
+				switch i {
+				case 0:
+					m.answer = func(int, string, bool) (MenuReply, error) { return m.dungeons() }
+					return MenuReply{Call: menuSaveReplay}, nil
+				case 1:
+					return m.dungeons()
+				}
+				return MenuReply{}, nil
+			})
+		r.Message = last.Error
+		return m, r, nil
+	}
+	r, err := m.dungeons()
+	return m, r, err
+}
+
+// suspendedTitle asks about the run left behind.
+func suspendedTitle(last LastRun) string {
+	return fmt.Sprintf(tr("中断した冒険があります（%s %dF  %dターン  %s）"), last.Name, last.Depth, last.Turn, last.Time)
+}
+
+// ask shows a prompt of choices, whose choice (from 0; -1 for none) goes
+// to pick.
+func (m *menu) ask(title string, choices []string, pick func(int) (MenuReply, error)) MenuReply {
+	m.answer = func(i int, _ string, _ bool) (MenuReply, error) { return pick(i) }
+	return MenuReply{Prompt: &Prompt{Title: title, Choices: choices}}
+}
+
+// call returns the reply calling call with the options and more.
+func (m *menu) call(call string, more map[string]any) MenuReply {
+	opts := maps.Clone(m.opts.Options)
+	maps.Copy(opts, more)
+	return MenuReply{Call: call, Options: opts}
+}
+
+// menuDungeon is a dungeon of the menus: loaded, or why not (a user's).
+type menuDungeon struct {
+	id  string
+	d   *Dungeon
+	err error
+}
+
+// label is the name of the dungeon in the menus: its floors, 調整中 when
+// it is not balanced yet, and ユーザー for one of the user's; one that
+// cannot be read, as such.
+func (e menuDungeon) label() string {
+	if e.err != nil {
+		return fmt.Sprintf(tr("%s（読み込めない）"), e.id)
+	}
+	more := ""
+	if e.d.Tuning != "" {
+		more += tr("・調整中")
+	}
+	if strings.HasPrefix(e.id, UserPrefix) {
+		more += tr("・ユーザー")
+	}
+	return fmt.Sprintf("%s（%dF%s）", e.d.Name, e.d.Floors, more)
+}
+
+// dungeons asks which dungeon, or to solve problems; with a dungeon in
+// the options, it starts at once.
+func (m *menu) dungeons() (MenuReply, error) {
+	if _, ok := m.opts.Options["dungeon"]; ok {
+		return m.call(menuStart, nil), nil
+	}
+	var list []menuDungeon
+	for _, id := range allDungeons() {
+		d, err := loadDungeon(id)
+		if err != nil && !strings.HasPrefix(id, UserPrefix) {
+			return MenuReply{}, fmt.Errorf("dungeon %q: %w", id, err)
+		}
+		list = append(list, menuDungeon{id, d, err})
+	}
+	var choices []string
+	for _, e := range list {
+		choices = append(choices, e.label())
+	}
+	choices = append(choices, tr("問題を解く"))
+	return m.ask(fmt.Sprintf(tr("ダンジョン（goda-rogue %s）"), Version), choices,
+		func(i int) (MenuReply, error) {
+			switch {
+			case i == len(list):
+				return m.problemSets()
+			case i >= 0:
+				return m.dungeonMenu(list[i]), nil
+			}
+			return MenuReply{}, nil
+		}), nil
+}
+
+// dungeonMenu asks what to do with the dungeon e: play it, with a
+// challenge or not, read its description, or watch a bot play it.
+func (m *menu) dungeonMenu(e menuDungeon) MenuReply {
+	return m.ask(e.label(),
+		[]string{tr("冒険に出る"), tr("縛りを選んで冒険に出る"), tr("説明を見る"), tr("Bot の冒険を見る"), tr("やめる")},
+		func(i int) (MenuReply, error) {
+			switch i {
+			case 0:
+				return m.call(menuStart, map[string]any{"dungeon": e.id}), nil
+			case 1:
+				return m.challenges(e), nil
+			case 2:
+				return m.describe(e), nil
+			case 3:
+				return m.bots(e), nil
+			}
+			return MenuReply{}, nil
+		})
+}
+
+// challenges asks which challenge (縛り) of the dungeon e, then the
+// number it asks for, if any, and starts a run with it.
+func (m *menu) challenges(e menuDungeon) MenuReply {
+	var cs []*Challenge
+	if e.d != nil {
+		cs = e.d.Challenges
+	}
+	var choices []string
+	for _, c := range cs {
+		choices = append(choices, c.Name+"："+tr(c.Description))
+	}
+	return m.ask(fmt.Sprintf(tr("%sの縛り"), e.label()), choices, func(i int) (MenuReply, error) {
+		if i < 0 || i >= len(cs) {
+			return m.dungeonMenu(e), nil
+		}
+		c := cs[i]
+		start := map[string]any{"dungeon": e.id, "challenge": c.ID}
+		if c.Ask == "" {
+			return m.call(menuStart, start), nil
+		}
+		m.answer = func(_ int, text string, ok bool) (MenuReply, error) {
+			n, err := strconv.Atoi(strings.TrimSpace(text))
+			if !ok || err != nil || n < 1 {
+				return m.challenges(e), nil
+			}
+			start["challenge_number"] = n
+			return m.call(menuStart, start), nil
+		}
+		return MenuReply{Prompt: &Prompt{Title: fmt.Sprintf(tr("%s（? に入れる数）"), c.Name), Input: true}}, nil
+	})
+}
+
+// describe shows the description of the dungeon e, then its menu again.
+func (m *menu) describe(e menuDungeon) MenuReply {
+	text := ""
+	switch {
+	case e.err != nil:
+		text = e.err.Error()
+	default:
+		text = tr(e.d.Description)
+		if e.d.Tuning != "" {
+			text += fmt.Sprintf(tr("（調整中：%s）"), e.d.Tuning)
+		}
+	}
+	return m.ask(e.label()+"： "+text, []string{tr("戻る")},
+		func(int) (MenuReply, error) { return m.dungeonMenu(e), nil })
+}
+
+// bots asks which bot plays the dungeon e, to watch it.
+func (m *menu) bots(e menuDungeon) MenuReply {
+	styles := []BotStyle{BotCareful, BotReckless}
+	var choices []string
+	for _, s := range styles {
+		choices = append(choices, tr(botNames[s]))
+	}
+	return m.ask("Bot", choices, func(i int) (MenuReply, error) {
+		if i < 0 || i >= len(styles) {
+			return MenuReply{}, nil
+		}
+		return m.call(menuWatchBot, map[string]any{"dungeon": e.id, "style": styles[i].String()}), nil
+	})
+}
+
+// problemSets asks which set of problems, then which problem, and starts
+// it.
+func (m *menu) problemSets() (MenuReply, error) {
+	sets, err := ProblemSets(userProblemDir(userDungeonDir))
+	if err != nil {
+		return MenuReply{}, err
+	}
+	solved := solvedProblems(filepath.Join(m.opts.DataDir, problemsFile))
+	var choices []string
+	for _, s := range sets {
+		n := 0
+		for _, p := range s.Problems {
+			if solved[p.ID()] {
+				n++
+			}
+		}
+		choices = append(choices, fmt.Sprintf("%s（%d/%d）", s.Name, n, len(s.Problems)))
+	}
+	return m.ask(tr("問題集"), choices, func(i int) (MenuReply, error) {
+		if i < 0 || i >= len(sets) {
+			return MenuReply{}, nil
+		}
+		return m.problems(sets[i], solved), nil
+	}), nil
+}
+
+// problems asks which problem of the set s.
+func (m *menu) problems(s *ProblemSet, solved map[string]bool) MenuReply {
+	var choices []string
+	for _, p := range s.Problems {
+		mark := ""
+		if solved[p.ID()] {
+			mark = tr("[解いた] ")
+		}
+		choices = append(choices, mark+p.Title)
+	}
+	return m.ask(s.Name, choices, func(i int) (MenuReply, error) {
+		if i < 0 || i >= len(s.Problems) {
+			return m.problemSets()
+		}
+		return m.call(menuStart, map[string]any{"problem": s.Problems[i].ID()}), nil
+	})
+}
+
+// menuAnswer reads an answer of the Vim script: a choice from 1 (0 or
+// less: none), a text (v:null: cancelled), or true.
+func menuAnswer(a any) (choice int, text string, ok bool) {
+	switch v := a.(type) {
+	case nil:
+		return -1, "", false
+	case bool:
+		return -1, "", v
+	case string:
+		return -1, v, true
+	case float64:
+		return max(int(v)-1, -1), "", true
+	case float32:
+		return max(int(v)-1, -1), "", true
+	}
+	if n, err := strconv.ParseInt(fmt.Sprint(a), 10, 64); err == nil {
+		return max(int(n)-1, -1), "", true
+	}
+	return -1, "", false
+}
