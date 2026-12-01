@@ -1,0 +1,138 @@
+// Command i18n lists the messages of goda-rogue not translated yet into a
+// language (rogue/lang/<language>.txt): the Japanese of each string
+// literal said (say, sayf) or translated (tr), a line each, ready to be
+// filled in after a tab. With -stale, the lines of the file the code no
+// longer says.
+//
+//	go run ./cmd/i18n [-lang en] [-stale]
+package main
+
+import (
+	"bufio"
+	"flag"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+func main() {
+	lang := flag.String("lang", "en", "the language (rogue/lang/<lang>.txt)")
+	stale := flag.Bool("stale", false, "list the lines of the file the code no longer says")
+	flag.Parse()
+	keys, err := Keys("rogue")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	have, err := catalog(filepath.Join("rogue", "lang", *lang+".txt"))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	if *stale {
+		for _, k := range slices.Sorted(func(yield func(string) bool) {
+			for k := range have {
+				if !yield(k) {
+					return
+				}
+			}
+		}) {
+			if !slices.Contains(keys, k) {
+				fmt.Println(escape(k))
+			}
+		}
+		return
+	}
+	n := 0
+	for _, k := range keys {
+		if _, ok := have[k]; !ok {
+			fmt.Println(escape(k) + "\t")
+			n++
+		}
+	}
+	fmt.Fprintf(os.Stderr, "%d of %d messages not in %s\n", n, len(keys), *lang)
+}
+
+// Keys returns the messages of the Go files of dir (not the tests): the
+// string literals that say, sayf and tr take first, in the order they
+// come, once each.
+func Keys(dir string) ([]string, error) {
+	fset := token.NewFileSet()
+	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	if err != nil {
+		return nil, err
+	}
+	var keys []string
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, file, nil, 0)
+		if err != nil {
+			return nil, err
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if !ok || len(call.Args) == 0 {
+				return true
+			}
+			name := ""
+			switch fn := call.Fun.(type) {
+			case *ast.SelectorExpr:
+				name = fn.Sel.Name
+			case *ast.Ident:
+				name = fn.Name
+			}
+			if name != "say" && name != "sayf" && name != "tr" {
+				return true
+			}
+			lit, ok := call.Args[0].(*ast.BasicLit)
+			if !ok || lit.Kind != token.STRING {
+				return true
+			}
+			s, err := strconv.Unquote(lit.Value)
+			if err == nil && !slices.Contains(keys, s) {
+				keys = append(keys, s)
+			}
+			return true
+		})
+	}
+	return keys, nil
+}
+
+// catalog reads the translations of the file path, as rogue/i18n.go does.
+func catalog(path string) (map[string]string, error) {
+	f, err := os.Open(path)
+	if os.IsNotExist(err) {
+		return map[string]string{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	c := map[string]string{}
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		line := sc.Text()
+		ja, tr, ok := strings.Cut(line, "\t")
+		if !ok || strings.HasPrefix(line, "#") || tr == "" {
+			continue
+		}
+		c[unescape(ja)] = tr
+	}
+	return c, sc.Err()
+}
+
+func escape(s string) string {
+	return strings.NewReplacer(`\`, `\\`, "\t", `\t`, "\n", `\n`).Replace(s)
+}
+
+func unescape(s string) string {
+	return strings.NewReplacer(`\t`, "\t", `\n`, "\n", `\\`, `\`).Replace(s)
+}

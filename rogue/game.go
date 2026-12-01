@@ -1236,6 +1236,8 @@ func (g *Game) beginAction() {
 
 // say adds msg (a sentence) to the messages of the action, and to the log.
 func (g *Game) say(msg string) {
+	// (A whole message, as it is: its translation, if any (i18n.go).)
+	msg = tr(msg)
 	g.Message += msg
 	g.Log = append(g.Log, msg)
 	if n := len(g.Log) - maxLog; n > 0 {

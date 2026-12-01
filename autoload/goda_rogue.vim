@@ -35,6 +35,8 @@ let s:float_bufs = {}
 " (g:goda_rogue#data_dir/dungeons, a directory each, user/{name}).
 function! s:request(method, ...) abort
   call goda#request('rogue', 'user_dungeons', s:data_dir() . '/dungeons')
+  " (And the language of the messages: g:goda_rogue#language.)
+  call goda#request('rogue', 'language', get(g:, 'goda_rogue#language', ''))
   return call('goda#request', ['rogue', a:method] + a:000)
 endfunction
 

@@ -1,0 +1,5 @@
+# The English messages: the Japanese, a tab, the English (i18n.go). The
+# Japanese of a format (sayf) keeps its verbs (%s, %d); the English may
+# take its arguments in another order (%[2]s). Lines without English are
+# left Japanese. go run ./cmd/i18n lists what is not here yet.
+空振りした。	You swung at the air.

@@ -668,6 +668,16 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			}
 			return p.game.Problem.ID(), nil
 		},
+		"language": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var lang string
+			if err := sdk.DecodeArgs(params, &lang); err != nil {
+				return nil, err
+			}
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			Language = lang
+			return nil, nil
+		},
 		"user_dungeons": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
 			var dir string
 			if err := sdk.DecodeArgs(params, &dir); err != nil {

@@ -1,0 +1,68 @@
+package rogue
+
+import (
+	"embed"
+	"fmt"
+	"strings"
+	"sync"
+)
+
+// The messages in other languages than Japanese (Shougo 2026-12-01: the
+// messages only; the names of items, monsters and seals stay as they
+// are). The Japanese text is the key, as gettext's: lang/<language>.txt
+// has its translations, a line each, the Japanese and the translation
+// separated by a tab (\t and \n written so in them). A message without a
+// translation stays Japanese, so the translations can come a little at a
+// time. A message made of parts is said with sayf, its format the key:
+// the translation may change the order of its arguments (%[2]s).
+
+//go:embed lang
+var langFS embed.FS
+
+// Language is the language of the messages: "" (Japanese) or the name of
+// a file of lang, "en". Vim sets it (g:goda_rogue#language).
+var Language string
+
+// catalogs are the translations read, by language.
+var catalogs sync.Map
+
+// catalog returns the translations of the language lang (nil for
+// Japanese, or one that has none).
+func catalog(lang string) map[string]string {
+	if lang == "" || lang == "ja" {
+		return nil
+	}
+	if c, ok := catalogs.Load(lang); ok {
+		return c.(map[string]string)
+	}
+	c := map[string]string{}
+	if b, err := langFS.ReadFile("lang/" + lang + ".txt"); err == nil {
+		for _, line := range strings.Split(string(b), "\n") {
+			ja, tr, ok := strings.Cut(line, "\t")
+			if !ok || strings.HasPrefix(line, "#") || tr == "" {
+				continue
+			}
+			c[unescapeTSV(ja)] = unescapeTSV(tr)
+		}
+	}
+	catalogs.Store(lang, c)
+	return c
+}
+
+// unescapeTSV reads \t and \n of a line of a catalog.
+func unescapeTSV(s string) string {
+	return strings.NewReplacer(`\t`, "\t", `\n`, "\n", `\\`, `\`).Replace(s)
+}
+
+// tr returns the text s (Japanese) in the language of the messages.
+func tr(s string) string {
+	if t, ok := catalog(Language)[s]; ok {
+		return t
+	}
+	return s
+}
+
+// sayf says the message of the format (Japanese, the key), with args.
+func (g *Game) sayf(format string, args ...any) {
+	g.say(fmt.Sprintf(tr(format), args...))
+}

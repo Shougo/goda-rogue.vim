@@ -231,7 +231,7 @@ func (g *Game) actKeeper(m *Monster) {
 		if m.Pos != to && !g.occupied(to) {
 			m.Pos = to
 			// (Once for all of them.)
-			if !strings.Contains(g.Message, sayBlocks) {
+			if !strings.Contains(g.Message, tr(sayBlocks)) {
 				g.say(sayBlocks)
 			}
 			return
