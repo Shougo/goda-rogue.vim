@@ -1089,67 +1089,7 @@ func (l *loader) loadMonsters() {
 	r := &d.Rules
 	ids := map[string]bool{}
 	for _, row := range l.table("monsters.txt", "ID", "字", "名前", "ランク", "HP", "攻撃", "防御", "経験値", "速度") {
-		m := &MonsterDef{
-			ID: row.cols["ID"], Glyph: l.glyph(row, "字"), Name: row.cols["名前"],
-			Rank: l.int(row, "ランク", 1), HP: l.int(row, "HP", 1),
-			Attack: l.int(row, "攻撃", 0), Defense: l.int(row, "防御", 0), EXP: l.int(row, "経験値", 0),
-			Growth: row.cols["成長"],
-		}
-		if m.Rank > maxRank {
-			l.errorf(row.file, row.n, "ランク: %d above %d", m.Rank, maxRank)
-		}
-		s, ok := speeds[row.cols["速度"]]
-		if !ok {
-			l.errorf(row.file, row.n, "速度: want 鈍足, 通常, 倍速 or 移動倍速, not %q", row.cols["速度"])
-		}
-		m.Speed = s
-		as, err := parseAbilities(row.cols["能力"])
-		if err != nil {
-			l.errorf(row.file, row.n, "能力: %v", err)
-		}
-		for i := range as {
-			as[i].file, as[i].line = row.file, row.n
-		}
-		m.Abilities = as
-		m.Drop = l.drop(row)
-		if v := row.cols["説明"]; v != "-" {
-			m.Description = v
-		}
-		m.WakeEnter, m.WakeNear = wakeShare, wakeShare
-		for col, to := range map[string]*int{"入室で起きる": &m.WakeEnter, "隣で起きる": &m.WakeNear} {
-			if v, ok := row.cols[col]; ok && v != "-" {
-				if *to = l.int(row, col, 0); *to > 100 {
-					l.errorf(row.file, row.n, "%s: %d above 100", col, *to)
-				}
-			}
-		}
-		m.Asleep = -1
-		if v, ok := row.cols["眠り"]; ok && v != "-" {
-			m.Asleep = l.int(row, "眠り", 0)
-			if m.Asleep > 100 {
-				l.errorf(row.file, row.n, "眠り: %d above 100", m.Asleep)
-			}
-		}
-		if v, ok := row.cols["属性"]; ok && v != "-" {
-			for _, a := range strings.Fields(v) {
-				if !slices.Contains(attrs, a) {
-					l.errorf(row.file, row.n, "属性: want - or %s, not %q", strings.Join(attrs, ", "), a)
-				}
-				m.Attrs = append(m.Attrs, a)
-			}
-		}
-		switch k := row.cols["種別"]; k {
-		case "", "-":
-		case KindKeeper, KindGuard:
-			m.Kind = k
-		default:
-			l.errorf(row.file, row.n, "種別: want -, 店主 or 番犬, not %q", k)
-		}
-		if m.Growth == "" {
-			m.Growth = r.Growth
-		} else if _, ok := d.Growth[m.Growth]; !ok {
-			l.errorf(row.file, row.n, "no growth table %q", m.Growth)
-		}
+		m := l.readMonster(row)
 		if ids[m.ID] {
 			l.errorf(row.file, row.n, "the ID %q again", m.ID)
 		}
@@ -1159,6 +1099,74 @@ func (l *loader) loadMonsters() {
 	if r.FirstAlly != "" && d.Monster(r.FirstAlly) == nil {
 		l.errorf("rules.txt", l.rules["最初の仲間"].n, "no monster %q", r.FirstAlly)
 	}
+}
+
+// readMonster reads the monster of a row of monsters.txt.
+func (l *loader) readMonster(r row) *MonsterDef {
+	d := l.d
+	m := &MonsterDef{
+		ID: r.cols["ID"], Glyph: l.glyph(r, "字"), Name: r.cols["名前"],
+		Rank: l.int(r, "ランク", 1), HP: l.int(r, "HP", 1),
+		Attack: l.int(r, "攻撃", 0), Defense: l.int(r, "防御", 0), EXP: l.int(r, "経験値", 0),
+		Growth: r.cols["成長"],
+	}
+	if m.Rank > maxRank {
+		l.errorf(r.file, r.n, "ランク: %d above %d", m.Rank, maxRank)
+	}
+	s, ok := speeds[r.cols["速度"]]
+	if !ok {
+		l.errorf(r.file, r.n, "速度: want 鈍足, 通常, 倍速 or 移動倍速, not %q", r.cols["速度"])
+	}
+	m.Speed = s
+	as, err := parseAbilities(r.cols["能力"])
+	if err != nil {
+		l.errorf(r.file, r.n, "能力: %v", err)
+	}
+	for i := range as {
+		as[i].file, as[i].line = r.file, r.n
+	}
+	m.Abilities = as
+	m.Drop = l.drop(r)
+	if v := r.cols["説明"]; v != "-" {
+		m.Description = v
+	}
+	m.WakeEnter = l.percentCol(r, "入室で起きる", wakeShare)
+	m.WakeNear = l.percentCol(r, "隣で起きる", wakeShare)
+	m.Asleep = l.percentCol(r, "眠り", -1)
+	if v, ok := r.cols["属性"]; ok && v != "-" {
+		for _, a := range strings.Fields(v) {
+			if !slices.Contains(attrs, a) {
+				l.errorf(r.file, r.n, "属性: want - or %s, not %q", strings.Join(attrs, ", "), a)
+			}
+			m.Attrs = append(m.Attrs, a)
+		}
+	}
+	switch k := r.cols["種別"]; k {
+	case "", "-":
+	case KindKeeper, KindGuard:
+		m.Kind = k
+	default:
+		l.errorf(r.file, r.n, "種別: want -, 店主 or 番犬, not %q", k)
+	}
+	if m.Growth == "" {
+		m.Growth = d.Rules.Growth
+	} else if _, ok := d.Growth[m.Growth]; !ok {
+		l.errorf(r.file, r.n, "no growth table %q", m.Growth)
+	}
+	return m
+}
+
+// percentCol is the percent of the optional column col of r (0 to 100),
+// or def without it (or with -).
+func (l *loader) percentCol(r row, col string, def int) int {
+	if v, ok := r.cols[col]; !ok || v == "-" {
+		return def
+	}
+	n := l.int(r, col, 0)
+	if n > 100 {
+		l.errorf(r.file, r.n, "%s: %d above 100", col, n)
+	}
+	return n
 }
 
 // loadSeals reads the seals.
