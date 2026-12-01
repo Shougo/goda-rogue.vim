@@ -1,0 +1,11 @@
+# The kinds of the floors of rooms (optional: 通常 only), by floors, and
+# how often (頻度): 通常 (3x3 sections, a room or a dummy each, up to two
+# dummies), 2部屋 (two big rooms side by side), 4部屋 (2x2 rooms), 6部屋
+# (3x2, up to one dummy), 12部屋 (4x3 small rooms, up to three dummies).
+# A floor of one big room or of a maze is as floors.txt says, first.
+開始	終了	型	頻度
+1	99	通常	6
+1	99	6部屋	2
+1	99	4部屋	1
+1	99	12部屋	1
+10	99	2部屋	1

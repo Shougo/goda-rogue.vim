@@ -317,7 +317,7 @@ func (g *Game) newLevel(rng *rand.Rand) {
 	switch n := c.BigRoom + c.Maze; {
 	case n == 0:
 		// No roll: the floors stay as they were without these.
-		g.Level = Generate(rng)
+		g.Level = generateGrid(rng, g.Dungeon.layout(rng, g.Depth))
 	default:
 		switch roll := rng.IntN(100); {
 		case roll < c.BigRoom:
@@ -325,7 +325,7 @@ func (g *Game) newLevel(rng *rand.Rand) {
 		case roll < n:
 			g.Level = GenerateMaze(rng)
 		default:
-			g.Level = Generate(rng)
+			g.Level = generateGrid(rng, g.Dungeon.layout(rng, g.Depth))
 		}
 	}
 	if c.Water > 0 && !g.Level.Maze && len(g.Level.Rooms) > 1 && rng.IntN(100) < c.Water {

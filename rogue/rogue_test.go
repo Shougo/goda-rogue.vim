@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"fmt"
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -31,7 +32,8 @@ func TestGenerateConnected(t *testing.T) {
 	for seed := range 200 {
 		g := NewGame(cave(), fmt.Sprint(seed))
 		l := g.Level
-		if len(l.Rooms) != gridCols*gridRows {
+		// (Of any kind of floor_types.txt.)
+		if !slices.ContainsFunc(slices.Collect(maps.Values(Layouts)), func(k Layout) bool { return len(l.Rooms) == k.Cols*k.Rows }) {
 			t.Fatalf("seed %d: %d rooms", seed, len(l.Rooms))
 		}
 		from := reachable(l, g.Player)

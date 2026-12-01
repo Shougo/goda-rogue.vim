@@ -114,17 +114,48 @@ func (l *Level) RoomAt(p Point) int {
 // Generate makes the layout of a floor from rng: a room or a dummy in each
 // of the 3x3 sections, connected by corridors along a random spanning tree
 // of the sections plus a few loops.
-func Generate(rng *rand.Rand) *Level {
-	l := &Level{W: MapWidth, H: MapHeight, Tiles: make([]Tile, MapWidth*MapHeight)}
+func Generate(rng *rand.Rand) *Level { return generateGrid(rng, Layouts[LayoutNormal]) }
 
-	// Up to two dummies, never more: a floor needs rooms.
+// Layout is a kind of floor of rooms (floor_types.txt, Shougo
+// 2026-12-01: more kinds of floors): its sections, a room or a dummy
+// each, and up to how many dummies.
+type Layout struct {
+	Cols, Rows, Dummies int
+}
+
+// The kinds of floors of rooms.
+const (
+	LayoutNormal = "通常"
+	LayoutTwo    = "2部屋"
+	LayoutFour   = "4部屋"
+	LayoutSix    = "6部屋"
+	LayoutTwelve = "12部屋"
+)
+
+// Layouts are the kinds of floors of rooms, by name.
+var Layouts = map[string]Layout{
+	LayoutNormal: {3, 3, 2},
+	LayoutTwo:    {2, 1, 0},
+	LayoutFour:   {2, 2, 0},
+	LayoutSix:    {3, 2, 1},
+	LayoutTwelve: {4, 3, 3},
+}
+
+// generateGrid makes a floor of the layout k: a room or a dummy in each of
+// its sections, connected by corridors along a random spanning tree of the
+// sections plus a few loops.
+func generateGrid(rng *rand.Rand, k Layout) *Level {
+	l := &Level{W: MapWidth, H: MapHeight, Tiles: make([]Tile, MapWidth*MapHeight)}
+	secWidth, secHeight := MapWidth/k.Cols, MapHeight/k.Rows
+
+	// Up to k.Dummies, never more: a floor needs rooms.
 	dummies := map[int]bool{}
-	for range rng.IntN(3) {
-		dummies[rng.IntN(gridCols*gridRows)] = true
+	for range rng.IntN(k.Dummies + 1) {
+		dummies[rng.IntN(k.Cols*k.Rows)] = true
 	}
 
-	for i := range gridCols * gridRows {
-		ox, oy := i%gridCols*secWidth, i/gridCols*secHeight
+	for i := range k.Cols * k.Rows {
+		ox, oy := i%k.Cols*secWidth, i/k.Cols*secHeight
 		// The interior keeps three tiles from the edges of its section:
 		// its wall, and room for a corridor that turns one tile away from
 		// the walls (see connect).
@@ -147,7 +178,7 @@ func Generate(rng *rand.Rand) *Level {
 		}
 	}
 
-	for _, e := range connections(rng) {
+	for _, e := range connections(rng, k) {
 		l.connect(rng, e[0], e[1])
 	}
 	return l
@@ -164,17 +195,17 @@ func between(rng *rand.Rand, lo, hi int) int {
 // connections returns the pairs of sections to connect, the first of each
 // left of or above the second: a random spanning tree of the grid, and
 // each other neighboring pair with a chance of one in four.
-func connections(rng *rand.Rand) [][2]int {
+func connections(rng *rand.Rand, k Layout) [][2]int {
 	var all [][2]int
-	for i := range gridCols * gridRows {
-		if i%gridCols < gridCols-1 {
+	for i := range k.Cols * k.Rows {
+		if i%k.Cols < k.Cols-1 {
 			all = append(all, [2]int{i, i + 1})
 		}
-		if i/gridCols < gridRows-1 {
-			all = append(all, [2]int{i, i + gridCols})
+		if i/k.Cols < k.Rows-1 {
+			all = append(all, [2]int{i, i + k.Cols})
 		}
 	}
-	in := make([]bool, gridCols*gridRows)
+	in := make([]bool, k.Cols*k.Rows)
 	in[rng.IntN(len(in))] = true
 	used := make([]bool, len(all))
 	var out [][2]int

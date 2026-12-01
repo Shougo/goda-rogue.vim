@@ -95,6 +95,9 @@ type Dungeon struct {
 	Guaranteed []FloorRow
 	Traps      []*TrapDef
 	TrapRows   []FloorRow
+	// LayoutRows are the kinds of the floors of rooms, by floors
+	// (floor_types.txt, optional: 通常 only).
+	LayoutRows []FloorRow
 	Seals      []*SealDef
 	Shops      []*ShopDef
 	ShopRows   []FloorRow
@@ -1362,6 +1365,26 @@ func (l *loader) loadTraps() {
 		d.Traps = append(d.Traps, t)
 	}
 	d.TrapRows = l.appearance("trap_table.txt", func(id string) bool { return d.Trap(id) != nil })
+	if _, err := fs.Stat(l.fsys, "floor_types.txt"); err == nil {
+		for _, row := range l.table("floor_types.txt", "開始", "終了", "型", "頻度") {
+			r := FloorRow{ID: row.cols["型"], Weight: l.int(row, "頻度", 1)}
+			r.First, r.Last = l.floors(row)
+			if _, ok := Layouts[r.ID]; !ok {
+				l.errorf(row.file, row.n, "型: no such kind of floor %q", r.ID)
+			}
+			d.LayoutRows = append(d.LayoutRows, r)
+		}
+	}
+}
+
+// layout picks the kind of the floor of rooms floor (floor_types.txt), by
+// rng: 通常 when none is for the floor, rng untouched (the floors of
+// dungeons without the file stay as they were).
+func (d *Dungeon) layout(rng *rand.Rand, floor int) Layout {
+	if !slices.ContainsFunc(d.LayoutRows, func(r FloorRow) bool { return r.First <= floor && floor <= r.Last && r.Weight > 0 }) {
+		return Layouts[LayoutNormal]
+	}
+	return Layouts[pick(rng, d.LayoutRows, floor)]
 }
 
 // loadShops reads the shops and their table.

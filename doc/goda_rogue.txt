@@ -1378,6 +1378,13 @@ The built-in dungeons:
 				増加率, optional, is how much (%) an
 				upgrade value, a charge or a room of a pot
 				adds to it (- for 5).
+	floor_types.txt		The kinds of the floors of rooms (optional:
+				通常 only), a table: the floors, 型 and how
+				often (頻度).  通常 (3x3 sections, a room
+				or a dummy each), 2部屋 (two big rooms),
+				4部屋 (2x2), 6部屋 (3x2), 12部屋 (4x3
+				small rooms).  A floor of one big room or
+				of a maze is as floors.txt says, first.
 	extra_rules.txt		Rules overriding those of rules.txt
 				(optional), key<TAB>value: a dungeon on
 				another (元) changes some of its rules.
