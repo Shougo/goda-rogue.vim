@@ -1,0 +1,225 @@
+package rogue
+
+// The bot fighting: hitting, guarding its allies, waiting for enemies,
+// chasing them.
+
+import "slices"
+
+// fight attacks an enemy next to the player, the weakest first.
+func (b *Bot) fight(g *Game) (string, []string) {
+	ms := b.adjacent(g)
+	if len(ms) == 0 {
+		return "", nil
+	}
+	m := slices.MinFunc(ms, func(a, c *Monster) int { return a.HP - c.HP })
+	// The one on an ally first (Shougo 2026-12-01: the bots keep their
+	// allies alive, with 仲間を失わない or not).
+	if i := slices.IndexFunc(ms, func(e *Monster) bool { return b.onAlly(g, e) }); i >= 0 {
+		m = ms[i]
+	}
+	name := directionName(m.Pos.Sub(g.Player))
+	if g.Facing != name {
+		return "turn", []string{name}
+	}
+	return "attack", nil
+}
+
+// onAlly says whether the enemy m is next to an ally.
+func (b *Bot) onAlly(g *Game, m *Monster) bool {
+	return slices.ContainsFunc(g.allies(), func(a *Monster) bool { return chebyshev(a.Pos, m.Pos) <= 1 })
+}
+
+// guard keeps the allies alive (Shougo 2026-12-01, with 仲間を失わない or
+// not: under it, the bots lost their 鼠 on the first floor): a grass of
+// HP thrown at one hurt next to the player, and a walk to the enemy on
+// one (guardReach at most).
+func (b *Bot) guard(g *Game) (string, []string) {
+	for _, a := range g.allies() {
+		if a.HP*2 >= a.MaxHP || chebyshev(a.Pos, g.Player) != 1 || !g.clearFrom(g.Player, a.Pos.Sub(g.Player)) {
+			continue
+		}
+		grass := carried(g, func(it *Item) bool {
+			return it.Def.Category == CategoryGrass && b.known(g, it, EffectHeal)
+		})
+		if grass == nil {
+			break
+		}
+		if name := directionName(a.Pos.Sub(g.Player)); g.Facing != name {
+			return "turn", []string{name}
+		}
+		return b.use(grass, commandThrow)
+	}
+	// (Out of sight too: the messages of its fight tell where it is.)
+	var near *Monster
+	for _, m := range g.Monsters {
+		if !m.hostile() || m.Dozing || !b.onAlly(g, m) {
+			continue
+		}
+		// (Next to the player already, fight has it, or it cannot be
+		// struck from here: a corner.)
+		if d := chebyshev(m.Pos, g.Player); d > 1 && d <= guardReach && (near == nil || d < chebyshev(near.Pos, g.Player)) {
+			near = m
+		}
+	}
+	if near != nil {
+		return b.walk(g, func(p Point) bool { return chebyshev(p, near.Pos) == 1 })
+	}
+	// An ally away (hurt, or any under 仲間を失わない): to it, to keep
+	// together (and rest by it).
+	_, keep := g.rule(ChallengeKeepAllies)
+	for _, a := range g.allies() {
+		if (keep || a.HP < a.MaxHP) && chebyshev(a.Pos, g.Player) > 2 && chebyshev(a.Pos, g.Player) <= guardReach {
+			return b.walk(g, func(p Point) bool { return chebyshev(p, a.Pos) <= 1 })
+		}
+	}
+	return "", nil
+}
+
+// guardReach is how far the bot goes to an enemy on an ally.
+const guardReach = 8
+
+// await waits for an enemy coming, two tiles away, so as to strike
+// first when it steps next to the player, as players do (Shougo's replay
+// of 2026-11-24: he swung at the air while one came). Not for one that
+// does not come (still, fleeing, an archer or a mage: chase), nor
+// twice for the same one when it did not come.
+func (b *Bot) await(g *Game) (string, []string) {
+	for _, m := range g.visibleEnemies() {
+		if m.Dozing || chebyshev(m.Pos, g.Player) != 2 || !g.sees(m.Pos, g.Player) || m.still() {
+			continue
+		}
+		_, flees := m.ability(AbilityFlee)
+		if strikesFromAfar(m) || flees || m.Fled {
+			continue
+		}
+		if b.awaited == m && b.awaitedAt == m.Pos {
+			// It did not come: go on.
+			continue
+		}
+		b.awaited, b.awaitedAt = m, m.Pos
+		if action, args := b.reachAt(g, m); action != "" {
+			return action, args
+		}
+		return "wait", nil
+	}
+	return "", nil
+}
+
+// reachAt strikes m, coming two tiles away on a line, with a weapon of 間合い
+// (長槍) as it comes, rather than waiting for it.
+func (b *Bot) reachAt(g *Game, m *Monster) (string, []string) {
+	if g.sealShare(SealReach) <= 0 {
+		return "", nil
+	}
+	v := m.Pos.Sub(g.Player)
+	if v.X != 0 && v.Y != 0 && abs(v.X) != abs(v.Y) {
+		return "", nil
+	}
+	d := Point{sign(v.X), sign(v.Y)}
+	mid := g.Player.Add(d)
+	if !g.clearFrom(g.Player, d) || !g.Level.At(mid).Open() || !g.clearFrom(mid, d) || g.MonsterAt(mid) != nil {
+		return "", nil
+	}
+	if name := directionName(d); g.Facing != name {
+		// (Turning takes no turn: it waits on no longer.)
+		b.awaited = nil
+		return "turn", []string{name}
+	}
+	return "attack", nil
+}
+
+// strikesFromAfar says whether m strikes the player from where it stands
+// rather than coming next to it: an archer, a mage, one that swoops from
+// a knight's move away (the eagles: the bots waited for one that hit them
+// to death, never coming), one that strikes two tiles away.
+func strikesFromAfar(m *Monster) bool {
+	for _, a := range []AbilityName{AbilityShoot, AbilityMagic, AbilityKnight, AbilityLong, AbilityBreath, AbilityFrost, AbilityVenom} {
+		if _, ok := m.ability(a); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// chase goes for an enemy in sight, awake, that strikes from afar
+// (strikesFromAfar): it does not come. The way keeps off its lines, if it
+// can.
+func (b *Bot) chase(g *Game) (string, []string) {
+	var archer *Monster
+	for _, m := range g.visibleEnemies() {
+		if strikesFromAfar(m) && !m.Dozing &&
+			(archer == nil || chebyshev(m.Pos, g.Player) < chebyshev(archer.Pos, g.Player)) {
+			archer = m
+		}
+	}
+	if archer == nil || chebyshev(archer.Pos, g.Player) <= 1 {
+		return "", nil
+	}
+	if archer.still() && g.HP*2 < g.MaxHP {
+		// One that never moves (a cannon), the bot hurt: out of its
+		// lines rather than through them (the bots walked to cannons
+		// under their fire and died on the way).
+		lines := b.lines(g)
+		if !lines[g.Player] {
+			return "", nil
+		}
+		return b.walk(g, func(p Point) bool { return !lines[p] })
+	}
+	return b.walk(g, func(p Point) bool { return chebyshev(p, archer.Pos) == 1 })
+}
+
+// fused steps away from an enemy next to the player that will explode at
+// its next action (AbilityExplode), out of its blast, rather than fight
+// it: the explosion takes half the HP (the bots lost 74 of 149 so). The
+// step keeps clear of the other enemies, if it can.
+func (b *Bot) fused(g *Game) (string, []string) {
+	var bombs []*Monster
+	for _, m := range g.visibleEnemies() {
+		if m.Fused && chebyshev(m.Pos, g.Player) <= 1 {
+			bombs = append(bombs, m)
+		}
+	}
+	if len(bombs) == 0 {
+		return "", nil
+	}
+	best, bestNear := "", 99
+	for _, name := range clockwise {
+		d := Directions[name]
+		p := g.Player.Add(d)
+		if !g.canStep(d) || g.MonsterAt(p) != nil || g.TrapAt(p) != nil && g.TrapAt(p).Found {
+			continue
+		}
+		clear := true
+		for _, m := range bombs {
+			if chebyshev(m.Pos, p) <= 1 {
+				clear = false
+			}
+		}
+		if !clear {
+			continue
+		}
+		near := 0
+		for _, m := range g.visibleEnemies() {
+			if chebyshev(m.Pos, p) == 1 {
+				near++
+			}
+		}
+		if near < bestNear {
+			best, bestNear = name, near
+		}
+	}
+	if best == "" {
+		return "", nil
+	}
+	return "move", []string{best}
+}
+
+// directionName returns the name of the direction d.
+func directionName(d Point) string {
+	for _, name := range clockwise {
+		if Directions[name] == d {
+			return name
+		}
+	}
+	return ""
+}

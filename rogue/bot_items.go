@@ -1,0 +1,362 @@
+package rogue
+
+// The bot and its items: shooting, boosting, lighting, what it keeps,
+// trades and throws away.
+
+import (
+	"math"
+	"slices"
+)
+
+// shoot shoots arrows at an enemy in a line from the player, not next to
+// it, within an arrow's range, nothing in between.
+func (b *Bot) shoot(g *Game) (string, []string) {
+	arrows := g.equipped(CategoryArrow)
+	if arrows == nil {
+		return "", nil
+	}
+	for _, m := range g.visibleEnemies() {
+		if arrows.Count < plentyArrows && !b.worthArrows(g, m) || m.room() > 0 || sendsBack(m, reflectArrows) {
+			// (One of synthesis swallows the arrow; a mirror sends it
+			// back.)
+			continue
+		}
+		d := m.Pos.Sub(g.Player)
+		n := max(abs(d.X), abs(d.Y))
+		if n < 2 || n > throwRange || (d.X != 0 && d.Y != 0 && abs(d.X) != abs(d.Y)) {
+			continue
+		}
+		step := Point{sign(d.X), sign(d.Y)}
+		clear := true
+		for p := g.Player; p.Add(step) != m.Pos; p = p.Add(step) {
+			q := p.Add(step)
+			if !g.clearFrom(p, step) || !g.Level.At(q).Walkable() || g.MonsterAt(q) != nil {
+				clear = false
+				break
+			}
+		}
+		if !clear || !g.clearFrom(m.Pos.Sub(step), step) {
+			continue
+		}
+		// An arrow that misses flies on: not with a shopkeeper or an
+		// ally behind the enemy (a shopkeeper hit calls it a thief).
+		behind := false
+		for p, i := m.Pos, n; i < throwRange && g.clearFrom(p, step) && g.Level.At(p.Add(step)).Walkable(); i++ {
+			p = p.Add(step)
+			if o := g.MonsterAt(p); o != nil && !o.hostile() {
+				behind = true
+				break
+			}
+		}
+		if behind {
+			continue
+		}
+		if name := directionName(step); g.Facing != name {
+			return "turn", []string{name}
+		}
+		return "shoot", nil
+	}
+	return "", nil
+}
+
+// boost drinks the known grasses that only do good (strength, max HP),
+// and reads the known scrolls that make the equipped weapon or shield
+// stronger, or that take a curse it knows of away.
+func (b *Bot) boost(g *Game) (string, []string) {
+	if it := carried(g, func(it *Item) bool {
+		return it.Def.Category == CategoryGrass && !it.ForSale && (b.known(g, it, EffectStrength) || b.known(g, it, EffectMaxHP))
+	}); it != nil {
+		return b.use(it, commandDrink)
+	}
+	if it := carried(g, func(it *Item) bool {
+		return !it.ForSale && b.known(g, it, EffectUncurse) &&
+			slices.ContainsFunc(g.Inventory, func(x *Item) bool { return x.curseKnown() })
+	}); it != nil {
+		return b.use(it, commandRead)
+	}
+	if it := carried(g, func(it *Item) bool {
+		return !it.ForSale && (b.known(g, it, EffectUpWeapon) && g.equipped(CategoryWeapon) != nil ||
+			b.known(g, it, EffectUpShield) && g.equipped(CategoryShield) != nil)
+	}); it != nil {
+		return b.use(it, commandRead)
+	}
+	return "", nil
+}
+
+// light reads a known scroll of light when the stairs are not found and
+// the floor is explored as far as it can.
+func (b *Bot) light(g *Game) (string, []string) {
+	if b.seesStairs(g) || g.Lit {
+		return "", nil
+	}
+	if action, _ := b.explore(g); action != "" {
+		return "", nil
+	}
+	if it := carried(g, func(it *Item) bool { return b.known(g, it, EffectLight) }); it != nil {
+		return b.use(it, commandRead)
+	}
+	// A staff of 導き shows the stairs.
+	if it := carried(g, func(it *Item) bool { return b.known(g, it, EffectGuide) && !(it.Known && it.Charges == 0) }); it != nil {
+		return b.use(it, commandWave)
+	}
+	return "", nil
+}
+
+// tidy drops an item it has no use for, when the inventory is full and
+// something to pick up is in sight: a weapon or a shield not stronger
+// than the one equipped, a bracelet not worn, a pot (the bots do not use
+// pots). Not in a shop (putting down is selling), nor on an item or the
+// stairs.
+func (b *Bot) tidy(g *Game) (string, []string) {
+	if len(g.Inventory) < g.Dungeon.Rules.Capacity || g.inShop(g.Player) || g.Player == g.Stairs {
+		return "", nil
+	}
+	if _, ok := g.ItemAt(g.Player); ok {
+		return "", nil
+	}
+	wanted := false
+	for _, it := range g.Items {
+		if g.IsSeen(it.Pos) && !it.ForSale && it.Def.Category != CategoryMoney && !useless(g, it) {
+			wanted = true
+			break
+		}
+	}
+	if !wanted {
+		return "", nil
+	}
+	junk := carried(g, func(it *Item) bool { return !it.Equipped && useless(g, it) })
+	if junk == nil {
+		return "", nil
+	}
+	return b.use(junk, commandDrop)
+}
+
+// The trades of a full inventory. A player with no room does not walk
+// past an onigiri with four grasses of confusion in its bag: it eats or
+// drinks on the spot what can be used at once, or swaps what it values
+// least for what lies there.
+
+// tradeMargin is how much more than the least it carries an item on the
+// floor must be worth to the bot to be swapped for it.
+const tradeMargin = 1.25
+
+// worth returns what it is worth to the bot: what giving it up costs.
+// Food is worth several times its price while the bot holds little of it
+// (foodWorth: hunger ends runs), a rotten onigiri little; equipment in use, or better than that in use, is never
+// given up; what it has no use for is worth nothing; the rest, what using
+// it costs (itemCost: the less the more of the kind it carries). extra
+// counts it as one more of its kind (an item on the floor).
+func (b *Bot) worth(g *Game, it *Item, extra bool) float64 {
+	if it.Equipped {
+		return math.Inf(1)
+	}
+	if useless(g, it) {
+		return 0
+	}
+	switch it.Def.Category {
+	case CategoryWeapon, CategoryShield:
+		if worn := g.equipped(it.Def.Category); worn != nil && gearWorth(g, it) <= gearWorth(g, worn) {
+			return materialWorth(it)
+		}
+		return math.Inf(1)
+	case CategoryBracelet:
+		return math.Inf(1)
+	case CategoryFood:
+		if it.Def.Effect == EffectRotten {
+			return float64(it.Def.Price) / 2
+		}
+		return float64(it.Def.Price) * foodWorth(g, it)
+	case CategoryArrow:
+		return float64(it.Def.Price * it.Count)
+	case CategoryPot:
+		if b.known(g, it, EffectHealPot) {
+			charges := unknownCharges
+			if it.Known {
+				charges = it.Charges
+			}
+			return b.healPrice(g) * float64(charges)
+		}
+	}
+	kinds := b.mayBe(g, it)
+	w := b.itemCost(g, it, kinds)
+	if extra && it.Def.Category != CategoryStaff {
+		// itemCost counted those carried only.
+		n := 0
+		for _, o := range g.Inventory {
+			if !o.ForSale && o.Def == it.Def {
+				n++
+			}
+		}
+		w *= float64(n+1) / float64(n+2)
+	}
+	return w
+}
+
+// The fullness the bots want to hold, in the belly and in the bag: below
+// foodLow, food is worth a lot; above foodHigh, little.
+const (
+	foodLow   = 200
+	foodHigh  = 300
+	foodSpare = 0.02
+)
+
+// foodWorth returns how many times its price the food it is worth to the
+// bot, by the fullness it holds without it: its own, and that of the
+// food it carries, in pots too. Below foodLow it takes food along,
+// whatever it gives up for it (8 times the price with none, 5 at
+// foodLow); from there to foodHigh food is worth less and less (half its
+// price at foodHigh); beyond, next to nothing (foodSpare): only what it
+// has no use for goes for it.
+func foodWorth(g *Game, it *Item) float64 {
+	total := g.Fullness
+	var count func(its []*Item)
+	count = func(its []*Item) {
+		for _, o := range its {
+			if o != it && !o.ForSale && o.Def.Category == CategoryFood && o.Def.Effect != EffectRotten {
+				total += o.Def.Strength
+			}
+			count(o.Contents)
+		}
+	}
+	count(g.Inventory)
+	switch t := float64(total); {
+	case t < foodLow:
+		return 8 - 3*t/foodLow
+	case t < foodHigh:
+		return 5 - 4.5*(t-foodLow)/(foodHigh-foodLow)
+	default:
+		return foodSpare
+	}
+}
+
+// least returns the item carried that the bot values least, to give up
+// for the item foot on the floor, if foot is worth more by tradeMargin;
+// nil if none.
+func (b *Bot) least(g *Game, foot *Item) *Item {
+	if foot.ForSale || foot.Def.Category == CategoryMoney || useless(g, foot) {
+		return nil
+	}
+	var low *Item
+	lw := math.Inf(1)
+	for _, it := range g.Inventory {
+		if it.ForSale || it.Equipped {
+			continue
+		}
+		if w := b.worth(g, it, false); w < lw {
+			low, lw = it, w
+		}
+	}
+	if low == nil || lw*tradeMargin >= b.worth(g, foot, true) {
+		return nil
+	}
+	return low
+}
+
+// wants says whether the bot walks to the item on p: one it would pick
+// up (wanted), or, with a full inventory, one worth a trade.
+func (b *Bot) wants(g *Game, p Point) bool {
+	if wanted(g, p) {
+		return true
+	}
+	// With a full inventory, it goes for an item to trade for (trade);
+	// not with its mouth sealed: trading often eats or drinks, and the
+	// bots walked to the item and away again for the floor.
+	it, ok := g.ItemAt(p)
+	return ok && g.IsSeen(p) && p != g.Player && len(g.Inventory) >= g.Dungeon.Rules.Capacity &&
+		!g.inShop(p) && !it.Stuck && !g.NoPickup && !g.Sealed && b.least(g, it) != nil
+}
+
+// fits says whether eating the food it now wastes none of it.
+func fits(g *Game, it *Item) bool {
+	return it.Def.Effect != EffectRotten && !spoiled(it) && g.Fullness+it.Def.Strength <= g.fullnessCap()
+}
+
+// trade is the bot standing on an item with a full inventory: it eats
+// the food there if none of it is wasted, drinks an unknown grass there
+// at full HP (as it does one it carries), eats the food it would give up,
+// or swaps what it values least for the item. Not in a shop. (An enemy
+// next to it is fought first, by the rules before this one; one farther
+// does not keep it from a swap: walking off and back would cost more.)
+func (b *Bot) trade(g *Game) (string, []string) {
+	foot := g.foot()
+	if foot == nil || foot.ForSale || len(g.Inventory) < g.Dungeon.Rules.Capacity || !g.canSwap() {
+		return "", nil
+	}
+	atFoot := func(command string) (string, []string) {
+		b.plan = []botStep{{label: command}}
+		return "foot", nil
+	}
+	switch {
+	case foot.Def.Category == CategoryFood && fits(g, foot):
+		return atFoot(commandEat)
+	case foot.Def.Category == CategoryGrass && !g.identified[foot.Def.ID] && !spoiled(foot) && g.HP == g.MaxHP &&
+		len(g.visibleEnemies()) == 0:
+		return atFoot(commandDrink)
+	}
+	low := b.least(g, foot)
+	switch {
+	case low == nil:
+		return "", nil
+	case low.Def.Category == CategoryFood && fits(g, low):
+		return b.use(low, commandEat)
+	}
+	// (Not use: nothing is used up.)
+	b.plan = []botStep{{item: low}, {label: commandSwap}}
+	return "inventory", nil
+}
+
+// useless says whether the bots have no use for it (not equipped): a
+// weapon or a shield not stronger than the one equipped, a bracelet when
+// one is worn, an empty pot (they do not use pots), a staff with no
+// charge left.
+func useless(g *Game, it *Item) bool {
+	if spoiled(it) {
+		return true
+	}
+	switch c := it.Def.Category; c {
+	case CategoryWeapon, CategoryShield:
+		worn := g.equipped(c)
+		if worn == nil || worn == it || gearWorth(g, it) > gearWorth(g, worn) {
+			return false
+		}
+		// Weaker than the one worn: kept as a material to merge, a few
+		// (botsynth.go), as a player does.
+		return !keptMaterial(g, it)
+	case CategoryBracelet:
+		// One bracelet of regeneration (known) to heal, and one other
+		// to wear the rest of the time.
+		// The one kept of two of the same use: the one worn, else the
+		// first carried.
+		regen := func(o *Item) bool { return o.Known && o.Def.Effect == EffectRegen }
+		if it.Equipped {
+			return false
+		}
+		for _, o := range g.Inventory {
+			if o == it {
+				// Nothing kept before it: only one worn would be.
+				return slices.ContainsFunc(g.Inventory, func(o *Item) bool {
+					return o != it && o.Equipped && o.Def.Category == c && regen(o) == regen(it)
+				})
+			}
+			if !o.ForSale && o.Def.Category == c && regen(o) == regen(it) && regen(it) {
+				return true
+			}
+		}
+		// On the floor: one of the same use is carried already.
+		return slices.ContainsFunc(g.Inventory, func(o *Item) bool {
+			return !o.ForSale && o.Def.Category == c && regen(o) == regen(it)
+		})
+	case CategoryPot:
+		if it.Def.Effect == EffectHealPot {
+			// Nothing stays in it: it is used up when it holds no more.
+			return it.Known && it.Charges <= 0
+		}
+		// The pots of synthesis, of incense, and those not known yet
+		// (botsynth.go) are kept; the others when they hold something.
+		return len(it.Contents) == 0 && !keptPot(g, it)
+	case CategoryStaff:
+		// Waved empty.
+		return it.Known && it.Charges <= 0
+	}
+	return false
+}

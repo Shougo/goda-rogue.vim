@@ -1,0 +1,204 @@
+package rogue
+
+// A run played by a bot to its end (PlayBot), and what it counts.
+
+import (
+	"fmt"
+	"strings"
+)
+
+// BotRun is what a bot did in a run, for cmd/analyze.
+type BotRun struct {
+	Seed    string
+	Style   BotStyle
+	Cleared bool
+	// Over is how the run ended ("" if the bot gave up: too many
+	// actions); Cause its kind: monster, trap, hunger, wind, cleared,
+	// unfinished.
+	Over, Cause string
+	Depth       int
+	Turns       int
+	Level       int
+	Actions     int
+	// Floors are the floors reached, in order: the turn and the HP on
+	// arriving.
+	Floors []BotFloor
+	// Unfair says the death was unfair: from full HP in one action, or
+	// within unfairTurns of arriving on the floor.
+	Unfair bool
+	// Picked and Used count the items picked up and used, by category;
+	// Kills the monsters killed, Damage the damage taken.
+	Picked, Used map[Category]int
+	Kills        int
+	Damage       int
+	// Left counts the items carried at the end, by category.
+	Left map[Category]int
+	// Heals counts the heals used: healing grasses drunk, and items put
+	// in a pot of healing; HealsLeft those left at the end (the grasses,
+	// and the room left in pots of healing).
+	Heals, HealsLeft int
+	// Risk is the chance of dying the bot reckoned at its last choice,
+	// of the fight with the enemies that can attack the player (0 with
+	// none: a death by surprise); FightRisk at the first choice of that
+	// fight.
+	Risk, FightRisk float64
+}
+
+// BotFloor is a floor of a bot's run: on arriving (the turn, HP, level,
+// attack and defense), and the items picked up and used on it, by
+// category.
+type BotFloor struct {
+	Depth, Turn, HP, MaxHP int
+	Level, Attack, Defense int
+	Picked, Used           map[Category]int
+}
+
+// newBotFloor returns the floor g is on, as the player arrives.
+func newBotFloor(g *Game) BotFloor {
+	return BotFloor{
+		Depth: g.Depth, Turn: g.Turn, HP: g.HP, MaxHP: g.MaxHP,
+		Level: g.PlayerLevel, Attack: g.Attack(), Defense: g.Defense(),
+		Picked: map[Category]int{}, Used: map[Category]int{},
+	}
+}
+
+// unfairTurns are the turns after arriving on a floor in which a death
+// is unfair.
+const unfairTurns = 10
+
+// PlayBot plays a run of d with seed by b, up to maxActions actions.
+func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
+	g := NewGame(d, seed)
+	r := BotRun{Seed: seed, Style: b.Style, Picked: map[Category]int{}, Used: map[Category]int{}}
+	b.upgradeGear(g)
+	r.Floors = append(r.Floors, newBotFloor(g))
+	for r.Actions < maxActions && g.Over == "" {
+		hp, depth, pots := g.HP, g.Depth, potHeals(g)
+		action, args := b.Next(g)
+		if err := g.Do(action, args); err != nil {
+			return r, fmt.Errorf("%s %s: action %d %s %v: %w", d.ID, seed, r.Actions, action, args, err)
+		}
+		r.Actions++
+		r.count(d, g.takeEvents())
+		if potHeals(g) < pots {
+			r.Heals++
+		}
+		if g.Depth != depth && g.Over == "" {
+			b.upgradeGear(g)
+			r.Floors = append(r.Floors, newBotFloor(g))
+		}
+		if g.Over != "" && !g.Cleared && (cause(g) == "monster" || cause(g) == "trap") {
+			arrived := r.Floors[len(r.Floors)-1].Turn
+			r.Unfair = hp == g.MaxHP || g.Turn-arrived <= unfairTurns
+		}
+	}
+	r.Cleared, r.Over, r.Depth, r.Turns, r.Level = g.Cleared, g.Over, g.Depth, g.Turn, g.PlayerLevel
+	r.Cause = cause(g)
+	r.Risk, r.FightRisk = b.lastRisk, b.fightRisk
+	r.Left = map[Category]int{}
+	for _, it := range g.Inventory {
+		if !it.ForSale {
+			r.Left[it.Def.Category]++
+			if it.Def.Effect == EffectHeal {
+				r.HealsLeft++
+			}
+		}
+	}
+	r.HealsLeft += potHeals(g)
+	return r, nil
+}
+
+// upgradeGear raises the upgrade of the weapon and the shield worn to
+// b.GearAt of the floor, if lower, as merging would (known then).
+func (b *Bot) upgradeGear(g *Game) {
+	if b.GearAt == nil {
+		return
+	}
+	up := b.GearAt(g.Depth)
+	for _, c := range []Category{CategoryWeapon, CategoryShield} {
+		if it := g.equipped(c); it != nil && it.Upgrade < up {
+			it.Upgrade, it.Known = up, true
+		}
+	}
+}
+
+// potHeals is the room left in the pots of healing carried.
+func potHeals(g *Game) int {
+	n := 0
+	for _, it := range g.Inventory {
+		if !it.ForSale && it.Def.Effect == EffectHealPot {
+			n += max(it.Charges-len(it.Contents), 0)
+		}
+	}
+	return n
+}
+
+// count counts the events of an action in r.
+func (r *BotRun) count(d *Dungeon, events []string) {
+	for _, e := range events {
+		// "turn event args...": "12 pickup yakusou".
+		f := strings.Fields(e)
+		if len(f) > 0 {
+			f = f[1:]
+		}
+		switch {
+		case len(f) == 2 && (f[0] == "pickup" || f[0] == "use"):
+			if it := d.Item(f[1]); it != nil {
+				counts := r.Used
+				if f[0] == "pickup" {
+					counts = r.Picked
+				}
+				counts[it.Category]++
+				if f[0] == "use" && it.Effect == EffectHeal {
+					r.Heals++
+				}
+				if len(r.Floors) > 0 {
+					fl := r.Floors[len(r.Floors)-1]
+					if f[0] == "pickup" {
+						fl.Picked[it.Category]++
+					} else {
+						fl.Used[it.Category]++
+					}
+				}
+			}
+		case len(f) == 2 && f[0] == "kill":
+			r.Kills++
+		case len(f) >= 3 && f[0] == "hurt":
+			// The damage the player took ("hurt 3 nezumi1").
+			var n int
+			if _, err := fmt.Sscan(f[1], &n); err == nil {
+				r.Damage += n
+			}
+		}
+	}
+}
+
+// cause is the kind of the end of g.
+func cause(g *Game) string {
+	switch o := g.Over; {
+	case g.Cleared:
+		return "cleared"
+	case o == "":
+		return "unfinished"
+	case strings.Contains(o, "風に吹き飛ばされた"):
+		return "wind"
+	case strings.Contains(o, "飢え死に"):
+		return "hunger"
+	case strings.HasSuffix(o, "で倒れた"):
+		return "trap"
+	}
+	return "monster"
+}
+
+// reachesNow says whether m can reach the player from where it is on its
+// next action: a charge, a pull or a shot along its line.
+func reachesNow(g *Game, m *Monster) bool {
+	for _, n := range lineAbilities {
+		if a, ok := m.ability(n); ok && a.Values[0] > 0 {
+			if _, _, ok := g.lineTo(m.Pos, g.Player, a.Values[0]); ok {
+				return true
+			}
+		}
+	}
+	return false
+}

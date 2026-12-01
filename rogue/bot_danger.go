@@ -1,0 +1,809 @@
+package rogue
+
+// The bot answering danger (the rule 危険に答える): how likely it is to
+// fall, by fighting, fleeing or waiting, and what it uses then.
+
+import (
+	"math"
+	"slices"
+	"strings"
+)
+
+// heal heals when no enemy is next to the player (danger answers those)
+// and its HP is below what the monsters of the floor could take in a few
+// turns at worst (healTurns: fewer the stronger the player is on the
+// floor), unless the careful bot can rest instead: with the healing that
+// fits what is missing best (bestHeal).
+func (b *Bot) heal(g *Game) (string, []string) {
+	if len(b.adjacent(g)) > 0 || float64(g.HP) > b.healTurns(g)*float64(b.worstTurn(g)) {
+		return "", nil
+	}
+	if b.Style == BotCareful && b.canRest(g) {
+		return "", nil
+	}
+	h, ok := b.bestHeal(g)
+	if !ok {
+		// None known: an unknown grass may be one (healUnknown).
+		if it := b.unknownHeal(g); it != nil {
+			return b.use(it, commandDrink)
+		}
+		return "", nil
+	}
+	return b.useHeal(h)
+}
+
+// worstTurn returns the most damage a monster of the floor (by the table)
+// can do to the player in a turn, its speed counted: what a player who
+// knows the table fears.
+func (b *Bot) worstTurn(g *Game) int {
+	key := worstKey{g.Depth, g.Defense()}
+	if w, ok := b.worst[key]; ok {
+		return w
+	}
+	w := 0
+	for _, r := range g.Dungeon.MonsterRows {
+		def := g.Dungeon.Monster(r.ID)
+		if r.First > g.Depth || g.Depth > r.Last || def == nil {
+			continue
+		}
+		m := g.deepen(newMonster(def))
+		n := len(hitDamages(g, m)) - 1
+		if m.Speed == SpeedDouble {
+			n *= 2
+		}
+		w = max(w, n)
+	}
+	b.worst[key] = w
+	return w
+}
+
+// worstKey is what worstTurn depends on.
+type worstKey struct{ depth, defense int }
+
+// Death chances. A bot judges a fight as the article "シレン5で上達する
+// ための思考法" (platinasun) says: by the chance of dying, not by the
+// expected damage. A careful bot answers a fight it would lose at
+// carefulRisk or more, a reckless one at recklessRisk.
+const (
+	carefulRisk  = 0.05
+	recklessRisk = 0.20
+	// riskTurns caps the turns of a fight reckoned.
+	riskTurns = 50
+)
+
+// risk returns the chance of dying the bot accepts.
+func (b *Bot) risk() float64 {
+	if b.Style == BotReckless {
+		return recklessRisk
+	}
+	return carefulRisk
+}
+
+// killTurns returns the turns the player expects to take to kill m, as a
+// player who knows the kinds of monsters (not their HP) would reckon.
+func killTurns(g *Game, m *Monster) float64 {
+	r := g.Dungeon.Rules
+	k := float64(r.DefenseK)
+	// The blows it takes, each of the mean damage (at least 1), each
+	// hitting by the hit rate.
+	blow := max(float64(g.Attack())*k/(k+float64(m.Defense))*scentShare(g), 1)
+	blows := math.Ceil(float64(m.MaxHP)/blow - 1e-9)
+	// (Whiffing, the blows miss for its turns first.)
+	return float64(g.Whiff) + drainTurns(g, m, blows*100/float64(max(r.PlayerHitRate, 1)))
+}
+
+// killedFoe returns m as a foe attacking from the turn first until the
+// player, acting first on each turn, kills it in t turns from the start:
+// on every turn before, and on the turn t falls in by its fraction (the
+// bots reckoned two rats a death at 12 HP, attacking on the turn they die
+// too, and gambled on an unknown staff).
+func killedFoe(g *Game, m *Monster, first int, t float64) foe {
+	n := max(t-1, 0)
+	last := int(math.Floor(n))
+	tail := n - float64(last)
+	if last >= riskTurns {
+		last, tail = riskTurns, 0
+	}
+	return foe{hitDamages(g, m), first, last, m, tail}
+}
+
+// hitDamages returns the chances of the damage of an attack of m on the
+// player, by the damage (index 0 a miss), by the combat formula: a hit
+// rate, then a damage spread evenly over +-1/8, rounded, at least 1.
+func hitDamages(g *Game, m *Monster) []float64 {
+	if _, ok := m.ability(AbilityRust); ok || m.Whiff > 0 {
+		// A rust bug never attacks; one whiffing misses (空振り; for the
+		// turns of the reckoning, about as many).
+		return []float64{1}
+	}
+	p := damageChances(g, m.Attack, float64(g.Dungeon.Rules.MonsterHitRate)/100)
+	top := len(p) - 1
+	if a, ok := m.ability(AbilityCritical); ok {
+		// A share of the hits do more.
+		c := float64(a.Values[0]) / 100
+		q := make([]float64, top*a.Values[1]/100+1)
+		q[0] = p[0]
+		for n := 1; n <= top; n++ {
+			q[n] += p[n] * (1 - c)
+			q[n*a.Values[1]/100] += p[n] * c
+		}
+		p = q
+	}
+	if a, ok := m.ability(AbilityDrain); ok {
+		// A share of the hits drain so much instead.
+		c, n := float64(a.Values[0])/100, a.Values[1]
+		q := make([]float64, max(len(p), n+1))
+		q[0] = p[0]
+		for d := 1; d < len(p); d++ {
+			q[d] += p[d] * (1 - c)
+		}
+		q[n] += (1 - p[0]) * c
+		p = q
+	}
+	return p
+}
+
+// damageChances returns the chances of the damage of an attack of attack
+// on the player, by the damage (index 0 a miss), by the combat formula: a
+// hit rate hit, then a damage spread evenly over +-1/8, rounded, at least
+// 1.
+func damageChances(g *Game, attack int, hit float64) []float64 {
+	r := g.Dungeon.Rules
+	c := float64(attack) * float64(r.DefenseK) / float64(r.DefenseK+g.Defense()) * scentShare(g)
+	const lo, hi = 0.875, 1.125
+	top := max(int(c*hi+0.5), 1)
+	p := make([]float64, top+1)
+	p[0] = 1 - hit
+	for n := 0; n <= top; n++ {
+		// c*f+0.5 in [n, n+1): f in [(n-0.5)/c, (n+0.5)/c).
+		from, to := lo, hi
+		if c > 0 {
+			from, to = max((float64(n)-0.5)/c, lo), min((float64(n)+0.5)/c, hi)
+		} else if n > 0 {
+			continue
+		}
+		if to > from {
+			p[max(n, 1)] += hit * (to - from) / (hi - lo)
+		}
+	}
+	return p
+}
+
+// deathChance returns the chance that the player dies fighting the
+// enemies ms (next to it), as a player who knows the kinds would reckon:
+// it kills them one by one, the quickest first, in the turns it expects
+// (the blows it takes over the hit rate), and each of them attacks on
+// every turn it acts until it is killed (its speed counted).
+func deathChance(g *Game, ms []*Monster) float64 {
+	return fightDeath(g, ms, g.HP, 0)
+}
+
+// foe is an enemy in a reckoning of the chance of dying: the chances of
+// the damage of its attacks, and the first and last turns it attacks (a
+// first of 0 or 1: from the start).
+type foe struct {
+	hits        []float64
+	first, last int
+	m           *Monster
+	// tail is the chance that it attacks on the turn after its last too.
+	tail float64
+}
+
+// fightDeath returns the chance that the player with hp dies fighting
+// the enemies ms, after delay turns of doing something else (using an
+// item) while they attack. An enemy not next to the player joins the
+// fight when it comes (arrival); the player kills them one by one as
+// they are there, the quickest first.
+func fightDeath(g *Game, ms []*Monster, hp, delay int) float64 {
+	if len(ms) == 0 {
+		return 0
+	}
+	// An enemy is there to be killed from its arrival, and attacks from
+	// then, or, asleep or confused, once that is over (the player may
+	// have killed it by then).
+	ms = slices.Clone(ms)
+	slices.SortStableFunc(ms, func(a, c *Monster) int {
+		if x, y := arrival(g, a), arrival(g, c); x != y {
+			return x - y
+		}
+		return cmpFloat(killTurns(g, a), killTurns(g, c))
+	})
+	foes := make([]foe, len(ms))
+	t := float64(delay)
+	held := heldShare(g, ms)
+	for i, m := range ms {
+		a := arrival(g, m)
+		first := a + 1
+		if held := max(m.Asleep, m.Confused); held > 0 {
+			first = max(a, delay+held) + 1
+		}
+		t = max(t, float64(a)) + killTurns(g, m)*held
+		foes[i] = killedFoe(g, m, first, t)
+		// From afar, it attacks before it comes (botfar.go).
+		if f, ok := farFoe(g, m, 0); ok {
+			foes = append(foes, f)
+		}
+	}
+	return deathDP(g, hp, foes)
+}
+
+// arrival returns the turns m takes to come next to the player (0 next to
+// it), by its distance and speed.
+func arrival(g *Game, m *Monster) int {
+	if reachesNow(g, m) {
+		return 0
+	}
+	steps := chebyshev(m.Pos, g.Player) - 1
+	switch m.Speed {
+	case SpeedDouble, SpeedMoveDouble:
+		return (steps + 1) / 2
+	case SpeedSlow:
+		return 2 * steps
+	}
+	return steps
+}
+
+// comeReach is how far an enemy in sight may be to count in a fight: it
+// comes within a few turns.
+const comeReach = 5
+
+// threats returns the enemies of a fight: those next to the player, and
+// those awake in sight within comeReach, coming.
+func (b *Bot) threats(g *Game) []*Monster {
+	ms := b.adjacent(g)
+	for _, m := range g.visibleEnemies() {
+		// (Not a thief that fled with its loot: it keeps away, and the
+		// bots stepped to a shop and back, seeing it from one tile.)
+		if d := chebyshev(m.Pos, g.Player); d > 1 && (d <= comeReach && !m.Dozing && !m.Fled || farHits(g, m) != nil) {
+			ms = append(ms, m)
+		}
+	}
+	return ms
+}
+
+// oneByOneDeath returns the chance that the player with hp dies fighting
+// the enemies ms one at a time (from a corridor, where only one can stand
+// next to it), after a step back while they all attack.
+func oneByOneDeath(g *Game, ms []*Monster, hp int) float64 {
+	ms = slices.Clone(ms)
+	foes := make([]foe, 0, 2*len(ms))
+	for _, m := range ms {
+		if arrival(g, m) == 0 {
+			foes = append(foes, foe{hitDamages(g, m), 1, 1, m, 0})
+		}
+	}
+	slices.SortStableFunc(ms, func(a, c *Monster) int {
+		return cmpFloat(killTurns(g, a), killTurns(g, c))
+	})
+	held := heldShare(g, ms)
+	sum := 1.0
+	for _, m := range ms {
+		first := int(math.Ceil(sum)) + 1
+		sum += killTurns(g, m) * held
+		foes = append(foes, killedFoe(g, m, first, sum))
+	}
+	return deathDP(g, hp, foes)
+}
+
+// fleeDeath returns the chance that the player with hp dies walking
+// turns steps away from the enemies ms, its first step to step: an enemy
+// of normal speed behind follows without attacking, a fast one attacks
+// once a turn, a slow one is left behind; one still next to the player
+// after the step (alongside it, or ahead) attacks every turn too, as it
+// keeps up: the bots that counted it out walked to the stairs under the
+// blows of a crowd, with a scroll that would have put it to sleep.
+func fleeDeath(g *Game, ms []*Monster, hp, turns int, step Point) float64 {
+	var foes []foe
+	if pulledBack(g, step) {
+		// A puller brings the player back next to them every turn: they
+		// all keep hitting (the bots walked away from a crab beside a
+		// frog to their death, pulled back each step).
+		for _, m := range ms {
+			if !m.still() || chebyshev(m.Pos, g.Player) <= 1 {
+				foes = append(foes, foe{hitDamages(g, m), 1, min(turns, riskTurns), m, 0})
+			}
+		}
+		return deathDP(g, hp, foes)
+	}
+	for _, m := range ms {
+		if f, ok := farFoe(g, m, turns); ok {
+			// It keeps attacking from afar while the player walks in
+			// its reach (botfar.go).
+			foes = append(foes, f)
+		}
+		if a, ok := m.ability(AbilityKnight); ok {
+			// It jumps after the player and swoops on it every turn
+			// (the bots walked away from an eagle under its blows,
+			// back and forth).
+			hits := make([]float64, a.Values[0]+1)
+			hits[a.Values[0]] = 1
+			foes = append(foes, foe{hits, 1, min(turns, riskTurns), m, 0})
+			continue
+		}
+		if !m.Speed.fast() && !m.still() && chebyshev(m.Pos, step) <= 1 && m.Speed != SpeedSlow {
+			foes = append(foes, foe{hitDamages(g, m), 1, min(turns, riskTurns), m, 0})
+			continue
+		}
+		if m.Speed.fast() {
+			// Its second action is the attack: as a normal one
+			// standing.
+			slow := *m
+			slow.Speed = SpeedNormal
+			foes = append(foes, foe{hitDamages(g, m), 0, min(turns, riskTurns), &slow, 0})
+		}
+	}
+	return deathDP(g, hp, foes)
+}
+
+// pulledBack reports whether an awake enemy in sight would likely pull
+// the player back after its step to step.
+func pulledBack(g *Game, step Point) bool {
+	for _, m := range g.visibleEnemies() {
+		a, ok := m.ability(AbilityPull)
+		if !ok || m.Dozing || a.Values[1] < 50 {
+			continue
+		}
+		if a.Values[0] == 0 {
+			if i := g.Level.RoomAt(m.Pos); i >= 0 && i == g.Level.RoomAt(step) && chebyshev(m.Pos, step) > 1 {
+				return true
+			}
+		} else if _, _, ok := g.lineTo(m.Pos, step, a.Values[0]); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// deathDP returns the chance that the player with hp dies to the attacks
+// of foes, each attacking on the turns it acts up to its last.
+func deathDP(g *Game, hp int, foes []foe) float64 {
+	if len(foes) == 0 {
+		return 0
+	}
+	if hp <= 0 {
+		return 1
+	}
+	end := 0
+	for _, f := range foes {
+		end = max(end, f.last)
+		if f.tail > 0 {
+			end = max(end, f.last+1)
+		}
+	}
+	// alive[h] is the chance of having h HP left (and being alive).
+	alive := make([]float64, hp+1)
+	alive[hp] = 1
+	next := make([]float64, hp+1)
+	dead := 0.0
+	for t := 1; t <= end; t++ {
+		for _, f := range foes {
+			hits := f.hits
+			switch {
+			case t < f.first || t > f.last+1 || t == f.last+1 && f.tail == 0:
+				continue
+			case t == f.last+1:
+				// It is alive to attack by the chance tail.
+				hits = make([]float64, len(f.hits))
+				for d, q := range f.hits {
+					hits[d] = f.tail * q
+				}
+				hits[0] += 1 - f.tail
+			}
+			for range f.m.Speed.attacks(g.Turn + t) {
+				clear(next)
+				for h, p := range alive {
+					if p == 0 {
+						continue
+					}
+					for d, q := range hits {
+						if h-d <= 0 {
+							dead += p * q
+						} else {
+							next[h-d] += p * q
+						}
+					}
+				}
+				alive, next = next, alive
+			}
+		}
+	}
+	return dead
+}
+
+// cmpFloat compares a and c.
+func cmpFloat(a, c float64) int {
+	switch {
+	case a < c:
+		return -1
+	case a > c:
+		return 1
+	}
+	return 0
+}
+
+// dangerous says whether fighting the enemies ms next to the player
+// would kill it at the chance the bot accepts or more.
+func (b *Bot) dangerous(g *Game, ms []*Monster) bool {
+	if len(ms) == 1 {
+		// One on one is asked of every monster in sight and of the
+		// monster table: remembered.
+		m := ms[0]
+		key := riskKey{m.Def, m.MaxHP, m.Attack, m.Defense, g.HP, g.Attack(), g.Defense(), g.Turn % 2}
+		if d, ok := b.risks[key]; ok {
+			return d
+		}
+		if len(b.risks) > 4096 {
+			clear(b.risks)
+		}
+		d := oneOnOneDeath(g, m) >= b.risk()
+		b.risks[key] = d
+		return d
+	}
+	return deathChance(g, ms) >= b.risk()
+}
+
+// oneOnOneDeath returns the chance that the player dies fighting m one on
+// one, m next to it wherever it is: a monster of the table (with no place)
+// or one in sight. (The cache of dangerous keeps no place: a monster
+// reckoned far away must not count as harmless next to the player.)
+func oneOnOneDeath(g *Game, m *Monster) float64 {
+	f := killedFoe(g, m, 1, killTurns(g, m)*heldShare(g, []*Monster{m}))
+	return deathDP(g, g.HP, []foe{f})
+}
+
+// riskKey is what the chance of dying one on one depends on.
+type riskKey struct {
+	def                    *MonsterDef
+	maxHP, attack, defense int
+	hp, pattack, pdefense  int
+	parity                 int
+}
+
+// danger answers enemies next to the player that would kill it at the
+// chance the bot accepts or more, by the cheapest answer that is enough
+// (the article "シレン5で上達するための思考法": the cheapest move that is
+// enough, not always the best one): the stairs under it, a grass drunk
+// or thrown, a scroll, a staff (an unknown one, for what it may be: what
+// each does to the fight, botitems.go), walking away to the stairs. The cost of an item is its price (the
+// mean of the kinds it may be); a wave, a quarter of a staff's price;
+// leaving the floor, flatly costly for the careful bot. With no answer
+// enough, the one that leaves the least chance of dying, if it beats
+// fighting on.
+func (b *Bot) danger(g *Game) (string, []string) {
+	near := b.adjacent(g)
+	ms := b.threats(g)
+	if len(near) == 0 && len(ms) < swarm && !slices.ContainsFunc(ms, func(m *Monster) bool { return farHits(g, m) != nil }) {
+		return "", nil
+	}
+	fight := fightDeath(g, ms, g.HP, 0)
+	if fight < b.risk() {
+		return "", nil
+	}
+	if g.Player == g.Stairs && g.Confused == 0 {
+		return "stairs", nil
+	}
+	answers := b.answers(g, near, ms)
+	if g.Confused > 0 || g.Blind > 0 {
+		// Confused, a step goes anywhere; blind, it may meet what it
+		// does not see: items only.
+		answers = slices.DeleteFunc(answers, func(a botAnswer) bool { return a.item == nil })
+	}
+	// What it knows first; an item it does not know only when nothing
+	// else helps.
+	pick := b.pickAnswer(answers, fight, false)
+	if pick == nil {
+		pick = b.pickAnswer(answers, fight, true)
+	}
+	if h := b.hopelessHeal(g, answers, pick); h != nil {
+		pick = h
+	}
+	if l, ok := b.lookAhead(g, answers, pick); ok {
+		pick = l
+	}
+	if b.Trace != nil {
+		b.traceAnswers(g, fight, answers, pick)
+	}
+	return b.take(g, pick)
+}
+
+// answers are the answers to a danger: the enemies near next to the
+// player, ms coming at it.
+func (b *Bot) answers(g *Game, near, ms []*Monster) []botAnswer {
+	var answers []botAnswer
+	seen := map[*ItemDef]bool{}
+	for _, it := range g.Inventory {
+		if it.ForSale || seen[it.Def] || spoiled(it) {
+			continue
+		}
+		seen[it.Def] = true
+		kinds := b.mayBe(g, it)
+		if len(kinds) == 0 {
+			continue
+		}
+		cost := b.itemCost(g, it, kinds)
+		first := len(answers)
+		switch it.Def.Category {
+		case CategoryGrass:
+			chance := meanOf(kinds, func(def *ItemDef) float64 { return drinkDeath(g, ms, def) })
+			answers = append(answers, botAnswer{cost, chance, it, commandDrink, nil, nil, false, ""})
+			// A known grass that is better thrown.
+			if g.identified[it.Def.ID] {
+				if target, chance := b.best(near, func(m *Monster) float64 { return throwDeath(g, ms, m, it.Def) }); target != nil {
+					answers = append(answers, botAnswer{cost, chance, it, commandThrow, target, nil, false, ""})
+				}
+			}
+		case CategoryScroll:
+			chance := meanOf(kinds, func(def *ItemDef) float64 { return readDeath(g, ms, def) })
+			answers = append(answers, botAnswer{cost, chance, it, commandRead, nil, nil, false, ""})
+		case CategoryFood:
+			// At a hungry ghost: it eats it and is gone.
+			if target, chance := b.best(near, func(m *Monster) float64 { return feedDeath(g, ms, m) }); target != nil {
+				answers = append(answers, botAnswer{b.worth(g, it, false), chance, it, commandThrow, target, nil, false, ""})
+			}
+		case CategoryStaff:
+			if it.Known && it.Charges == 0 {
+				continue
+			}
+			// At the enemy next to it on which it helps most, for
+			// what the staff may be.
+			// (Not at a mirror: it sends the bolt back.)
+			var at []*Monster
+			for _, m := range near {
+				if !sendsBack(m, reflectStaffs) {
+					at = append(at, m)
+				}
+			}
+			target, chance := b.best(at, func(m *Monster) float64 {
+				return meanOf(kinds, func(def *ItemDef) float64 { return waveDeath(g, ms, m, def) })
+			})
+			if target != nil {
+				answers = append(answers, botAnswer{cost, chance, it, commandWave, target, nil, false, ""})
+			}
+			if len(kinds) == 1 {
+				answers = append(answers, b.staffAnswers(g, ms, it, kinds[0], cost)...)
+			}
+		}
+		if len(kinds) > 1 {
+			for n := first; n < len(answers); n++ {
+				answers[n].unsure = true
+			}
+		}
+	}
+	answers = append(answers, b.incenseAnswers(g, ms)...)
+	if pot, fuel, ok := b.healingPot(g); ok {
+		answers = append(answers, botAnswer{b.healPrice(g) + b.worth(g, fuel, false), fightDeath(g, ms, g.MaxHP, 1), pot, commandPutIn, nil, fuel, false, ""})
+	}
+	// (Held, it cannot step away.)
+	if len(ms) > 1 && g.Stuck == 0 {
+		if d, ok := b.stepBack(g, ms); ok {
+			answers = append(answers, botAnswer{0, oneByOneDeath(g, ms, g.HP), nil, "move " + d, nil, nil, false, ""})
+		}
+	}
+	if b.seesStairs(g) && g.Stuck == 0 {
+		if step, dist, ok := b.route(g, func(p Point) bool { return b.stairs(g, p) }); ok && g.MonsterAt(step) == nil {
+			cost := 0.0
+			if b.Style == BotCareful {
+				cost = leaveCost
+			}
+			answers = append(answers, botAnswer{cost, fleeDeath(g, ms, g.HP, dist, step), nil, "", nil, nil, false, ""})
+		}
+	}
+	return answers
+}
+
+// take is the action that carries out the answer pick (nil for none: the
+// rules below go on).
+func (b *Bot) take(g *Game, pick *botAnswer) (string, []string) {
+	switch {
+	case pick == nil:
+		return "", nil
+	case strings.HasPrefix(pick.command, "move "):
+		return "move", []string{strings.TrimPrefix(pick.command, "move ")}
+	case pick.item == nil:
+		return b.toStairs(g)
+	case pick.target != nil:
+		d := pick.target.Pos.Sub(g.Player)
+		if name := directionName(Point{sign(d.X), sign(d.Y)}); g.Facing != name {
+			return "turn", []string{name}
+		}
+	case pick.dir != "" && g.Facing != pick.dir:
+		return "turn", []string{pick.dir}
+	}
+	b.spent++
+	if pick.fuel != nil {
+		return b.putIn(pick.item, pick.fuel)
+	}
+	return b.use(pick.item, pick.command)
+}
+
+// hopeless is the chance of dying from which the reckoning of the bots
+// tells the answers no more apart: against many enemies, every answer
+// looks as deadly, over the turns it counts.
+const hopeless = 0.95
+
+// hopelessHeal returns, when the answer picked (pick, nil for none)
+// leaves the chance of dying hopeless and the HP is below half, the
+// known healing that heals most: it buys turns, which the reckoning does
+// not see (the bots that walked on under blows died with grasses of
+// healing in the pack). Nil otherwise.
+func (b *Bot) hopelessHeal(g *Game, answers []botAnswer, pick *botAnswer) *botAnswer {
+	if pick != nil && pick.chance < hopeless || g.HP*2 >= g.MaxHP {
+		return nil
+	}
+	var best *botAnswer
+	amount := 0
+	for i, a := range answers {
+		n := 0
+		switch {
+		case a.fuel != nil && a.item.Def.Effect == EffectHealPot:
+			n = g.MaxHP
+		case a.command == commandDrink && a.item != nil && !a.unsure && a.item.Def.Effect == EffectHeal:
+			n = a.item.Def.Strength
+		}
+		if n > amount {
+			best, amount = &answers[i], n
+		}
+	}
+	return best
+}
+
+// pickAnswer picks of answers (the unsure ones too with unsure) the
+// cheapest that brings the chance of dying under the risk the bot takes,
+// else the one that lowers it most under fight; nil if none.
+func (b *Bot) pickAnswer(answers []botAnswer, fight float64, unsure bool) *botAnswer {
+	var pick *botAnswer
+	for i, a := range answers {
+		if (unsure || !a.unsure) && a.chance < b.risk() && (pick == nil || a.cost < pick.cost) {
+			pick = &answers[i]
+		}
+	}
+	if pick != nil {
+		return pick
+	}
+	for i, a := range answers {
+		if (unsure || !a.unsure) && a.chance < fight && (pick == nil || a.chance < pick.chance) {
+			pick = &answers[i]
+		}
+	}
+	return pick
+}
+
+// minFlight is how far a monster blown away must fly for the bot to count
+// it out of the fight: nearer, it is back before the fight is over.
+const minFlight = 3
+
+// blowAwayFlight is how many tiles a staff of blowing away sends the
+// monster m next to the player flying (Game.blowAway): 0 when it is
+// against a wall or another monster.
+func blowAwayFlight(g *Game, m *Monster) int {
+	d := m.Pos.Sub(g.Player)
+	p := m.Pos
+	for n := range blowAwayTiles {
+		next := p.Add(d)
+		if !g.clearFrom(p, d) || !g.Level.At(next).Walkable() || g.occupied(next) {
+			return n
+		}
+		p = next
+	}
+	return blowAwayTiles
+}
+
+// stepBack returns the direction of a step back into a corridor, where
+// the enemies ms next to the player can come at it only one at a time
+// (the articles on 浜辺の魔洞, shiren2424: two enemies next to you in a
+// room, step back to make it one on one): a corridor tile it can step
+// to, with at most two ways on, next to at most one of ms.
+func (b *Bot) stepBack(g *Game, ms []*Monster) (string, bool) {
+	for _, name := range clockwise {
+		d := Directions[name]
+		p := g.Player.Add(d)
+		if !g.canStep(d) || g.MonsterAt(p) != nil || g.Level.RoomAt(p) >= 0 {
+			continue
+		}
+		ways := 0
+		for _, e := range Directions {
+			if q := p.Add(e); g.Level.At(q).Walkable() && g.clearFrom(p, e) {
+				ways++
+			}
+		}
+		near := 0
+		for _, m := range ms {
+			if chebyshev(m.Pos, p) == 1 {
+				near++
+			}
+		}
+		if ways <= 2 && near <= 1 {
+			return name, true
+		}
+	}
+	return "", false
+}
+
+// unknownCharges are the charges the bot counts on in a staff whose
+// charges it does not know.
+const unknownCharges = 3
+
+// itemCost returns what using it (one of kinds, as the player knows)
+// costs the bot: the mean price of the kinds, for a staff a wave of it
+// (the last one costs the whole staff), lower the more of the kind it
+// carries, and lower the fewer floors are left to need it (the article
+// "原始に続く穴 安定攻略への道": keep what the floors ahead need; an item
+// left at the bottom is worth nothing).
+func (b *Bot) itemCost(g *Game, it *Item, kinds []*ItemDef) float64 {
+	cost := b.meanPrice(g, kinds)
+	if it.Def.Category == CategoryStaff {
+		charges := unknownCharges
+		if it.Known {
+			charges = it.Charges
+		}
+		cost /= float64(max(charges, 1))
+	} else {
+		n := 0
+		for _, o := range g.Inventory {
+			if !o.ForSale && o.Def == it.Def {
+				n++
+			}
+		}
+		cost *= 2 / float64(n+1)
+	}
+	if len(g.Inventory) >= g.Dungeon.Rules.Capacity {
+		// With no room left, what it carries keeps the next find out:
+		// using it is cheaper.
+		cost /= 2
+	}
+	d := g.Dungeon.Floors
+	return cost * (0.25 + 0.75*float64(d-g.Depth)/float64(max(d-1, 1)))
+}
+
+// swarm is how many enemies coming at the player make a fight to answer
+// before they are next to it (a monster house awake).
+const swarm = 3
+
+// leaveCost is what leaving a floor at once costs the careful bot, as the
+// price of an item: what it would have found there.
+const leaveCost = 100
+
+// botAnswer is an answer to a danger: its cost, the chance of dying after
+// it, and how: the item and its command (none: walking to the stairs, or
+// a command "move <direction>": a step), at the target.
+type botAnswer struct {
+	cost, chance float64
+	item         *Item
+	command      string
+	target       *Monster
+	// fuel is what goes in a pot of healing.
+	fuel *Item
+	// unsure says the bot does not know what the item is: such answers
+	// are the last resort.
+	unsure bool
+	// dir is the way to face first, for a staff that sends no bolt at a
+	// monster (飛びつき).
+	dir string
+}
+
+// mayBe returns the kinds it may be, as the player knows: its kind when
+// identified, else the kinds of its category not identified yet (of its
+// price, once the player saw it in a shop: the catalog, catalog.go).
+func (b *Bot) mayBe(g *Game, it *Item) []*ItemDef {
+	if g.identified[it.Def.ID] {
+		return []*ItemDef{it.Def}
+	}
+	priced := g.priced[it.Def.ID]
+	var kinds []*ItemDef
+	for _, def := range g.Dungeon.Items {
+		if def.Category == it.Def.Category && !g.identified[def.ID] && (!priced || def.Price == it.Def.Price) {
+			kinds = append(kinds, def)
+		}
+	}
+	return kinds
+}
+
+// meanPrice returns the mean price of kinds, as the bot values them: a
+// healing grass by how much of the max HP it heals (kindPrice).
+func (b *Bot) meanPrice(g *Game, kinds []*ItemDef) float64 {
+	t := 0.0
+	for _, def := range kinds {
+		t += b.kindPrice(g, def)
+	}
+	return t / float64(max(len(kinds), 1))
+}

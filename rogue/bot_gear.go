@@ -1,0 +1,314 @@
+package rogue
+
+// The bot and its gear: eating, equipping, its bracelets, what gear is
+// worth, the shops and identifying.
+
+import "math"
+
+// eat eats when hungry.
+func (b *Bot) eat(g *Game) (string, []string) {
+	if g.Fullness*100 > g.Dungeon.Rules.Fullness*15 {
+		return "", nil
+	}
+	var foods []*Item
+	for _, it := range g.Inventory {
+		if it.Def.Category == CategoryFood && !it.ForSale && !spoiled(it) {
+			foods = append(foods, it)
+		}
+	}
+	if foods = keepOnigiri(foods); len(foods) > 0 {
+		return b.use(foods[0], commandEat)
+	}
+	return "", nil
+}
+
+// equip equips a weapon or a shield stronger than the one equipped (by
+// what is known of it), a bracelet when none is worn, arrows when none
+// are equipped.
+func (b *Bot) equip(g *Game) (string, []string) {
+	for _, c := range []Category{CategoryWeapon, CategoryShield, CategoryBracelet, CategoryArrow} {
+		worn := g.equipped(c)
+		if worn != nil && worn.Cursed {
+			// It does not come off.
+			continue
+		}
+		if c == CategoryBracelet {
+			if action, args := b.bracelet(g, worn); action != "" {
+				return action, args
+			}
+			continue
+		}
+		it := carried(g, func(it *Item) bool {
+			if it.Def.Category != c || it.Equipped {
+				return false
+			}
+			switch {
+			case worn == nil:
+				return true
+			case c == CategoryWeapon || c == CategoryShield:
+				return gearWorth(g, it) > gearWorth(g, worn)
+			}
+			return false
+		})
+		if it != nil {
+			return b.use(it, commandEquip)
+		}
+	}
+	return "", nil
+}
+
+// regenOff and regenOn are the floors of food (foodFloors) below which
+// the bot takes a bracelet of regeneration off, and from which it puts
+// one on: it makes the player twice as hungry, and the bots that wore one
+// all the time starved (a third of their deaths by hunger in the cave).
+// The gap keeps it from taking it off and putting it on again and again.
+const (
+	regenOff = 2
+	regenOn  = 3
+)
+
+// regenFrom is the share of the max HP (in tenths) below which the bot
+// puts a bracelet of regeneration on.
+const regenFrom = 9
+
+// bracelet wears a bracelet of regeneration only to heal, as a player
+// puts one on to rest (Shougo): with the HP below regenFrom tenths and
+// food enough, and takes it off at full HP, for another bracelet if it
+// carries one. Otherwise it wears a bracelet when none is worn (to learn
+// it, if it does not know it). Not with an enemy in sight: a swap costs
+// a turn.
+func (b *Bot) bracelet(g *Game, worn *Item) (string, []string) {
+	if (worn != nil && worn.Cursed) || len(g.visibleEnemies()) > 0 {
+		return "", nil
+	}
+	swap := func(it *Item) (string, []string) {
+		if worn != nil {
+			return b.use(worn, commandUnequip)
+		}
+		return b.use(it, commandEquip)
+	}
+	regen := func(it *Item) bool { return b.known(g, it, EffectRegen) }
+	// A bracelet of hunger (twice as hungry, for stronger blows) comes
+	// off when the food runs short, and goes on again with food for a
+	// few floors, as one of regeneration does.
+	hungry := func(it *Item) bool { return b.known(g, it, EffectHungry) }
+	short := b.foodFloors(g) < regenOn
+	// The bracelets that are only a price for the bots: they do not use
+	// them (calling monsters to rise, leaping or blowing up on purpose;
+	// 垂れ流し: it walked back to what it dropped, again and again).
+	bad := func(it *Item) bool {
+		for _, e := range []Effect{EffectCall, EffectLeap, EffectBlast, EffectCritTaken, EffectClumsy, EffectDrops} {
+			if b.known(g, it, e) {
+				return true
+			}
+		}
+		return false
+	}
+	other := carried(g, func(it *Item) bool {
+		return it.Def.Category == CategoryBracelet && !it.Equipped && !regen(it) && !(short && hungry(it)) && !bad(it)
+	})
+	// A bracelet worth a second: known, and none of those above.
+	good := func(it *Item) bool { return !b.unsure(g, it) && !regen(it) && !hungry(it) && !bad(it) }
+	// The bots wear a second bracelet (two crack twice as fast) only
+	// when both are known to be good; another comes on after the worn
+	// one comes off.
+	if bs := g.bracelets(); len(bs) > 1 {
+		if good(bs[0]) && good(bs[1]) {
+			return "", nil
+		}
+		return b.use(bs[len(bs)-1], commandUnequip)
+	}
+	if worn != nil && bad(worn) {
+		if other != nil {
+			return swap(other)
+		}
+		return b.use(worn, commandUnequip)
+	}
+	if worn != nil && hungry(worn) && b.foodFloors(g) < regenOff {
+		if other != nil {
+			return swap(other)
+		}
+		return b.use(worn, commandUnequip)
+	}
+	if worn != nil && regen(worn) {
+		if g.HP < g.MaxHP && b.foodFloors(g) >= regenOff {
+			return "", nil
+		}
+		if other != nil {
+			return swap(other)
+		}
+		return b.use(worn, commandUnequip)
+	}
+	if g.HP*10 < g.MaxHP*regenFrom && b.foodFloors(g) >= regenOn {
+		if it := carried(g, func(it *Item) bool { return it.Def.Category == CategoryBracelet && regen(it) && !it.Equipped }); it != nil {
+			return swap(it)
+		}
+	}
+	if worn == nil && other != nil {
+		return b.use(other, commandEquip)
+	}
+	if worn != nil && good(worn) {
+		if second := carried(g, func(it *Item) bool {
+			// (Not a second of the same kind: it adds nothing.)
+			return it.Def.Category == CategoryBracelet && !it.Equipped && it.Def != worn.Def && good(it)
+		}); second != nil {
+			return b.use(second, commandEquip)
+		}
+	}
+	return "", nil
+}
+
+// foodFloors is for how many floors the food lasts, the fullness and that
+// of the food carried (in pots too), at twice the hunger, as with a
+// bracelet of regeneration.
+func (b *Bot) foodFloors(g *Game) int {
+	return foodTotal(g) * g.Dungeon.Rules.HungerTurns / 2 / max(b.floorTurns(), 1)
+}
+
+// foodTotal is the fullness and that of the food carried, in pots too (not
+// rotten).
+func foodTotal(g *Game) int {
+	total := g.Fullness
+	var count func(its []*Item)
+	count = func(its []*Item) {
+		for _, o := range its {
+			if !o.ForSale && o.Def.Category == CategoryFood && o.Def.Effect != EffectRotten {
+				total += o.Def.Strength
+			}
+			count(o.Contents)
+		}
+	}
+	count(g.Inventory)
+	return total
+}
+
+// hungerRate is how many times as fast as without a bracelet the player
+// gets hungry.
+func hungerRate(g *Game) int {
+	if g.wears(EffectRegen) || g.wears(EffectHungry) {
+		return 2
+	}
+	return 1
+}
+
+// gearWorth is what a weapon or a shield is worth to the bots: its
+// strength as far as known, and its ability born with and its seals, as
+// so much strength each (abilityWorth).
+func gearWorth(g *Game, it *Item) float64 {
+	w := float64(strength(it))
+	if s := g.Dungeon.SealOn(it.Def.Seal, it.Def.Category); s != nil {
+		w += abilityWorth(s.Effect, s.Strength)
+	}
+	for _, glyph := range it.Seals {
+		if s := g.Dungeon.SealOn(glyph, it.Def.Category); s != nil {
+			w += abilityWorth(s.Effect, s.AsSeal)
+		}
+	}
+	return w
+}
+
+// abilityWorth is how much strength an ability of the effect e and the
+// strength n is worth to the bots, roughly: 25% of critical blows as 3,
+// every miss turned into a hit as 4, a guard against rust, hunger or
+// theft as 2.
+func abilityWorth(e SealEffect, n int) float64 {
+	f := float64(n)
+	switch e {
+	case SealAttack, SealDefense:
+		return f
+	case SealCrit:
+		return f / 8
+	case SealSure:
+		return f / 25
+	case SealThree:
+		return f / 20
+	case SealCounter:
+		return f / 10
+	case SealDodge:
+		return f / 5
+	case SealDodgeThrown:
+		return f / 20
+	case SealCritGuard:
+		return f / 25
+	case SealSleepBlow, SealConfuseBlow, SealSlowBlow, SealSealBlow, SealBindBlow:
+		return f / 4
+	case SealPoisonBlow:
+		return f / 5
+	case SealBlowAway:
+		return f / 10
+	case SealDouble:
+		return f / 3
+	case SealDesperate, SealHappy, SealReflect:
+		return f / 25
+	case SealGrow:
+		return f / 10
+	case SealFine:
+		return f / 20
+	case SealHeavy:
+		return -f / 10
+	case SealSlay, SealReach:
+		return f / 20
+	case SealFireGuard:
+		return f / 25
+	}
+	return f / 50
+}
+
+// strength is the strength of a weapon or a shield as far as known.
+func strength(it *Item) int {
+	if it.Known {
+		return it.Strength()
+	}
+	// (And what the bot reckons it merged into it.)
+	return it.Def.Strength + int(math.Round(it.guess))
+}
+
+// toShop walks into a shop it has seen, with no enemy in sight, to learn
+// the prices of the kinds it carries and does not know (meet).
+func (b *Bot) toShop(g *Game) (string, []string) {
+	if g.Shop == nil || !g.keepersCalm() || len(b.threats(g)) > 0 {
+		return "", nil
+	}
+	if carried(g, func(it *Item) bool { return b.unsure(g, it) && !g.priced[it.Def.ID] && sellPrice(it) > 0 }) == nil {
+		return "", nil
+	}
+	return b.walk(g, func(p Point) bool { return g.inShop(p) && g.IsSeen(p) })
+}
+
+// earlyFloors: the first floors are the first 1/earlyFloors of the
+// dungeon (identify).
+const earlyFloors = 3
+
+// identify reads a scroll of identification on an unknown item, and with
+// no enemy in sight, reads unknown scrolls (on the stairs, or anywhere on
+// the first floors) and drinks unknown grasses (at full HP, or at 70% on
+// the first floors), to learn them.
+func (b *Bot) identify(g *Game) (string, []string) {
+	if len(g.visibleEnemies()) > 0 {
+		return "", nil
+	}
+	unknown := func(c Category) *Item {
+		return carried(g, func(it *Item) bool { return it.Def.Category == c && b.unsure(g, it) && !spoiled(it) })
+	}
+	if s := carried(g, func(it *Item) bool { return b.known(g, it, EffectIdentify) }); s != nil {
+		if carried(g, func(it *Item) bool { return b.unsure(g, it) }) != nil {
+			return b.use(s, commandRead)
+		}
+	}
+	// On the first floors, where a bad surprise costs little, it tries
+	// what it does not know as soon as it is safe: a known healing grass
+	// is worth more than an unknown one when it matters.
+	early := g.Depth*earlyFloors <= g.Dungeon.Floors
+	if s := unknown(CategoryScroll); s != nil && g.Player == g.Stairs {
+		// On the stairs only, on every floor: a scroll may not be undone
+		// (the article "原始に続く穴 安定攻略への道"), and some bring the
+		// monsters of the floor round the player (引き寄せ, 魔物部屋):
+		// the bots read them anywhere on the first floors, and that was
+		// three of seven of their deaths on 1-5F (2026-11-28).
+		return b.use(s, commandRead)
+	}
+	if s := unknown(CategoryGrass); s != nil && (g.HP == g.MaxHP || early && g.HP*10 >= g.MaxHP*7) {
+		return b.use(s, commandDrink)
+	}
+	return "", nil
+}

@@ -1,0 +1,476 @@
+package rogue
+
+// The bot moving: resting, leaving the floor, picking items up,
+// exploring, and the routes it walks.
+
+import "slices"
+
+// rest waits to heal (the careful bot), with no enemy in sight and the
+// wind still far.
+func (b *Bot) rest(g *Game) (string, []string) {
+	// (For a hurt ally too, whatever the bot.)
+	hurtAlly := slices.ContainsFunc(g.allies(), func(a *Monster) bool { return a.HP*10 < a.MaxHP*7 })
+	if !hurtAlly && (b.Style != BotCareful || g.HP*10 >= g.MaxHP*7) || !b.canRest(g) {
+		return "", nil
+	}
+	if g.Level.RoomAt(g.Player) < 0 {
+		// Rest in a room, not in a corridor, where whatever comes
+		// is seen coming (the articles on 浜辺の魔洞, shiren2424).
+		if step, n, ok := b.route(g, func(p Point) bool {
+			return g.Level.RoomAt(p) >= 0 && !g.entrance(p)
+		}); ok && n <= restWalk && g.MonsterAt(step) == nil {
+			return "move", []string{directionName(step.Sub(g.Player))}
+		}
+	}
+	return "wait", nil
+}
+
+// restWalk is how far the bot walks to rest in a room.
+const restWalk = 10
+
+// canRest says whether the player can rest: no enemy in sight, the wind
+// far, and food enough (resting costs food).
+func (b *Bot) canRest(g *Game) bool {
+	return len(g.visibleEnemies()) == 0 && !b.windNear(g) &&
+		g.Fullness*100 > g.Dungeon.Rules.Fullness*40
+}
+
+// windNear says whether the first wind is near: time to leave.
+func (b *Bot) windNear(g *Game) bool {
+	return g.FloorTurns >= g.Dungeon.Rules.WindTurns[0]-100
+}
+
+// leave goes to the stairs and down: the reckless bot as soon as it knows
+// where they are, the careful one when the wind is near, it is hungry with
+// nothing to eat, it sees an enemy it would likely lose to, the floor is
+// a dangerous one, or it is the last one (nothing found there is of any
+// use: the stairs clear the dungeon).
+func (b *Bot) leave(g *Game) (string, []string) {
+	last := g.Depth >= g.Dungeon.Floors
+	if !b.seesStairs(g) {
+		return "", nil
+	}
+	if !last && !b.alliesAlong(g) {
+		return "", nil
+	}
+	// Once on its way, it keeps on for a few turns: a reason that holds
+	// on one tile and not on the next (an enemy in sight from there)
+	// would send it back and forth.
+	going := b.leaving.depth == g.Depth && g.Turn < b.leaving.until
+	if b.Style == BotCareful && !going && !last && !b.windNear(g) && !b.hungry(g) &&
+		!b.threatened(g) && !b.dangerousFloor(g) && !b.costlyFloor(g) && !b.exploredEnough(g) {
+		return "", nil
+	}
+	if !going {
+		b.leaving.depth, b.leaving.until = g.Depth, g.Turn+leaveTurns
+	}
+	return b.toStairs(g)
+}
+
+// alliesAlong says whether the bot may go down for 仲間を失わない: every
+// ally would come along (else it waits; they follow it).
+func (b *Bot) alliesAlong(g *Game) bool {
+	if _, ok := g.rule(ChallengeKeepAllies); !ok {
+		return true
+	}
+	return !slices.ContainsFunc(g.allies(), func(m *Monster) bool { return !g.comesAlong(m) })
+}
+
+// leaveTurns is for how many turns a bot that turned to the stairs keeps
+// going to them.
+const leaveTurns = 10
+
+// toStairs goes to the stairs, and down them.
+func (b *Bot) toStairs(g *Game) (string, []string) {
+	// (Also on what looks like stairs: a mimic the player came to stand
+	// on without walking there, which walking has no step to.)
+	if g.stairsAt(g.Player) {
+		return "stairs", nil
+	}
+	return b.walk(g, func(p Point) bool { return b.stairs(g, p) })
+}
+
+// stairs says whether p looks like stairs to the bot: the stairs or a
+// mimic that looks like them, seen (it cannot tell them apart).
+func (b *Bot) stairs(g *Game, p Point) bool {
+	return g.stairsAt(p) && g.IsSeen(p)
+}
+
+// seesStairs says whether the bot has seen stairs, or what looks like
+// them.
+func (b *Bot) seesStairs(g *Game) bool {
+	if g.IsSeen(g.Stairs) {
+		return true
+	}
+	return slices.ContainsFunc(g.Decoys, func(d Decoy) bool { return g.IsSeen(d.Pos) })
+}
+
+// pick walks to the nearest item seen that it can take: not for sale, and
+// with room in the inventory (money always). The careful bot that knows
+// the stairs leaves one too far to be worth the walk, as exploredEnough
+// counts it: else it would walk toward the item, find the floor explored
+// enough a step farther from the rest of it, turn to the stairs, and so
+// on, back and forth.
+func (b *Bot) pick(g *Game) (string, []string) {
+	want := func(p Point) bool { return b.wants(g, p) }
+	if b.Style == BotCareful && b.seesStairs(g) {
+		if _, n, ok := b.route(g, want); !ok || n > 2*b.reach(g) {
+			return "", nil
+		}
+	}
+	return b.approach(g, want)
+}
+
+// wanted says whether an item the bots would pick up lies on p (seen, not
+// under the player).
+func wanted(g *Game, p Point) bool {
+	full := len(g.Inventory) >= g.Dungeon.Rules.Capacity
+	it, ok := g.ItemAt(p)
+	return ok && g.IsSeen(p) && p != g.Player && !it.ForSale && !it.Stuck && !g.NoPickup && !useless(g, it) &&
+		(!full || it.Def.Category == CategoryMoney) && !keepersSpot(g, p)
+}
+
+// keepersSpot says whether p is where a shopkeeper stands (its place):
+// it goes back there, and a bot after an item there walked in and out of
+// the shop for good.
+func keepersSpot(g *Game, p Point) bool {
+	return g.Shop != nil && slices.ContainsFunc(g.Shop.Keepers, func(k *Monster) bool { return !k.Angry && k.home == p })
+}
+
+// explore walks to the nearest tile seen next to one not seen yet, that
+// may lead somewhere (promising); with no such tile and no way to the
+// stairs yet, to any.
+func (b *Bot) explore(g *Game) (string, []string) {
+	if action, args := b.approach(g, func(p Point) bool { return b.unexplored(g, p) }); action != "" {
+		return action, args
+	}
+	// (Stairs seen from afar, by a scroll of light say, may have no way
+	// to them yet.)
+	if _, _, ok := b.route(g, func(p Point) bool { return b.stairs(g, p) }); ok {
+		return "", nil
+	}
+	return b.approach(g, func(p Point) bool { return frontier(g, p) })
+}
+
+// unexplored says whether p is a tile to explore from: next to one not
+// seen yet, and promising.
+func (b *Bot) unexplored(g *Game, p Point) bool {
+	return frontier(g, p) && b.promising(g, p)
+}
+
+// promising says whether exploring on from p may find a room: a floor is
+// three by three sections with a room at most each, and a corridor runs
+// between two sections next to each other, so a corridor in a section
+// whose room is seen, with the rooms of the sections around it seen too,
+// leads to nothing new (a player knows the floor has no more rooms
+// there). Any tile is promising in a room, in a maze, in a big room.
+func (b *Bot) promising(g *Game, p Point) bool {
+	l := g.Level
+	if l.Maze || len(l.Rooms) <= 1 || l.At(p) != TileCorridor {
+		return true
+	}
+	if !b.deciding || !b.hasRooms {
+		b.seenRooms = [gridCols * gridRows]bool{}
+		for _, r := range l.Rooms {
+			if g.IsSeen(Point{r.X, r.Y}) || g.IsSeen(Point{r.X + r.W - 1, r.Y + r.H - 1}) || g.IsSeen(Point{r.X + r.W/2, r.Y + r.H/2}) {
+				b.seenRooms[section(Point{r.X, r.Y})] = true
+			}
+		}
+		b.hasRooms = true
+	}
+	s := section(p)
+	for _, d := range []Point{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+		x, y := s%gridCols+d.X, s/gridCols+d.Y
+		if x >= 0 && y >= 0 && x < gridCols && y < gridRows && !b.seenRooms[y*gridCols+x] {
+			return true
+		}
+	}
+	return false
+}
+
+// section returns the section of the floor p is in.
+func section(p Point) int {
+	return min(p.Y/secHeight, gridRows-1)*gridCols + min(p.X/secWidth, gridCols-1)
+}
+
+// approach walks toward goal as walk does, but waits instead of a step
+// next to an enemy coming at the player, so that the enemy steps next to
+// it and the player strikes first (the articles on 浜辺の魔洞, shiren2424:
+// lead the enemy, take the first move). A fast enemy acts twice whatever
+// the player does: no waiting for it.
+func (b *Bot) approach(g *Game, goal func(Point) bool) (string, []string) {
+	action, args := b.walk(g, goal)
+	if action != "move" && action != "dash" || len(args) != 1 {
+		return action, args
+	}
+	p := g.Player.Add(Directions[args[0]])
+	for _, m := range g.visibleEnemies() {
+		// (Not for one that never moves: it would wait for ever.)
+		// Nor for one that strikes from afar: it does not come.
+		if !m.Dozing && !m.Speed.fast() && !m.still() && !strikesFromAfar(m) && chebyshev(m.Pos, g.Player) == 2 && chebyshev(m.Pos, p) == 1 {
+			return "wait", nil
+		}
+	}
+	if b.checkFirst(g, p) {
+		// A swing at nothing checks the tile for a trap.
+		if g.Facing != args[0] {
+			return "turn", args
+		}
+		return "attack", nil
+	}
+	return action, args
+}
+
+// checkFirst says whether the bot checks the tile p for a trap before
+// stepping on it: a tile not known safe in a monster house whose monsters
+// sleep (a monster house has more traps; a sleeping trap or a mine among
+// them can end the run).
+func (b *Bot) checkFirst(g *Game, p Point) bool {
+	if g.House < 0 || g.Level.RoomAt(p) != g.House || g.IsSafe(p) || g.MonsterAt(p) != nil {
+		return false
+	}
+	for _, m := range g.visibleEnemies() {
+		if m.House && m.Dozing {
+			return true
+		}
+	}
+	return false
+}
+
+// frontier says whether p, seen, is next to a tile not seen yet.
+func frontier(g *Game, p Point) bool {
+	if p == g.Player {
+		return false
+	}
+	for _, d := range Directions {
+		q := p.Add(d)
+		if _, ok := g.index(q); ok && !g.IsSeen(q) {
+			return true
+		}
+	}
+	return false
+}
+
+// exploreReach is how far the nearest tile to explore can be, in steps,
+// for a careful bot that knows the stairs to go on exploring, with food
+// for a few floors: beyond, the rest of the floor is not worth the walk
+// (and the food, and the wind). An item it wants is worth twice the walk.
+const exploreReach = 12
+
+// exploredEnough says whether the floor is explored enough to leave: the
+// stairs known, and no item it wants nor tile to explore worth the steps
+// (the article "シレン5で上達するための思考法": no step without a reason).
+func (b *Bot) exploredEnough(g *Game) bool {
+	if !b.seesStairs(g) {
+		return false
+	}
+	reach := b.reach(g)
+	if _, n, ok := b.route(g, func(p Point) bool { return b.wants(g, p) }); ok && n <= 2*reach {
+		return false
+	}
+	_, n, ok := b.route(g, func(p Point) bool { return b.unexplored(g, p) })
+	return !ok || n > reach
+}
+
+// reach returns how far a tile to explore is worth walking to, by the
+// food: half as far with food for fewer than three floors, half again as
+// far with food for five or more.
+func (b *Bot) reach(g *Game) int {
+	r := g.Dungeon.Rules
+	food := g.Fullness
+	for _, it := range g.Inventory {
+		if !it.ForSale && it.Def.Category == CategoryFood {
+			food += it.Def.Strength
+		}
+	}
+	switch floors := food * r.HungerTurns / hungerRate(g) / max(b.floorTurns(), 1); {
+	case floors < 3:
+		return exploreReach / 2
+	case floors >= 5:
+		return exploreReach * 3 / 2
+	}
+	return exploreReach
+}
+
+// walk steps toward the nearest tile that goal accepts, over the tiles
+// seen, around the traps found and the monsters; "" when none is
+// reachable.
+func (b *Bot) walk(g *Game, goal func(Point) bool) (string, []string) {
+	p, _, ok := b.route(g, goal)
+	if !ok {
+		return "", nil
+	}
+	// Onto the goods of a shop or an item of no use, a dash: it stops on
+	// them without picking them up (leaving with goods is stealing).
+	if it, ok := g.ItemAt(p); ok && (it.ForSale || useless(g, it)) {
+		return "dash", []string{directionName(p.Sub(g.Player))}
+	}
+	return "move", []string{directionName(p.Sub(g.Player))}
+}
+
+// route finds the nearest tile that goal accepts, as walk does, and
+// returns the first step toward it and how many steps it is away.
+func (b *Bot) route(g *Game, goal func(Point) bool) (Point, int, bool) {
+	// Around the lines of an enemy that charges, pulls or shoots, if
+	// there is a way: on one, it reaches the player from afar.
+	lines := b.lines(g)
+	if len(lines) > 0 {
+		if p, n, ok := b.routeAvoiding(g, goal, lines); ok {
+			return p, n, true
+		}
+	}
+	return b.routeAvoiding(g, goal, nil)
+}
+
+// lines is reachLines, worked out once an action.
+func (b *Bot) lines(g *Game) map[Point]bool {
+	if !b.deciding {
+		return reachLines(g)
+	}
+	if !b.hasLines {
+		b.enemyLines, b.hasLines = reachLines(g), true
+	}
+	return b.enemyLines
+}
+
+// reachLines returns the tiles from where the enemies in sight, awake,
+// would charge, pull or shoot the player.
+func reachLines(g *Game) map[Point]bool { return linesOf(g, g.visibleEnemies()) }
+
+// linesOf returns the tiles from where the enemies ms, awake, would
+// charge, pull or shoot (the player, or an ally in the way).
+func linesOf(g *Game, ms []*Monster) map[Point]bool {
+	var lines map[Point]bool
+	for _, m := range ms {
+		if m.Dozing {
+			continue
+		}
+		reach := 0
+		for _, n := range lineAbilities {
+			if a, ok := m.ability(n); ok {
+				reach = max(reach, a.Values[0])
+			}
+		}
+		if a, ok := m.ability(AbilityAfflict); ok && a.Values[1] == 0 {
+			// Next to one that brings a state: kept off (afflict.go).
+			for _, d := range around {
+				if lines == nil {
+					lines = map[Point]bool{}
+				}
+				lines[m.Pos.Add(d)] = true
+			}
+		}
+		for _, d := range around {
+			p := m.Pos
+			for range reach {
+				p = p.Add(d)
+				if _, _, ok := g.lineTo(m.Pos, p, reach); ok {
+					if lines == nil {
+						lines = map[Point]bool{}
+					}
+					lines[p] = true
+				} else if chebyshev(m.Pos, p) > 1 {
+					break
+				}
+			}
+		}
+	}
+	return lines
+}
+
+// botWays are the ways from the player to every tile the bot can walk
+// to: the tiles in the order a search from the player reaches them
+// (nearest first), and the tile each is reached from, by index (-1: not
+// reached).
+type botWays struct {
+	order, from []int
+	start       int
+	done        bool
+}
+
+// ways returns the ways from the player, not through the tiles avoid.
+// The search does not depend on where the bot wants to go, so while it
+// decides on an action (Next) there is one search for all its rules,
+// and another around the lines of the enemies (which: 1 with avoid).
+func (b *Bot) ways(g *Game, avoid map[Point]bool) *botWays {
+	w := &botWays{}
+	if b.deciding {
+		w = &b.searched[min(len(avoid), 1)]
+		if w.done {
+			return w
+		}
+	}
+	l := g.Level
+	if cap(w.from) < len(l.Tiles) {
+		w.from = make([]int, len(l.Tiles))
+	}
+	w.from = w.from[:len(l.Tiles)]
+	for i := range w.from {
+		w.from[i] = -1
+	}
+	w.order, w.done = w.order[:0], true
+	start, ok := g.index(g.Player)
+	if !ok {
+		return w
+	}
+	w.start = start
+	w.from[start] = start
+	w.order = append(w.order, start)
+	for n := 0; n < len(w.order); n++ {
+		pi := w.order[n]
+		p := Point{pi % l.W, pi / l.W}
+		for _, d := range straightFirst {
+			q := p.Add(d)
+			qi, ok := g.index(q)
+			if !ok || w.from[qi] >= 0 || (len(avoid) > 0 && avoid[q]) || !b.passable(g, q) || !g.clearFrom(p, d) {
+				continue
+			}
+			w.from[qi] = pi
+			w.order = append(w.order, qi)
+		}
+	}
+	return w
+}
+
+// straightFirst are the directions of the search of the ways: the four
+// straight ones before the diagonals, so that of the ways of a same
+// length the search finds a straight one (four steps to the right, not
+// up-right, right, right, down-right, which is as short and looks lost).
+var straightFirst = []Point{{0, -1}, {1, 0}, {0, 1}, {-1, 0}, {1, -1}, {1, 1}, {-1, 1}, {-1, -1}}
+
+// routeAvoiding is route, not through the tiles avoid.
+func (b *Bot) routeAvoiding(g *Game, goal func(Point) bool, avoid map[Point]bool) (Point, int, bool) {
+	l := g.Level
+	w := b.ways(g, avoid)
+	for _, i := range w.order {
+		if !goal(Point{i % l.W, i / l.W}) {
+			continue
+		}
+		n := 1
+		for w.from[i] != w.start {
+			i = w.from[i]
+			n++
+		}
+		return Point{i % l.W, i / l.W}, n, true
+	}
+	return Point{}, 0, false
+}
+
+// passable says whether the bot walks through p: not onto a trap found
+// (unless found traps are safe), nor into a calm shopkeeper.
+func (b *Bot) passable(g *Game, p Point) bool {
+	if !g.IsSeen(p) || !g.Level.At(p).Walkable() {
+		return false
+	}
+	if g.foundTrapAt(p) != nil && !g.Dungeon.Rules.FoundTrapsSafe && !g.wears(EffectTrapper) {
+		return false
+	}
+	if until, ok := b.shut[p]; ok && g.Turn < until {
+		return false
+	}
+	// An enemy is no wall: next to it, the bot fights it (a monster asleep
+	// in a corridor would cut the floor off). A calm shopkeeper is one
+	// (walking into it asks to pay).
+	m := g.MonsterAt(p)
+	return m == nil || !g.Visible(p) || m.Ally || m.hostile()
+}
