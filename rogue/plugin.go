@@ -245,7 +245,7 @@ func allDungeons() []string {
 func challengeList(d *Dungeon) []map[string]any {
 	list := []map[string]any{}
 	for _, c := range d.Challenges {
-		list = append(list, map[string]any{"id": c.ID, "name": c.Name, "description": c.Description, "ask": string(c.Ask)})
+		list = append(list, map[string]any{"id": c.ID, "name": c.Name, "description": tr(c.Description), "ask": string(c.Ask)})
 	}
 	return list
 }
@@ -652,7 +652,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 				ps := []map[string]any{}
 				for _, pr := range s.Problems {
 					ps = append(ps, map[string]any{
-						"id": pr.ID(), "title": pr.Title, "description": pr.Description,
+						"id": pr.ID(), "title": pr.Title, "description": tr(pr.Description),
 						"goal": string(pr.Goal), "limit": pr.Limit, "solved": solved[pr.ID()],
 					})
 				}
@@ -715,7 +715,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 					return nil, fmt.Errorf("dungeon %q: %w", id, err)
 				}
 				list = append(list, map[string]any{
-					"id": d.ID, "name": d.Name, "description": d.Description, "floors": d.Floors,
+					"id": d.ID, "name": d.Name, "description": tr(d.Description), "floors": d.Floors,
 					"tuning": d.Tuning, "challenges": challengeList(d),
 				})
 			}

@@ -1,8 +1,10 @@
 // Command i18n lists the messages of goda-rogue not translated yet into a
 // language (rogue/lang/<language>.txt): the Japanese of each string
-// literal said (say, sayf) or translated (tr), a line each, ready to be
-// filled in after a tab. With -stale, the lines of the file the code no
-// longer says.
+// literal said (say, sayf) or translated (tr), and of each description
+// (説明) of the built-in data (Shougo 2026-12-01: in the same catalog,
+// not in the data, whose hash then stays), a line each, ready to be
+// filled in after a tab. With -stale, the lines of the file the code and
+// the data no longer say.
 //
 //	go run ./cmd/i18n [-lang en] [-stale]
 package main
@@ -26,6 +28,15 @@ func main() {
 	stale := flag.Bool("stale", false, "list the lines of the file the code no longer says")
 	flag.Parse()
 	keys, err := Keys("rogue")
+	if err == nil {
+		var more []string
+		more, err = DataKeys("rogue")
+		for _, k := range more {
+			if !slices.Contains(keys, k) {
+				keys = append(keys, k)
+			}
+		}
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -102,6 +113,49 @@ func Keys(dir string) ([]string, error) {
 			}
 			return true
 		})
+	}
+	return keys, nil
+}
+
+// DataKeys returns the descriptions of the built-in data under dir
+// (dungeons, problems): the column 説明 of a table (a header line from
+// ID), and the value of a line 説明 (header.txt, a problem), once each.
+func DataKeys(dir string) ([]string, error) {
+	var keys []string
+	add := func(s string) {
+		if s != "" && s != "-" && !slices.Contains(keys, s) {
+			keys = append(keys, s)
+		}
+	}
+	for _, sub := range []string{"dungeons", "problems"} {
+		err := filepath.WalkDir(filepath.Join(dir, sub), func(path string, d os.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".txt") {
+				return err
+			}
+			b, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			col := -1
+			for _, line := range strings.Split(string(b), "\n") {
+				if line == "" || strings.HasPrefix(line, "#") {
+					continue
+				}
+				fields := strings.Split(line, "\t")
+				switch {
+				case fields[0] == "ID":
+					col = slices.Index(fields, "説明")
+				case fields[0] == "説明" && len(fields) > 1:
+					add(fields[1])
+				case col >= 0 && col < len(fields):
+					add(fields[col])
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
 	}
 	return keys, nil
 }
