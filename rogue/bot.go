@@ -144,13 +144,56 @@ func (b *Bot) Next(g *Game) (string, []string) {
 	if g.Prompt != nil {
 		return b.answer(g)
 	}
+	b.begin()
+	defer func() { b.deciding = false }()
+	if b.reckon(g) {
+		// Going round in circles: a random step.
+		b.stuck, b.rule = 0, "迷った"
+		return "move", []string{clockwise[b.rng.IntN(len(clockwise))]}
+	}
+	for i, rule := range []func(*Game) (string, []string){
+		b.heal, b.afflicted, b.fused, b.danger, b.feedSynth, b.shoot, b.fight, b.guard, b.chase, b.await, b.eat, b.boost, b.equip, b.synthesize, b.probePot, b.identify, b.toShop, b.light,
+		b.tidy, b.trade, b.rest, b.leave, b.pick, b.explore,
+	} {
+		if b.challengeSkips(g, i) {
+			continue
+		}
+		action, args := rule(g)
+		if action == "" || b.refused(g) {
+			continue
+		}
+		b.rule = botRules[i]
+		if i == ruleDanger && action == "move" {
+			b.shutBehind(g)
+		}
+		return action, args
+	}
+	if b.seesStairs(g) && (g.Depth >= g.Dungeon.Floors || b.alliesAlong(g)) {
+		if action, args := b.toStairs(g); action != "" {
+			b.rule = "階段へ向かう"
+			return action, args
+		}
+	}
+	b.rule = "することがない"
+	return "wait", nil
+}
+
+// begin begins a decision: what the bot remembers while it decides
+// (deciding) is forgotten.
+func (b *Bot) begin() {
 	b.plan = nil
 	b.deciding, b.hasLines, b.hasRooms = true, false, false
 	b.searched[0].done, b.searched[1].done = false, false
 	clear(b.leasts)
 	clear(b.kinds)
 	b.hasItemTiles = false
-	defer func() { b.deciding = false }()
+}
+
+// reckon takes the state of g in before a decision: the monsters met,
+// the pace, the chance of dying now and in the fight, and for how long
+// the player has not moved. It says whether the bot is lost (going round
+// in circles).
+func (b *Bot) reckon(g *Game) bool {
 	b.track(g)
 	b.pacing(g)
 	g.meet()
@@ -164,58 +207,32 @@ func (b *Bot) Next(g *Game) (string, []string) {
 	} else {
 		b.last, b.stuck = g.Player, 0
 	}
-	if b.stuck > 30 {
-		// Going round in circles: a random step.
-		b.stuck, b.rule = 0, "迷った"
-		return "move", []string{clockwise[b.rng.IntN(len(clockwise))]}
+	return b.stuck > 30
+}
+
+// refused says whether the plan of the bot cannot be carried out, and
+// then drops it: it breaks the challenge (refused, it would try again and
+// again), or it eats, drinks or reads with a sealed mouth (the bots tried
+// again and again, and starved on the floor).
+func (b *Bot) refused(g *Game) bool {
+	if !b.breaksChallenge(g) && !(g.Sealed && b.needsMouth()) {
+		return false
 	}
-	for i, rule := range []func(*Game) (string, []string){
-		b.heal, b.afflicted, b.fused, b.danger, b.feedSynth, b.shoot, b.fight, b.guard, b.chase, b.await, b.eat, b.boost, b.equip, b.synthesize, b.probePot, b.identify, b.toShop, b.light,
-		b.tidy, b.trade, b.rest, b.leave, b.pick, b.explore,
-	} {
-		if b.challengeSkips(g, i) {
-			continue
-		}
-		if action, args := rule(g); action != "" {
-			if b.breaksChallenge(g) {
-				// (Refused, it would try again and again.)
-				if it := b.plan[0].item; it != nil && (it.Def.Category == CategoryGrass || it.Def.Category == CategoryScroll) {
-					b.consumed-- // (counted by use)
-				}
-				b.plan = nil
-				continue
-			}
-			if g.Sealed && b.needsMouth() {
-				// A sealed mouth eats, drinks and reads nothing: the
-				// bots tried again and again, and starved on the
-				// floor.
-				if it := b.plan[0].item; it != nil && (it.Def.Category == CategoryGrass || it.Def.Category == CategoryScroll) {
-					b.consumed-- // (counted by use)
-				}
-				b.plan = nil
-				continue
-			}
-			b.rule = botRules[i]
-			if i == ruleDanger && action == "move" {
-				// It steps away from a danger: it does not walk back
-				// into it the next turn, as the rules below would,
-				// to what lies beyond (and then away again).
-				if b.shut == nil {
-					b.shut = map[Point]int{}
-				}
-				b.shut[g.Player] = g.Turn + shutTurns
-			}
-			return action, args
-		}
+	if it := b.plan[0].item; it != nil && (it.Def.Category == CategoryGrass || it.Def.Category == CategoryScroll) {
+		b.consumed-- // (counted by use)
 	}
-	if b.seesStairs(g) && (g.Depth >= g.Dungeon.Floors || b.alliesAlong(g)) {
-		if action, args := b.toStairs(g); action != "" {
-			b.rule = "階段へ向かう"
-			return action, args
-		}
+	b.plan = nil
+	return true
+}
+
+// shutBehind marks the tile the player steps away from a danger from: it
+// does not walk back into it the next turn, as the rules below would, to
+// what lies beyond (and then away again).
+func (b *Bot) shutBehind(g *Game) {
+	if b.shut == nil {
+		b.shut = map[Point]int{}
 	}
-	b.rule = "することがない"
-	return "wait", nil
+	b.shut[g.Player] = g.Turn + shutTurns
 }
 
 // challengeSkips says whether the bot leaves the rule i out, for the
