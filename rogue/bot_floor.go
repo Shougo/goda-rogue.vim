@@ -21,7 +21,8 @@ func (b *Bot) dangerousFloor(g *Game) bool {
 func (b *Bot) floorDanger(g *Game) float64 {
 	// (It depends on what dangerous asks of the player: remembered, as
 	// it is asked at every choice.)
-	key := floorDangerKey{g.Depth, g.HP, g.Attack(), g.Defense(), g.Turn % 2}
+	attack, defense := g.Attack(), g.Defense()
+	key := floorDangerKey{g.Depth, g.HP, attack, defense, g.Turn % 2}
 	if d, ok := b.floorDangers[key]; ok {
 		return d
 	}
@@ -35,7 +36,7 @@ func (b *Bot) floorDanger(g *Game) float64 {
 			continue
 		}
 		total += r.Weight
-		if b.dangerous(g, []*Monster{g.deepen(newMonster(def))}) {
+		if b.dangerousOne(g, g.deepen(newMonster(def)), attack, defense) {
 			bad += r.Weight
 		}
 	}

@@ -425,21 +425,26 @@ func cmpFloat(a, c float64) int {
 // would kill it at the chance the bot accepts or more.
 func (b *Bot) dangerous(g *Game, ms []*Monster) bool {
 	if len(ms) == 1 {
-		// One on one is asked of every monster in sight and of the
-		// monster table: remembered.
-		m := ms[0]
-		key := riskKey{m.Def, m.MaxHP, m.Attack, m.Defense, g.HP, g.Attack(), g.Defense(), g.Turn % 2}
-		if d, ok := b.risks[key]; ok {
-			return d
-		}
-		if len(b.risks) > 4096 {
-			clear(b.risks)
-		}
-		d := oneOnOneDeath(g, m) >= b.risk()
-		b.risks[key] = d
-		return d
+		return b.dangerousOne(g, ms[0], g.Attack(), g.Defense())
 	}
 	return deathChance(g, ms) >= b.risk()
+}
+
+// dangerousOne is dangerous one on one with m, the attack and defense of
+// the player given (floorDanger asks it of the whole monster table: they
+// are worked out once). One on one is asked of every monster in sight and
+// of the monster table: remembered.
+func (b *Bot) dangerousOne(g *Game, m *Monster, attack, defense int) bool {
+	key := riskKey{m.Def, m.MaxHP, m.Attack, m.Defense, g.HP, attack, defense, g.Turn % 2}
+	if d, ok := b.risks[key]; ok {
+		return d
+	}
+	if len(b.risks) > 4096 {
+		clear(b.risks)
+	}
+	d := oneOnOneDeath(g, m) >= b.risk()
+	b.risks[key] = d
+	return d
 }
 
 // oneOnOneDeath returns the chance that the player dies fighting m one on
