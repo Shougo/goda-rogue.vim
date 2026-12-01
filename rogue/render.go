@@ -84,6 +84,9 @@ type Screen struct {
 	Items      *ItemList         `json:"items,omitempty"`
 	// Log is all the messages, for the "log" action.
 	Log []string `json:"log,omitempty"`
+	// Serial numbers the screens of what is watched or driven (clock.go),
+	// so that the Vim script draws none older than one drawn.
+	Serial int `json:"serial,omitempty"`
 	// Prompt is a choice to ask the player for.
 	Prompt *Prompt `json:"prompt,omitempty"`
 	// Next is what the Vim script does after this screen, the run over:

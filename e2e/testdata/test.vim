@@ -512,6 +512,18 @@ function! s:replays() abort
   call s:check('bot stepped', getline('$'), 'Bot（careful）  3 手')
   call goda_rogue#replay_step(-1)
   call s:check('bot run over', search('^  結果 ', 'nw') > 0, 1)
+  " Played by itself, and paused.
+  let g:goda_rogue#replay_interval = 20
+  call goda_rogue#watch_bot(#{dungeon: 'cave', seed: 'bot'})
+  sleep 300m
+  call s:check('watched by itself', matchstr(getline('$'), '\d\+\ze 手$') > 0, 1)
+  call goda_rogue#replay_pause()
+  " (A screen sent before the pause may come after it.)
+  sleep 100m
+  let paused = getline('$')
+  sleep 200m
+  call s:check('paused', getline('$'), paused)
+  unlet g:goda_rogue#replay_interval
   call s:check('bot left the replay', readfile(goda_rogue#last_replay()), readfile(saved))
   " The run of the bot, compared with what a bot would have done.
   call goda_rogue#compare_bot(goda_rogue#bot_replay())
@@ -575,12 +587,23 @@ function! s:replays() abort
   call s:check('bot plays', getline('$'), 'Bot（慎重）が遊んでいる  0 手')
   call goda_rogue#bot_play()
   call s:check('bot gave back', s:messages()[-1], 'Bot から交代した。')
+  " It plays by itself (the clock of the Go side), and stops when taken
+  " back.
+  let g:goda_rogue#replay_interval = 20
+  call goda_rogue#bot_play()
+  sleep 400m
+  call s:check('bot played by itself', matchstr(getline('$'), '\d\+\ze 手$') > 0, 1)
+  call goda_rogue#bot_play()
+  let after = getline(1, '$')
+  sleep 200m
+  call s:check('bot stopped', getline(1, '$'), after)
+  unlet g:goda_rogue#replay_interval
   call goda_rogue#bot_play('reckless')
   call goda_rogue#do('wait')
   call s:check('a key takes it back', getline('$') !~# '^Bot（', 1)
   let marks = filter(readfile(goda_rogue#last_replay()), {_, l -> l =~# '\t\(bot\|human\)'})
   call s:check('marks', map(marks, {_, l -> substitute(l, '^\d\+\t', '', '')}),
-        \ ["bot\tcareful", 'human', "bot\treckless", 'human'])
+        \ ["bot\tcareful", 'human', "bot\tcareful", 'human', "bot\treckless", 'human'])
 endfunction
 
 " The debug mode: off by default, on with g:goda_rogue#debug.

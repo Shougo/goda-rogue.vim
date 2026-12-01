@@ -257,7 +257,6 @@ function! s:open_buffer() abort
   if !s:highlighted
     call s:highlights()
   endif
-  call s:stop_watching()
   execute 'buffer' s:scratch('game')
   setlocal nowrap nolist nonumber norelativenumber nospell
   setlocal nocursorline nocursorcolumn signcolumn=no foldcolumn=0 colorcolumn=
@@ -337,9 +336,6 @@ function! goda_rogue#suspend() abort
     return
   endif
   " (The Go side takes the run back from a bot playing it.)
-  call timer_stop(s:drive_timer)
-  let s:drive_timer = -1
-  let s:driving = {}
   try
     call goda#request('rogue', 'do', 'suspend', [], s:size())
   catch
@@ -447,9 +443,7 @@ function! goda_rogue#replay(file = '') abort
     return
   endtry
   call s:draw(screen)
-  let s:watching = #{bufnr: bufnr('%'), done: v:false}
-  autocmd goda-rogue BufLeave <buffer> call s:stop_watching()
-  call s:play_replay()
+  call s:play()
 endfunction
 
 " Play on from the run of the replay {file} (another player's, say): from
@@ -483,75 +477,14 @@ function! goda_rogue#bot_play(style = 'careful') abort
   if &filetype !=# 'goda-rogue'
     return
   endif
-  if !empty(s:driving)
-    call s:stop_driving(v:true)
-    return
-  endif
   try
-    let screen = goda#request('rogue', 'drive', a:style, s:size())
+    let screen = goda#request('rogue', 'bot_play', a:style,
+          \ get(g:, 'goda_rogue#replay_interval', 300), s:size())
   catch
     call s:print_error(v:exception)
     return
   endtry
   call s:draw(screen)
-  let s:driving = #{bufnr: bufnr('%')}
-  let s:drive_timer = timer_start(get(g:, 'goda_rogue#replay_interval', 300),
-        \ {-> s:drive_tick()}, #{repeat: -1})
-endfunction
-
-" The bot playing the player's run: its buffer, and its timer.
-let s:driving = {}
-let s:drive_timer = -1
-
-function! s:drive_tick() abort
-  if empty(s:driving)
-    call timer_stop(s:drive_timer)
-    return
-  endif
-  let winids = win_findbuf(s:driving.bufnr)
-  if empty(winids)
-    " Not shown: the player has it back.
-    call s:stop_driving(v:true)
-    return
-  endif
-  call win_execute(winids[0], 'call s:drive_step()')
-endfunction
-
-function! s:drive_step() abort
-  try
-    let r = goda#request('rogue', 'drive_step', 1, s:size())
-  catch
-    call s:stop_driving(v:false)
-    call s:print_error(v:exception)
-    return
-  endtry
-  call s:draw(r.screen)
-  if r.done
-    call s:stop_driving(v:false)
-  endif
-endfunction
-
-" Stop the timer of the bot playing the run; with {back}, tell the game
-" that the player takes it back.
-function! s:stop_driving(back) abort
-  call timer_stop(s:drive_timer)
-  let s:drive_timer = -1
-  if empty(s:driving)
-    return
-  endif
-  let bufnr = s:driving.bufnr
-  let s:driving = {}
-  if a:back
-    try
-      let screen = goda#request('rogue', 'drive', '', s:size())
-    catch
-      call s:print_error(v:exception)
-      return
-    endtry
-    if bufnr('%') == bufnr
-      call s:draw(screen)
-    endif
-  endif
 endfunction
 
 " Watch a bot play a new run in the current window, as a replay is watched:
@@ -580,75 +513,85 @@ function! goda_rogue#watch_bot(options = {}) abort
     return
   endtry
   call s:draw(screen)
-  let s:watching = #{bufnr: bufnr('%'), done: v:false}
-  autocmd goda-rogue BufLeave <buffer> call s:stop_watching()
-  call s:play_replay()
+  call s:play()
 endfunction
 
-" The replay or the bot being watched: its buffer, whether it is over, and
-" its timer.
-let s:watching = {}
-let s:replay_timer = -1
+" ---------------------------------------------------------------------------
+" The clock: what plays by itself (a replay, a bot watched, a bot playing
+" the run) is played by the Go side (clock.go), an action every
+" g:goda_rogue#replay_interval milliseconds; it sends the screens to
+" goda_rogue#_draw().
 
-function! s:play_replay() abort
-  call timer_stop(s:replay_timer)
-  let s:replay_timer = timer_start(get(g:, 'goda_rogue#replay_interval', 300),
-        \ {-> s:replay_tick()}, #{repeat: -1})
+" Play what is watched in the game buffer, by itself, until the buffer is
+" left.
+function! s:play() abort
+  autocmd goda-rogue BufLeave <buffer> call s:halt()
+  try
+    call s:request('play', get(g:, 'goda_rogue#replay_interval', 300))
+  catch
+    call s:print_error(v:exception)
+  endtry
 endfunction
 
-function! s:replay_tick() abort
-  if empty(s:watching) || s:watching.done
-    call timer_stop(s:replay_timer)
+" Stop the clock (a bot playing the run gives it back).
+function! s:halt() abort
+  try
+    call goda#request('rogue', 'halt')
+  catch
+    call s:print_error(v:exception)
+  endtry
+endfunction
+
+" The window of the game buffer (0 if none).
+function! s:game_winid() abort
+  let winids = win_findbuf(bufnr('goda-rogue://game'))
+  return empty(winids) ? 0 : winids[0]
+endfunction
+
+" The serial of the last screen drawn of what plays by itself.
+let s:serial = 0
+
+" Draw {screen}, sent by the clock, in the game window: not if a newer
+" one is drawn already; with none, the clock stops.
+function! goda_rogue#_draw(screen) abort
+  let winid = s:game_winid()
+  if winid == 0
+    call goda#notify('rogue', 'halt')
     return
   endif
-  call goda_rogue#replay_step()
+  if get(a:screen, 'serial', 0) <= s:serial
+    return
+  endif
+  let s:clock_screen = a:screen
+  call win_execute(winid, 'call s:draw(s:clock_screen)')
 endfunction
 
-" Pause the replay being watched, or play it again.
+" Pause the replay or the bot being watched, or play it again.
 function! goda_rogue#replay_pause() abort
-  if empty(s:watching)
-    return
-  endif
-  if empty(timer_info(s:replay_timer))
-    call s:play_replay()
-  else
-    call timer_stop(s:replay_timer)
-    let s:replay_timer = -1
-  endif
+  try
+    call goda#request('rogue', 'pause')
+  catch
+    call s:print_error(v:exception)
+  endtry
 endfunction
 
-" Step the replay being watched {n} actions (-1: to its end).
+" Step the replay or the bot being watched {n} actions (-1: to its end).
 function! goda_rogue#replay_step(n = 1) abort
-  if empty(s:watching) || s:watching.done
+  let winid = s:game_winid()
+  if winid == 0
     return
   endif
-  let winids = win_findbuf(s:watching.bufnr)
-  if empty(winids)
-    return
-  endif
-  call win_execute(winids[0], 'call s:step(' . a:n . ')')
+  call win_execute(winid, 'call s:step(' . a:n . ')')
 endfunction
 
 function! s:step(n) abort
   try
     let r = goda#request('rogue', 'step', a:n, s:size())
   catch
-    call s:stop_watching()
     call s:print_error(v:exception)
     return
   endtry
-  let s:watching.done = r.done
   call s:draw(r.screen)
-endfunction
-
-function! s:stop_watching() abort
-  " (A new game: the bot playing the old one stops with it.)
-  call timer_stop(s:drive_timer)
-  let s:drive_timer = -1
-  let s:driving = {}
-  call timer_stop(s:replay_timer)
-  let s:replay_timer = -1
-  let s:watching = {}
 endfunction
 
 " Run the action {action} of the game, with its arguments: >
@@ -661,14 +604,8 @@ function! goda_rogue#do(action, ...) abort
   if &filetype !=# 'goda-rogue'
     return
   endif
-  if !empty(s:driving) && index(['redraw', 'log', 'map', 'items',
-        \ 'catalog', 'monsters'], a:action) < 0
-    " Any key of the game takes the run back from the bot (the Go side
-    " says so in the run).
-    call timer_stop(s:drive_timer)
-    let s:drive_timer = -1
-    let s:driving = {}
-  endif
+  " (Any key of the game takes the run back from a bot playing it, and
+  " stops its clock: the Go side.)
   if a:action ==# 'suspend'
     call goda_rogue#suspend()
     return
@@ -725,6 +662,7 @@ endfunction
 
 " Show {screen} of the Go side in the current buffer.
 function! s:draw(screen) abort
+  let s:serial = max([s:serial, get(a:screen, 'serial', 0)])
   let lines = a:screen.lines
   setlocal modifiable
   call setline(1, lines)

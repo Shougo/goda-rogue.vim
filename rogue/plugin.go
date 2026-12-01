@@ -50,6 +50,17 @@ type Plugin struct {
 	driver *Bot
 	// menu is the menus before a run being shown, if any (menu.go).
 	menu *menu
+
+	// The clock (clock.go): its generation (a stop makes it old), whether
+	// it goes, its Vim and interval (to go again after a pause), and the
+	// size of the window its screens are for.
+	clockGen int
+	ticking  bool
+	host     sdk.Host
+	interval time.Duration
+	size     Size
+	// serial numbers the screens of what is watched or driven.
+	serial int
 }
 
 // The choices at the end of a run (overPrompt), and what the Vim script
@@ -347,6 +358,7 @@ func (p *Plugin) stop() {
 		p.rec = nil
 	}
 	p.game, p.watching, p.asking, p.driver = nil, nil, false, nil
+	p.stopClock()
 }
 
 // drive lets a bot of the style play the run on (Shougo 2026-11-30: a
@@ -362,6 +374,7 @@ func (p *Plugin) drive(style string) error {
 			return nil
 		}
 		p.driver = nil
+		p.stopClock()
 		return p.do(actionHuman, nil)
 	}
 	s, ok := BotStyles[style]
@@ -381,10 +394,15 @@ func (p *Plugin) drive(style string) error {
 // driveScreen is the screen of the run, and under it, while a bot plays
 // it, which.
 func (p *Plugin) driveScreen(size Size) Screen {
+	p.size = size
+	p.serial++
 	if p.driver == nil {
-		return p.game.Render(size)
+		s := p.game.Render(size)
+		s.Serial = p.serial
+		return s
 	}
 	s := p.game.Render(Size{size.Width, size.Height - 1})
+	s.Serial = p.serial
 	s.Prompt = nil
 	s.Lines = append(s.Lines, fmt.Sprintf("Bot（%s）が遊んでいる  %d 手", botShortNames[p.driver.Style], p.driver.steps))
 	return s
@@ -542,7 +560,10 @@ func (p *Plugin) botStep(n int) (over bool, err error) {
 // watchScreen is the screen of the replay or of the bot watched: no
 // prompt to answer, and how far it is under it.
 func (p *Plugin) watchScreen(size Size) Screen {
+	p.size = size
+	p.serial++
 	s := p.game.Render(Size{size.Width, size.Height - 1})
+	s.Serial = p.serial
 	s.Prompt = nil
 	w := p.watching
 	if w.bot != nil {
@@ -571,6 +592,13 @@ func (p *Plugin) watchScreen(size Size) Screen {
 //	one (its path).
 //	highlights(background): the Ex commands that define the highlight
 //	groups for the 'background' (highlight.go).
+//	play(ms): play what is watched, or the bot playing the run, by
+//	itself, an action every ms milliseconds (clock.go): the screens go
+//	to goda_rogue#_draw().
+//	pause(): pause the clock, or play again; returns whether it plays.
+//	halt(): stop the clock (the player takes a run driven back).
+//	bot_play(style, ms, size): hand the run to a bot of the style, which
+//	plays on by itself, or take it back from it; returns the Screen.
 //	tr(text): text (Japanese) in the language of the messages.
 //	menu(options): start the menus before a run (MenuOptions), and
 //	return what to do (MenuReply).
@@ -961,6 +989,64 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 			}
 			p.game = g
 			return sdk.Generic(g.Render(size))
+		},
+		"play": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var ms int
+			if err := sdk.DecodeArgs(params, &ms); err != nil {
+				return nil, err
+			}
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			if p.watching == nil && p.driver == nil {
+				return nil, fmt.Errorf("play: nothing to play")
+			}
+			p.startClock(h, time.Duration(ms)*time.Millisecond)
+			return nil, nil
+		},
+		"pause": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			if p.ticking {
+				p.stopClock()
+				return false, nil
+			}
+			if p.watching != nil || p.driver != nil {
+				p.startClock(h, p.interval)
+			}
+			return p.ticking, nil
+		},
+		"halt": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			p.stopClock()
+			// (The game window gone: the player has the run back.)
+			if p.driver != nil {
+				return nil, p.drive("")
+			}
+			return nil, nil
+		},
+		"bot_play": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
+			var style string
+			var ms int
+			var size Size
+			if err := sdk.DecodeArgs(params, &style, &ms, &size); err != nil {
+				return nil, err
+			}
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			if p.driver != nil {
+				style = ""
+			}
+			if err := p.drive(style); err != nil {
+				return nil, err
+			}
+			if p.game == nil {
+				return nil, fmt.Errorf("no game")
+			}
+			if p.driver != nil {
+				p.startClock(h, time.Duration(ms)*time.Millisecond)
+			}
+			return sdk.Generic(p.driveScreen(size))
 		},
 		"drive": func(ctx context.Context, h sdk.Host, params []any) (any, error) {
 			var style string
