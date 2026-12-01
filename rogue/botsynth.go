@@ -177,81 +177,35 @@ func (b *Bot) breakPot(g *Game, pot *Item) (string, []string) {
 
 // feedSynth throws materials at a monster of synthesis in sight on one of
 // the player's lines, with no other enemy near and HP to spare: first
-// the best material of a category (the base of the merge, swallowed
-// first), then the others of its category while it has room. Not the
-// weapon nor the shield worn: the monsters of synthesis hit hard, and
-// the bot fights them with what it wears; it picks up what they drop
-// (the base, merged), and wears it when it is worth more (strength:
-// guess). A player feeds them so, for merges no pot would give.
+// the base of the merge (synthBase, swallowed first), then the others of
+// its category while it has room. Not the weapon nor the shield worn:
+// the monsters of synthesis hit hard, and the bot fights them with what
+// it wears; it picks up what they drop (the base, merged), and wears it
+// when it is worth more (strength: guess). A player feeds them so, for
+// merges no pot would give.
 func (b *Bot) feedSynth(g *Game) (string, []string) {
 	if g.HP*3 < g.MaxHP*2 {
 		return "", nil
 	}
-	var m *Monster
-	for _, e := range g.visibleEnemies() {
-		if e.room() > 0 && !e.Dozing && e.Asleep == 0 {
-			if _, ok := throwLine(g, e.Pos); ok && m == nil {
-				m = e
-				continue
-			}
-		}
-		if chebyshev(e.Pos, g.Player) <= comeReach && !e.Dozing {
-			// Another enemy near: no time for it.
-			return "", nil
-		}
-	}
+	m := synthTarget(g)
 	if m == nil {
 		return "", nil
-	}
-	if d, _ := throwLine(g, m.Pos); g.MonsterAt(g.Player.Add(d)) != m {
-		// Something in the way first.
-		if f := g.MonsterAt(g.Player.Add(d)); f != nil {
-			return "", nil
-		}
 	}
 	if b.feeding == nil {
 		b.feeding = map[*Monster]*Item{}
 	}
 	base, fed := b.feeding[m]
 	var it *Item
-	if !fed {
-		if m.swallowed > 0 {
-			return "", nil
+	if fed {
+		it = synthFeed(g, base)
+	} else if m.swallowed == 0 {
+		it = synthBase(g)
+		if it != nil {
+			b.feeding[m] = it
 		}
-		it = nil
-		// The category with the most materials (two at least): its best
-		// is the base.
-		for _, c := range []Category{CategoryWeapon, CategoryShield} {
-			var ms []*Item
-			for _, o := range g.Inventory {
-				if !o.ForSale && !o.Equipped && o.Def.Category == c && isMaterial(o) {
-					ms = append(ms, o)
-				}
-			}
-			if len(ms) < 2 {
-				continue
-			}
-			best := ms[0]
-			for _, o := range ms[1:] {
-				if float64(o.Def.Strength)+upgradeOf(o) > float64(best.Def.Strength)+upgradeOf(best) {
-					best = o
-				}
-			}
-			if it == nil {
-				it = best
-			}
-		}
-		if it == nil {
-			return "", nil
-		}
-		b.feeding[m] = it
-	} else {
-		it = carried(g, func(o *Item) bool {
-			return !o.Equipped && o != base && o.Def.Category == base.Def.Category && isMaterial(o)
-		})
-		if it == nil {
-			return "", nil
-		}
+	}
+	if it == nil {
+		return "", nil
 	}
 	d := m.Pos.Sub(g.Player)
 	if name := directionName(Point{sign(d.X), sign(d.Y)}); g.Facing != name {
@@ -262,6 +216,65 @@ func (b *Bot) feedSynth(g *Game) (string, []string) {
 		base.guess += upgradeOf(it)
 	}
 	return b.use(it, commandThrow)
+}
+
+// synthTarget is the monster feedSynth throws at: the first enemy awake
+// in a room the player throws at along a line, with nothing in the way;
+// nil with another enemy near (no time for it).
+func synthTarget(g *Game) *Monster {
+	var m *Monster
+	for _, e := range g.visibleEnemies() {
+		if e.room() > 0 && !e.Dozing && e.Asleep == 0 {
+			if _, ok := throwLine(g, e.Pos); ok && m == nil {
+				m = e
+				continue
+			}
+		}
+		if chebyshev(e.Pos, g.Player) <= comeReach && !e.Dozing {
+			return nil
+		}
+	}
+	if m == nil {
+		return nil
+	}
+	// Something in the way first.
+	if d, _ := throwLine(g, m.Pos); g.MonsterAt(g.Player.Add(d)) != nil && g.MonsterAt(g.Player.Add(d)) != m {
+		return nil
+	}
+	return m
+}
+
+// synthBase is the material feedSynth throws first, the base of the
+// merge: of the first category (weapons, then shields) with two
+// materials at least not worn, the best (strength and upgrade).
+func synthBase(g *Game) *Item {
+	for _, c := range []Category{CategoryWeapon, CategoryShield} {
+		var ms []*Item
+		for _, o := range g.Inventory {
+			if !o.ForSale && !o.Equipped && o.Def.Category == c && isMaterial(o) {
+				ms = append(ms, o)
+			}
+		}
+		if len(ms) < 2 {
+			continue
+		}
+		best := ms[0]
+		for _, o := range ms[1:] {
+			if float64(o.Def.Strength)+upgradeOf(o) > float64(best.Def.Strength)+upgradeOf(best) {
+				best = o
+			}
+		}
+		return best
+	}
+	return nil
+}
+
+// synthFeed is the material feedSynth throws after the base: another of
+// its category, not worn.
+func synthFeed(g *Game, base *Item) *Item {
+	return carried(g, func(o *Item) bool {
+		return !o.Equipped && o != base && o.Def.Category == base.Def.Category && isMaterial(o)
+	})
 }
 
 // throwLine is the direction from the player to p, if what it throws
