@@ -120,3 +120,52 @@ func TestBotToShop(t *testing.T) {
 		t.Errorf("to the shop again: %s", a)
 	}
 }
+
+// TestBotProbesStaff: with no danger, the bot waves a staff it does not
+// know at an enemy on one of its lines, two tiles away or more, to learn
+// it; each staff once; not in danger, nor next to the enemy, nor playing
+// the way of the unknown (Bot.Unknown).
+func TestBotProbesStaff(t *testing.T) {
+	setup := func() (*Game, *Bot, *Item, *Monster) {
+		g, r := roomGame(t, 8, 3)
+		g.Player = Point{r.X, r.Y + 1}
+		g.Facing = "up"
+		forget(g, CategoryStaff)
+		s := carry(g, "donsoku", 0)
+		s.Known, s.Charges = false, 3
+		m := place(g, kind("nezumi1"), Point{r.X + 3, r.Y + 1})
+		return g, NewBot(BotCareful, 1), s, m
+	}
+
+	g, b, s, _ := setup()
+	if a, args := b.probeStaff(g); a != "turn" || len(args) != 1 || args[0] != "right" {
+		t.Fatalf("got %s %v, want to turn right", a, args)
+	}
+	g.Facing = "right"
+	if a, _ := b.probeStaff(g); a != "inventory" || len(b.plan) != 2 || b.plan[0].item != s || b.plan[1].label != commandWave {
+		t.Fatalf("got %s, plan %+v", a, b.plan)
+	}
+	b.plan = nil
+	if a, _ := b.probeStaff(g); a != "" {
+		t.Errorf("waved the same staff again: %s", a)
+	}
+
+	g, b, _, m := setup()
+	m.Pos = g.Player.Add(Point{1, 0})
+	if a, _ := b.probeStaff(g); a != "" {
+		t.Errorf("waved at the enemy next to it: %s", a)
+	}
+
+	g, b, _, m = setup()
+	m.Def, m.Attack, m.HP, m.MaxHP = kind("ryu2"), 99, 999, 999
+	g.HP = 5
+	if a, _ := b.probeStaff(g); a != "" {
+		t.Errorf("waved in danger: %s", a)
+	}
+
+	g, b, _, _ = setup()
+	b.Unknown = true
+	if a, _ := b.probeStaff(g); a != "" {
+		t.Errorf("waved playing the way of the unknown: %s", a)
+	}
+}

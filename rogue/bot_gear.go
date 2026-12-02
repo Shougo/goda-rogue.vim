@@ -339,3 +339,50 @@ func (b *Bot) identify(g *Game) (string, []string) {
 	}
 	return "", nil
 }
+
+// probeStaff waves a staff the bot does not know at an enemy to learn it,
+// as a player does (Shougo 2026-12-02: the bots knew half of the staffs
+// they carried at the end): with no danger, at an enemy on one of its
+// lines two tiles away or more, the first the bolt meets; not a
+// shopkeeper, nor one of synthesis (it swallows the bolt), nor a mirror
+// (it sends it back). Each staff once. Not b.Unknown.
+func (b *Bot) probeStaff(g *Game) (string, []string) {
+	if b.Unknown {
+		return "", nil
+	}
+	s := carried(g, func(it *Item) bool {
+		return it.Def.Category == CategoryStaff && !b.probed[it] && b.unsure(g, it) && !spoiled(it) && !(it.Known && it.Charges == 0)
+	})
+	if s == nil || b.dangerous(g, b.threats(g)) {
+		return "", nil
+	}
+	for _, m := range g.visibleEnemies() {
+		if m.Keeper || m.room() > 0 || sendsBack(m, reflectStaffs) {
+			continue
+		}
+		d, _, ok := g.lineTo(g.Player, m.Pos, maxReach)
+		if !ok || !firstOnLine(g, d, m) {
+			continue
+		}
+		if name := directionName(d); g.Facing != name {
+			return "turn", []string{name}
+		}
+		if b.probed == nil {
+			b.probed = map[*Item]bool{}
+		}
+		b.probed[s] = true
+		return b.use(s, commandWave)
+	}
+	return "", nil
+}
+
+// firstOnLine says whether m is the first creature from the player that
+// way (d).
+func firstOnLine(g *Game, d Point, m *Monster) bool {
+	for p := g.Player.Add(d); p != m.Pos; p = p.Add(d) {
+		if g.MonsterAt(p) != nil {
+			return false
+		}
+	}
+	return true
+}

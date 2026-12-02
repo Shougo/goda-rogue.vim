@@ -56,6 +56,9 @@ type Bot struct {
 	// identified, to measure against the bots that identify (analyze
 	// -unknown; 物忘れの迷宮, Shougo 2026-12-02).
 	Unknown bool
+	// probed are the staffs it waved to learn them (probeStaff): once
+	// each, as a staff waved may not tell what it is.
+	probed map[*Item]bool
 	// steps is how many things it did playing a player's run (the
 	// plugin's drive).
 	steps int
@@ -158,7 +161,7 @@ func (b *Bot) Next(g *Game) (string, []string) {
 		return "move", []string{clockwise[b.rng.IntN(len(clockwise))]}
 	}
 	for i, rule := range []func(*Game) (string, []string){
-		b.heal, b.afflicted, b.fused, b.danger, b.feedSynth, b.shoot, b.fight, b.guard, b.chase, b.await, b.eat, b.boost, b.equip, b.synthesize, b.probePot, b.identify, b.toShop, b.light,
+		b.heal, b.afflicted, b.fused, b.danger, b.feedSynth, b.shoot, b.probeStaff, b.fight, b.guard, b.chase, b.await, b.eat, b.boost, b.equip, b.synthesize, b.probePot, b.identify, b.toShop, b.light,
 		b.tidy, b.trade, b.rest, b.leave, b.pick, b.explore,
 	} {
 		if b.challengeSkips(g, i) {
@@ -293,7 +296,7 @@ var ruleDanger = slices.Index(botRules, "危険に答える")
 // botRules are the names of the rules of Next, in their order: what the
 // bot is doing, for a reader (compare.go).
 var botRules = []string{
-	"回復する", "状態異常の敵や状態に答える", "爆発から離れる", "危険に答える", "合成の敵に投げる", "矢を撃つ", "戦う", "仲間を守る", "離れて打つ敵を追う", "敵を待つ", "食べる", "強化する", "装備する",
+	"回復する", "状態異常の敵や状態に答える", "爆発から離れる", "危険に答える", "合成の敵に投げる", "矢を撃つ", "杖を試す", "戦う", "仲間を守る", "離れて打つ敵を追う", "敵を待つ", "食べる", "強化する", "装備する",
 	"合成する", "壺を試す", "識別する", "店で値段を見る", "あかりを使う", "不要品を置く", "入れ替える", "休む", "階段へ向かう", "拾いに行く", "探索する",
 }
 
