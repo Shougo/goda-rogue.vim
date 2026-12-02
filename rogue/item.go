@@ -219,6 +219,9 @@ type Prompt struct {
 	// 白紙: the names of the scrolls known).
 	Complete []string `json:"complete,omitempty"`
 
+	// farThrow says that 投げる of an item prompt shows as 遠投
+	// (farThrows), the choice the same.
+	farThrow bool
 	// What the choice is for: the inventory, what to do with the item at
 	// index item, or which item to identify (items are the indexes of
 	// the choices in the inventory).
@@ -290,6 +293,9 @@ func (p *Prompt) shown() *Prompt {
 	q.Title = tr(p.Title)
 	q.Choices = make([]string, len(p.Choices))
 	for i, c := range p.Choices {
+		if c == commandThrow && p.farThrow {
+			c = commandFarThrow
+		}
 		q.Choices[i] = tr(c)
 	}
 	return &q
@@ -309,6 +315,10 @@ const (
 	commandPurse   = "財布に入れる"
 	commandName    = "名前をつける"
 	commandSwap    = "交換"
+	// commandFarThrow is how 投げる shows when what is thrown flies
+	// through the monsters (farThrows): the same command, told apart so
+	// as not to hit an ally or a shopkeeper beyond by mistake.
+	commandFarThrow = "遠投"
 )
 
 // (The commands and the categories are texts that a prompt shows
@@ -317,6 +327,7 @@ var _ = []string{
 	phrase(commandEquip), phrase(commandUnequip), phrase(commandDrop), phrase(commandDrink),
 	phrase(commandRead), phrase(commandWave), phrase(commandEat), phrase(commandThrow),
 	phrase(commandPickUp), phrase(commandPurse), phrase(commandName), phrase(commandSwap),
+	phrase(commandFarThrow),
 	phrase(commandLook), phrase(commandPutIn), phrase(commandTakeOut), phrase(commandStep),
 	phrase(commandInfo), phrase(partChoice),
 	phrase(string(CategoryWeapon)), phrase(string(CategoryShield)), phrase(string(CategoryBracelet)),
@@ -452,9 +463,10 @@ func (g *Game) footEntry(it *Item) string { return trf("%s [足元]", g.Entry(it
 // footPrompt asks what to do with the item it under the player.
 func (g *Game) footPrompt(it *Item) {
 	g.Prompt = &Prompt{
-		Title:   trf("%s [足元]", g.Label(it)),
-		Choices: g.footCommands(it),
-		kind:    promptFoot,
+		Title:    trf("%s [足元]", g.Label(it)),
+		Choices:  g.footCommands(it),
+		kind:     promptFoot,
+		farThrow: g.farThrows(it),
 	}
 }
 
@@ -695,6 +707,7 @@ func (g *Game) chooseFromInventory(i int) {
 			Title:   g.Label(it),
 			Choices: g.itemCommands(it),
 			kind:    promptItem, item: i,
+			farThrow: g.farThrows(it),
 		}
 	}
 }
@@ -870,6 +883,20 @@ func (g *Game) unequip(it *Item) {
 
 // wears says whether the player wears a bracelet with the effect e.
 func (g *Game) wears(e Effect) bool { return g.bracelet(e) != nil }
+
+// farThrowKnown says whether the player wears a bracelet of 遠投 it knows
+// for one: the status line says 遠投 then. One not known yet tells
+// nothing, as wearing does not identify it (equip).
+func (g *Game) farThrowKnown() bool {
+	b := g.bracelet(EffectPierce)
+	return b != nil && g.identified[b.Def.ID]
+}
+
+// farThrows says whether it, thrown, flies through the monsters it hits
+// as far as the player knows (farThrowKnown): not a pot (throwItem).
+func (g *Game) farThrows(it *Item) bool {
+	return it != nil && it.Def.Category != CategoryPot && g.farThrowKnown()
+}
 
 // maxBracelets is how many bracelets the player can wear (Shougo,
 // 2026-11-28: two, at the cost of the cracks: braceletWear).

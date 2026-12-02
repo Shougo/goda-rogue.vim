@@ -149,6 +149,7 @@ Bot から交代した。	You took over from the bot.
   パワーアップ(%d)	  Power-up(%d)
   予防	  Prevention
   手ぶら	  Empty-handed
+  遠投	  Far throw
   %s(%d)	  %s(%d)
   デバッグ	  Debug
   停止	  Stopped
@@ -191,6 +192,7 @@ Bot から交代した。	You took over from the bot.
 振る	Wave
 食べる	Eat
 投げる	Throw
+遠投	Throw far
 拾う	Pick up
 財布に入れる	Put in the purse
 名前をつける	Name

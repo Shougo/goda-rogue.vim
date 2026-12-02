@@ -1,8 +1,10 @@
 package rogue
 
 import (
+	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -426,6 +428,59 @@ func TestPierceBracelet(t *testing.T) {
 		if m.HP == 999 {
 			t.Errorf("monster %d not hit", i)
 		}
+	}
+}
+
+// TestFarThrowShown: a bracelet of 遠投 known for one shows 遠投 on the
+// status line, and 投げる as 遠投 for what it makes fly through (not a
+// pot); choosing it throws, as 投げる. One not known shows nothing.
+func TestFarThrowShown(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	g.Facing = "right"
+	b := wear(g, "entou")
+	grass := carry(g, "yakusou", 0)
+	pot := carry(g, "kaifukutsubo", 0)
+	shown := func(it *Item) []string {
+		t.Helper()
+		g.chooseFromInventory(slices.Index(g.Inventory, it))
+		defer func() { g.Prompt = nil }()
+		if !slices.Contains(g.Prompt.Choices, commandThrow) {
+			t.Fatalf("no %s in %q", commandThrow, g.Prompt.Choices)
+		}
+		return g.Prompt.shown().Choices
+	}
+
+	g.identified[b.Def.ID] = false
+	if strings.Contains(g.Status(), "遠投") || slices.Contains(shown(grass), commandFarThrow) {
+		t.Error("a bracelet not known shows 遠投")
+	}
+
+	g.identified[b.Def.ID] = true
+	if !strings.Contains(g.Status(), "  遠投") {
+		t.Errorf("status %q", g.Status())
+	}
+	if cs := shown(grass); !slices.Contains(cs, commandFarThrow) || slices.Contains(cs, commandThrow) {
+		t.Errorf("grass: %q", cs)
+	}
+	if cs := shown(pot); slices.Contains(cs, commandFarThrow) || !slices.Contains(cs, commandThrow) {
+		t.Errorf("pot: %q", cs)
+	}
+
+	// Under the player too, and choosing it throws.
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == grass })
+	grass.Pos = g.Player
+	g.Items = append(g.Items, grass)
+	g.footPrompt(grass)
+	i := slices.Index(g.Prompt.shown().Choices, commandFarThrow)
+	if i < 0 || g.Prompt.Choices[i] != commandThrow {
+		t.Fatalf("foot: %q, shown %q", g.Prompt.Choices, g.Prompt.shown().Choices)
+	}
+	turn := g.Turn
+	if err := g.Do("choose", []string{fmt.Sprint(i)}); err != nil {
+		t.Fatal(err)
+	}
+	if grass.Pos == g.Player || g.Turn != turn+1 {
+		t.Errorf("not thrown: at %v, player %v, turns %d", grass.Pos, g.Player, g.Turn-turn)
 	}
 }
 

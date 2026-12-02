@@ -1529,6 +1529,9 @@ func (g *Game) Status() string {
 	if g.Prevent {
 		s += tr("  予防")
 	}
+	if g.farThrowKnown() {
+		s += tr("  遠投")
+	}
 	if g.NoPickup {
 		s += tr("  手ぶら")
 	}

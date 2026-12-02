@@ -572,7 +572,10 @@ inventory                                               *goda-rogue-inventory*
 		or a shield hurts it as an arrow of its attack or defense
 		and is used up, other items hurt it a little and fall by
 		it; what misses the monster falls at its feet, a pot
-		breaking there, and a trap under it goes off on it),
+		breaking there, and a trap under it goes off on it; with a
+		bracelet of 遠投 worn and known for one, it shows as 遠投,
+		what is thrown flying through the monsters it hits, but a
+		pot),
 		財布に入れる (put money in the purse, the gold; no turn),
 		見る or 入れる (see what is in a pot, put an item in it), 置く
 		(drop it), 名前を つける (name a kind not identified: its
@@ -863,7 +866,8 @@ items carried (of how many at most), the turn and the turns on this floor, the
 steps, the play time (as of the last action), the direction the player faces
 as an arrow, the seed, the turns until the next wind once it has blown, and
 the states with the turns left, 混乱(7), the bad ones passing as the player
-goes down; a monster's are in what |goda-rogue-look| tells)
+goes down, and 遠投 with a bracelet of 遠投 worn and known for one; a
+monster's are in what |goda-rogue-look| tells)
 and the last three messages, those of the actions before the last one dimmed
 ("GodaRogueOldMessage").  The result screen shows the turns, the steps and the
 play time too.
