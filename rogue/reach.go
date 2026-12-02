@@ -1,5 +1,7 @@
 package rogue
 
+import "slices"
+
 // longHit is m that hits from two tiles away (AbilityLong) hitting the
 // player there, on one of its lines with nothing in between; it says
 // whether it did.
@@ -49,12 +51,10 @@ func (g *Game) swoop(m *Monster) bool {
 		return false
 	}
 	v := g.Player.Sub(m.Pos)
-	for _, k := range knightMoves {
-		if k == v {
-			g.sayf("%sが舞い降りてきた！", m.Name)
-			g.playerHurt(a.Values[0], m)
-			return true
-		}
+	if slices.Contains(knightMoves, v) {
+		g.sayf("%sが舞い降りてきた！", m.Name)
+		g.playerHurt(a.Values[0], m)
+		return true
 	}
 	return false
 }

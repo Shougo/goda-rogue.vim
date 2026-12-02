@@ -123,8 +123,8 @@ func (g *Game) lookAt(n int) {
 	if names := m.States.names(phrase("封印"), m.Ally); len(names) > 0 {
 		msg += tr("  状態：") + strings.Join(names, " ")
 	}
-	for _, a := range m.Def.Attrs {
-		msg += "  " + a
+	if len(m.Def.Attrs) > 0 {
+		msg += "  " + strings.Join(m.Def.Attrs, "  ")
 	}
 	g.say(msg)
 	if len(m.Def.Abilities) > 0 {

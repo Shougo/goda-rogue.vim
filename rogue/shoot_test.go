@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -89,7 +90,7 @@ func TestShootThrough(t *testing.T) {
 
 	m.HP = 1
 	g.act(a)
-	if contains(g.Monsters, m) || a.Def.ID != "shashu2" || !strings.Contains(g.Message, "射手は弓兵になった") {
+	if slices.Contains(g.Monsters, m) || a.Def.ID != "shashu2" || !strings.Contains(g.Message, "射手は弓兵になった") {
 		t.Errorf("the archer is %s (%q): want it ranked up after the kill", a.Def.ID, g.Message)
 	}
 

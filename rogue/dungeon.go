@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"math/rand/v2"
 	"os"
 	"path"
@@ -941,9 +942,7 @@ func (l *loader) loadRules() {
 	// another (元) changes some rules, the rules.txt of the other left as
 	// it is.
 	if _, err := fs.Stat(l.fsys, extraRules); err == nil {
-		for k, v := range l.keys(extraRules, known) {
-			rk[k] = v
-		}
+		maps.Copy(rk, l.keys(extraRules, known))
 	}
 	l.rules = rk
 	r := &d.Rules

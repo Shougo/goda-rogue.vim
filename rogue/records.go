@@ -210,8 +210,8 @@ func recordLines(rs []Record, names map[string]string) []string {
 		}
 	}
 	lines = append(lines, "", fmt.Sprintf("すべての記録（%d回、踏破%d回）", len(rs), won), "")
-	for i := len(rs) - 1; i >= 0; i-- {
-		lines = append(lines, "  "+rs[i].summary(name(rs[i].Dungeon)))
+	for _, r := range slices.Backward(rs) {
+		lines = append(lines, "  "+r.summary(name(r.Dungeon)))
 	}
 	return lines
 }

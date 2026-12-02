@@ -1514,8 +1514,8 @@ func (g *Game) Status() string {
 	if w := g.Dungeon.Rules.WindTurns; g.Wind > 0 && g.Wind < len(w) {
 		s += trf("  次の風まで %d", w[g.Wind]-g.FloorTurns)
 	}
-	for _, name := range g.States.names(phrase("口封じ"), true) {
-		s += "  " + name
+	if names := g.States.names(phrase("口封じ"), true); len(names) > 0 {
+		s += "  " + strings.Join(names, "  ")
 	}
 	if g.AttackDown > 0 {
 		s += trf("  攻撃ダウン(%d)", g.AttackDown)

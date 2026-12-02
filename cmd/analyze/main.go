@@ -65,7 +65,7 @@ func main() {
 		os.Exit(1)
 	}
 	if *trace >= 0 {
-		name := strings.Split(*bots, ",")[0]
+		name, _, _ := strings.Cut(*bots, ",")
 		s, ok := rogue.BotStyles[name]
 		if !ok {
 			fmt.Fprintf(os.Stderr, "analyze: no bot %q\n", name)

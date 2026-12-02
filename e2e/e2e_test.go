@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -80,10 +81,8 @@ func run(t *testing.T, env []string, name string, args ...string) {
 		// prompt left waiting for an answer, say.
 		t.Errorf("%s did not quit in time", name)
 	}
-	for _, l := range lines {
-		if l == "ok" {
-			return
-		}
+	if slices.Contains(lines, "ok") {
+		return
 	}
 	t.Errorf("%s", strings.Join(lines, "\n"))
 }

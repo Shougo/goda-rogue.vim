@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -96,7 +97,7 @@ func TestBlowAway(t *testing.T) {
 	m := place(g, kind("nezumi4"), Point{r.X + 2, r.Y})
 	m.HP = 100
 	staff := use(t, g, "fukitobashi")
-	if staff.Charges != 2 || !slicesContains(g.Inventory, staff) {
+	if staff.Charges != 2 || !slices.Contains(g.Inventory, staff) {
 		t.Fatalf("charges %d", staff.Charges)
 	}
 	// It flies away (and then comes back a step), to the wall of the room
@@ -138,21 +139,12 @@ func TestBlowAway(t *testing.T) {
 	empty := carry(g, "fukitobashi", 0)
 	turn := g.Turn
 	command(t, g, empty, commandWave)
-	if !strings.Contains(g.Message, "何も起こらなかった。") || g.Turn != turn+1 || !slicesContains(g.Inventory, empty) {
+	if !strings.Contains(g.Message, "何も起こらなかった。") || g.Turn != turn+1 || !slices.Contains(g.Inventory, empty) {
 		t.Errorf("message %q, turn %d", g.Message, g.Turn)
 	}
 	if g.Label(empty) != "杖 吹き飛ばしの杖[0]" {
 		t.Errorf("label %q", g.Label(empty))
 	}
-}
-
-func slicesContains(items []*Item, it *Item) bool {
-	for _, x := range items {
-		if x == it {
-			return true
-		}
-	}
-	return false
 }
 
 func TestHunger(t *testing.T) {

@@ -28,12 +28,12 @@ func TestAllyFights(t *testing.T) {
 	a.Pos = Point{r.X + 4, r.Y + 1}
 	hp := e.HP
 	for range 20 {
-		if e.HP < hp || !contains(g.Monsters, e) {
+		if e.HP < hp || !slices.Contains(g.Monsters, e) {
 			break
 		}
 		g.act(a)
 	}
-	if e.HP == hp && contains(g.Monsters, e) {
+	if e.HP == hp && slices.Contains(g.Monsters, e) {
 		t.Errorf("the ally never hit the enemy next to it")
 	}
 
@@ -82,15 +82,6 @@ func TestAllyHitRateDefault(t *testing.T) {
 	if r := frozen(t).Rules; r.AllyHitRate != r.MonsterHitRate {
 		t.Errorf("仲間の命中 %d, want 敵の命中 %d", r.AllyHitRate, r.MonsterHitRate)
 	}
-}
-
-func contains(ms []*Monster, m *Monster) bool {
-	for _, x := range ms {
-		if x == m {
-			return true
-		}
-	}
-	return false
 }
 
 // wave waves a staff of the kind id, with charges, to the player's front.

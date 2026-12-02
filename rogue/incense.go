@@ -1,6 +1,9 @@
 package rogue
 
-import "math"
+import (
+	"math"
+	"slices"
+)
 
 // Incense (お香, Shougo 2026-11-29, as in Shiren 5 and 6): a pot of
 // incense burns what is put in it, which is gone with its room in the
@@ -56,12 +59,7 @@ var incenseNames = map[Effect]string{
 
 // isIncense says whether e is the effect of a pot of incense.
 func isIncense(e Effect) bool {
-	for _, i := range incenses {
-		if i == e {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(incenses, e)
 }
 
 // burnIncense is it put in the pot of incense pot: it burns, and the

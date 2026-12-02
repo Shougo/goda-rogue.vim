@@ -303,8 +303,7 @@ func TestDungeonErrors(t *testing.T) {
 			t.Errorf("%s: %v, want %q", tc.name, err, tc.want)
 			continue
 		}
-		var de *DungeonError
-		if !errors.As(err, &de) {
+		if _, ok := errors.AsType[*DungeonError](err); !ok {
 			t.Errorf("%s: %T", tc.name, err)
 		}
 	}
