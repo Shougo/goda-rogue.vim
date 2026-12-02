@@ -53,8 +53,9 @@ func TestUnknownPowerBracelet(t *testing.T) {
 	pot := carry(g, "hozon", 0)
 	pot.Contents = append(pot.Contents, &Item{Def: g.Dungeon.Item("otogiri")})
 	carry(g, "kaifukutsubo", 0).ForSale = true
-	if g.CurrentStrength() != s+2 {
-		t.Errorf("strength %d, want %d", g.CurrentStrength(), s+2)
+	want := s + 2*def.Strength // two kinds
+	if g.CurrentStrength() != want {
+		t.Errorf("strength %d, want %d", g.CurrentStrength(), want)
 	}
 	if !strings.Contains(g.Status(), "ちから") {
 		t.Fatalf("status %q", g.Status())
@@ -63,8 +64,8 @@ func TestUnknownPowerBracelet(t *testing.T) {
 	if !g.identified["michi"] {
 		t.Error("the bracelet adding to the strength is not identified")
 	}
-	if g.CurrentStrength() != s+2 {
-		t.Errorf("strength %d once identified, want %d", g.CurrentStrength(), s+2)
+	if g.CurrentStrength() != want {
+		t.Errorf("strength %d once identified, want %d", g.CurrentStrength(), want)
 	}
 }
 
