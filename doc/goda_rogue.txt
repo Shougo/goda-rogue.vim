@@ -62,7 +62,8 @@ and their rank is their color.  The game is Go, in a binary built from this
 plugin, and Vim talks to it through goda.vim.
 
 This is version 0.2.0 (|goda_rogue#version()|): はじまりの洞窟 (30 floors) is
-balanced, 奈落の洞窟 and 果ての洞窟 are not yet (調整中 in the menu).  The
+balanced, 奈落の洞窟, 果ての洞窟 and 物忘れの迷宮 are not yet (調整中 in the
+menu).  The
 player moves around and attacks, and the enemies wander, chase and attack the
 player.  Going down the stairs of the last floor clears the dungeon.  Items
 can be picked up and dropped, and a weapon, a shield and up to two bracelets
@@ -974,6 +975,13 @@ The built-in dungeons:
 		each for about thirty floors; ranks 3 and 4 as in "deep".
 		A trial of where the monsters appear: it is not balanced
 		yet (no bot clears it).
+	forget	物忘れの迷宮: 30 floors, based on "deep" (ranks 1 and 2).
+		On each new floor, the player forgets a kind of item
+		identified half of the time (階で物忘れ of rules.txt), and
+		the trap and the monsters of 物忘れ come more often.  So do
+		the means to identify again, and 未知の腕輪, which is
+		stronger with more kinds not identified: either way should
+		do.  Not balanced yet.
 
 	header.txt		The name (名前), the description (説明) and
 				the number of floors (階数): key<TAB>value.
@@ -1035,7 +1043,10 @@ The built-in dungeons:
 				10), and what the pillars and the sparkling
 				walls hide (隠れた道具 and 隠れた罠, the
 				percents of an item and of a trap, default
-				50 and 20; the rest a monster).  The hit rates
+				50 and 20; the rest a monster), and the
+				chance (%) that the player forgets a kind of
+				item identified on reaching a new floor
+				(階で物忘れ, default 0).  The hit rates
 				are percents: of the player (主の命中), of the
 				monsters (敵の命中, on the player and on an
 				ally), and, optional, of the allies
@@ -1573,7 +1584,9 @@ To see how a dungeon plays, let bots play it, from this repository: >
 player knows.  The careful one explores, rests, and leaves a floor when
 the wind comes, when its food runs short, or when an enemy would likely
 beat it; the reckless one goes down as soon as it finds the stairs
-(-bots chooses them).  In a fight they reckon the chance of dying and
+(-bots chooses them; with -unknown, they wear 未知の腕輪 from the first floor
+and never identify, to measure that way of playing).  In a fight they reckon
+the chance of dying and
 answer it with the cheapest item that is enough.  The comments of
 rogue/bot*.go tell the details.
 

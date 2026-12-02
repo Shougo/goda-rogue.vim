@@ -184,3 +184,13 @@ func (g *Game) knowsFakes() bool {
 	}
 	return false
 }
+
+// forgetOnFloor is the rule 階で物忘れ, on a new floor: by its chance,
+// the player forgets a kind of item identified. (No draw without the
+// rule: the runs of the other dungeons keep their course.)
+func (g *Game) forgetOnFloor() {
+	if c := g.Dungeon.Rules.FloorForget; c > 0 && g.knowsFakes() && g.rng.IntN(100) < c {
+		g.say("頭がぼんやりする……。")
+		g.forget(1, nil)
+	}
+}

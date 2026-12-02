@@ -38,6 +38,7 @@ func main() {
 	blows := flag.Bool("blows", false, "print, for each floor, the player on arriving and the blows to kill its monsters and to be killed by them, instead of the summary")
 	compare := flag.String("compare", "", "a replay file: print where the first of the bots would have done another kind of thing than its player, instead of playing")
 	gear := flag.String("gear", "", "the upgrade of the weapon and the shield worn, at least, by floor: floor:upgrade pairs separated by commas, in between by a straight line from 0 at 1F (Bot.GearAt); \"25:3,50:8,99:20\" is what a player merges (2026-11-29)")
+	unknown := flag.Bool("unknown", false, "the bots wear a bracelet of 未知力 from the first floor and do not identify (Bot.Unknown)")
 	flag.Parse()
 	gearAt, err := parseGear(*gear)
 	if err != nil {
@@ -72,7 +73,7 @@ func main() {
 			os.Exit(2)
 		}
 		b := rogue.NewBot(s, uint64(*trace))
-		b.LookAhead, b.GearAt = *look, gearAt
+		b.LookAhead, b.GearAt, b.Unknown = *look, gearAt, *unknown
 		fmt.Println(rogue.TraceBot(d, runSeed(*seed, *trace), b, *actions, func(l string) { fmt.Println(l) }))
 		return
 	}
@@ -89,7 +90,7 @@ func main() {
 		fmt.Println("bot\tseed\tdepth\tcause\tover\tturns\tlevel\tkills\tdamage\tunfair\tfight_risk\trisk")
 	}
 	for _, s := range styles {
-		rs, err := play(d, s, *seed, *runs, *actions, *jobs, *look, gearAt)
+		rs, err := play(d, s, *seed, *runs, *actions, *jobs, func(b *rogue.Bot) { b.LookAhead, b.GearAt, b.Unknown = *look, gearAt, *unknown })
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "analyze:", err)
 			os.Exit(1)
@@ -109,8 +110,9 @@ func main() {
 	}
 }
 
-// play plays n runs of d by bots of style s, jobs at once.
-func play(d *rogue.Dungeon, s rogue.BotStyle, seed string, n, actions, jobs int, look bool, gearAt func(int) int) ([]rogue.BotRun, error) {
+// play plays n runs of d by bots of style s, set up by setup, jobs at
+// once.
+func play(d *rogue.Dungeon, s rogue.BotStyle, seed string, n, actions, jobs int, setup func(*rogue.Bot)) ([]rogue.BotRun, error) {
 	rs := make([]rogue.BotRun, n)
 	errs := make([]error, n)
 	next := make(chan int)
@@ -119,7 +121,7 @@ func play(d *rogue.Dungeon, s rogue.BotStyle, seed string, n, actions, jobs int,
 		wg.Go(func() {
 			for i := range next {
 				b := rogue.NewBot(s, uint64(i))
-				b.LookAhead, b.GearAt = look, gearAt
+				setup(b)
 				rs[i], errs[i] = rogue.PlayBot(d, runSeed(seed, i), b, actions)
 			}
 		})

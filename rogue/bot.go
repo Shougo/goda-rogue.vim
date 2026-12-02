@@ -50,6 +50,12 @@ type Bot struct {
 	// merge far less than a player: they do not learn what pots are by
 	// trying them.
 	GearAt func(depth int) int
+	// Unknown, if set, plays with a bracelet of 未知力 worn from the first
+	// floor, and does not identify (no scroll of identification, no item
+	// tried to learn it): the way of fighting with what is not
+	// identified, to measure against the bots that identify (analyze
+	// -unknown; 物忘れの迷宮, Shougo 2026-12-02).
+	Unknown bool
 	// steps is how many things it did playing a player's run (the
 	// plugin's drive).
 	steps int

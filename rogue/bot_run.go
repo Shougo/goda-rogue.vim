@@ -71,6 +71,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	g := NewGame(d, seed)
 	r := BotRun{Seed: seed, Style: b.Style, Picked: map[Category]int{}, Used: map[Category]int{}}
 	b.upgradeGear(g)
+	b.wearUnknown(g)
 	r.Floors = append(r.Floors, newBotFloor(g))
 	for r.Actions < maxActions && g.Over == "" {
 		hp, depth, pots := g.HP, g.Depth, potHeals(g)
@@ -118,6 +119,22 @@ func (b *Bot) upgradeGear(g *Game) {
 	for _, c := range []Category{CategoryWeapon, CategoryShield} {
 		if it := g.equipped(c); it != nil && it.Upgrade < up {
 			it.Upgrade, it.Known = up, true
+		}
+	}
+}
+
+// wearUnknown gives b.Unknown a bracelet of 未知力 worn, known (as if
+// found and worn), if the dungeon has one.
+func (b *Bot) wearUnknown(g *Game) {
+	if !b.Unknown {
+		return
+	}
+	for _, def := range g.Dungeon.Items {
+		if def.Effect == EffectUnknownPower {
+			g.Inventory = append(g.Inventory, &Item{Def: def, Glyph: def.Glyph, Known: true, CurseTold: true, Equipped: true})
+			g.identified[def.ID] = true
+			g.sortInventory()
+			return
 		}
 	}
 }

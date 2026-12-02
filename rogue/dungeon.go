@@ -147,6 +147,10 @@ type Rules struct {
 	// sparkling walls that hide an item and a trap; the rest hide a
 	// monster (rules.txt 隠れた道具, 隠れた罠, optional: 50, 20).
 	HiddenItems, HiddenTraps int
+	// FloorForget is the chance (%) that the player forgets a kind of
+	// item identified on reaching a new floor (rules.txt 階で物忘れ,
+	// optional: 0; 物忘れの迷宮, Shougo 2026-12-02).
+	FloorForget int
 	// Fixed is the rules of a problem (problem.go): no randomness of the
 	// damage, no monster lingering, no wind.
 	Fixed bool
@@ -941,7 +945,7 @@ func (l *loader) loadRules() {
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
 		"超過攻撃", "超過防御", "特殊モンスターハウス", "特殊モンスターハウス（巻物）",
 		"深さ補正開始", "深さ補正", "深さ補正の間隔", "深さ補正の対象",
-		"隠れた道具", "隠れた罠",
+		"隠れた道具", "隠れた罠", "階で物忘れ",
 	}
 	rk := l.keys("rules.txt", known)
 	// extra_rules.txt (optional) overrides keys of rules.txt: a dungeon on
@@ -970,6 +974,7 @@ func (l *loader) loadRules() {
 	l.deepRules(rk, r)
 	r.HiddenItems = l.optInt(rk, "隠れた道具", 0, defaultHiddenItems)
 	r.HiddenTraps = l.optInt(rk, "隠れた罠", 0, defaultHiddenTraps)
+	r.FloorForget = l.optInt(rk, "階で物忘れ", 0, 0)
 	if r.HiddenItems+r.HiddenTraps > 100 {
 		l.errorf("rules.txt", 0, "隠れた道具 and 隠れた罠: %d%% together", r.HiddenItems+r.HiddenTraps)
 	}

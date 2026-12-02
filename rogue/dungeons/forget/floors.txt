@@ -1,0 +1,21 @@
+# 物忘れの迷宮 (30 floors): deep/floors.txt, to the 30th floor.
+# As the cave's to 18F; then 4-6 items to the end, and more monsters
+# from 31F (6-9) and from 41F (7-10).
+# How many monsters, items and traps a floor starts with (min-max), how
+# much of it the player sees (明るさ): 通常 its room, 明るい all of it,
+# 暗い only around; and the chances (percent) of a floor of one big room
+# (大部屋), of a maze (迷路), and of a monster house (モンスターハウス: in
+# a room, or in the big room), and of a shop (店). 道具表 is the item
+# table the items of the floor come from (category_tables.txt). ハウスの罠
+# are the traps a monster house adds in its room (optional). Deeper
+# floors have fewer items: stronger monsters drop more, and shops make up
+# for the rest.
+# 柱 and キラキラ壁: pillars and sparkling walls that hide an item, a trap
+# or a monster (2026-12-01). 水路全体: the share (%) of the floors with
+# waterways where they spread over all of the floor (as Maka's).
+開始	終了	敵の数	道具の数	道具表	罠の数	ハウスの罠	明るさ	大部屋	迷路	モンスターハウス	店	水路	柱	キラキラ壁	水路全体
+1	2	5-8	6-10	床	2-5	5-8	通常	0	0	0	15	0	20	0-2	20
+3	4	5-8	6-10	床	2-5	5-8	通常	5	5	0	18	0	20	0-2	20
+5	8	5-8	6-10	床	2-5	5-8	通常	5	5	8	18	0	20	0-2	20
+9	18	5-8	5-8	床	2-5	5-8	通常	5	5	8	18	20	20	0-2	20
+19	30	5-8	4-6	床	2-5	5-8	通常	5	5	8	18	20	20	0-2	20

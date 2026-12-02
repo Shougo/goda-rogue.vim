@@ -164,3 +164,65 @@ func TestForgetSpell(t *testing.T) {
 		t.Error("a spell with nothing to forget")
 	}
 }
+
+// TestForgetOnFloor: with 階で物忘れ, a new floor makes the player forget
+// a kind by its chance; without it, nothing (no draw either: the runs of
+// the other dungeons keep their course). 物忘れの迷宮 has it.
+func TestForgetOnFloor(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	known := len(knownFakes(g))
+	g.descend()
+	if len(knownFakes(g)) != known {
+		t.Errorf("forgot without the rule: %q", g.Message)
+	}
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.FloorForget = 100 })
+	g.descend()
+	if len(knownFakes(g)) != known-1 || !strings.Contains(g.Message, "が何だったか忘れてしまった。") {
+		t.Errorf("known %d, want %d: %q", len(knownFakes(g)), known-1, g.Message)
+	}
+
+	d, err := LoadBuiltin("forget")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Rules.FloorForget != 50 || d.Floors != 30 || d.Base != "deep" {
+		t.Errorf("物忘れの迷宮: 階で物忘れ %d, %d floors, base %q", d.Rules.FloorForget, d.Floors, d.Base)
+	}
+	if d.Item("michi") == nil || d.Trap("wasurewana") == nil || d.Monster("wasure1") == nil {
+		t.Error("物忘れの迷宮 lacks its items, traps or monsters")
+	}
+}
+
+// TestBotUnknown: a bot playing the way of the unknown wears a bracelet of
+// 未知力 from the first floor, and does not identify.
+func TestBotUnknown(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	g.Dungeon = deepOf(t)
+	b := NewBot(BotCareful, 1)
+	b.Unknown = true
+	b.wearUnknown(g)
+	if w := g.bracelet(EffectUnknownPower); w == nil || !g.identified[w.Def.ID] {
+		t.Fatal("no bracelet of 未知力 worn")
+	}
+	forget(g, CategoryGrass)
+	carry(g, "yakusou", 0)
+	b.begin()
+	if action, _ := b.identify(g); action != "" {
+		t.Errorf("identifies: %s", action)
+	}
+	// (Another bot would.)
+	if action, _ := NewBot(BotCareful, 1).identify(g); action == "" {
+		t.Error("a bot that identifies does not: the test sees nothing")
+	}
+}
+
+// deepOf returns 奈落 for a test game of the cave (its items are 奈落's
+// too).
+func deepOf(t *testing.T) *Dungeon {
+	t.Helper()
+	d, err := LoadBuiltin("deep")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}

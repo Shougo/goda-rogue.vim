@@ -1,0 +1,15 @@
+# 物忘れの迷宮 (30 floors): deep/houses.txt, to the 30th floor.
+# The special monster houses (特殊モンスターハウス): of the monster houses
+# of the floors, rules.txt 特殊モンスターハウス % (33 without it) are
+# special, and of the scroll of 魔物部屋 特殊モンスターハウス（巻物） % (50):
+# one of these, by weight (頻度) among those of the floor. Its monsters
+# are of its monster table (敵表, monster_tables.txt); the items and
+# traps are those of a monster house.
+ID	名前	開始	終了	頻度	敵表
+dragon	ドラゴンハウス	10	30	1	ドラゴンハウス
+undead	不死ハウス	5	30	1	不死ハウス
+thief	泥棒ハウス	5	30	1	泥棒ハウス
+state	状態異常ハウス	5	30	1	状態異常ハウス
+sky	空のハウス	5	30	1	空のハウス
+metal	金属ハウス	5	30	1	金属ハウス
+drain	ドレインハウス	5	30	1	ドレインハウス

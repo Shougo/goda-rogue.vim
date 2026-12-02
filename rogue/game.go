@@ -299,6 +299,7 @@ func (g *Game) descend() {
 	g.look()
 	g.markSafe(g.Player)
 	g.sayf("%dF に着いた。", g.Depth)
+	g.forgetOnFloor()
 	g.tellDeep()
 	g.enterHouse()
 	g.relicGlint()

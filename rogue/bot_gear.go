@@ -309,9 +309,9 @@ const earlyFloors = 3
 // identify reads a scroll of identification on an unknown item, and with
 // no enemy in sight, reads unknown scrolls (on the stairs, or anywhere on
 // the first floors) and drinks unknown grasses (at full HP, or at 70% on
-// the first floors), to learn them.
+// the first floors), to learn them; not b.Unknown.
 func (b *Bot) identify(g *Game) (string, []string) {
-	if len(g.visibleEnemies()) > 0 {
+	if b.Unknown || len(g.visibleEnemies()) > 0 {
 		return "", nil
 	}
 	unknown := func(c Category) *Item {

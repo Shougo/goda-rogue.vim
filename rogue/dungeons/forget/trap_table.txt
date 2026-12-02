@@ -1,0 +1,23 @@
+# (To the 30th floor.)
+# 物忘れの迷宮: 奈落's (deep/trap_table.txt), with 物忘れの罠 from 1F, three
+# times as often.
+# As the cave's, to the 50th floor.
+# Which traps appear on which floors, by weight (頻度).
+開始	終了	ID	頻度
+1	30	otoshiana	3
+3	30	jirai	2
+10	30	oogatajirai	2
+1	30	torabasami	3
+1	30	dokuya	3
+1	30	suimin	2
+1	30	warp	3
+1	30	harahe	2
+10	30	kuufuku	2
+5	30	sabi	2
+10	30	kusari	2
+8	30	noroi	2
+3	30	onigiriwana	1
+5	30	fuuinwana	2
+5	30	karaburiwana	2
+# 物忘れの罠: from the middle floors (Shougo 2026-12-02).
+1	30	wasurewana	6

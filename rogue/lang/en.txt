@@ -108,6 +108,7 @@ HP・攻撃	HP and attack
 攻撃	attack
 ここから敵が強くなっている（%s +%d%%）。	Monsters are stronger from here (%s +%d%%).
 %dF に着いた。	You arrived at %dF.
+頭がぼんやりする……。	Your head feels hazy...
 冒険は終わった。	The run is over.
 Bot（%s）に交代した。	Bot (%s) took over.
 Bot から交代した。	You took over from the bot.
@@ -898,6 +899,7 @@ Bot の冒険を見る	Watch a bot run
 腕輪を装備できない。	You cannot equip bracelets.
 鼠を仲間に冒険に出る。仲間が倒れるか、置いていった時点で失敗。最後の仲間とは別れられない。	Go with a rat ally. Fails when an ally falls or is left behind. You cannot part with your last ally.
 50階を目指す、持ち込みなしの素潜りダンジョン。深い階にはランク3・4の魔物が出る。	A dive to 50F, bringing nothing in. Monsters of ranks 3 and 4 appear deep down.
+識別したことを忘れていく30階の迷宮。識別し直すか、知らないまま戦うか。	A maze of 30 floors where you forget what you identified. Identify again, or fight without knowing?
 99階を目指す、持ち込みなしの素潜りダンジョン。4つのランクすべての魔物が出る。	A dive to 99F, bringing nothing in. Monsters of all four ranks appear.
 子熊にはかなわない。草を一本使って、階段にたどり着こう。	You are no match for the bear cub. Use one grass to get to the stairs.
 階段の部屋へは道がない。杖は一度しか振れない。振る場所が大事。	No path leads to the room of the stairs. The staff can be waved once: where you wave it is what matters.
