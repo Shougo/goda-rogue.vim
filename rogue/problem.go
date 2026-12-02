@@ -313,7 +313,7 @@ func solvedProblems(path string) map[string]bool {
 	if err != nil {
 		return solved
 	}
-	for _, line := range strings.Split(string(b), "\n") {
+	for line := range strings.SplitSeq(string(b), "\n") {
 		if c := strings.Split(line, "\t"); len(c) == 4 && c[2] == "1" {
 			solved[c[1]] = true
 		}

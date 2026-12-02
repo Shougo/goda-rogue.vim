@@ -515,7 +515,7 @@ func (g *Game) stateItem(fields []string, p Point) (*Item, error) {
 				err = fmt.Errorf("no monster %q", v)
 			}
 		case k == "中身":
-			for _, id := range strings.Split(v, ";") {
+			for id := range strings.SplitSeq(v, ";") {
 				in, err := g.stateItem([]string{id}, Point{})
 				if err != nil {
 					return nil, err

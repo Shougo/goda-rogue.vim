@@ -77,7 +77,7 @@ func main() {
 		return
 	}
 	var styles []rogue.BotStyle
-	for _, name := range strings.Split(*bots, ",") {
+	for name := range strings.SplitSeq(*bots, ",") {
 		s, ok := rogue.BotStyles[name]
 		if !ok {
 			fmt.Fprintf(os.Stderr, "analyze: no bot %q\n", name)
@@ -145,7 +145,7 @@ func parseGear(spec string) (func(int) int, error) {
 		return nil, nil
 	}
 	floors, ups := []int{1}, []int{0}
-	for _, pair := range strings.Split(spec, ",") {
+	for pair := range strings.SplitSeq(spec, ",") {
 		var f, up int
 		if _, err := fmt.Sscanf(pair, "%d:%d", &f, &up); err != nil || f <= floors[len(floors)-1] {
 			return nil, fmt.Errorf("-gear: %q: want floor:upgrade, the floors rising from 2", pair)

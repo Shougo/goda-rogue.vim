@@ -31,7 +31,7 @@ func TestEditColumns(t *testing.T) {
 		}
 		var out []string
 		head := false
-		for _, ln := range strings.Split(string(b), "\n") {
+		for ln := range strings.SplitSeq(string(b), "\n") {
 			switch {
 			case ln == "" || strings.HasPrefix(ln, "#"):
 			case !head:

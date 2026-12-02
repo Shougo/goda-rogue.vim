@@ -255,7 +255,7 @@ const (
 // parseMagic reads the effects of AbilityMagic: separated by commas.
 func parseMagic(s string) ([]MagicEffect, error) {
 	var es []MagicEffect
-	for _, f := range strings.Split(s, ",") {
+	for f := range strings.SplitSeq(s, ",") {
 		e := MagicEffect(f)
 		if !slices.Contains(magicEffects, e) {
 			names := make([]string, len(magicEffects))
@@ -358,7 +358,7 @@ func parseAbilities(s string) ([]Ability, error) {
 	}
 	var as []Ability
 	seen := map[AbilityName]bool{}
-	for _, f := range strings.Fields(s) {
+	for f := range strings.FieldsSeq(s) {
 		parts := strings.Split(f, ":")
 		name := AbilityName(parts[0])
 		def, ok := abilityDefs[name]

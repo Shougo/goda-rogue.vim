@@ -38,7 +38,7 @@ func catalog(lang string) map[string]string {
 	}
 	c := map[string]string{}
 	if b, err := langFS.ReadFile("lang/" + lang + ".txt"); err == nil {
-		for _, line := range strings.Split(string(b), "\n") {
+		for line := range strings.SplitSeq(string(b), "\n") {
 			ja, tr, ok := strings.Cut(line, "\t")
 			if !ok || strings.HasPrefix(line, "#") || tr == "" {
 				continue

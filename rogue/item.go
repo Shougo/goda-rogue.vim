@@ -238,7 +238,7 @@ type Prompt struct {
 // is full.
 func (g *Game) chooseMany(p *Prompt, arg string) (bool, error) {
 	var its []*Item
-	for _, f := range strings.Split(arg, ",") {
+	for f := range strings.SplitSeq(arg, ",") {
 		n, err := strconv.Atoi(strings.TrimSpace(f))
 		if err != nil || n < 0 || n >= len(p.Choices) {
 			return false, fmt.Errorf("choose: no choice %q", f)

@@ -683,7 +683,7 @@ func dungeonFiles(id, userDir string, seen []string) (fs.FS, error) {
 	if err != nil {
 		return nil, &DungeonError{"header.txt", 0, fmt.Sprintf("dungeon %q: %v", id, err)}
 	}
-	for _, ln := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
+	for ln := range strings.SplitSeq(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
 		key, base, ok := strings.Cut(ln, "\t")
 		if !ok || strings.TrimSpace(key) != headerBase {
 			continue
@@ -1134,7 +1134,7 @@ func (l *loader) readMonster(r row) *MonsterDef {
 	m.WakeNear = l.percentCol(r, "隣で起きる", wakeShare)
 	m.Asleep = l.percentCol(r, "眠り", -1)
 	if v, ok := r.cols["属性"]; ok && v != "-" {
-		for _, a := range strings.Fields(v) {
+		for a := range strings.FieldsSeq(v) {
 			if !slices.Contains(attrs, a) {
 				l.errorf(r.file, r.n, "属性: want - or %s, not %q", strings.Join(attrs, ", "), a)
 			}

@@ -230,7 +230,7 @@ func DataKeys(dir string) ([]string, error) {
 				return err
 			}
 			col := -1
-			for _, line := range strings.Split(string(b), "\n") {
+			for line := range strings.SplitSeq(string(b), "\n") {
 				if line == "" || strings.HasPrefix(line, "#") {
 					continue
 				}

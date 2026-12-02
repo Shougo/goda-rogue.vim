@@ -73,7 +73,7 @@ const firstAlly = "nezumi1"
 // separated by spaces.
 func parseChallenge(spec string) ([]ChallengeRule, error) {
 	var rules []ChallengeRule
-	for _, w := range strings.Fields(spec) {
+	for w := range strings.FieldsSeq(spec) {
 		kind, arg, hasArg := strings.Cut(w, ":")
 		r := ChallengeRule{Kind: ChallengeKind(kind)}
 		switch r.Kind {
@@ -100,7 +100,7 @@ func parseChallenge(spec string) ([]ChallengeRule, error) {
 			}
 			r.N = n
 		case ChallengeForbid:
-			for _, c := range strings.Split(arg, ",") {
+			for c := range strings.SplitSeq(arg, ",") {
 				if !slices.Contains(categories, Category(c)) {
 					return nil, fmt.Errorf("%s: unknown category %q", kind, c)
 				}
