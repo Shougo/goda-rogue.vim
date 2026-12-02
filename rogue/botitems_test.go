@@ -1,6 +1,9 @@
 package rogue
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // planned plays the bot's next action against a dragon next to the
 // player (a fight it would likely lose, and an item can turn), with the item of the kind id carried and known, and returns
@@ -117,5 +120,60 @@ func TestBotReckonsHelp(t *testing.T) {
 	}
 	if g.Unhurt != 0 || g.PowerUp != 0 || ms[0].Bound != 0 || ms[0].Zowa != 0 {
 		t.Error("the reckoning changed the game")
+	}
+}
+
+// TestBotSanctuary: in danger, the bot puts down a scroll of 聖域 it knows
+// (not where it does not stay); on it, no enemy is a danger: it hits one
+// next to it, else waits, up to sanctuaryWait turns.
+func TestBotSanctuary(t *testing.T) {
+	setup := func() (*Game, *Bot, *Item, []*Monster) {
+		g, r := roomGame(t, 8, 3)
+		g.Player = Point{r.X + 1, r.Y + 1}
+		g.HP, g.MaxHP = 30, 80
+		ms := []*Monster{
+			place(g, kind("ryu2"), Point{r.X + 2, r.Y + 1}),
+			place(g, kind("ryu2"), Point{r.X + 1, r.Y + 2}),
+		}
+		return g, NewBot(BotCareful, 1), carry(g, "seiiki", 0), ms
+	}
+
+	g, b, s, ms := setup()
+	if fightDeath(g, ms, g.HP, 1) < 0.5 {
+		t.Fatal("no danger")
+	}
+	if a, _ := b.danger(g); a != "inventory" || len(b.plan) != 2 || b.plan[0].item != s || b.plan[1].label != commandDrop {
+		t.Fatalf("got %s, plan %+v", a, b.plan)
+	}
+
+	// Not where it would not stay.
+	g, b, s, _ = setup()
+	g.Items = append(g.Items, &Item{Def: g.Dungeon.Item("yakusou"), Pos: g.Player})
+	b.danger(g)
+	if len(b.plan) == 2 && b.plan[0].item == s && b.plan[1].label == commandDrop {
+		t.Error("put down on an item")
+	}
+
+	// On it.
+	g, b, s, ms = setup()
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it == s })
+	s.Pos, s.Stuck = g.Player, true
+	g.Items = append(g.Items, s)
+	if d := fightDeath(g, ms, g.HP, 1); d != 0 {
+		t.Errorf("death %.3f on it", d)
+	}
+	if a, _ := b.holdSanctuary(g); a != "turn" && a != "attack" {
+		t.Errorf("got %s, want to hit one next to it", a)
+	}
+	for _, m := range ms {
+		m.Pos = m.Pos.Add(Point{4, 0})
+	}
+	for i := range sanctuaryWait {
+		if a, _ := b.holdSanctuary(g); a != "wait" {
+			t.Fatalf("turn %d: got %s, want to wait", i, a)
+		}
+	}
+	if a, _ := b.holdSanctuary(g); a != "" {
+		t.Errorf("got %s after %d turns", a, sanctuaryWait)
 	}
 }

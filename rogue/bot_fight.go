@@ -5,6 +5,31 @@ package rogue
 
 import "slices"
 
+// sanctuaryWait is how many turns the bot waits on a scroll of 聖域 with
+// no enemy next to it before it goes on (an enemy may never come).
+const sanctuaryWait = 20
+
+// holdSanctuary keeps the bot on a scroll of 聖域 while it sees enemies:
+// no enemy attacks it there. It hits one next to it (fight), else waits
+// (and heals), up to sanctuaryWait turns; not with one about to explode
+// (fused).
+func (b *Bot) holdSanctuary(g *Game) (string, []string) {
+	ms := g.visibleEnemies()
+	if !g.sanctuary(g.Player) || len(ms) == 0 || slices.ContainsFunc(ms, func(m *Monster) bool { return m.Fused }) {
+		b.sanctuaryWaited = 0
+		return "", nil
+	}
+	if len(b.adjacent(g)) > 0 {
+		b.sanctuaryWaited = 0
+		return b.fight(g)
+	}
+	if b.sanctuaryWaited >= sanctuaryWait {
+		return "", nil
+	}
+	b.sanctuaryWaited++
+	return "wait", nil
+}
+
 // fight attacks an enemy next to the player, the weakest first.
 func (b *Bot) fight(g *Game) (string, []string) {
 	ms := b.adjacent(g)

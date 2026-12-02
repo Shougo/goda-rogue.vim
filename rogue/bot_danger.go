@@ -209,7 +209,8 @@ type foe struct {
 // fight when it comes (arrival); the player kills them one by one as
 // they are there, the quickest first.
 func fightDeath(g *Game, ms []*Monster, hp, delay int) float64 {
-	if len(ms) == 0 {
+	if len(ms) == 0 || g.sanctuary(g.Player) {
+		// (On a scroll of 聖域, no enemy attacks the player.)
 		return 0
 	}
 	// An enemy is there to be killed from its arrival, and attacks from
@@ -605,7 +606,13 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 		return answers
 	case CategoryScroll:
 		chance := meanOf(kinds, func(def *ItemDef) float64 { return readDeath(g, ms, def) })
-		return []botAnswer{{cost, chance, it, commandRead, nil, nil, false, ""}}
+		answers := []botAnswer{{cost, chance, it, commandRead, nil, nil, false, ""}}
+		// A scroll of 聖域 put down: no enemy attacks the player on it
+		// (but one about to explode).
+		if len(kinds) == 1 && kinds[0].Effect == EffectSanctuary && canSettle(g) && !slices.ContainsFunc(ms, func(m *Monster) bool { return m.Fused }) {
+			answers = append(answers, botAnswer{cost, 0, it, commandDrop, nil, nil, false, ""})
+		}
+		return answers
 	case CategoryFood:
 		// At a hungry ghost: it eats it and is gone.
 		if target, chance := b.best(near, func(m *Monster) float64 { return feedDeath(g, ms, m) }); target != nil {
@@ -925,4 +932,12 @@ func (b *Bot) meanPrice(g *Game, kinds []*ItemDef) float64 {
 		t += b.kindPrice(g, def)
 	}
 	return t / float64(max(len(kinds), 1))
+}
+
+// canSettle says whether a scroll of 聖域 put down at the feet of the
+// player stays there: nothing lies there, no stairs, no water (it
+// sinks), not in a shop (it is for sale there).
+func canSettle(g *Game) bool {
+	_, ok := g.ItemAt(g.Player)
+	return !ok && !g.stairsAt(g.Player) && g.Level.At(g.Player).Walkable() && !g.inShop(g.Player)
 }
