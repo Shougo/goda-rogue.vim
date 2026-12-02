@@ -86,10 +86,24 @@ func killTurns(g *Game, m *Monster) float64 {
 	k := float64(r.DefenseK)
 	// The blows it takes, each of the mean damage (at least 1), each
 	// hitting by the hit rate.
-	blow := max(float64(g.Attack())*k/(k+float64(m.Defense))*scentShare(g), 1)
+	blow := max(float64(g.Attack())*k/(k+float64(m.Defense))*scentShare(g)*boostShare(g), 1)
 	blows := math.Ceil(float64(m.MaxHP)/blow - 1e-9)
 	// (Whiffing, the blows miss for its turns first.)
 	return float64(g.Whiff) + drainTurns(g, m, blows*100/float64(max(r.PlayerHitRate, 1)))
+}
+
+// boostShare is how much more the blows of the player do, powered up
+// (パワーアップ) or enraged (怒り), for the fight (about: its turns may
+// run out before).
+func boostShare(g *Game) float64 {
+	s := 1.0
+	if g.PowerUp > 0 {
+		s = s * powerUpRate / 100
+	}
+	if g.Rage > 0 {
+		s = s * rageRate / 100
+	}
+	return s
 }
 
 // killedFoe returns m as a foe attacking from the turn first until the
@@ -214,10 +228,18 @@ func fightDeath(g *Game, ms []*Monster, hp, delay int) float64 {
 	for i, m := range ms {
 		a := arrival(g, m)
 		first := a + 1
-		if held := max(m.Asleep, m.Confused); held > 0 {
+		// Asleep, confused, fighting the others (同士討ち), or harmless
+		// to the player (無敵): it does not hurt it for so many turns.
+		if held := max(m.Asleep, m.Confused, m.Zowa, g.Unhurt); held > 0 {
 			first = max(a, delay+held) + 1
 		}
-		t = max(t, float64(a)) + killTurns(g, m)*held
+		// Bound (かなしばり), until the player hits it: when its turn to
+		// be killed comes.
+		start := max(t, float64(a))
+		if m.Bound > 0 {
+			first = max(first, min(int(start), delay+m.Bound)+1)
+		}
+		t = start + killTurns(g, m)*held
 		foes[i] = killedFoe(g, m, first, t)
 		// From afar, it attacks before it comes (botfar.go).
 		if f, ok := farFoe(g, m, 0); ok {

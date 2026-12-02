@@ -89,9 +89,9 @@ func affected(g *Game, ms []*Monster, m *Monster, e MagicEffect) []*Monster {
 }
 
 // drinkDeath is the chance after drinking a grass of the kind def:
-// healed, the max HP raised, warped away (the enemies next to it attack
-// once more), asleep (they attack all the while); another does nothing
-// for the fight.
+// healed, the max HP raised, a level up (its HP), unhurt for a while,
+// warped away (the enemies next to it attack once more), asleep (they
+// attack all the while); another does nothing for the fight.
 func drinkDeath(g *Game, ms []*Monster, def *ItemDef) float64 {
 	switch def.Effect {
 	case EffectHeal:
@@ -100,6 +100,12 @@ func drinkDeath(g *Game, ms []*Monster, def *ItemDef) float64 {
 		return fightDeath(g, ms, g.HP+def.Strength, 1)
 	}
 	switch MagicEffect(def.Effect) {
+	case MagicUnhurt:
+		return asIf(&g.Unhurt, max(g.Unhurt, unhurtTurns), func() float64 { return fightDeath(g, ms, g.HP, 1) })
+	case MagicLevelUp:
+		if growth := g.Dungeon.Growth[g.Dungeon.Rules.Growth]; g.PlayerLevel-1 < len(growth) {
+			return fightDeath(g, ms, g.HP+growth[g.PlayerLevel-1].HP, 1)
+		}
 	case MagicWarp:
 		var foes []foe
 		for _, m := range ms {
@@ -119,6 +125,11 @@ func drinkDeath(g *Game, ms []*Monster, def *ItemDef) float64 {
 // nothing.
 func throwDeath(g *Game, ms []*Monster, m *Monster, def *ItemDef) float64 {
 	miss := fightDeath(g, ms, g.HP, 1)
+	if def.Effect == EffectFire && m.room() == 0 {
+		// Burnt (fireDamage thrown: about half), whatever its defense.
+		hit := float64(g.Dungeon.Rules.PlayerThrowRate) / 100
+		return hit*fightDeath(g, hurt(ms, m, (def.Strength+fireAround)/2), g.HP, 1) + (1-hit)*miss
+	}
 	e := MagicEffect(def.Effect)
 	if !castable(CategoryGrass, e) || m.room() > 0 {
 		// (One of synthesis swallows it.)
@@ -152,6 +163,18 @@ func readDeath(g *Game, ms []*Monster, def *ItemDef) float64 {
 		}), g.HP, 1)
 	}
 	switch def.Effect {
+	case EffectPowerUp:
+		return asIf(&g.PowerUp, max(g.PowerUp, def.Strength), func() float64 { return fightDeath(g, ms, g.HP, 1) })
+	case EffectBind:
+		return fightDeath(g, held(ms, g.adjacentEnemies(), func(c *Monster) { c.Bound = boundTurns }), g.HP, 1)
+	case EffectZowa:
+		return fightDeath(g, held(ms, g.adjacentEnemies(), func(c *Monster) { c.Zowa = def.Strength }), g.HP, 1)
+	case EffectTrouble:
+		// Healed, and two or more next to it bound (trouble).
+		if adjacent := g.adjacentEnemies(); len(adjacent) >= 2 {
+			ms = held(ms, adjacent, func(c *Monster) { c.Bound = boundTurns })
+		}
+		return fightDeath(g, ms, g.MaxHP, 1)
 	case EffectWipe, EffectSlash:
 		// Those around die (not a shopkeeper), or lose its strength
 		// in HP.
@@ -208,4 +231,38 @@ func waveDeath(g *Game, ms []*Monster, m *Monster, def *ItemDef) float64 {
 		}
 	}
 	return fightDeath(g, ms, g.HP, 1)
+}
+
+// asIf returns f with *v at n, as it was after.
+func asIf(v *int, n int, f func() float64) float64 {
+	was := *v
+	*v = n
+	defer func() { *v = was }()
+	return f()
+}
+
+// held returns the enemies ms with copies of those of these changed by
+// set (bound, fighting the others).
+func held(ms, these []*Monster, set func(*Monster)) []*Monster {
+	out := slices.Clone(ms)
+	for i, m := range out {
+		if slices.Contains(these, m) {
+			c := *m
+			set(&c)
+			out[i] = &c
+		}
+	}
+	return out
+}
+
+// hurt returns the enemies ms with m down by n HP (out of the fight at 0).
+func hurt(ms []*Monster, m *Monster, n int) []*Monster {
+	if m.HP <= n {
+		return slices.DeleteFunc(slices.Clone(ms), func(o *Monster) bool { return o == m })
+	}
+	c := *m
+	c.MaxHP = m.HP - n
+	out := slices.Clone(ms)
+	out[slices.Index(out, m)] = &c
+	return out
 }

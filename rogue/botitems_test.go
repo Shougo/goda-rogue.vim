@@ -25,8 +25,9 @@ func planned(t *testing.T, id string) string {
 }
 
 // TestBotUsesItems: in danger, the bots throw the grasses of sleep and
-// of confusion, drink the grass of warping, read the scrolls of the
-// room, and wave the staffs that weaken; not what does not help.
+// of confusion (and of fire), drink the grass of warping (of 無敵),
+// read the scrolls of the room (パワーアップ, 同士討ち), and wave the
+// staffs that weaken; not what does not help.
 func TestBotUsesItems(t *testing.T) {
 	for id, want := range map[string]string{
 		"suimin":     commandThrow,
@@ -39,6 +40,11 @@ func TestBotUsesItems(t *testing.T) {
 		"subayasa":   "",
 		"bashogae":   "",
 		"akari":      "",
+		// (2026-12-02: the bots died with these carried, known.)
+		"mutekisou": commandDrink,
+		"kaensou":   commandThrow,
+		"powerup":   commandRead,
+		"zowazowa":  commandRead,
 	} {
 		if got := planned(t, id); got != want {
 			t.Errorf("%s: the bot plans %q, want %q", id, got, want)
@@ -78,5 +84,38 @@ func TestAffected(t *testing.T) {
 	// Asleep by a grass, the player is hit all the while.
 	if c := drinkDeath(g, ms, g.Dungeon.Item("suimin")); c <= fight {
 		t.Errorf("asleep: chance %.3f, not above %.3f", c, fight)
+	}
+}
+
+// TestBotReckonsHelp: what the bots reckon of the items that help with
+// two enemies next to the player and HP short of its max (2026-12-02): bound by
+// 金縛り and 救い (healed too), a level up; and of the states that keep
+// enemies from harm (かなしばり till hit, 同士討ち, 無敵 of the player).
+func TestBotReckonsHelp(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X + 1, r.Y + 1}
+	g.HP, g.MaxHP = 70, 80
+	ms := []*Monster{
+		place(g, kind("ryu1"), Point{r.X + 2, r.Y + 1}),
+		place(g, kind("ryu1"), Point{r.X + 1, r.Y + 2}),
+	}
+	none := fightDeath(g, ms, g.HP, 1)
+	if none < 0.05 {
+		t.Fatalf("death %.3f: no danger to answer", none)
+	}
+	for id, f := range map[string]func(*ItemDef) float64{
+		"kanashibari": func(d *ItemDef) float64 { return readDeath(g, ms, d) },
+		"komatta":     func(d *ItemDef) float64 { return readDeath(g, ms, d) },
+		"zowazowa":    func(d *ItemDef) float64 { return readDeath(g, ms, d) },
+		"powerup":     func(d *ItemDef) float64 { return readDeath(g, ms, d) },
+		"mutekisou":   func(d *ItemDef) float64 { return drinkDeath(g, ms, d) },
+		"shiawasesou": func(d *ItemDef) float64 { return drinkDeath(g, ms, d) },
+	} {
+		if got := f(g.Dungeon.Item(id)); got >= none {
+			t.Errorf("%s: death %.3f, not below %.3f", id, got, none)
+		}
+	}
+	if g.Unhurt != 0 || g.PowerUp != 0 || ms[0].Bound != 0 || ms[0].Zowa != 0 {
+		t.Error("the reckoning changed the game")
 	}
 }
