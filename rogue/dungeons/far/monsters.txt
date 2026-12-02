@@ -61,6 +61,10 @@
 #              those or the bracelet equipped, W 2 any item, equipped or
 #              not. With nothing to curse, it attacks. A scroll of
 #              おはらい read in its room (or next to it) destroys it
+#   物忘れ:C:N  next to the player, C% of its blows cast the spell of
+#              物忘れ instead: N kinds of item identified are forgotten,
+#              the first any of them, the others of its 種類 (fewer if it
+#              has fewer). With none known, it attacks
 #   飢え:C:N:M  next to the player, C% of its blows take N of its
 #              fullness instead, or (M above 0) M of its max fullness
 #              (never under a fifth of 満腹度; eating more than the
@@ -291,6 +295,10 @@ noroi1	呪	呪い子	1	16	5	2	6	通常	-	-	呪い:25:0:1	-	道具:3	-
 noroi2	呪	呪い師	2	36	9	5	18	通常	-	-	呪い:25:1:1	-	道具:4	-
 noroi3	呪	大呪い師	3	58	13	7	55	通常	-	-	呪い:25:2:1	-	道具:6	-
 noroi4	呪	呪い王	4	86	18	10	160	通常	-	-	呪い:25:2:2	-	道具:8	-
+wasure1	忘	ド忘れ坊	1	16	5	2	6	通常	-	-	物忘れ:25:1	-	道具:3	-
+wasure2	忘	物忘れ師	2	36	9	5	18	通常	-	-	物忘れ:25:2	-	道具:4	-
+wasure3	忘	大物忘れ師	3	58	13	7	55	通常	-	-	物忘れ:35:3	-	道具:6	-
+wasure4	忘	忘却王	4	86	18	10	160	通常	-	-	物忘れ:35:4	-	道具:8	-
 gaki1	餓	餓鬼	1	14	5	1	5	通常	-	鬼族	飢え:25:10:0	-	道具:3	-
 gaki2	餓	青餓鬼	2	32	9	4	16	通常	-	鬼族	飢え:25:30:0	-	道具:4	-
 gaki3	餓	赤餓鬼	3	51	13	6	50	通常	-	鬼族	飢え:25:0:10	-	道具:6	-

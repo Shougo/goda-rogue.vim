@@ -107,6 +107,7 @@
 床	1	99	fuyuu	1
 床	1	99	kabenuke	1
 床	1	99	noroiryoku	1
+床	1	99	michi	1
 床	1	99	harahetiyoke	1
 床	1	99	entou	1
 床	1	99	shageki	1
@@ -287,6 +288,7 @@
 よろず	15	99	fuyuu	1
 よろず	15	99	kabenuke	3
 よろず	15	99	noroiryoku	3
+よろず	15	99	michi	3
 よろず	15	99	harahetiyoke	3
 よろず	15	99	entou	3
 よろず	15	99	shageki	3
@@ -478,6 +480,7 @@
 腕輪	15	99	fuyuu	1
 腕輪	15	99	kabenuke	5
 腕輪	15	99	noroiryoku	5
+腕輪	15	99	michi	5
 腕輪	15	99	harahetiyoke	5
 腕輪	15	99	entou	5
 腕輪	15	99	shageki	5

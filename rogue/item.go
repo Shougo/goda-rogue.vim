@@ -948,7 +948,7 @@ func (g *Game) sensesMonster(p Point) bool {
 // CurrentStrength is the strength of the player, with what its bracelet
 // adds.
 func (g *Game) CurrentStrength() int {
-	return g.Strength + g.braceletStrength() + g.cursePower()
+	return g.Strength + g.braceletStrength() + g.cursePower() + g.unknownPower()
 }
 
 // braceletStrength is what the bracelet worn adds to the strength.

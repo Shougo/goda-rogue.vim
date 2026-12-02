@@ -1181,6 +1181,10 @@ func (g *Game) tick(rest bool) {
 		// The strength it adds tells what it is.
 		g.use(EffectCursePower)
 	}
+	if g.unknownPower() > 0 {
+		// So does this one.
+		g.use(EffectUnknownPower)
+	}
 	g.trapperSees()
 	g.call()
 	if g.leap() || g.blast() {
@@ -1508,7 +1512,7 @@ func expText(exp int, growth []GrowthRow, level int) string {
 // Status is the status line, under the map.
 func (g *Game) Status() string {
 	s := trf("攻撃 %d  防御 %d  %s  ちから %d/%d  持ち物 %d/%d  ターン %d（この階 %d）  歩数 %d  時間 %s  向き %s  シード %s",
-		g.Attack(), g.Defense(), expText(g.EXP, g.Dungeon.Growth[g.Dungeon.Rules.Growth], g.PlayerLevel), g.CurrentStrength(), g.MaxStrength+g.braceletStrength()+g.cursePower(),
+		g.Attack(), g.Defense(), expText(g.EXP, g.Dungeon.Growth[g.Dungeon.Rules.Growth], g.PlayerLevel), g.CurrentStrength(), g.MaxStrength+g.braceletStrength()+g.cursePower()+g.unknownPower(),
 		len(g.Inventory), g.Dungeon.Rules.Capacity, g.Turn, g.FloorTurns, g.Steps,
 		playTime(g.PlayTime()), directionArrows[g.Facing], g.Seed)
 	if w := g.Dungeon.Rules.WindTurns; g.Wind > 0 && g.Wind < len(w) {

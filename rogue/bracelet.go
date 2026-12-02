@@ -193,6 +193,25 @@ func (g *Game) cursePower() int {
 	return n * b.Def.Strength
 }
 
+// unknownPower is what a bracelet of 未知力 adds to the strength (Shougo
+// 2026-12-02): its strength for each kind not identified among the items
+// carried, not those in pots, nor goods for sale (to be bought, they do
+// not count yet). The bracelet counts no more once it is known, which it
+// is as soon as it adds to the strength.
+func (g *Game) unknownPower() int {
+	b := g.bracelet(EffectUnknownPower)
+	if b == nil {
+		return 0
+	}
+	kinds := map[string]bool{}
+	for _, it := range g.Inventory {
+		if it != b && !it.ForSale && g.unidentified(it.Def) {
+			kinds[it.Def.ID] = true
+		}
+	}
+	return len(kinds) * b.Def.Strength
+}
+
 // drain is the scroll of 干上がり read: the waterways of the floor dry up
 // into floor; the islands are reached on foot then. It says whether there
 // was water.

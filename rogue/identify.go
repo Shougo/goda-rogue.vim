@@ -117,20 +117,70 @@ func (g *Game) askIdentify() bool {
 	return true
 }
 
-// forget is 物忘れ草: a kind of item with a fake name the player knows,
-// at random, is unknown again (not the grass itself, used up).
-func (g *Game) forget() {
-	var ids []string
+// unidentified says whether the kind def is not identified: its items
+// show their fake name.
+func (g *Game) unidentified(def *ItemDef) bool { return !g.identified[def.ID] }
+
+// forget makes n kinds of item with a fake name the player knows, at
+// random, unknown again: 物忘れ草 (but itself, used up), the trap and the
+// spell of 物忘れ (Shougo 2026-12-02). The first is any of them, the
+// others of its category (fewer if it has fewer). It says whether one was
+// forgotten.
+func (g *Game) forget(n int, except *ItemDef) bool {
+	var known []*ItemDef
 	for _, def := range g.Dungeon.Items {
-		if g.identified[def.ID] && g.fakeNames[def.ID] != "" && def.Effect != EffectForget {
-			ids = append(ids, def.ID)
+		if g.identified[def.ID] && g.fakeNames[def.ID] != "" && def != except {
+			known = append(known, def)
 		}
 	}
-	if len(ids) == 0 {
-		g.say("しかし何も起こらなかった。")
-		return
+	if len(known) == 0 {
+		return false
 	}
-	id := ids[g.rng.IntN(len(ids))]
-	delete(g.identified, id)
-	g.sayf("%sが何だったか忘れてしまった。", g.Dungeon.Item(id).Name)
+	// (One draw for the first, as 物忘れ草 always made: the runs before
+	// keep their course.)
+	first := known[g.rng.IntN(len(known))]
+	g.forgetKind(first)
+	for range n - 1 {
+		var can []*ItemDef
+		for _, def := range known {
+			if g.identified[def.ID] && def.Category == first.Category {
+				can = append(can, def)
+			}
+		}
+		if len(can) == 0 {
+			break
+		}
+		g.forgetKind(can[g.rng.IntN(len(can))])
+	}
+	return true
+}
+
+// forgetKind makes the kind def unknown again, and says so.
+func (g *Game) forgetKind(def *ItemDef) {
+	delete(g.identified, def.ID)
+	g.event("forget %s", def.ID)
+	g.sayf("%sが何だったか忘れてしまった。", def.Name)
+}
+
+// forgetBy is the monster m next to the player casting the spell of
+// 物忘れ, by its ability a (AbilityForget), instead of a blow. It says
+// whether it did: with nothing to forget, it attacks.
+func (g *Game) forgetBy(m *Monster, a Ability) bool {
+	if g.rng.IntN(100) >= a.Values[0] || !g.knowsFakes() {
+		return false
+	}
+	g.sayf("%sは物忘れの呪文をとなえた！", m.Name)
+	g.event("forgetting %s", m.Def.ID)
+	return g.forget(a.Values[1], nil)
+}
+
+// knowsFakes says whether the player knows a kind of item with a fake
+// name: whether there is something to forget.
+func (g *Game) knowsFakes() bool {
+	for _, def := range g.Dungeon.Items {
+		if g.identified[def.ID] && g.fakeNames[def.ID] != "" {
+			return true
+		}
+	}
+	return false
 }

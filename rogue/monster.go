@@ -303,7 +303,8 @@ func (g *Game) attackNext(m *Monster) bool {
 
 // insteadOfBlow is what m next to the player does instead of a blow, by
 // its abilities, tried in this order: steal, rot, suck in, curse, make
-// hungry, warp, ruin, bring a state, rust. It says whether m did one.
+// forget, make hungry, warp, ruin, bring a state, rust. It says whether m
+// did one.
 func (g *Game) insteadOfBlow(m *Monster) bool {
 	if a, ok := m.ability(AbilitySteal); ok && g.thieve(m, a) {
 		return true
@@ -315,6 +316,9 @@ func (g *Game) insteadOfBlow(m *Monster) bool {
 		return true
 	}
 	if a, ok := m.ability(AbilityCurse); ok && g.curser(m, a) {
+		return true
+	}
+	if a, ok := m.ability(AbilityForget); ok && g.forgetBy(m, a) {
 		return true
 	}
 	if a, ok := m.ability(AbilityHunger); ok && g.starve(m, a) {

@@ -78,6 +78,7 @@ HPが半分になった。	Your HP was halved.
 持ち物の呪いが解けた。	The curses of your items are gone.
 呪われたものはなかった。	Nothing was cursed.
 %sは呪いをかけた！	%s cursed you!
+%sは物忘れの呪文をとなえた！	%s cast a spell of forgetting!
 %sが呪われてしまった！	%s was cursed!
 何も起こらなかった。	Nothing happened.
 %sは消え去った。	%s vanished.
@@ -457,6 +458,7 @@ HPが全回復した。	Your HP came all back.
 装備以外の持ち物がどれか呪われる。	Curses an item you do not wear.
 口が封じられる（そのフロアの間、食べる・飲む・読むができない）。	Seals your mouth (for the floor: no eating, drinking or reading).
 しばらく攻撃が当たらなくなる（空振り）。	Your attacks will not hit for a while (whiffing).
+識別した道具を何だったか忘れる（敵が踏むと、その敵の特技が封印される）。	You forget what some item you identified was (a monster stepping on it has its abilities sealed).
 持ち物が 1 つおにぎりになる（装備中の物、壺、食料はならない。敵が踏むと、その敵がおにぎりになる）。踏むと壊れることがある。	Turns an item into a rice ball (not what you wear, pots or food; a monster stepping on it becomes a rice ball). It may break when stepped on.
 %sがある。	There is %s.
 %sを踏んだが、盾が守った。	You stepped on %s, but your shield protected you.
@@ -572,6 +574,7 @@ HP が %d 回復する。HP が満タンなら最大 HP が上がる。	You reco
 浮いて、水路の上を渡れ、罠を踏まない。	You float: you cross waterways and do not step on traps.
 壁の中を歩ける。壁の中では毎ターン HP が 1 減る（1 は残る）。	You can walk in walls. In a wall, you lose 1 HP every turn (1 is left).
 持っている呪われた物 1 つにつき、ちからが %d 上がる（壺の中は数えない）。	Your strength goes up by %d for each cursed item you carry (not in pots).
+持っている未識別の道具 1 種類につき、ちからが %d 上がる（壺の中と、店の売り物は数えない）。	Your strength goes up by %d for each kind of unidentified item you carry (not in pots, nor goods for sale).
 満腹度を吸われない（餓、腹減りの罠、空腹の罠）。	Your fullness is not drained (餓, hunger traps, starving traps).
 投げた物と撃った矢が、当たった敵を貫いて飛ぶ。	What you throw and the arrows you shoot fly through the enemies they hit.
 撃った矢で与えるダメージが %d%% 増える。	Your arrows do %d%% more damage.
@@ -771,6 +774,7 @@ HPが%d%%以下になると怒り、攻撃が%d%%になる	At %d%% HP or less, g
 （そのあと殴る）	 (and hits you)
 殴りが当たると%d%%で、ちからを%d下げる	A hit lowers your strength by %[2]d at %[1]d%%
 隣から%d%%で、殴る代わりにレベルを%d下げる（外れない）	Next to you, at %d%%, lowers your level by %d instead of hitting (never misses)
+隣から%d%%で、殴る代わりに物忘れの呪文：識別した道具を%dつ忘れさせる（2つ目からは最初と同じ種類の道具）	Next to you, at %d%%, casts a spell of forgetting instead of hitting: you forget %d items you identified (after the first, of the same category)
 殴りが当たると%d%%で、防御に関係なくHPを%d吸い取る	A hit drains %[2]d HP at %[1]d%%, whatever your defense
 直線上から	From a line,\s
 フロアのどこからでも	From anywhere on the floor,\s

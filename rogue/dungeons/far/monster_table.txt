@@ -476,6 +476,11 @@
 20	44	noroi2	1
 45	72	noroi3	1
 73	99	noroi4	1
+# The monster of 物忘れ (Shougo 2026-12-02): rare, as the one that curses.
+10	19	wasure1	1
+20	44	wasure2	1
+45	72	wasure3	1
+73	99	wasure4	1
 # The hungry ghost: rare, over many floors.
 4	18	gaki1	1
 19	44	gaki2	1

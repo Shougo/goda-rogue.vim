@@ -2,8 +2,10 @@
 # incense (お香, as in Shiren 5 and 6). What is put in one burns, gone
 # with its room, and the incense works on every creature of the floor,
 # the player too, for 150 turns or until the player leaves the floor
-# (incense.go). Only in 奈落 and 果て: the cave keeps its items (and the
-# hash of its runs).
+# (incense.go). And 未知の腕輪 (効果 未知力): each kind not identified
+# among the items carried (not in pots, nor goods for sale) adds 強さ to
+# the strength (Shougo 2026-12-02). Only in 奈落 and 果て: the cave keeps
+# its items (and the hash of its runs).
 ID	字	名前	種類	強さ	効果	ひび	回数	印	印数	値段
 mamorikou	壺	守りのお香	壺	0	守りの香	0	2-4	-	0	1500
 semekou	壺	攻めのお香	壺	0	攻めの香	0	2-4	-	0	1500
@@ -12,3 +14,4 @@ mikawashikou	壺	身かわしのお香	壺	0	身かわしの香	0	2-4	-	0	1500
 mekubarikou	壺	目配りのお香	壺	0	目配りの香	0	2-4	-	0	1500
 yamabikokou	壺	山彦のお香	壺	0	山彦の香	0	2-4	-	0	1500
 shikaikou	壺	視界不良のお香	壺	0	視界不良の香	0	2-4	-	0	1500
+michi	腕	未知の腕輪	腕輪	1	未知力	14	-	-	0	1500

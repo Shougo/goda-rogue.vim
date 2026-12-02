@@ -144,7 +144,9 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 			g.say("しかし何も起こらなかった。")
 		}
 	case EffectForget:
-		g.forget()
+		if !g.forget(1, it.Def) {
+			g.say("しかし何も起こらなかった。")
+		}
 	case EffectAntidote:
 		if g.Strength < g.MaxStrength {
 			g.sayf("ちからが%d回復した。", g.MaxStrength-g.Strength)

@@ -852,7 +852,7 @@ Every tile is one full-width character, two cells wide:
 		items
 	鼠 蛇 狼 霊 …
 		enemies: a kanji for each family (24 in はじまりの洞窟,
-		60 in 奈落の洞窟 and 果ての洞窟), their color their rank
+		61 in 奈落の洞窟 and 果ての洞窟), their color their rank
 
 The background of the tile the player faces (and attacks) is
 "GodaRogueFacing".
@@ -1136,6 +1136,13 @@ The built-in dungeons:
 				             curse, it attacks.  A scroll of
 				             おはらい read in its room (or
 				             next to it) destroys it
+				  物忘れ:C:N  next to the player, C% of
+				             its blows cast the spell of
+				             物忘れ instead: N kinds of item
+				             identified are forgotten, the
+				             first any of them, the others of
+				             its 種類 (fewer if it has fewer).
+				             With none known, it attacks
 				  飢え:C:N:M  next to the player, C% of
 				             its blows take N of its fullness
 				             instead, or (M above 0) M of its
@@ -1367,15 +1374,16 @@ The built-in dungeons:
 				the whole floor).
 				効果 is what an item does (- for nothing),
 				by its kind (the comments of the built-in
-				items.txt tell what each does):
+				items.txt and extra_items.txt tell what
+				each does):
 				  腕輪: ちから 回復 気配察知 道具感知
 				        サビよけ 盗みよけ 睡眠よけ 混乱よけ
 				        呪いよけ 目つぶしよけ 口封じよけ
 				        弱りよけ 大食い 垂れ流し 罠使い 胃縮小
 				        痛恨 魔物呼び 転移 爆発 投げ下手
 				        耐爆 水渡り 浮遊 壁抜け 呪い力
-				        空腹よけ 遠投 射撃 しあわせ 忍び足
-				        胃拡張 値切り
+				        未知力 空腹よけ 遠投 射撃 しあわせ
+				        忍び足 胃拡張 値切り
 				  草: HP回復 ちから 目薬 最大HP 最大満腹度+
 				      最大満腹度- 復活 火炎 解毒 元気 物忘れ
 				  巻物: あかり 干上がり 識別 武器強化 盾強化
@@ -1512,8 +1520,12 @@ The built-in dungeons:
 				one of the names, chosen by the seed; a kind
 				needs a name for each of its items.
 	traps.txt		The traps, a table: 効果 is what a trap does
-				(the comments of the built-in traps.txt tell
-				what each does), 強さ how much.
+				(the comments of the built-in traps.txt and
+				extra_traps.txt tell what each does), 強さ
+				how much.
+	extra_traps.txt		Traps added to those of traps.txt (optional),
+				a table of the same columns, as
+				extra_items.txt.
 	trap_table.txt		Which traps appear on which floors, a table.
 	shops.txt		The shops, a table: 品表 the item table it
 				sells from (no money in it), 店主 the

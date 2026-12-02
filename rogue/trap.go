@@ -40,9 +40,12 @@ const (
 	// TrapWhiff: the blows of the player miss for 強さ turns (空振り,
 	// Shougo 2026-12-01).
 	TrapWhiff TrapEffect = "空振り"
+	// TrapForget: so many kinds of item identified are forgotten, as by
+	// 物忘れ草 (forget; Shougo 2026-12-02).
+	TrapForget TrapEffect = "物忘れ"
 )
 
-var trapEffects = []TrapEffect{TrapPit, TrapMine, TrapBigMine, TrapSnare, TrapPoison, TrapSleep, TrapWarp, TrapHunger, TrapRust, TrapRot, TrapCurse, TrapOnigiri, TrapSeal, TrapWhiff}
+var trapEffects = []TrapEffect{TrapPit, TrapMine, TrapBigMine, TrapSnare, TrapPoison, TrapSleep, TrapWarp, TrapHunger, TrapRust, TrapRot, TrapCurse, TrapOnigiri, TrapSeal, TrapWhiff, TrapForget}
 
 // Trap is a trap on the floor; Found says whether the player knows it.
 type Trap struct {
@@ -146,6 +149,7 @@ var trapTexts = map[TrapEffect]string{
 	TrapCurse:   phrase("装備以外の持ち物がどれか呪われる。"),
 	TrapSeal:    phrase("口が封じられる（そのフロアの間、食べる・飲む・読むができない）。"),
 	TrapWhiff:   phrase("しばらく攻撃が当たらなくなる（空振り）。"),
+	TrapForget:  phrase("識別した道具を何だったか忘れる（敵が踏むと、その敵の特技が封印される）。"),
 	TrapOnigiri: phrase("持ち物が 1 つおにぎりになる（装備中の物、壺、食料はならない。敵が踏むと、その敵がおにぎりになる）。踏むと壊れることがある。"),
 }
 
@@ -257,6 +261,10 @@ func (g *Game) spring(t *Trap, force bool) bool {
 			g.Whiff = n
 		}
 		g.say(stateTexts[MagicWhiff].player)
+	case TrapForget:
+		if !g.forget(max(n, 1), nil) {
+			g.say("何も起こらなかった。")
+		}
 	}
 	return true
 }
@@ -312,7 +320,8 @@ func (g *Game) trapperSees() {
 // (never an ally, nor a calm shopkeeper). What it does to m: a pit takes
 // it off the floor, a mine halves its HP, the poisoned arrow hurts it, a
 // snare holds it and the trap of sleep puts it to sleep (both: turns of
-// sleep), the warp sends it away; the others do nothing to a monster. A
+// sleep), the warp sends it away, 物忘れ seals its abilities (as 物忘れ草
+// thrown; Shougo 2026-12-02); the others do nothing to a monster. A
 // monster it kills is defeated by the player.
 func (g *Game) monsterSprings(m *Monster, t *Trap) {
 	if m.Ally || m.Keeper && !m.Angry {
@@ -355,6 +364,8 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 			m.Whiff = n
 		}
 		say(stateTexts[MagicWhiff].monster, m.Name)
+	case TrapForget:
+		g.magicOn(m, MagicSeal, Point{})
 	case TrapWarp:
 		if p, ok := g.freeTile(); ok {
 			m.Pos = p

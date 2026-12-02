@@ -25,7 +25,7 @@ their rank is their color.
 > (`g:goda_rogue#language`); the names of items and monsters stay Japanese.
 
 What there is: floors made from a seed (big rooms, mazes, monster houses,
-shops to buy from, sell to or steal from), 62 families of monsters in up to
+shops to buy from, sell to or steal from), 63 families of monsters in up to
 four ranks (26 of them in はじまりの洞窟), weapons and shields with seals,
 up to two bracelets, grasses, scrolls, staffs, pots and food to identify,
 curses and blessings, traps, hunger, allies, and the wind that ends a run

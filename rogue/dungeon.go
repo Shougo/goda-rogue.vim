@@ -53,6 +53,8 @@ import (
 //	shops.txt          the shops (a table)
 //	shop_table.txt     which shops appear on which floors (a table)
 //	traps.txt          the traps (a table)
+//	extra_traps.txt    traps added to those of traps.txt, as a table of
+//	                   the same columns (optional, as extra_items.txt)
 //	trap_table.txt     which traps appear on which floors (a table)
 //	floors.txt         how many monsters, items and traps a floor has, the
 //	                   item table of its items, its brightness, the
@@ -391,6 +393,10 @@ const (
 	// EffectCursePower: each cursed item carried (the bracelet too, not
 	// what is in pots) adds its strength to the strength (ちから).
 	EffectCursePower Effect = "呪い力"
+	// EffectUnknownPower: each kind not identified among the items
+	// carried (not what is in pots, nor goods for sale) adds its strength
+	// to the strength (ちから; Shougo 2026-12-02).
+	EffectUnknownPower Effect = "未知力"
 	// EffectNoStarve: the monsters that suck the fullness (飢え) fail,
 	// and so do the traps of hunger.
 	EffectNoStarve Effect = "空腹よけ"
@@ -511,7 +517,7 @@ var effects = map[Category][]Effect{
 	CategoryBracelet: {EffectStrength, EffectRegen, EffectSenseEnemy, EffectSenseItem, EffectNoRust, EffectNoTheft, EffectNoSleep, EffectNoConfuse,
 		EffectNoCurse, EffectNoBlind, EffectNoSeal, EffectNoWeak, EffectHungry, EffectDrops, EffectTrapper, EffectSmallStomach, EffectCritTaken,
 		EffectCall, EffectLeap, EffectBlast, EffectClumsy, EffectBlastGuard, EffectWaterWalk,
-		EffectFloat, EffectWalls, EffectCursePower,
+		EffectFloat, EffectWalls, EffectCursePower, EffectUnknownPower,
 		EffectNoStarve, EffectPierce, EffectShooter, EffectHappy, EffectStealth, EffectBigStomach, EffectBargain},
 	CategoryGrass: {EffectHeal, EffectStrength, EffectEyeDrops, EffectMaxHP, EffectMaxFull, EffectLessFull, EffectRevive, EffectFire, EffectAntidote, EffectRefresh, EffectForget},
 	CategoryScroll: {EffectLight, EffectDrain, EffectIdentify, EffectUpWeapon, EffectUpShield, EffectUncurse, EffectMoreSlots, EffectEraseSeal,
@@ -1327,6 +1333,9 @@ const extraRules = "extra_rules.txt"
 // extraItems is the file of the items a dungeon adds to items.txt.
 const extraItems = "extra_items.txt"
 
+// extraTraps is the file of the traps a dungeon adds to traps.txt.
+const extraTraps = "extra_traps.txt"
+
 // loadFakeNames reads the fake names of the kinds not identified.
 func (l *loader) loadFakeNames() {
 	d := l.d
@@ -1384,7 +1393,11 @@ func (l *loader) loadTables() {
 // loadTraps reads the traps and their table.
 func (l *loader) loadTraps() {
 	d := l.d
-	for _, row := range l.table("traps.txt", "ID", "名前", "効果", "強さ") {
+	rows := l.table("traps.txt", "ID", "名前", "効果", "強さ")
+	if _, err := fs.Stat(l.fsys, extraTraps); err == nil {
+		rows = append(rows, l.table(extraTraps, "ID", "名前", "効果", "強さ")...)
+	}
+	for _, row := range rows {
 		t := &TrapDef{ID: row.cols["ID"], Name: row.cols["名前"], Effect: TrapEffect(row.cols["効果"])}
 		if !slices.Contains(trapEffects, t.Effect) {
 			l.errorf(row.file, row.n, "効果: unknown %q", t.Effect)

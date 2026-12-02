@@ -16,3 +16,5 @@
 3	50	onigiriwana	1
 5	50	fuuinwana	2
 5	50	karaburiwana	2
+# 物忘れの罠: from the middle floors (Shougo 2026-12-02).
+20	50	wasurewana	2
