@@ -60,6 +60,8 @@ func TestHidden(t *testing.T) {
 	// An item, sensed; and kept in a state file.
 	g, r = roomGame(t, 8, 5)
 	q := Point{r.X - 1, r.Y + 1}
+	// (The wall of the room: rock, not a doorway, whatever the floor.)
+	g.Level.set(q, TileRock)
 	g.Level.hide(q, HiddenSparkle)
 	g.Level.Hidden[q].Item = g.newItemOf(g.rng, g.Dungeon.Item("yakusou"), q)
 	g.Seer = true

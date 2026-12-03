@@ -41,9 +41,10 @@
 #               to the player
 #     浮遊      the player floats over the waterways and the traps (it
 #               sets none off by walking); rare
-#     壁抜け    the player walks in the rock (not the edge of the floor),
-#               losing 1 HP a turn there (never the last); taken off
-#               there, the player is pushed out somewhere on the floor
+#     壁抜け    the player goes between the rock and the floor (not the
+#               edge of the floor); in the rock it loses 10 HP a turn,
+#               and may die; taken off there, it walks in the rock only
+#               and cannot get out
 #     呪い力    each cursed item carried (not in pots) adds 強さ to the
 #               strength
 #     空腹よけ  the monsters that suck the fullness (飢え) fail, and

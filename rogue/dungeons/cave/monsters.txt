@@ -96,8 +96,10 @@
 #              for D damage, which defense does not lower
 #   透明  the player does not see it, unless eye drops cleared its
 #              eyes on the floor
-#   壁抜け  it goes through rock toward the player, wherever it is; it
-#              fights only out of rock
+#   壁抜け  it goes through rock toward the player, wherever it is,
+#              and hits it from the rock too; the blows of the player and
+#              what it throws or waves reach it in the rock only with a
+#              bracelet of 壁抜け
 #   投げつけ:R:C:A  standing on an item, with the player on one of its
 #              lines within R tiles (with A 1, anywhere within them in
 #              sight), C% of its actions throw the item at the player (a
