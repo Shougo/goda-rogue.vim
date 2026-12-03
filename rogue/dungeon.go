@@ -391,8 +391,10 @@ const (
 	// EffectFloat: the player floats: over the waterways, and over the
 	// traps without setting them off.
 	EffectFloat Effect = "浮遊"
-	// EffectWalls: the player walks in the rock (not the edge of the
-	// floor), losing 1 HP a turn there (never the last).
+	// EffectWalls: the player goes between the rock and the floor (not
+	// the edge of the floor). In the rock it loses wallsDamage HP a turn,
+	// and may die; without the bracelet there, it walks only in the rock
+	// (Shougo 2026-12-04).
 	EffectWalls Effect = "壁抜け"
 	// EffectCursePower: each cursed item carried (the bracelet too, not
 	// what is in pots) adds its strength to the strength (ちから).

@@ -208,7 +208,7 @@ func cause(g *Game) string {
 		return "wind"
 	case strings.Contains(o, "飢え死に"):
 		return "hunger"
-	case strings.HasSuffix(o, "で倒れた"):
+	case strings.HasSuffix(o, "で倒れた"), strings.Contains(o, "壁の中"):
 		return "trap"
 	}
 	return "monster"

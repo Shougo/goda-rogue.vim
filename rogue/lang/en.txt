@@ -59,7 +59,6 @@ HPが半分になった。	Your HP was halved.
 耐爆の腕輪が爆風を和らげた。	The blast-proof bracelet softened the blast.
 %sに当たらなかった。	It missed %s.
 水路に落ちてしまった！	You fell into the waterway!
-壁の中から押し出された！	You were pushed out of the wall!
 %sは冷気を吐いた！	%s breathed cold air!
 %sは毒の息を吐いた！	%s breathed poison!
 毒が回った。	The poison spread through you.
@@ -118,6 +117,9 @@ Bot から交代した。	You took over from the bot.
 周りに敵はいない。	There is no enemy around.
 仲間は攻撃しない。	You do not attack your ally.
 空振りした。	You swung at the air.
+%sは壁の中にいて、攻撃が届かない。	%s is in the wall: your attack does not reach it.
+壁の中で%dのダメージ。	The wall deals you %d damage.
+壁の中で力尽きた	crushed in a wall
 連続攻撃！	Another blow!
 攻撃は空振りした。	Your attack swung at the air.
 %sにかわされた。	%s dodged.
@@ -573,7 +575,7 @@ HP が %d 回復する。HP が満タンなら最大 HP が上がる。	You reco
 爆発（敵の爆発、地雷）で受けるダメージが半分になる。	Explosions (of monsters, of mines) do half damage.
 水路の上を歩ける。水の上で外すと、水に落ちてどこかへ流される。	You can walk on waterways. Missing on water, you fall in and are carried away.
 浮いて、水路の上を渡れ、罠を踏まない。	You float: you cross waterways and do not step on traps.
-壁の中を歩ける。壁の中では毎ターン HP が 1 減る（1 は残る）。	You can walk in walls. In a wall, you lose 1 HP every turn (1 is left).
+壁と床を行き来できる。壁の中では毎ターン HP が 10 減る（死ぬこともある）。壁の中で外すと、壁から出られなくなる。	You can go between the walls and the floor. In a wall you lose 10 HP a turn (you may die). Taken off in a wall, you cannot get out of it.
 持っている呪われた物 1 つにつき、ちからが %d 上がる（壺の中は数えない）。	Your strength goes up by %d for each cursed item you carry (not in pots).
 持っている未識別の道具 1 種類につき、ちからが %d 上がる（壺の中と、店の売り物は数えない）。	Your strength goes up by %d for each kind of unidentified item you carry (not in pots, nor goods for sale).
 満腹度を吸われない（餓、腹減りの罠、空腹の罠）。	Your fullness is not drained (餓, hunger traps, starving traps).

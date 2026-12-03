@@ -44,7 +44,9 @@ func (g *Game) throwItem(it *Item) {
 	// the end.
 	pierce, usedUp := g.wears(EffectPierce) && thrown.Def.Category != CategoryPot, false
 	for range throwRange {
-		if !g.clearFrom(p, d) || !g.Level.At(p.Add(d)).Open() {
+		// Into the rock, at a monster there, with a bracelet of 壁抜け.
+		into := g.MonsterAt(p.Add(d)) != nil && g.Level.At(p.Add(d)) == TileRock && g.wears(EffectWalls)
+		if !into && (!g.clearFrom(p, d) || !g.Level.At(p.Add(d)).Open()) {
 			break
 		}
 		p = p.Add(d)

@@ -3,6 +3,8 @@ package rogue
 import (
 	"fmt"
 	"math/rand/v2"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -230,32 +232,115 @@ func TestFloatBracelet(t *testing.T) {
 	}
 }
 
-// TestWallsBracelet: in the rock with a bracelet of 壁抜け, 1 HP a turn
-// (never the last); taken off there, the player is pushed out.
+// TestWallsBracelet: with a bracelet of 壁抜け the player goes into the
+// rock, and loses wallsDamage HP a turn there (none unhurt), the run over
+// at 0; taken off there, it stays in the rock, walks only in it, and does
+// not get out (Shougo 2026-12-04).
 func TestWallsBracelet(t *testing.T) {
 	g, r := trapGame(t)
-	// (A tile of the top row with rock above, not a door.)
+	// (A tile of the top row with rock above, not a door, and rock above
+	// that.)
 	g.Player = Point{r.X, r.Y}
 	for g.Level.At(g.Player.Add(Directions["up"])) != TileRock {
 		g.Player.X++
 	}
-	g.HP = 2
 	if g.step(Directions["up"], false) {
 		t.Fatal("into the rock without the bracelet")
 	}
 	b := wear(g, "kabenuke")
+	floor := g.Player
 	if !g.step(Directions["up"], false) || g.Level.At(g.Player) != TileRock {
 		t.Fatalf("not in the rock: %v", g.Player)
 	}
+	g.HP = 25
 	g.inWalls()
-	g.inWalls()
-	if g.HP != 1 {
-		t.Errorf("HP %d", g.HP)
+	if g.HP != 25-wallsDamage {
+		t.Errorf("HP %d, want %d", g.HP, 25-wallsDamage)
 	}
+	g.Unhurt = 3
+	g.inWalls()
+	if g.HP != 25-wallsDamage {
+		t.Errorf("HP %d unhurt", g.HP)
+	}
+	g.Unhurt = 0
+
 	g.unequip(b)
 	g.overboard()
-	if !g.Level.At(g.Player).Walkable() {
-		t.Errorf("still in the rock at %v", g.Player)
+	if g.Player != floor.Add(Directions["up"]) {
+		t.Fatalf("pushed out to %v", g.Player)
+	}
+	if g.step(Directions["down"], false) {
+		t.Error("out of the rock without the bracelet")
+	}
+	moved := false
+	for _, name := range []string{"left", "right", "up"} {
+		if q := g.Player.Add(Directions[name]); g.Level.At(q) == TileRock && q.Y > 0 && q.X > 0 && q.X < g.Level.W-1 {
+			if !g.step(Directions[name], false) {
+				t.Errorf("not %s in the rock", name)
+			}
+			moved = true
+			break
+		}
+	}
+	if !moved {
+		t.Fatal("no rock to walk in")
+	}
+
+	g.HP = wallsDamage
+	g.inWalls()
+	if g.Over != "壁の中で力尽きた" {
+		t.Errorf("over %q, HP %d", g.Over, g.HP)
+	}
+}
+
+// TestWallsFight: a monster that goes through rock hits the player from
+// the rock; the player's blows and bolts reach it there only with a
+// bracelet of 壁抜け, and the bots count it as next to them so only
+// (Shougo 2026-12-04).
+func TestWallsFight(t *testing.T) {
+	g, r := trapGame(t)
+	g.Player = Point{r.X, r.Y}
+	for g.Level.At(g.Player.Add(Directions["up"])) != TileRock {
+		g.Player.X++
+	}
+	g.Facing = "up"
+	d, err := LoadBuiltin("deep")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := place(g, d.Monster("mei1"), g.Player.Add(Directions["up"]))
+	m.Attack = 5
+	if !g.attackNext(m) {
+		t.Error("no blow from the rock")
+	}
+
+	hp := m.HP
+	g.Message = ""
+	g.attack()
+	if m.HP != hp || !strings.Contains(g.Message, "攻撃が届かない") {
+		t.Errorf("a blow reached it in the rock: HP %d, %q", m.HP, g.Message)
+	}
+	if g.bolt() != nil {
+		t.Error("a bolt reached it in the rock")
+	}
+	b := NewBot(BotCareful, 1)
+	if len(b.adjacent(g)) != 0 {
+		t.Error("the bot counts it as next to it")
+	}
+
+	wear(g, "kabenuke")
+	g.Message = ""
+	g.attack()
+	if strings.Contains(g.Message, "攻撃が届かない") {
+		t.Errorf("no blow with the bracelet: %q", g.Message)
+	}
+	if slices.Contains(g.Monsters, m) {
+		if g.bolt() != m {
+			t.Error("no bolt with the bracelet")
+		}
+		if len(b.adjacent(g)) != 1 {
+			t.Error("the bot does not count it with the bracelet")
+		}
 	}
 }
 

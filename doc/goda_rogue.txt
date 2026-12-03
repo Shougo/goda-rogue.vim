@@ -1219,8 +1219,12 @@ The built-in dungeons:
 				             drops cleared its eyes on the
 				             floor
 				  壁抜け  it goes through rock toward the
-				             player, wherever it is; it
-				             fights only out of rock
+				             player, wherever it is, and
+				             hits it from the rock too; the
+				             blows of the player and what it
+				             throws or waves reach it in the
+				             rock only with a bracelet of
+				             壁抜け
 				  投げつけ:R:C:A  standing on an item, with
 				             the player on one of its lines
 				             within R tiles (with A 1,

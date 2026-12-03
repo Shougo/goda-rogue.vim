@@ -913,8 +913,12 @@ func (g *Game) attack() bool {
 	if m == nil && g.reachAhead(d) {
 		return true
 	}
-	// No attack around a corner of rock.
-	if m == nil || !g.clearFrom(g.Player, d) {
+	if m != nil && !g.reachesRock(m.Pos) {
+		g.sayf("%sは壁の中にいて、攻撃が届かない。", m.Name)
+		return true
+	}
+	// No attack around a corner of rock (but with a bracelet of 壁抜け).
+	if m == nil || !g.clearFrom(g.Player, d) && !g.wears(EffectWalls) {
 		g.say("空振りした。")
 		if m == nil && g.clearFrom(g.Player, d) {
 			g.check(g.Player.Add(d))
@@ -933,7 +937,7 @@ func (g *Game) attack() bool {
 		i := slices.Index(clockwise, g.Facing)
 		for _, turn := range []int{len(clockwise) - 1, 1} {
 			sd := Directions[clockwise[(i+turn)%len(clockwise)]]
-			if o := g.MonsterAt(g.Player.Add(sd)); o != nil && !o.Ally && !(o.Keeper && !o.Angry) && g.clearFrom(g.Player, sd) && g.Over == "" {
+			if o := g.MonsterAt(g.Player.Add(sd)); o != nil && !o.Ally && !(o.Keeper && !o.Angry) && (g.clearFrom(g.Player, sd) || g.wears(EffectWalls)) && g.reachesRock(o.Pos) && g.Over == "" {
 				g.blow(o, share, false)
 			}
 		}
@@ -1351,6 +1355,11 @@ func (g *Game) canStep(d Point) bool {
 	if g.wears(EffectWalls) {
 		// Through the rock, around its corners too.
 		return g.standsOn(g.Level.At(to), to)
+	}
+	if g.Level.At(g.Player) == TileRock {
+		// In the rock without the bracelet: in the rock only (Shougo
+		// 2026-12-04), any way (it is all rock).
+		return g.Level.At(to) == TileRock && g.standsOn(TileRock, to)
 	}
 	return g.standsOn(g.Level.At(to), to) && g.clearFrom(g.Player, d)
 }

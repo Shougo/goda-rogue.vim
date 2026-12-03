@@ -211,7 +211,7 @@ func (b *Bot) fused(g *Game) (string, []string) {
 	for _, name := range clockwise {
 		d := Directions[name]
 		p := g.Player.Add(d)
-		if !g.canStep(d) || g.MonsterAt(p) != nil || g.TrapAt(p) != nil && g.TrapAt(p).Found {
+		if !g.canStep(d) || !g.Level.At(p).Walkable() || g.MonsterAt(p) != nil || g.TrapAt(p) != nil && g.TrapAt(p).Found {
 			continue
 		}
 		clear := true

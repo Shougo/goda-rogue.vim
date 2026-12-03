@@ -152,7 +152,7 @@ func (b *Bot) adjacent(g *Game) []*Monster {
 		if !m.hostile() || !g.Visible(m.Pos) {
 			continue
 		}
-		if chebyshev(m.Pos, g.Player) == 1 && g.clearFrom(g.Player, m.Pos.Sub(g.Player)) {
+		if chebyshev(m.Pos, g.Player) == 1 && (g.clearFrom(g.Player, m.Pos.Sub(g.Player)) || g.wears(EffectWalls)) && g.reachesRock(m.Pos) {
 			ms = append(ms, m)
 		}
 	}

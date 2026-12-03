@@ -285,7 +285,7 @@ func (g *Game) actPlan(m *Monster) (acted, hit bool) {
 // attacked.
 func (g *Game) attackNext(m *Monster) bool {
 	for _, d := range around {
-		if m.Pos.Add(d) == g.Player && g.clearFrom(m.Pos, d) && g.Level.At(m.Pos).Open() {
+		if m.Pos.Add(d) == g.Player && m.strikes(g, d) {
 			if !g.insteadOfBlow(m) {
 				g.hitPlayer(m)
 			}
@@ -293,7 +293,7 @@ func (g *Game) attackNext(m *Monster) bool {
 		}
 	}
 	for _, d := range around {
-		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.Ally && g.clearFrom(m.Pos, d) {
+		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.Ally && m.strikes(g, d) {
 			g.hitMonster(m, f)
 			return true
 		}
@@ -889,4 +889,14 @@ func (g *Game) levelUp() {
 	}
 	g.EXP = max(g.EXP, growth[g.PlayerLevel-1].EXP)
 	g.levelUps()
+}
+
+// strikes says whether m can hit the one next to it the way d: not
+// around a corner of rock, nor from the rock; one that goes through rock
+// (AbilityWalls) from anywhere (Shougo 2026-12-04).
+func (m *Monster) strikes(g *Game, d Point) bool {
+	if _, ok := m.ability(AbilityWalls); ok {
+		return true
+	}
+	return g.clearFrom(m.Pos, d) && g.Level.At(m.Pos).Open()
 }

@@ -136,44 +136,60 @@ func (g *Game) fallAt(it *Item, p Point) {
 
 // standsOn says whether the player can stand on the tile t at p: a
 // floor; water with a bracelet of 水渡り or 浮遊; rock with a bracelet of
-// 壁抜け, but the edge of the floor.
+// 壁抜け, or from the rock (it stays in it without the bracelet), but the
+// edge of the floor.
 func (g *Game) standsOn(t Tile, p Point) bool {
 	switch t {
 	case TileWater:
 		return g.wears(EffectWaterWalk) || g.floats()
 	case TileRock:
-		return g.wears(EffectWalls) && p.X > 0 && p.Y > 0 && p.X < g.Level.W-1 && p.Y < g.Level.H-1
+		return (g.wears(EffectWalls) || g.Level.At(g.Player) == TileRock) &&
+			p.X > 0 && p.Y > 0 && p.X < g.Level.W-1 && p.Y < g.Level.H-1
 	}
 	return t.Walkable()
 }
 
 // overboard is the player where it cannot stand any more, its bracelet
 // taken off (or another put on, or blown there): in water it falls in and
-// is washed away, in the rock it is pushed out, to a tile somewhere on the
-// floor (Shougo).
+// is washed away to a tile somewhere on the floor (Shougo). In the rock
+// it stays, the bracelet of 壁抜け off: it cannot get out (Shougo
+// 2026-12-04: no warp out of a wall, which would be a way to flee).
 func (g *Game) overboard() {
 	t := g.Level.At(g.Player)
-	if g.standsOn(t, g.Player) {
+	if g.standsOn(t, g.Player) || t != TileWater {
 		return
 	}
-	if t == TileWater {
-		g.say("水路に落ちてしまった！")
-	} else {
-		g.say("壁の中から押し出された！")
-	}
+	g.say("水路に落ちてしまった！")
 	g.warpAway()
 }
 
-// inWalls is a turn of the player in the rock (a bracelet of 壁抜け): 1 HP
-// lost, never the last.
+// wallsDamage is the HP the player loses a turn in the rock.
+const wallsDamage = 10
+
+// inWalls is a turn of the player in the rock, with a bracelet of 壁抜け
+// or not: wallsDamage HP lost (none unhurt), and the run over at 0
+// (Shougo 2026-12-04).
 func (g *Game) inWalls() {
-	if g.Level.At(g.Player) != TileRock || !g.wears(EffectWalls) {
+	if g.Level.At(g.Player) != TileRock {
 		return
 	}
 	g.use(EffectWalls)
-	if g.HP > 1 {
-		g.HP--
+	if g.Unhurt > 0 {
+		return
 	}
+	g.HP -= wallsDamage
+	g.sayf("壁の中で%dのダメージ。", wallsDamage)
+	if g.HP <= 0 {
+		g.HP = 0
+		g.end(false, "壁の中で力尽きた")
+	}
+}
+
+// reachesRock says whether the blows of the player and what it throws or
+// waves reach a monster in the rock: with a bracelet of 壁抜け only
+// (Shougo 2026-12-04).
+func (g *Game) reachesRock(p Point) bool {
+	return g.Level.At(p) != TileRock || g.wears(EffectWalls)
 }
 
 // cursePower is what a bracelet of 呪い力 adds to the strength (Shougo):

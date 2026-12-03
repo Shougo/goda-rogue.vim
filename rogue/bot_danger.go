@@ -781,7 +781,7 @@ func (b *Bot) stepBack(g *Game, ms []*Monster) (string, bool) {
 	for _, name := range clockwise {
 		d := Directions[name]
 		p := g.Player.Add(d)
-		if !g.canStep(d) || g.MonsterAt(p) != nil || g.Level.RoomAt(p) >= 0 {
+		if !g.canStep(d) || !g.Level.At(p).Walkable() || g.MonsterAt(p) != nil || g.Level.RoomAt(p) >= 0 {
 			continue
 		}
 		ways := 0
