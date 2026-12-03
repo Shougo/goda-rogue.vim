@@ -1018,6 +1018,21 @@ function! s:draw_float(name, lines, title, highlights, bottom, right) abort
   " (The rows of the top and the bottom of the map, from 0.)
   let top = s:over_map
   let bottom = max([info.height - s:under_map, top + 1])
+  " It stays over the map, its border included: in a window made smaller
+  " (a memo opened under the game, issue #4), it would cover the windows
+  " around. The lines that do not fit end in "…"; with no room, none.
+  let room = bottom - top - 2
+  if room < 1
+    call s:close_float(a:name)
+    return
+  endif
+  let lines = a:lines
+  let highlights = a:highlights
+  if len(lines) > room
+    let lines = (room > 1 ? lines[: room - 2] : []) + ['…']
+    let highlights = map(copy(highlights),
+          \ {_, spans -> filter(copy(spans), {_, s -> s.line < room})})
+  endif
   " The window covers whole tiles of the map (two cells each), so that
   " its border is never over half of one: some terminals then clear the
   " whole tile, the border with it. A tile starts on an even column of
@@ -1041,14 +1056,14 @@ function! s:draw_float(name, lines, title, highlights, bottom, right) abort
       let buf = nvim_create_buf(v:false, v:true)
       let s:float_bufs[a:name] = buf
     endif
-    call nvim_buf_set_lines(buf, 0, -1, v:true, a:lines)
+    call nvim_buf_set_lines(buf, 0, -1, v:true, lines)
     " (Placed again every time: the window may have been resized.)
     let config = #{
           \ relative: 'win', win: win_getid(),
           \ anchor: (a:bottom ? 'S' : 'N') . 'W',
           \ row: a:bottom ? bottom : top, col: left,
           \ width: width,
-          \ height: len(a:lines),
+          \ height: len(lines),
           \ border: 'single', title: a:title,
           \ }
     if winid < 0 || !nvim_win_is_valid(winid)
@@ -1062,7 +1077,7 @@ function! s:draw_float(name, lines, title, highlights, bottom, right) abort
     " Not see-through: with 'winblend' (the user's), the map shows in
     " its empty cells, and wide tiles break its border.
     call nvim_set_option_value('winblend', 0, #{win: s:floats[a:name]})
-    call s:highlight_buffer(buf, a:highlights)
+    call s:highlight_buffer(buf, highlights)
     return
   endif
   let pos = #{
@@ -1072,16 +1087,16 @@ function! s:draw_float(name, lines, title, highlights, bottom, right) abort
         \ minwidth: width, maxwidth: width,
         \ }
   if winid < 0 || empty(popup_getpos(winid))
-    let winid = popup_create(a:lines, extend(#{
+    let winid = popup_create(lines, extend(#{
           \ border: [], title: a:title, highlight: 'Normal', zindex: 50,
           \ }, pos))
     let s:floats[a:name] = winid
   else
-    call popup_settext(winid, a:lines)
+    call popup_settext(winid, lines)
     call popup_setoptions(winid, #{title: a:title})
     call popup_move(winid, pos)
   endif
-  call s:highlight_buffer(winbufnr(winid), a:highlights)
+  call s:highlight_buffer(winbufnr(winid), highlights)
 endfunction
 
 function! s:close_float(name) abort

@@ -655,6 +655,30 @@ function! s:debug() abort
   call s:check('named', len(filter(copy(s:asked.choices), {_, c -> c =~# '「混乱?」'})), 1)
   call goda_rogue#do('cancel')
 
+  " The window of the items stays over the map in a game window made
+  " smaller (a memo opened under it, issue #4): what does not fit ends in
+  " "…".
+  for id in ['yakusou', 'otogiri', 'dokusou', 'shikibetsu', 'kaifukutsubo',
+        \ 'donsoku', 'kanashibari', 'zowazowa', 'powerup', 'kaensou', 'akari']
+    call goda_rogue#do('debug', 'item', id)
+  endfor
+  if empty(s:item_lines())
+    call goda_rogue#do('items')
+  endif
+  let game = win_getid()
+  " (The game window left about 12 lines high: 5 for the window.)
+  execute 'botright' (winheight(0) - 13) 'new'
+  let other = win_getid()
+  call win_gotoid(game)
+  call goda_rogue#do('redraw')
+  let room = winheight(0) - 1 - 4 - 2
+  let lines = s:item_lines()
+  call s:check('items fit', [room > 0, len(lines) <= room, get(lines, -1, '')], [1, 1, '…'])
+  call win_execute(other, 'close')
+  call goda_rogue#do('redraw')
+  call s:check('items all', len(s:item_lines()) > room, 1)
+  call goda_rogue#do('items')
+
   " A state file: the scene written, and a run started from it.
   let path = goda_rogue#dump_state('e2e')
   call s:check('state written', filereadable(path), 1)

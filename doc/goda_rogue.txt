@@ -1615,7 +1615,9 @@ while the game buffer is not shown.
 		ally (underlined)
 
 The windows beside the game leave the top line, the status line and the
-messages uncovered.
+messages uncovered, and stay inside the game window: in one too small for
+all their lines (a memo opened under it, say), the last line they show is
+"…", and with no room at all they are not shown.
 
 ==============================================================================
 ITEM LIST                                               *goda-rogue-item-list*
