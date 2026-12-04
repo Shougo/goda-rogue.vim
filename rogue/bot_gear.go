@@ -364,6 +364,45 @@ func (b *Bot) toShop(g *Game) (string, []string) {
 	return b.walk(g, func(p Point) bool { return g.inShop(p) && g.IsSeen(p) })
 }
 
+// mayWall says whether the staff s may be one of 壁作り (a wall on the
+// tile in front of the player).
+func (b *Bot) mayWall(g *Game, s *Item) bool {
+	return slices.ContainsFunc(b.mayBe(g, s), func(def *ItemDef) bool { return def.Effect == EffectWall })
+}
+
+// wallCuts says whether a wall on p, next to the player, would cut it off
+// from a part of the floor it has seen, or from what lies beyond p not
+// seen yet: the bots waved unknown staffs in corridors, and a wall made
+// left them nowhere to go till the wind (21 of their 31 deaths by the
+// wind in 2400 runs, 2026-12-04).
+func wallCuts(g *Game, p Point) bool {
+	if frontier(g, p) {
+		return true
+	}
+	return seenReach(g, Point{-1, -1}) > seenReach(g, p)+1
+}
+
+// seenReach is how many tiles seen the player can walk to, not through
+// the tile shut.
+func seenReach(g *Game, shut Point) int {
+	l := g.Level
+	seen := map[Point]bool{g.Player: true}
+	queue := []Point{g.Player}
+	for len(queue) > 0 {
+		p := queue[0]
+		queue = queue[1:]
+		for _, d := range around {
+			q := p.Add(d)
+			if seen[q] || q == shut || !g.IsSeen(q) || !l.At(q).Walkable() || !g.clearFrom(p, d) {
+				continue
+			}
+			seen[q] = true
+			queue = append(queue, q)
+		}
+	}
+	return len(seen)
+}
+
 // earlyFloors: the first floors are the first 1/earlyFloors of the
 // dungeon (identify).
 const earlyFloors = 3
@@ -407,7 +446,9 @@ func (b *Bot) identify(g *Game) (string, []string) {
 // they carried at the end): with no danger, at an enemy on one of its
 // lines two tiles away or more, the first the bolt meets; not a
 // shopkeeper, nor one of synthesis (it swallows the bolt), nor a mirror
-// (it sends it back). Each staff once. Not b.Unknown.
+// (it sends it back); not where a wall made would cut the player off
+// (wallCuts), the staff maybe one of 壁作り. Each staff once. Not
+// b.Unknown.
 func (b *Bot) probeStaff(g *Game) (string, []string) {
 	if b.Unknown {
 		return "", nil
@@ -424,6 +465,9 @@ func (b *Bot) probeStaff(g *Game) (string, []string) {
 		}
 		d, _, ok := g.lineTo(g.Player, m.Pos, maxReach)
 		if !ok || !firstOnLine(g, d, m) {
+			continue
+		}
+		if b.mayWall(g, s) && wallCuts(g, g.Player.Add(d)) {
 			continue
 		}
 		if name := directionName(d); g.Facing != name {

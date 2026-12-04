@@ -242,3 +242,38 @@ func TestBotKeepsOffKeeper(t *testing.T) {
 	}
 	b.deciding = false
 }
+
+// TestBotProbesNoWallAcross: a staff that may be one of 壁作り is not
+// waved where a wall in front would cut the player off: in a corridor,
+// at an enemy along it; it is in a room.
+func TestBotProbesNoWallAcross(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	forget(g, CategoryStaff)
+	s := carry(g, "kabezue", 0)
+	s.Known, s.Charges = false, 3
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	g.Player = Point{r.X, r.Y + 1}
+	g.Facing = "right"
+	place(g, kind("nezumi1"), Point{r.X + 3, r.Y + 1})
+	b := NewBot(BotCareful, 1)
+	b.begin()
+	if a, _ := b.probeStaff(g); a != "inventory" {
+		t.Fatalf("not in a room: %q", a)
+	}
+	b.deciding = false
+	// A wall across the room but for the tile in front of the player:
+	// a wall there would cut it off from the rest.
+	b = NewBot(BotCareful, 1)
+	for y := r.Y; y < r.Y+r.H; y++ {
+		if y != r.Y+1 {
+			g.Level.set(Point{r.X + 1, y}, TileRock)
+		}
+	}
+	b.begin()
+	if a, _ := b.probeStaff(g); a != "" {
+		t.Errorf("waved across the way: %q", a)
+	}
+	b.deciding = false
+}
