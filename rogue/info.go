@@ -53,6 +53,7 @@ var effectTexts = map[Effect]string{
 	EffectBlastGuard:     phrase("爆発（敵の爆発、地雷）で受けるダメージが半分になる。"),
 	EffectWaterWalk:      phrase("水路の上を歩ける。水の上で外すと、水に落ちてどこかへ流される。"),
 	EffectFloat:          phrase("浮いて、水路の上を渡れ、罠を踏まない。"),
+	EffectSureThrow:      phrase("投げた物や撃った矢が外れず、よけられもしない。"),
 	EffectWalls:          phrase("壁と床を行き来できる。壁の中では毎ターン HP が 10 減る（死ぬこともある）。壁の中で外すと、壁から出られなくなる。"),
 	EffectCursePower:     phrase("持っている呪われた物 1 つにつき、ちからが %d 上がる（壺の中は数えない）。"),
 	EffectUnknownPower:   phrase("持っている未識別の道具 1 種類につき、ちからが %d 上がる（壺の中と、店の売り物は数えない）。"),

@@ -127,7 +127,7 @@ func throwDeath(g *Game, ms []*Monster, m *Monster, def *ItemDef) float64 {
 	miss := fightDeath(g, ms, g.HP, 1)
 	if def.Effect == EffectFire && m.room() == 0 {
 		// Burnt (fireDamage thrown: about half), whatever its defense.
-		hit := float64(g.Dungeon.Rules.PlayerThrowRate) / 100
+		hit := throwHit(g)
 		return hit*fightDeath(g, hurt(ms, m, (def.Strength+fireAround)/2), g.HP, 1) + (1-hit)*miss
 	}
 	e := MagicEffect(def.Effect)
@@ -135,7 +135,7 @@ func throwDeath(g *Game, ms []*Monster, m *Monster, def *ItemDef) float64 {
 		// (One of synthesis swallows it.)
 		return miss
 	}
-	hit := float64(g.Dungeon.Rules.PlayerThrowRate) / 100
+	hit := throwHit(g)
 	return hit*fightDeath(g, affected(g, ms, m, e), g.HP, 1) + (1-hit)*miss
 }
 
@@ -146,7 +146,7 @@ func feedDeath(g *Game, ms []*Monster, m *Monster) float64 {
 	if _, ok := m.ability(AbilityHunger); !ok || m.room() > 0 {
 		return miss
 	}
-	hit := float64(g.Dungeon.Rules.PlayerThrowRate) / 100
+	hit := throwHit(g)
 	without := fightDeath(g, slices.DeleteFunc(slices.Clone(ms), func(o *Monster) bool { return o == m }), g.HP, 1)
 	return hit*without + (1-hit)*miss
 }
@@ -265,4 +265,13 @@ func hurt(ms []*Monster, m *Monster, n int) []*Monster {
 	out := slices.Clone(ms)
 	out[slices.Index(out, m)] = &c
 	return out
+}
+
+// throwHit is the chance that what the player throws hits (a bracelet of
+// 百発百中: always).
+func throwHit(g *Game) float64 {
+	if g.wears(EffectSureThrow) {
+		return 1
+	}
+	return float64(g.Dungeon.Rules.PlayerThrowRate) / 100
 }

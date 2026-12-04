@@ -396,6 +396,10 @@ const (
 	// and may die; without the bracelet there, it walks only in the rock
 	// (Shougo 2026-12-04).
 	EffectWalls Effect = "壁抜け"
+	// EffectSureThrow: what the player throws and shoots never misses,
+	// nor is dodged (Shougo 2026-12-04; the seal of 必中 is for the blows
+	// only).
+	EffectSureThrow Effect = "百発百中"
 	// EffectCursePower: each cursed item carried (the bracelet too, not
 	// what is in pots) adds its strength to the strength (ちから).
 	EffectCursePower Effect = "呪い力"
@@ -523,7 +527,7 @@ var effects = map[Category][]Effect{
 	CategoryBracelet: {EffectStrength, EffectRegen, EffectSenseEnemy, EffectSenseItem, EffectNoRust, EffectNoTheft, EffectNoSleep, EffectNoConfuse,
 		EffectNoCurse, EffectNoBlind, EffectNoSeal, EffectNoWeak, EffectHungry, EffectDrops, EffectTrapper, EffectSmallStomach, EffectCritTaken,
 		EffectCall, EffectLeap, EffectBlast, EffectClumsy, EffectBlastGuard, EffectWaterWalk,
-		EffectFloat, EffectWalls, EffectCursePower, EffectUnknownPower,
+		EffectFloat, EffectWalls, EffectSureThrow, EffectCursePower, EffectUnknownPower,
 		EffectNoStarve, EffectPierce, EffectShooter, EffectHappy, EffectStealth, EffectBigStomach, EffectBargain},
 	CategoryGrass: {EffectHeal, EffectStrength, EffectEyeDrops, EffectMaxHP, EffectMaxFull, EffectLessFull, EffectRevive, EffectFire, EffectAntidote, EffectRefresh, EffectForget},
 	CategoryScroll: {EffectLight, EffectDrain, EffectIdentify, EffectUpWeapon, EffectUpShield, EffectUncurse, EffectMoreSlots, EffectEraseSeal,

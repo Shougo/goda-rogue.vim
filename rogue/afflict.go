@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"math"
+	"slices"
 )
 
 // The monsters of states (phase C, Shougo 2026-11-25): 梟 blinds, 霧 puts
@@ -59,6 +60,29 @@ func (g *Game) afflictAs(e MagicEffect, own bool) {
 	}
 	g.States.take(e, own)
 	g.say(stateTexts[e].player)
+	g.wardHint()
+}
+
+// wardHintChance is the chance (%) that a bracelet of warding (よけ) worn
+// and not known is identified when the player falls into a state one of
+// them wards off: it was not that one (wardHint).
+const wardHintChance = 10
+
+// wardEffects are the effects of the bracelets of warding (よけ).
+var wardEffects = []Effect{EffectNoSleep, EffectNoConfuse, EffectNoBlind, EffectNoSeal, EffectNoWeak,
+	EffectNoCurse, EffectNoTheft, EffectNoRust, EffectNoStarve}
+
+// wardHint is the player fallen into a state a bracelet of warding wards
+// off (sleep, confusion, blindness, a sealed mouth, weakness): each such
+// bracelet worn and not known is identified by wardHintChance (Shougo
+// 2026-12-04: they tell what they are only by their effect, which some
+// seldom have).
+func (g *Game) wardHint() {
+	for _, b := range g.bracelets() {
+		if slices.Contains(wardEffects, b.Def.Effect) && !g.identified[b.Def.ID] && g.rng.IntN(100) < wardHintChance {
+			g.identify(b)
+		}
+	}
 }
 
 // weakened is the damage n the player takes, more with its defense down;
@@ -146,6 +170,7 @@ func (g *Game) afflictBy(m *Monster, a Ability) bool {
 			g.say("盾が守った。")
 			return true
 		}
+		defer g.wardHint()
 		// (A message each: the English of 攻撃力 is a word of a label.)
 		w, more, fell := &g.AttackDown, phrase("攻撃力がさらに下がり続ける……。"), phrase("攻撃力が下がった！")
 		if g.rng.IntN(2) == 0 {

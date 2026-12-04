@@ -576,6 +576,7 @@ HP が %d 回復する。HP が満タンなら最大 HP が上がる。	You reco
 水路の上を歩ける。水の上で外すと、水に落ちてどこかへ流される。	You can walk on waterways. Missing on water, you fall in and are carried away.
 浮いて、水路の上を渡れ、罠を踏まない。	You float: you cross waterways and do not step on traps.
 壁と床を行き来できる。壁の中では毎ターン HP が 10 減る（死ぬこともある）。壁の中で外すと、壁から出られなくなる。	You can go between the walls and the floor. In a wall you lose 10 HP a turn (you may die). Taken off in a wall, you cannot get out of it.
+投げた物や撃った矢が外れず、よけられもしない。	What you throw or shoot never misses, nor is dodged.
 持っている呪われた物 1 つにつき、ちからが %d 上がる（壺の中は数えない）。	Your strength goes up by %d for each cursed item you carry (not in pots).
 持っている未識別の道具 1 種類につき、ちからが %d 上がる（壺の中と、店の売り物は数えない）。	Your strength goes up by %d for each kind of unidentified item you carry (not in pots, nor goods for sale).
 満腹度を吸われない（餓、腹減りの罠、空腹の罠）。	Your fullness is not drained (餓, hunger traps, starving traps).

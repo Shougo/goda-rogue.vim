@@ -6,7 +6,8 @@
 #   腕輪, while it is worn:
 #     ちから    adds 強さ to the strength
 #     回復      restores HP twice as fast (and makes hungry twice as fast)
-#     気配察知  shows the monsters within 強さ tiles (0: of the floor)
+#     気配察知  shows where the monsters are within 強さ tiles (0: of
+#               the floor), not what they are out of sight ("？")
 #     道具感知  shows the items of the floor
 #     サビよけ  nothing rusts (the seal does it by chance only)
 #     盗みよけ  nothing is stolen nor ruined (the seal: by chance)
@@ -41,6 +42,8 @@
 #               to the player
 #     浮遊      the player floats over the waterways and the traps (it
 #               sets none off by walking); rare
+#     百発百中  what the player throws and shoots never misses, nor is
+#               dodged (the seal of 必中 is for the blows only)
 #     壁抜け    the player goes between the rock and the floor (not the
 #               edge of the floor); in the rock it loses 10 HP a turn,
 #               and may die; taken off there, it walks in the rock only
@@ -290,7 +293,7 @@ kaishinu	腕	会心の腕輪	腕輪	0	-	21	-	会	0	2500
 mikiriu	腕	見切りの腕輪	腕輪	0	-	21	-	避	0	2000
 hangekiu	腕	反撃の腕輪	腕輪	0	-	21	-	反	0	2000
 mikawashiu	腕	身躱しの腕輪	腕輪	0	-	21	-	躱	0	2000
-hicchuuu	腕	必中の腕輪	腕輪	0	-	21	-	必	0	2500
+hicchuuu	腕	百発百中の腕輪	腕輪	0	百発百中	21	-	-	0	2500
 wanashi	腕	罠使いの腕輪	腕輪	0	罠使い	21	-	-	0	2000
 ishukushou	腕	胃縮小の腕輪	腕輪	20	胃縮小	14	-	-	0	1500
 tsuukon	腕	痛恨の腕輪	腕輪	50	痛恨	14	-	-	0	1000

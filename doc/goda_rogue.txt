@@ -129,7 +129,10 @@ Grasses, scrolls, staffs, bracelets and pots are unidentified at first:
 they go by names such as 赤い草 (with a "?" in the inventory), different
 in each run.  Using one tells what its kind is; a bracelet tells it when
 its effect shows while it is worn (at once for one that senses, at the
-first blow for one of strength).  A scroll of identification tells it
+first blow for one of strength).  A bracelet of warding (よけ) worn may
+tell it too, one time in ten, when the player falls into a state another
+of them wards off (sleep, confusion, blindness, a sealed mouth,
+weakness).  A scroll of identification tells it
 too, and also the upgrade value of a weapon or a shield (shown once it
 is equipped too; until then the weapon or the shield has a "?": 木刀?)
 and the charges of a staff (until then they show as [?], or as how many
@@ -1398,9 +1401,9 @@ The built-in dungeons:
 				        呪いよけ 目つぶしよけ 口封じよけ
 				        弱りよけ 大食い 垂れ流し 罠使い 胃縮小
 				        痛恨 魔物呼び 転移 爆発 投げ下手
-				        耐爆 水渡り 浮遊 壁抜け 呪い力
-				        未知力 空腹よけ 遠投 射撃 しあわせ
-				        忍び足 胃拡張 値切り
+				        耐爆 水渡り 浮遊 壁抜け 百発百中
+				        呪い力 未知力 空腹よけ 遠投 射撃
+				        しあわせ 忍び足 胃拡張 値切り
 				  草: HP回復 ちから 目薬 最大HP 最大満腹度+
 				      最大満腹度- 復活 火炎 解毒 元気 物忘れ
 				  巻物: あかり 干上がり 識別 武器強化 盾強化

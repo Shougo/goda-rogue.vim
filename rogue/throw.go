@@ -60,8 +60,10 @@ func (g *Game) throwItem(it *Item) {
 			return
 		}
 		// What the player throws at an ally never misses (Shougo
-		// 2026-11-29: a grass to heal it, say), but under 身かわし.
-		if g.scented(EffectIncenseDodge) || !m.Ally && !hits(g.rng, r.PlayerThrowRate) {
+		// 2026-11-29: a grass to heal it, say), but under 身かわし; with
+		// a bracelet of 百発百中, nothing misses, nor is dodged.
+		sure := g.wears(EffectSureThrow)
+		if !sure && (g.scented(EffectIncenseDodge) || !m.Ally && !hits(g.rng, r.PlayerThrowRate)) {
 			// Missed, it falls at m's feet, and a trap there takes m
 			// (Shougo 2026-12-01), as with 投げ下手.
 			if usedUp {
@@ -71,7 +73,9 @@ func (g *Game) throwItem(it *Item) {
 			}
 			return
 		}
-		if g.dodges(m) {
+		if sure {
+			g.use(EffectSureThrow)
+		} else if g.dodges(m) {
 			g.sayf("%sは身をかわした！", m.Name)
 			continue
 		}

@@ -126,7 +126,7 @@ func TestSealBracelets(t *testing.T) {
 		n  float64
 	}{
 		{"kaishinu", SealCrit, 0.25}, {"mikiriu", SealDodge, 0.15}, {"hangekiu", SealCounter, 0.30},
-		{"mikawashiu", SealDodgeThrown, 0.5}, {"hicchuuu", SealSure, 1}, {"haraherazuu", SealNoHunger, 0.5},
+		{"mikawashiu", SealDodgeThrown, 0.5}, {"haraherazuu", SealNoHunger, 0.5},
 	} {
 		wear(g, c.id)
 		if got := g.sealShare(c.e); math.Abs(got-c.n) > 1e-9 {
@@ -592,5 +592,80 @@ func TestSensedUnknown(t *testing.T) {
 	g.Seer = true
 	if glyph, _ := g.glyph(far); glyph != m.Glyph {
 		t.Errorf("seer %q", glyph)
+	}
+}
+
+// TestSureThrow: with a bracelet of 百発百中, what the player throws or
+// shoots never misses, nor is dodged (Shougo 2026-12-04); the bracelet is
+// no seal of 必中 (for the blows) any more.
+func TestSureThrow(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.PlayerThrowRate = 0 })
+	g.Player, g.Facing = Point{r.X, r.Y + 1}, "right"
+	// What the throw says: missed or dodged, or "" when it hit.
+	throw := func(id string) string {
+		t.Helper()
+		m := place(g, kind(id), Point{r.X + 3, r.Y + 1})
+		g.Message = ""
+		g.throwItem(carry(g, "yakusou", 0))
+		g.Monsters = slices.DeleteFunc(g.Monsters, func(o *Monster) bool { return o == m })
+		g.Items = nil
+		for _, s := range []string{"に当たらなかった。", "は身をかわした！"} {
+			if strings.Contains(g.Message, s) {
+				return s
+			}
+		}
+		return ""
+	}
+	if throw("nezumi1") == "" {
+		t.Fatal("hit at a hit rate of 0 without the bracelet")
+	}
+	b := wear(g, "hicchuuu")
+	if g.sealShare(SealSure) != 0 {
+		t.Error("a seal of 必中")
+	}
+	g.identified[b.Def.ID] = false
+	if s := throw("nezumi1"); s != "" {
+		t.Errorf("with the bracelet: %s", s)
+	}
+	if !g.identified[b.Def.ID] {
+		t.Error("not identified by its effect")
+	}
+	// One that dodges what is thrown (投げ避け 100).
+	if s := throw("shoten2"); s != "" {
+		t.Errorf("dodged with the bracelet: %s", s)
+	}
+}
+
+// TestWardHint: falling into a state a bracelet of warding wards off, a
+// bracelet of warding worn that is not known (it wards another) is
+// identified one time in ten or so (wardHintChance; Shougo 2026-12-04).
+func TestWardHint(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	b := wear(g, "konranyoke")
+	if b.Def.Effect != EffectNoConfuse {
+		t.Fatalf("effect %s", b.Def.Effect)
+	}
+	n := 0
+	for range 1000 {
+		g.identified[b.Def.ID] = false
+		g.Asleep = 0
+		g.afflict(MagicSleep)
+		if g.identified[b.Def.ID] {
+			n++
+		}
+	}
+	if n < 50 || n > 150 {
+		t.Errorf("identified %d times in 1000", n)
+	}
+	// Another bracelet: no hint.
+	g.unequip(b)
+	o := wear(g, "chikara")
+	g.identified[o.Def.ID] = false
+	for range 200 {
+		g.afflict(MagicSleep)
+	}
+	if g.identified[o.Def.ID] {
+		t.Error("a bracelet of strength identified")
 	}
 }
