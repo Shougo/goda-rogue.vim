@@ -561,15 +561,15 @@ func (g *Game) keepersToStairs() {
 				o.Pos = p
 			}
 		}
-		m.Pos, m.door = to, g.Stairs
-		if i == 0 && owes {
-			// (Its place is still by the stairs, once paid.)
-			if p, ok := g.nearFor(m, g.Stairs); ok {
-				m.home = p
-			}
-			continue
+		m.Pos, m.door, m.home = to, g.Stairs, to
+	}
+	if k := g.Shop.Keepers[0]; owes && k.Pos == g.Stairs {
+		// Its place is still by the stairs, once paid: a tile none of
+		// the others stands on (it stayed on the stairs, its place
+		// taken, and nobody could go down).
+		if p, ok := g.nearFor(k, g.Stairs); ok {
+			k.home = p
 		}
-		m.home = to
 	}
 }
 

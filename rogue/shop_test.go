@@ -508,3 +508,46 @@ func TestKeeperBlocks(t *testing.T) {
 		t.Errorf("%q", g.Log)
 	}
 }
+
+// TestBigRoomKeepersOffStairs: the scroll of 大部屋 read owing a shop of
+// three shopkeepers puts one on the stairs; paid, it goes to a place by
+// them that none of the others has (it stayed on the stairs, its place
+// taken, and nobody could go down).
+func TestBigRoomKeepersOffStairs(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	k := g.Shop.Keepers[0]
+	for range 2 {
+		m := newMonster(k.Def)
+		m.Keeper = true
+		p, ok := g.nearFor(m, k.Pos)
+		if !ok {
+			t.Fatal("no room for a shopkeeper")
+		}
+		m.Pos, m.home, m.door = p, p, k.door
+		g.Monsters = append(g.Monsters, m)
+		g.Shop.Keepers = append(g.Shop.Keepers, m)
+	}
+	g.Monsters = slices.DeleteFunc(g.Monsters, func(m *Monster) bool { return !m.Keeper })
+	it := pickUpGoods(t, g)
+	g.bigRoom()
+	if m := g.MonsterAt(g.Stairs); m == nil || !m.Keeper {
+		t.Fatalf("no shopkeeper on the stairs: %v", m)
+	}
+	homes := map[Point]bool{}
+	for _, m := range g.Shop.Keepers {
+		if homes[m.home] || m.home == g.Stairs {
+			t.Errorf("a place shared, or on the stairs: %v", m.home)
+		}
+		homes[m.home] = true
+	}
+	// Paid.
+	it.ForSale = false
+	for range 5 {
+		if err := g.Do("wait", nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if m := g.MonsterAt(g.Stairs); m != nil {
+		t.Errorf("%s on the stairs, paid", m.Name)
+	}
+}
