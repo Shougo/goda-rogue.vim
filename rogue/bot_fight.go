@@ -194,7 +194,14 @@ func (b *Bot) chase(g *Game) (string, []string) {
 		}
 		return b.walk(g, func(p Point) bool { return !lines[p] })
 	}
-	return b.walk(g, func(p Point) bool { return chebyshev(p, archer.Pos) == 1 })
+	if action, args := b.walk(g, func(p Point) bool { return chebyshev(p, archer.Pos) == 1 }); action != "" || !archer.still() {
+		return action, args
+	}
+	// No tile next to a cannon seen yet (it stands in a dark room): on
+	// toward it, through the tiles to explore nearer to it (a bot kept off
+	// one on the stairs, its lines across the way in, till the wind).
+	near := chebyshev(archer.Pos, g.Player)
+	return b.walk(g, func(p Point) bool { return frontier(g, p) && chebyshev(p, archer.Pos) < near })
 }
 
 // fused steps away from an enemy next to the player that will explode at

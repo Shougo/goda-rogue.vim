@@ -813,6 +813,28 @@ func TestBotChasesEagle(t *testing.T) {
 	}
 }
 
+// TestBotChasesCannonInTheDark: the bot goes for a cannon whose tiles
+// around are not seen yet, on through the tiles to explore toward it
+// (deep s2 careful 183: kept off one on the stairs till the wind).
+func TestBotChasesCannonInTheDark(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	g.HP, g.MaxHP = 999, 999
+	g.Player = Point{r.X, r.Y + 1}
+	m := place(g, kind("houdai2"), Point{r.X + 3, r.Y + 1})
+	clear(g.Seen)
+	for _, d := range around {
+		g.markSeen(g.Player.Add(d))
+	}
+	b := NewBot(BotCareful, 1)
+	a, args := b.chase(g)
+	if a != "move" {
+		t.Fatalf("%s %v", a, args)
+	}
+	if p := g.Player.Add(Directions[args[0]]); chebyshev(p, m.Pos) >= chebyshev(g.Player, m.Pos) {
+		t.Errorf("not toward it: %v", args)
+	}
+}
+
 // TestBotSealedMouth: with its mouth sealed, the hungry bot does not try
 // to eat, again and again.
 func TestBotSealedMouth(t *testing.T) {
