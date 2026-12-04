@@ -111,6 +111,12 @@ type Bot struct {
 	// on the floor digOn.
 	dig   Point
 	digOn *Level
+	// fledFrom is the tile the bot last fled from (危険に答える), and
+	// pulledBack how many times in a row it was back there at its next
+	// action; noFleeTill is till when it does not flee (fled).
+	fledFrom   Point
+	pulledBack int
+	noFleeTill int
 	// noRest is till when the bot does not walk into a room to rest in
 	// (rest: an enemy seen there), on the floor noRestOn.
 	noRest   map[int]int
@@ -237,9 +243,14 @@ func (b *Bot) decide(g *Game) (string, []string) {
 		if action == "" || b.refused(g) {
 			continue
 		}
+		if i == ruleDanger && action == "move" && g.Turn < b.noFleeTill {
+			// Pulled back (fled): stay.
+			continue
+		}
 		b.rule = botRules[i]
 		if i == ruleDanger && action == "move" {
 			b.shutBehind(g)
+			b.fled(g)
 		}
 		return action, args
 	}

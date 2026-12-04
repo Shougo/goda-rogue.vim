@@ -171,3 +171,22 @@ const plentyArrows = 10
 func (b *Bot) worthArrows(g *Game, m *Monster) bool {
 	return fightDeath(g, []*Monster{m}, g.MaxHP, 0) >= b.risk()/10
 }
+
+// pulledBackMax is how many times in a row the bot flees and is back on
+// the tile it fled from (pulled back: a frog of 引き寄せ, its reach 3, at
+// 100%) before it stops fleeing for shutTurns: a bot did so 860 times in a
+// monster house, none of the others able to reach it, till the wind.
+const pulledBackMax = 3
+
+// fled notes a flight from the player's tile (the rule 危険に答える): back
+// there pulledBackMax times in a row, the bot stops fleeing a while.
+func (b *Bot) fled(g *Game) {
+	if g.Player == b.fledFrom {
+		b.pulledBack++
+	} else {
+		b.fledFrom, b.pulledBack = g.Player, 1
+	}
+	if b.pulledBack >= pulledBackMax {
+		b.noFleeTill, b.pulledBack = g.Turn+shutTurns, 0
+	}
+}

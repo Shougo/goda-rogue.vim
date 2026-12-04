@@ -45,3 +45,28 @@ func TestBotRestsOutOfSight(t *testing.T) {
 	}
 	b.deciding = false
 }
+
+// TestBotStaysPulledBack: a bot that flees and is back on the same tile,
+// pulledBackMax times in a row (a frog pulled it back), stops fleeing a
+// while: it did so 860 times in a monster house, till the wind.
+func TestBotStaysPulledBack(t *testing.T) {
+	g, r := roomGame(t, 5, 3)
+	g.Player = Point{r.X + 1, r.Y + 1}
+	b := NewBot(BotCareful, 1)
+	for range pulledBackMax {
+		b.fled(g)
+		g.Turn++
+	}
+	if g.Turn >= b.noFleeTill {
+		t.Errorf("still fleeing: till %d, turn %d", b.noFleeTill, g.Turn)
+	}
+	// Fleeing from elsewhere is no pull back.
+	b = NewBot(BotCareful, 1)
+	for i := range pulledBackMax {
+		g.Player = Point{r.X + i%2, r.Y}
+		b.fled(g)
+	}
+	if b.noFleeTill > g.Turn {
+		t.Error("stopped fleeing, not pulled back")
+	}
+}
