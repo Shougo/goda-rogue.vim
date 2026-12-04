@@ -363,12 +363,12 @@ const buyRoom = 2
 // buy walks to the goods of the shop worth most to the bot (worth: what
 // it would pick up on the floor, as wanted), that it can pay for with its
 // gold, the goods it carries too; onto them at the last step (not a dash:
-// picked up). Not with an enemy in sight, the shopkeepers angry, a
+// picked up). Not in danger (dangerous), the shopkeepers angry, a
 // bracelet of 爆発 on (keepersNear), the mouth sealed (no paying), nor
 // less than buyRoom places left.
 // The gold has no other use to the bots (but to be stolen).
 func (b *Bot) buy(g *Game) (string, []string) {
-	if g.Shop == nil || !g.keepersCalm() || len(b.threats(g)) > 0 || b.blasting(g) || g.Sealed ||
+	if g.Shop == nil || !g.keepersCalm() || b.dangerous(g, b.threats(g)) || b.blasting(g) || g.Sealed ||
 		len(g.Inventory) >= g.Dungeon.Rules.Capacity-buyRoom {
 		return "", nil
 	}
@@ -404,7 +404,7 @@ func (b *Bot) buy(g *Game) (string, []string) {
 // mouth sealed: it cannot talk (it tried over and over).
 func (b *Bot) pay(g *Game) (string, []string) {
 	debt := g.debt()
-	if debt == 0 || debt > g.Gold || g.Shop == nil || !g.keepersCalm() || len(b.threats(g)) > 0 || g.Sealed {
+	if debt == 0 || debt > g.Gold || g.Shop == nil || !g.keepersCalm() || b.dangerous(g, b.threats(g)) || g.Sealed {
 		return "", nil
 	}
 	keeper := func(p Point) bool {
@@ -551,7 +551,7 @@ func (b *Bot) returnGoods(g *Game) (string, []string) {
 // the prices of the kinds it carries and does not know (meet); not when
 // the player may blow up (blasting), nor far off with the stairs seen.
 func (b *Bot) toShop(g *Game) (string, []string) {
-	if g.Shop == nil || !g.keepersCalm() || len(b.threats(g)) > 0 || b.blasting(g) {
+	if g.Shop == nil || !g.keepersCalm() || b.dangerous(g, b.threats(g)) || b.blasting(g) {
 		return "", nil
 	}
 	if carried(g, func(it *Item) bool { return b.unsure(g, it) && !g.priced[it.Def.ID] && sellPrice(it) > 0 }) == nil {
