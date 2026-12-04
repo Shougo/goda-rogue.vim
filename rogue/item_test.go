@@ -456,12 +456,13 @@ func TestCrackLabel(t *testing.T) {
 	if g.Entry(b) != "腕 E 道具感知の腕輪 [ひび2]" {
 		t.Errorf("entry %q", g.Entry(b))
 	}
-	// A bracelet not worn.
+	// A bracelet not worn by now that had its effect: it may crack
+	// (wearAndTear: worn or not), and its use is forgotten.
 	p := carry(g, "chikara", 0)
 	p.used = true
 	g.Stairs = g.Player
 	leave(t, g)
-	if p.Cracks != 0 || p.used {
+	if p.Cracks > 1 || p.used {
 		t.Errorf("%d cracks, used %v", p.Cracks, p.used)
 	}
 }

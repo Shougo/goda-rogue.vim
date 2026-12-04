@@ -26,20 +26,21 @@ func TestInvisible(t *testing.T) {
 }
 
 // TestThroughWalls: a monster of the underworld goes through rock to
-// the player, and comes out of it to fight.
+// the player, and hits it from the rock too (Shougo 2026-12-04).
 func TestThroughWalls(t *testing.T) {
 	g, r := roomGame(t, 6, 3)
 	g.HP, g.MaxHP = 999, 999
 	g.Player = Point{r.X, r.Y + 1}
-	m := place(g, kind("mei1"), Point{r.X - 4, r.Y + 1})
-	if g.Level.At(m.Pos).Walkable() {
-		t.Skip("not rock")
+	// (Rock left of the room, whatever the floor.)
+	for x := r.X - 5; x < r.X; x++ {
+		g.Level.set(Point{x, r.Y + 1}, TileRock)
 	}
+	m := place(g, kind("mei1"), Point{r.X - 4, r.Y + 1})
 	hp := g.HP
 	for range 10 {
 		g.act(m)
 	}
-	if chebyshev(m.Pos, g.Player) != 1 || !g.Level.At(m.Pos).Walkable() || g.HP == hp {
-		t.Errorf("at %v (walkable %v), HP %d", m.Pos, g.Level.At(m.Pos).Walkable(), g.HP)
+	if chebyshev(m.Pos, g.Player) != 1 || g.HP == hp {
+		t.Errorf("at %v (rock %v), HP %d", m.Pos, g.Level.At(m.Pos) == TileRock, g.HP)
 	}
 }
