@@ -780,6 +780,25 @@ func TestBotAwait(t *testing.T) {
 	}
 }
 
+// TestBotAwaitsEachOnce: with two enemies that do not come, the bot does
+// not wait for them in turn (cave s2 careful 137: 700 turns on 30F).
+func TestBotAwaitsEachOnce(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	g.HP, g.MaxHP = 999, 999
+	g.Player = Point{r.X + 2, r.Y + 2}
+	place(g, kind("nezumi1"), Point{r.X + 4, r.Y + 2})
+	place(g, kind("nezumi1"), Point{r.X, r.Y + 2})
+	b := NewBot(BotCareful, 1)
+	for i := range 2 {
+		if a, _ := b.await(g); a != "wait" {
+			t.Fatalf("%d: %s", i, a)
+		}
+	}
+	if a, _ := b.await(g); a != "" {
+		t.Errorf("waited again: %s", a)
+	}
+}
+
 // TestBotChasesEagle: the bot does not wait for an eagle a knight's move
 // away, which swoops from there and never comes: it goes next to it.
 func TestBotChasesEagle(t *testing.T) {

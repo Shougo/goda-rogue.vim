@@ -148,10 +148,10 @@ type Bot struct {
 	// wants of every tile they can reach, most with nothing on them.
 	itemTiles    []bool
 	hasItemTiles bool
-	// awaited is the enemy the bot waited for last (await), and where
-	// it was then.
-	awaited   *Monster
-	awaitedAt Point
+	// awaited is where each enemy the bot waited for was then (await),
+	// on the floor awaitedOn.
+	awaited   map[*Monster]Point
+	awaitedOn *Level
 
 	// depth is the floor the bot is on, arrived the turn it arrived;
 	// floors and floorsTurns count the floors it left and the turns it

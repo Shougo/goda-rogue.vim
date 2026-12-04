@@ -107,8 +107,12 @@ const guardReach = 8
 // first when it steps next to the player, as players do (Shougo's replay
 // of 2026-11-24: he swung at the air while one came). Not for one that
 // does not come (still, fleeing, an archer or a mage: chase), nor
-// twice for the same one when it did not come.
+// twice for the same one when it did not come: any of them (a bot waited
+// for four that did not come, one after the other, 700 turns).
 func (b *Bot) await(g *Game) (string, []string) {
+	if b.awaitedOn != g.Level {
+		b.awaited, b.awaitedOn = map[*Monster]Point{}, g.Level
+	}
 	for _, m := range g.visibleEnemies() {
 		if m.Dozing || chebyshev(m.Pos, g.Player) != 2 || !g.sees(m.Pos, g.Player) || m.still() {
 			continue
@@ -117,11 +121,11 @@ func (b *Bot) await(g *Game) (string, []string) {
 		if strikesFromAfar(m) || flees || m.Fled {
 			continue
 		}
-		if b.awaited == m && b.awaitedAt == m.Pos {
+		if at, ok := b.awaited[m]; ok && at == m.Pos {
 			// It did not come: go on.
 			continue
 		}
-		b.awaited, b.awaitedAt = m, m.Pos
+		b.awaited[m] = m.Pos
 		if action, args := b.reachAt(g, m); action != "" {
 			return action, args
 		}
@@ -147,7 +151,7 @@ func (b *Bot) reachAt(g *Game, m *Monster) (string, []string) {
 	}
 	if name := directionName(d); g.Facing != name {
 		// (Turning takes no turn: it waits on no longer.)
-		b.awaited = nil
+		delete(b.awaited, m)
 		return "turn", []string{name}
 	}
 	return "attack", nil
