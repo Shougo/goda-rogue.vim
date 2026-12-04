@@ -95,18 +95,20 @@ func TestMonsterHouse(t *testing.T) {
 		t.Errorf("no trap in the house (want %d)", g.Dungeon.counts(g.Depth).MinHouseTrap)
 	}
 
-	// Entering it wakes them all.
-	g.Player = Point{r.X - 1, r.Y}
-	inside := Point{r.X, r.Y}
-	if m := g.MonsterAt(inside); m != nil {
-		g.remove(m)
-	}
+	// Its doorway, where it is all seen, is in it: stepping there from
+	// the corridor wakes them all (Shougo 2026-12-04).
+	door := Point{r.X - 1, r.Y}
+	g.Player = Point{r.X - 2, r.Y}
 	g.Level.set(g.Player, TileCorridor)
+	g.Level.set(door, TileCorridor)
+	if g.Level.EnteredRoom(g.Player) == g.House || g.Level.EnteredRoom(door) != g.House {
+		t.Fatalf("rooms: corridor %d, doorway %d, house %d", g.Level.EnteredRoom(g.Player), g.Level.EnteredRoom(door), g.House)
+	}
 	if err := g.Do("move", []string{"right"}); err != nil {
 		t.Fatal(err)
 	}
-	if g.Player != inside {
-		t.Skipf("could not enter: %q", g.Message)
+	if g.Player != door {
+		t.Skipf("could not step to the doorway: %q", g.Message)
 	}
 	if !slices.Contains(g.Log, "モンスターハウスだ！") {
 		t.Errorf("log %q", g.Log)

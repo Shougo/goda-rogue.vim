@@ -130,7 +130,7 @@ const (
 
 // enterHouse tells the player it is in the monster house, the first time.
 func (g *Game) enterHouse() {
-	if g.House >= 0 && !g.houseFound && g.Level.RoomAt(g.Player) == g.House {
+	if g.House >= 0 && !g.houseFound && g.Level.EnteredRoom(g.Player) == g.House {
 		g.houseFound = true
 		g.say(g.houseName())
 	}
@@ -152,7 +152,7 @@ func (g *Game) stir(m *Monster) {
 		}
 		return
 	}
-	if g.Level.RoomAt(g.Player) != g.House {
+	if g.Level.EnteredRoom(g.Player) != g.House {
 		return
 	}
 	if chebyshev(m.Pos, g.Player) <= 2 || g.rng.IntN(houseWakes) == 0 {

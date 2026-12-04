@@ -1387,8 +1387,9 @@ func (g *Game) step(d Point, pick bool) bool {
 		// Change places with an ally.
 		m.Pos = g.Player
 	}
-	// Entering or leaving a room wakes the monsters dozing in it.
-	from := g.Level.RoomAt(g.Player)
+	// Entering or leaving a room (its doorway too) wakes the monsters
+	// dozing in it.
+	from := g.Level.EnteredRoom(g.Player)
 	wasInShop := g.inShop(g.Player)
 	g.Player = to
 	if g.Level.At(to) == TileWater {
@@ -1399,7 +1400,7 @@ func (g *Game) step(d Point, pick bool) bool {
 		g.use(EffectWalls)
 	}
 	g.Steps++
-	if room := g.Level.RoomAt(to); room != from {
+	if room := g.Level.EnteredRoom(to); room != from {
 		g.wake(from)
 		g.wake(room)
 		g.enterHouse()
@@ -1434,10 +1435,10 @@ func (g *Game) step(d Point, pick bool) bool {
 // shove puts the player on to, as moved by a monster (pulled, blown away):
 // as a step, but nothing is picked up.
 func (g *Game) shove(to Point) {
-	from := g.Level.RoomAt(g.Player)
+	from := g.Level.EnteredRoom(g.Player)
 	wasInShop := g.inShop(g.Player)
 	g.Player = to
-	if room := g.Level.RoomAt(to); room != from {
+	if room := g.Level.EnteredRoom(to); room != from {
 		g.wake(from)
 		g.wake(room)
 		g.enterHouse()

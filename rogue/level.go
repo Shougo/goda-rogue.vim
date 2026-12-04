@@ -66,6 +66,23 @@ func (r Room) Around(p Point) bool {
 	return p.X >= r.X-1 && p.X <= r.X+r.W && p.Y >= r.Y-1 && p.Y <= r.Y+r.H
 }
 
+// EnteredRoom returns the room p is in, or whose doorway it is (a floor
+// tile of the wall ring around it), or -1: standing in the doorway, the
+// player sees the whole room, and so it is in it, for waking the room
+// (Shougo 2026-12-04: a monster house seen before it wakes is no
+// danger).
+func (l *Level) EnteredRoom(p Point) int {
+	if i := l.RoomAt(p); i >= 0 || !l.At(p).Walkable() {
+		return i
+	}
+	for i, r := range l.Rooms {
+		if r.Around(p) {
+			return i
+		}
+	}
+	return -1
+}
+
 // Level is the layout of one floor.
 type Level struct {
 	W, H  int
