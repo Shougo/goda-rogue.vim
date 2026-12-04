@@ -81,7 +81,8 @@ const regenFrom = 9
 // it, if it does not know it). Not with an enemy in sight: a swap costs
 // a turn.
 func (b *Bot) bracelet(g *Game, worn *Item) (string, []string) {
-	if (worn != nil && worn.Cursed) || len(g.visibleEnemies()) > 0 {
+	if (worn != nil && worn.Cursed) || len(g.visibleEnemies()) > 0 || g.Level.At(g.Player) == TileRock {
+		// (In the rock, the bracelet of 壁抜け off, there is no way out.)
 		return "", nil
 	}
 	// The bots wear a second bracelet (two crack twice as fast) only

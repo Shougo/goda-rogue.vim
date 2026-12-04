@@ -107,6 +107,10 @@ type Bot struct {
 	// passBy is the floor where the bot found nothing to do but by a
 	// shopkeeper, the player able to blow up: it walks by them there.
 	passBy *Level
+	// dig is the tile the bot walks to through the rock (throughWalls),
+	// on the floor digOn.
+	dig   Point
+	digOn *Level
 	// unworn is the weapon or shield the bot took off to put in a pot of
 	// synthesis, as the base of a merge (botsynth.go).
 	unworn *Item
@@ -168,9 +172,20 @@ func (b *Bot) Next(g *Game) (string, []string) {
 	b.begin()
 	defer func() { b.deciding = false }()
 	if b.reckon(g) {
-		// Going round in circles: a random step.
-		b.stuck, b.rule = 0, "迷った"
-		return "move", []string{clockwise[b.rng.IntN(len(clockwise))]}
+		// Going round in circles: a random step, onto a floor (not into
+		// the rock, with a bracelet of 壁抜け known or not: the bots died
+		// there so, 20 in 2400 runs, 2026-12-04).
+		var ways []string
+		for _, name := range clockwise {
+			d := Directions[name]
+			if g.Level.At(g.Player.Add(d)).Walkable() && g.clearFrom(g.Player, d) {
+				ways = append(ways, name)
+			}
+		}
+		if len(ways) > 0 {
+			b.stuck, b.rule = 0, "迷った"
+			return "move", []string{ways[b.rng.IntN(len(ways))]}
+		}
 	}
 	if action, args := b.decide(g); action != "" {
 		return action, args
@@ -184,6 +199,10 @@ func (b *Bot) Next(g *Game) (string, []string) {
 			return action, args
 		}
 	}
+	if action, args := b.throughWalls(g); action != "" {
+		b.rule = "壁を抜ける"
+		return action, args
+	}
 	b.rule = "することがない"
 	return "wait", nil
 }
@@ -192,7 +211,7 @@ func (b *Bot) Next(g *Game) (string, []string) {
 // none), and its arguments; b.rule its name.
 func (b *Bot) decide(g *Game) (string, []string) {
 	for i, rule := range []func(*Game) (string, []string){
-		b.holdSanctuary, b.heal, b.afflicted, b.fused, b.danger, b.feedSynth, b.shoot, b.probeStaff, b.fight, b.guard, b.chase, b.await, b.eat, b.boost, b.equip, b.synthesize, b.probePot, b.identify, b.toShop, b.light,
+		b.outOfRock, b.holdSanctuary, b.heal, b.afflicted, b.fused, b.danger, b.feedSynth, b.shoot, b.probeStaff, b.fight, b.guard, b.chase, b.await, b.eat, b.boost, b.equip, b.synthesize, b.probePot, b.identify, b.toShop, b.light,
 		b.tidy, b.trade, b.rest, b.leave, b.pick, b.explore,
 	} {
 		if b.challengeSkips(g, i) {
@@ -330,7 +349,7 @@ var ruleDanger = slices.Index(botRules, "危険に答える")
 // botRules are the names of the rules of Next, in their order: what the
 // bot is doing, for a reader (compare.go).
 var botRules = []string{
-	"聖域にとどまる", "回復する", "状態異常の敵や状態に答える", "爆発から離れる", "危険に答える", "合成の敵に投げる", "矢を撃つ", "杖を試す", "戦う", "仲間を守る", "離れて打つ敵を追う", "敵を待つ", "食べる", "強化する", "装備する",
+	"壁から出る", "聖域にとどまる", "回復する", "状態異常の敵や状態に答える", "爆発から離れる", "危険に答える", "合成の敵に投げる", "矢を撃つ", "杖を試す", "戦う", "仲間を守る", "離れて打つ敵を追う", "敵を待つ", "食べる", "強化する", "装備する",
 	"合成する", "壺を試す", "識別する", "店で値段を見る", "あかりを使う", "不要品を置く", "入れ替える", "休む", "階段へ向かう", "拾いに行く", "探索する",
 }
 

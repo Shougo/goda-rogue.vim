@@ -3,7 +3,11 @@ package rogue
 // The bot moving: resting, leaving the floor, picking items up,
 // exploring, and the routes it walks.
 
-import "slices"
+import (
+	"container/heap"
+	"math"
+	"slices"
+)
 
 // rest waits to heal (the careful bot), with no enemy in sight and the
 // wind still far.
@@ -518,4 +522,140 @@ func (b *Bot) passable(g *Game, p Point) bool {
 	// (walking into it asks to pay).
 	m := g.MonsterAt(p)
 	return m == nil || !g.Visible(p) || m.Ally || m.hostile()
+}
+
+// outOfRock walks the player out of the rock, where it loses wallsDamage
+// HP a turn, through the rock (with the bracelet of 壁抜け: without it,
+// there is no way out): to the tile it set out for (throughWalls), else
+// to the nearest tile it can stand on. First of the rules: nothing done
+// there is worth the HP.
+func (b *Bot) outOfRock(g *Game) (string, []string) {
+	if g.Level.At(g.Player) != TileRock || !g.wears(EffectWalls) {
+		return "", nil
+	}
+	if b.digOn == g.Level {
+		if step, _, ok := b.rockWay(g, func(p Point) bool { return p == b.dig }, 0, math.MaxInt); ok {
+			return "move", []string{step}
+		}
+	}
+	if step, _, ok := b.rockWay(g, func(p Point) bool { return g.Level.At(p) != TileRock }, 0, math.MaxInt); ok {
+		return "move", []string{step}
+	}
+	return "", nil
+}
+
+// rockWay is the first step of the way with the fewest tiles of rock,
+// then the fewest steps, to a tile goal accepts, through the rock (the
+// player wearing the bracelet of 壁抜け), over the tiles seen (no monster
+// on them), with at least least and at most rock tiles of rock on the
+// way; and the tile. Not round a corner from a floor to a floor (as the
+// ways of the bot: a way it would not see). The fewest rock, not the
+// shortest: once in the rock, the bot keeps to the way it set out on (it
+// took a shorter one through more rock, and died there).
+func (b *Bot) rockWay(g *Game, goal func(Point) bool, least, rock int) (string, Point, bool) {
+	l := g.Level
+	cost := func(rock, steps int) int { return rock*len(l.Tiles) + steps }
+	best := map[Point]int{g.Player: 0}
+	first := map[Point]string{}
+	q := &rockQueue{{p: g.Player}}
+	for q.Len() > 0 {
+		n := heap.Pop(q).(rockNode)
+		if best[n.p] < cost(n.rock, n.steps) {
+			continue
+		}
+		if n.p != g.Player && n.rock >= least && goal(n.p) {
+			return first[n.p], n.p, true
+		}
+		for _, name := range clockwise {
+			d := Directions[name]
+			to := n.p.Add(d)
+			if !g.IsSeen(to) || !g.standsOn(l.At(to), to) || g.MonsterAt(to) != nil {
+				continue
+			}
+			r := n.rock
+			if l.At(to) == TileRock {
+				r++
+			} else if l.At(n.p) != TileRock && !g.clearFrom(n.p, d) {
+				continue
+			}
+			c := cost(r, n.steps+1)
+			if old, ok := best[to]; r > rock || ok && old <= c {
+				continue
+			}
+			best[to] = c
+			if n.p == g.Player {
+				first[to] = name
+			} else {
+				first[to] = first[n.p]
+			}
+			heap.Push(q, rockNode{to, r, n.steps + 1})
+		}
+	}
+	return "", Point{}, false
+}
+
+// rockNode is a tile of the search of rockWay: the rock and the steps on
+// the way to it.
+type rockNode struct {
+	p           Point
+	rock, steps int
+}
+
+// rockQueue is the queue of rockWay: the fewest rock first, then the
+// fewest steps.
+type rockQueue []rockNode
+
+func (q rockQueue) Len() int { return len(q) }
+func (q rockQueue) Less(i, j int) bool {
+	return q[i].rock < q[j].rock || q[i].rock == q[j].rock && q[i].steps < q[j].steps
+}
+func (q rockQueue) Swap(i, j int) { q[i], q[j] = q[j], q[i] }
+func (q *rockQueue) Push(x any)   { *q = append(*q, x.(rockNode)) }
+func (q *rockQueue) Pop() any {
+	old := *q
+	n := old[len(old)-1]
+	*q = old[:len(old)-1]
+	return n
+}
+
+// throughWalls is the bot with nothing else to do, cut off from the rest
+// of the floor (a wall made, a room closed): with the bracelet of 壁抜け
+// on, it walks through the rock to the stairs seen, or to the nearest
+// tile to explore on from (unexplored), that it cannot reach otherwise,
+// if the HP lasts (wallsDamage a tile of rock, a quarter of the max HP
+// kept); and on to it, once set out (dig: it went back and forth between
+// two others). With such a bracelet known carried, it puts it on.
+func (b *Bot) throughWalls(g *Game) (string, []string) {
+	if !g.wears(EffectWalls) {
+		if len(g.bracelets()) >= maxBracelets {
+			return "", nil
+		}
+		if it := carried(g, func(it *Item) bool {
+			return it.Def.Category == CategoryBracelet && !it.Equipped && b.known(g, it, EffectWalls)
+		}); it != nil {
+			return b.use(it, commandEquip)
+		}
+		return "", nil
+	}
+	l := g.Level
+	if b.digOn == l && b.dig == g.Player {
+		b.digOn = nil
+	}
+	if b.digOn == l {
+		if step, _, ok := b.rockWay(g, func(p Point) bool { return p == b.dig }, 0, (g.HP-g.MaxHP/4)/wallsDamage); ok {
+			return "move", []string{step}
+		}
+	}
+	b.digOn = nil
+	w := b.ways(g, nil)
+	cut := func(p Point) bool {
+		i, ok := g.index(p)
+		return ok && l.At(p).Walkable() && w.from[i] < 0 && b.passable(g, p) && (p == g.Stairs || b.unexplored(g, p))
+	}
+	step, to, ok := b.rockWay(g, cut, 1, (g.HP-g.MaxHP/4)/wallsDamage)
+	if !ok {
+		return "", nil
+	}
+	b.dig, b.digOn = to, l
+	return "move", []string{step}
 }
