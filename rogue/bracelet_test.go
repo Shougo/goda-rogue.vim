@@ -536,3 +536,61 @@ func TestBargainBracelet(t *testing.T) {
 		t.Errorf("price %d of %d, debt %d", n, full, g.debt())
 	}
 }
+
+// TestSensedUnknown: a monster the player only senses (a bracelet of
+// 気配察知, out of sight) shows where it is, not what it is: "？" on the
+// map with no color of rank, no color on the mini-map, "何かの気配" to
+// look at (Shougo 2026-12-04). One in sight shows as before.
+func TestSensedUnknown(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	g.Player = Point{r.X, r.Y}
+	wear(g, "kehai")
+	var far Point
+	found := false
+	for i, tt := range g.Level.Tiles {
+		p := Point{i % g.Level.W, i / g.Level.W}
+		if tt.Walkable() && !g.Visible(p) && g.MonsterAt(p) == nil && g.sensesMonster(p) {
+			far, found = p, true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("no tile out of sight within the reach")
+	}
+	m := place(g, kind("nezumi1"), far)
+	if glyph, hl := g.glyph(far); glyph != glyphSensed || hl != "" {
+		t.Errorf("map %q %q", glyph, hl)
+	}
+	if _, hl := g.miniGlyph(far); hl != "" {
+		t.Errorf("mini-map %q", hl)
+	}
+	g.lookAround()
+	if g.Prompt == nil || !slices.ContainsFunc(g.Prompt.Choices, func(c string) bool { return strings.HasPrefix(c, glyphSensed+" 何かの気配") }) {
+		t.Fatalf("look %+v", g.Prompt)
+	}
+	i := slices.IndexFunc(g.sights, func(s sight) bool { return s.monster == m })
+	g.Message = ""
+	g.lookAt(i)
+	if !strings.Contains(g.Message, "何かの気配がする。") || strings.Contains(g.Message, m.Name) {
+		t.Errorf("look at %q", g.Message)
+	}
+
+	// One hidden in a sparkling wall, sensed: "？" too.
+	q := Point{r.X - 1, r.Y + 1}
+	g.Level.set(q, TileRock)
+	g.Level.hide(q, HiddenSparkle)
+	g.Level.Hidden[q].Monster = kind("nezumi1")
+	if glyph, hl, _ := g.hiddenGlyph(q); glyph != glyphSensed || hl != "" {
+		t.Errorf("hidden %q %q", glyph, hl)
+	}
+
+	// In sight, or seeing all: what it is.
+	near := place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
+	if glyph, _ := g.glyph(near.Pos); glyph != near.Glyph {
+		t.Errorf("in sight %q", glyph)
+	}
+	g.Seer = true
+	if glyph, _ := g.glyph(far); glyph != m.Glyph {
+		t.Errorf("seer %q", glyph)
+	}
+}

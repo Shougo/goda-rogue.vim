@@ -749,6 +749,8 @@ HP が満タンのとき、受けるダメージを %d%% 減らす。	At full HP
 倍速	fast
 移動倍速	fast moving
 見えるものはない。	You see nothing.
+何かの気配	something sensed
+何かの気配がする。	You sense something there.
 見えるもの	What you see
 右%d	right %d
 左%d	left %d

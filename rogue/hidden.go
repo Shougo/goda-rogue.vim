@@ -178,6 +178,10 @@ func (g *Game) hiddenGlyph(p Point) (string, string, bool) {
 	case h.Item != nil && g.Blind == 0 && (g.Seer || g.wears(EffectSenseItem)):
 		return h.Item.Glyph, "", true
 	case h.Monster != nil && g.sensesMonster(p):
+		if !g.Seer {
+			// Sensed: where, not what (onlySensed).
+			return glyphSensed, "", true
+		}
 		return h.Monster.Glyph, hlRank + string(rune('0'+h.Monster.Rank)), true
 	case h.Kind == HiddenPillar:
 		return glyphPillar, hlPillar, true

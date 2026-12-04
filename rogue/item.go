@@ -928,6 +928,14 @@ func (g *Game) bracelet(e Effect) *Item {
 	return nil
 }
 
+// onlySensed says whether the player knows of m, not an ally, only by a
+// bracelet of sensing (not seen, nor seeing all): where it is, not what
+// it is (Shougo 2026-12-04, as the ring of 透視 of トルネコ2: the map
+// shows "？", look "何かの気配").
+func (g *Game) onlySensed(m *Monster) bool {
+	return !m.Ally && !g.Seer && !g.Visible(m.Pos)
+}
+
 // sensesMonster says whether a bracelet of sensing shows a monster on p:
 // within its reach (items.txt 強さ, in tiles; 0 for the whole floor).
 func (g *Game) sensesMonster(p Point) bool {

@@ -16,7 +16,9 @@ const (
 	glyphWater   = "～"
 	glyphPillar  = "柱"
 	glyphSparkle = "＊"
-	glyphBytes   = 3
+	// glyphSensed is a monster the player only senses (onlySensed).
+	glyphSensed = "？"
+	glyphBytes  = 3
 )
 
 // The highlight groups (their colors: highlight.go).
@@ -442,6 +444,10 @@ func (g *Game) miniGlyph(p Point) (byte, string) {
 		return miniUnknown, ""
 	}
 	if m := g.MonsterAt(p); m != nil && !g.hidden(m) && (m.Ally || g.Visible(p) || g.sensesMonster(p)) {
+		if g.onlySensed(m) {
+			// (Not even its rank.)
+			return miniMonster, ""
+		}
 		if m.Ally {
 			return miniMonster, hlAlly + string(rune('0'+m.Rank))
 		}
@@ -493,6 +499,9 @@ func (g *Game) glyph(p Point) (string, string) {
 		return glyphUnknown, ""
 	}
 	if m := g.MonsterAt(p); m != nil && !g.hidden(m) && (m.Ally || g.Visible(p) || g.sensesMonster(p)) {
+		if g.onlySensed(m) {
+			return glyphSensed, ""
+		}
 		if m.Ally {
 			return m.Glyph, hlAlly + string(rune('0'+m.Rank))
 		}

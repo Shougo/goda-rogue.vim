@@ -49,6 +49,8 @@ func (g *Game) lookAround() {
 	for _, s := range sights {
 		name := ""
 		switch {
+		case s.monster != nil && g.onlySensed(s.monster):
+			name = glyphSensed + " " + tr("何かの気配")
 		case s.monster != nil:
 			name = s.monster.Glyph + " " + s.monster.Name
 		case s.trap != nil:
@@ -97,6 +99,10 @@ func (g *Game) lookAt(n int) {
 		return
 	}
 	m := s.monster
+	if g.onlySensed(m) {
+		g.say("何かの気配がする。")
+		return
+	}
 	msg := trf("%s：ランク%d  %s", m.Name, m.Rank, speedNames[m.Speed])
 	switch {
 	case m.Ally:

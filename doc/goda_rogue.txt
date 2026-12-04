@@ -854,6 +854,8 @@ Every tile is one full-width character, two cells wide:
 	鼠 蛇 狼 霊 …
 		enemies: a kanji for each family (24 in はじまりの洞窟,
 		61 in 奈落の洞窟 and 果ての洞窟), their color their rank
+	？	an enemy only sensed (a bracelet of 気配察知, out of
+		sight): where it is, not what it is, nor its rank
 
 The background of the tile the player faces (and attacks) is
 "GodaRogueFacing".
@@ -1616,7 +1618,7 @@ while the game buffer is not shown.
 	~	a waterway
 	^	a trap the player has found
 	o	a monster the player sees (the color of its rank) or an
-		ally (underlined)
+		ally (underlined); one only sensed has no color
 
 The windows beside the game leave the top line, the status line and the
 messages uncovered, and stay inside the game window: in one too small for
