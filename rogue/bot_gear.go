@@ -351,9 +351,117 @@ func strength(it *Item) int {
 	return it.Def.Strength + int(math.Round(it.guess))
 }
 
+// buyRoom is how many places the bots keep free in the inventory when
+// they buy: for what the floors ahead have.
+const buyRoom = 2
+
+// buy walks to the goods of the shop worth most to the bot (worth: what
+// it would pick up on the floor, as wanted), that it can pay for with its
+// gold, the goods it carries too; onto them at the last step (not a dash:
+// picked up). Not with an enemy in sight, the shopkeepers angry, a
+// bracelet of 爆発 on (keepersNear), the mouth sealed (no paying), nor
+// less than buyRoom places left.
+// The gold has no other use to the bots (but to be stolen).
+func (b *Bot) buy(g *Game) (string, []string) {
+	if g.Shop == nil || !g.keepersCalm() || len(b.threats(g)) > 0 || b.blasting(g) || g.Sealed ||
+		len(g.Inventory) >= g.Dungeon.Rules.Capacity-buyRoom {
+		return "", nil
+	}
+	left := g.Gold - g.debt()
+	var best *Item
+	bw := 0.0
+	for _, it := range g.Items {
+		if !it.ForSale || !g.IsSeen(it.Pos) || it.Pos == g.Player || keepersSpot(g, it.Pos) || price(it) > left || useless(g, it) {
+			continue
+		}
+		if w := b.worth(g, it, true); w > bw {
+			best, bw = it, w
+		}
+	}
+	if best == nil {
+		return "", nil
+	}
+	p, n, ok := b.route(g, func(p Point) bool { return p == best.Pos })
+	if !ok || b.seesStairs(g) && !g.inShop(g.Player) && n > 2*b.reach(g) {
+		// Not far off with the stairs seen, as pick: the bots walked
+		// to a shop across the floor and back to the stairs, till the
+		// wind.
+		return "", nil
+	}
+	if p == best.Pos {
+		return "move", []string{directionName(p.Sub(g.Player))}
+	}
+	return b.walk(g, func(p Point) bool { return p == best.Pos })
+}
+
+// pay pays for the goods the player carries, if its gold is enough: it
+// walks next to a shopkeeper, and talks to it (moving at it). Not with the
+// mouth sealed: it cannot talk (it tried over and over).
+func (b *Bot) pay(g *Game) (string, []string) {
+	debt := g.debt()
+	if debt == 0 || debt > g.Gold || g.Shop == nil || !g.keepersCalm() || len(b.threats(g)) > 0 || g.Sealed {
+		return "", nil
+	}
+	keeper := func(p Point) bool {
+		m := g.MonsterAt(p)
+		return m != nil && slices.Contains(g.Shop.Keepers, m)
+	}
+	for _, name := range clockwise {
+		d := Directions[name]
+		if keeper(g.Player.Add(d)) && g.clearFrom(g.Player, d) {
+			b.plan = []botStep{{label: phrase("払う")}}
+			return "move", []string{name}
+		}
+	}
+	return b.walk(g, func(p Point) bool {
+		if p == g.Player {
+			return false
+		}
+		for _, d := range around {
+			if keeper(p.Add(d)) && g.clearFrom(p, d) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+// keeperInSight says whether a calm shopkeeper is in sight: the bots do
+// not try what they do not know then (identify, probeStaff). They bought
+// a grass in a shop, drank it next to the shopkeeper, and a grass of fire
+// angered it (2026-12-04).
+func keeperInSight(g *Game) bool {
+	return g.Shop != nil && slices.ContainsFunc(g.Shop.Keepers, func(k *Monster) bool {
+		return !k.Angry && slices.Contains(g.Monsters, k) && g.Visible(k.Pos)
+	})
+}
+
+// makeWay steps away from a calm shopkeeper next to the player, not at
+// its place, the player owing nothing: going back there, it may have to
+// pass where the player stands. A bot that had paid waited there for the
+// shopkeeper in the door to move, and it for the bot (till the wind).
+func (b *Bot) makeWay(g *Game) (string, []string) {
+	if g.Shop == nil || g.debt() > 0 {
+		return "", nil
+	}
+	var near []*Monster
+	for _, k := range g.Shop.Keepers {
+		if !k.Angry && k.Pos != k.home && slices.Contains(g.Monsters, k) && chebyshev(k.Pos, g.Player) == 1 {
+			near = append(near, k)
+		}
+	}
+	if len(near) == 0 {
+		return "", nil
+	}
+	return b.walk(g, func(p Point) bool {
+		return !slices.ContainsFunc(near, func(k *Monster) bool { return p == k.home || chebyshev(k.Pos, p) < 2 })
+	})
+}
+
 // returnGoods puts down the goods of the shop the player carries not paid
-// for, in the shop, the shopkeepers calm: the bots do not buy, and with
-// goods they could not get out (the shopkeepers stand in the doors).
+// for, in the shop, the shopkeepers calm, that it does not pay for (pay:
+// not gold enough, say): with them, it could not get out (the shopkeepers
+// stand in the doors).
 // Onto a tile of the shop with no item first (none can be put down on
 // another).
 func (b *Bot) returnGoods(g *Game) (string, []string) {
@@ -436,7 +544,7 @@ const earlyFloors = 3
 // the first floors) and drinks unknown grasses (at full HP, or at 70% on
 // the first floors), to learn them; not b.Unknown.
 func (b *Bot) identify(g *Game) (string, []string) {
-	if b.Unknown || len(g.visibleEnemies()) > 0 {
+	if b.Unknown || len(g.visibleEnemies()) > 0 || keeperInSight(g) {
 		return "", nil
 	}
 	unknown := func(c Category) *Item {
@@ -474,7 +582,7 @@ func (b *Bot) identify(g *Game) (string, []string) {
 // (wallCuts), the staff maybe one of 壁作り. Each staff once. Not
 // b.Unknown.
 func (b *Bot) probeStaff(g *Game) (string, []string) {
-	if b.Unknown {
+	if b.Unknown || keeperInSight(g) {
 		return "", nil
 	}
 	s := carried(g, func(it *Item) bool {

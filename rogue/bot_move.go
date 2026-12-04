@@ -572,6 +572,10 @@ func (b *Bot) rockWay(g *Game, goal func(Point) bool, least, rock int) (string, 
 			if !g.IsSeen(to) || !g.standsOn(l.At(to), to) || g.MonsterAt(to) != nil {
 				continue
 			}
+			if it, ok := g.ItemAt(to); ok && it.ForSale {
+				// (Stepped on, goods are picked up.)
+				continue
+			}
 			r := n.rock
 			if l.At(to) == TileRock {
 				r++
@@ -635,6 +639,10 @@ func (b *Bot) throughWalls(g *Game) (string, []string) {
 		}); it != nil {
 			return b.use(it, commandEquip)
 		}
+		return "", nil
+	}
+	if g.debt() > 0 {
+		// Out of a shop with goods through a wall is stealing.
 		return "", nil
 	}
 	l := g.Level

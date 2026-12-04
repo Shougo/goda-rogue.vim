@@ -318,3 +318,76 @@ func TestBotReturnsGoods(t *testing.T) {
 		t.Errorf("debt %d, carried %v, for sale %v", g.debt(), slices.Contains(g.Inventory, carried), carried.ForSale)
 	}
 }
+
+// TestBotBuys: a bot with gold in a shop picks up the goods worth most to
+// it that it can pay for, and pays; with no gold, it buys nothing.
+func TestBotBuys(t *testing.T) {
+	for _, gold := range []int{0, 100000} {
+		g := shopGame(t, "yorozu")
+		for i := range g.Seen {
+			g.Seen[i] = true
+		}
+		g.Gold = gold
+		g.HP, g.MaxHP = 999, 999
+		b := NewBot(BotCareful, 1)
+		before := len(g.Inventory)
+		bought := 0
+		for range 200 {
+			a, args := b.Next(g)
+			if err := g.Do(a, args); err != nil {
+				t.Fatal(err)
+			}
+			if b.rule == "代金を払う" && g.Prompt == nil && g.debt() == 0 {
+				bought = len(g.Inventory) - before
+				break
+			}
+		}
+		switch {
+		case gold == 0 && (g.Gold != 0 || g.debt() != 0 || bought > 0):
+			t.Errorf("with no gold: gold %d, debt %d, bought %d", g.Gold, g.debt(), bought)
+		case gold > 0 && (bought == 0 || g.Gold >= gold || g.debt() != 0):
+			t.Errorf("gold %d of %d, debt %d, bought %d [%s]", g.Gold, gold, g.debt(), bought, b.rule)
+		}
+	}
+}
+
+// TestBotMakesWayForKeeper: a bot owing nothing, next to a shopkeeper away
+// from its place, steps away for it to pass; it tries no unknown grass in
+// sight of a calm shopkeeper (a grass of fire angered one).
+func TestBotMakesWayForKeeper(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	k := g.Shop.Keepers[0]
+	k.Pos = k.door
+	for _, d := range around {
+		p := k.Pos.Add(d)
+		if g.Level.At(p).Walkable() && g.MonsterAt(p) == nil && p != k.home && g.inShop(p) {
+			g.Player = p
+			break
+		}
+	}
+	if chebyshev(g.Player, k.Pos) != 1 {
+		t.Skip("no tile next to the door")
+	}
+	b := NewBot(BotCareful, 1)
+	b.begin()
+	a, args := b.makeWay(g)
+	b.deciding = false
+	if a == "" {
+		t.Fatal("no way made")
+	}
+	if p := g.Player.Add(Directions[args[0]]); p == k.home {
+		t.Errorf("onto the place of the shopkeeper: %v", p)
+	}
+	// An unknown grass, the shopkeeper in sight: not drunk.
+	forget(g, CategoryGrass)
+	carry(g, "yakusou", 0)
+	g.HP = g.MaxHP
+	b.begin()
+	if a, _ := b.identify(g); a != "" {
+		t.Errorf("tried in sight of the shopkeeper: %s", a)
+	}
+	b.deciding = false
+}
