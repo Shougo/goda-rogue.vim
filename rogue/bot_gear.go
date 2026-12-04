@@ -549,7 +549,7 @@ func (b *Bot) returnGoods(g *Game) (string, []string) {
 
 // toShop walks into a shop it has seen, with no enemy in sight, to learn
 // the prices of the kinds it carries and does not know (meet); not when
-// the player may blow up (blasting).
+// the player may blow up (blasting), nor far off with the stairs seen.
 func (b *Bot) toShop(g *Game) (string, []string) {
 	if g.Shop == nil || !g.keepersCalm() || len(b.threats(g)) > 0 || b.blasting(g) {
 		return "", nil
@@ -557,7 +557,13 @@ func (b *Bot) toShop(g *Game) (string, []string) {
 	if carried(g, func(it *Item) bool { return b.unsure(g, it) && !g.priced[it.Def.ID] && sellPrice(it) > 0 }) == nil {
 		return "", nil
 	}
-	return b.walk(g, func(p Point) bool { return g.inShop(p) && g.IsSeen(p) })
+	shop := func(p Point) bool { return g.inShop(p) && g.IsSeen(p) }
+	if _, n, ok := b.route(g, shop); !ok || b.seesStairs(g) && n > 2*b.reach(g) {
+		// Not far off with the stairs seen, as buy: the bots walked to a
+		// shop across the floor and back to the stairs, till the wind.
+		return "", nil
+	}
+	return b.walk(g, shop)
 }
 
 // mayWall says whether the staff s may be one of 壁作り (a wall on the
