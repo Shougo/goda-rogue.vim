@@ -14,7 +14,22 @@ import (
 func (b *Bot) rest(g *Game) (string, []string) {
 	// (For a hurt ally too, whatever the bot.)
 	hurtAlly := slices.ContainsFunc(g.allies(), func(a *Monster) bool { return a.HP*10 < a.MaxHP*7 })
-	if !hurtAlly && (b.Style != BotCareful || g.HP*10 >= g.MaxHP*7) || !b.canRest(g) {
+	if !hurtAlly && (b.Style != BotCareful || g.HP*10 >= g.MaxHP*7) {
+		return "", nil
+	}
+	if b.noRestOn != g.Level {
+		b.noRest, b.noRestOn = nil, g.Level
+	}
+	if !b.canRest(g) {
+		if room := g.Level.RoomAt(g.Player); room >= 0 && len(g.visibleEnemies()) > 0 {
+			// Not in this room for a while: an enemy seen in it (one
+			// that does not come, say) kept the bot from resting, it
+			// stepped out to the corridor, rested, and back in.
+			if b.noRest == nil {
+				b.noRest = map[int]int{}
+			}
+			b.noRest[room] = g.Turn + shutTurns
+		}
 		return "", nil
 	}
 	if action, args := b.keepOff(g); action != "" {
@@ -24,7 +39,8 @@ func (b *Bot) rest(g *Game) (string, []string) {
 		// Rest in a room, not in a corridor, where whatever comes
 		// is seen coming (the articles on 浜辺の魔洞, shiren2424).
 		if step, n, ok := b.route(g, func(p Point) bool {
-			return g.Level.RoomAt(p) >= 0 && !g.entrance(p) && !b.keepersNear(g)[p]
+			room := g.Level.RoomAt(p)
+			return room >= 0 && !g.entrance(p) && !b.keepersNear(g)[p] && g.Turn >= b.noRest[room]
 		}); ok && n <= restWalk && g.MonsterAt(step) == nil {
 			return "move", []string{directionName(step.Sub(g.Player))}
 		}

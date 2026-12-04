@@ -111,6 +111,10 @@ type Bot struct {
 	// on the floor digOn.
 	dig   Point
 	digOn *Level
+	// noRest is till when the bot does not walk into a room to rest in
+	// (rest: an enemy seen there), on the floor noRestOn.
+	noRest   map[int]int
+	noRestOn *Level
 	// thief is the floor where the bot waved the staff of 入れ替え at the
 	// shopkeeper on the stairs: it goes down at once (stealDown).
 	thief *Level

@@ -1,0 +1,47 @@
+package rogue
+
+import "testing"
+
+// TestBotRestsOutOfSight: a careful bot hurt, in a room where an enemy
+// that does not come is seen, cannot rest there; stepped out to the
+// corridor, it rests there, not back into the room (it went in and out,
+// again and again, an enemy seen in the room and not in the corridor).
+func TestBotRestsOutOfSight(t *testing.T) {
+	g, r := roomGame(t, 5, 3)
+	room := g.Level.RoomAt(Point{r.X, r.Y})
+	doors := g.doors(room)
+	if len(doors) == 0 {
+		t.Skip("no door")
+	}
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	door := doors[0]
+	g.Player = g.entry(room, door)
+	m := place(g, kind("nezumi1"), Point{r.X + r.W - 1, r.Y + r.H - 1})
+	if m.Pos == g.Player {
+		t.Skip("no room for the enemy")
+	}
+	m.Dozing = true
+	g.HP = g.MaxHP / 2
+	b := NewBot(BotCareful, 1)
+	b.begin()
+	if !g.Visible(m.Pos) {
+		t.Skip("the enemy is not seen")
+	}
+	if a, _ := b.rest(g); a != "" {
+		t.Errorf("rests with an enemy in sight: %s", a)
+	}
+	b.deciding = false
+	// One out of the door: the room not seen from there.
+	out := door.Add(door.Sub(g.entry(room, door)))
+	g.Player = out
+	if !g.Level.At(out).Walkable() || g.Level.RoomAt(out) >= 0 || g.Visible(m.Pos) {
+		t.Skip("no corridor out of the door, or the enemy seen from it")
+	}
+	b.begin()
+	if a, args := b.rest(g); a != "wait" {
+		t.Errorf("back into the room: %s %v", a, args)
+	}
+	b.deciding = false
+}
