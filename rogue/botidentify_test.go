@@ -1,6 +1,9 @@
 package rogue
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // forget makes the kinds of the category c unknown.
 func forget(g *Game, c Category) {
@@ -276,4 +279,42 @@ func TestBotProbesNoWallAcross(t *testing.T) {
 		t.Errorf("waved across the way: %q", a)
 	}
 	b.deciding = false
+}
+
+// TestBotReturnsGoods: a bot in a shop with goods not paid for puts them
+// down there, on a tile with no item (it walks to one first); the
+// shopkeepers then let it out.
+func TestBotReturnsGoods(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	r := g.shopRoom()
+	var goods []*Item
+	for _, it := range g.Items {
+		if it.ForSale {
+			goods = append(goods, it)
+		}
+	}
+	if len(goods) == 0 {
+		t.Skip("no goods")
+	}
+	// On goods: it stands on an item, and carries another.
+	it := goods[0]
+	g.Player = it.Pos
+	carried := carry(g, "yakusou", 0)
+	carried.ForSale = true
+	if g.debt() == 0 || !g.inShop(g.Player) {
+		t.Fatalf("debt %d, in shop %v", g.debt(), g.inShop(g.Player))
+	}
+	b := NewBot(BotCareful, 1)
+	for range 2 * (r.W + r.H) {
+		if g.debt() == 0 {
+			break
+		}
+		a, args := b.Next(g)
+		if err := g.Do(a, args); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if g.debt() != 0 || slices.Contains(g.Inventory, carried) || !carried.ForSale {
+		t.Errorf("debt %d, carried %v, for sale %v", g.debt(), slices.Contains(g.Inventory, carried), carried.ForSale)
+	}
 }

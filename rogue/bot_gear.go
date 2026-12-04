@@ -351,6 +351,30 @@ func strength(it *Item) int {
 	return it.Def.Strength + int(math.Round(it.guess))
 }
 
+// returnGoods puts down the goods of the shop the player carries not paid
+// for, in the shop, the shopkeepers calm: the bots do not buy, and with
+// goods they could not get out (the shopkeepers stand in the doors).
+// Onto a tile of the shop with no item first (none can be put down on
+// another).
+func (b *Bot) returnGoods(g *Game) (string, []string) {
+	if !g.inShop(g.Player) || !g.keepersCalm() || g.debt() == 0 {
+		return "", nil
+	}
+	i := slices.IndexFunc(g.Inventory, func(it *Item) bool { return it.ForSale && !(it.Equipped && it.Cursed) })
+	if i < 0 {
+		return "", nil
+	}
+	free := func(p Point) bool {
+		_, ok := g.ItemAt(p)
+		return g.inShop(p) && !ok && !g.stairsAt(p)
+	}
+	if !free(g.Player) {
+		return b.walk(g, free)
+	}
+	b.plan = []botStep{{item: g.Inventory[i]}, {label: commandDrop}}
+	return "inventory", nil
+}
+
 // toShop walks into a shop it has seen, with no enemy in sight, to learn
 // the prices of the kinds it carries and does not know (meet); not when
 // the player may blow up (blasting).

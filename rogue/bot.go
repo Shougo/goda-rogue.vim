@@ -178,7 +178,12 @@ func (b *Bot) Next(g *Game) (string, []string) {
 		var ways []string
 		for _, name := range clockwise {
 			d := Directions[name]
-			if g.Level.At(g.Player.Add(d)).Walkable() && g.clearFrom(g.Player, d) {
+			p := g.Player.Add(d)
+			// Nor onto the goods of a shop: picked up, they kept the
+			// shopkeepers in the doors, the bots paying for nothing (4
+			// of the 18 bots blown away by the wind in 2400 runs).
+			it, ok := g.ItemAt(p)
+			if g.Level.At(p).Walkable() && g.clearFrom(g.Player, d) && g.MonsterAt(p) == nil && !(ok && it.ForSale) {
 				ways = append(ways, name)
 			}
 		}
@@ -211,7 +216,7 @@ func (b *Bot) Next(g *Game) (string, []string) {
 // none), and its arguments; b.rule its name.
 func (b *Bot) decide(g *Game) (string, []string) {
 	for i, rule := range []func(*Game) (string, []string){
-		b.outOfRock, b.holdSanctuary, b.heal, b.afflicted, b.fused, b.danger, b.feedSynth, b.shoot, b.probeStaff, b.fight, b.guard, b.chase, b.await, b.eat, b.boost, b.equip, b.synthesize, b.probePot, b.identify, b.toShop, b.light,
+		b.outOfRock, b.holdSanctuary, b.heal, b.afflicted, b.fused, b.danger, b.feedSynth, b.shoot, b.probeStaff, b.fight, b.guard, b.chase, b.await, b.eat, b.boost, b.equip, b.synthesize, b.probePot, b.identify, b.returnGoods, b.toShop, b.light,
 		b.tidy, b.trade, b.rest, b.leave, b.pick, b.explore,
 	} {
 		if b.challengeSkips(g, i) {
@@ -350,7 +355,7 @@ var ruleDanger = slices.Index(botRules, "危険に答える")
 // bot is doing, for a reader (compare.go).
 var botRules = []string{
 	"壁から出る", "聖域にとどまる", "回復する", "状態異常の敵や状態に答える", "爆発から離れる", "危険に答える", "合成の敵に投げる", "矢を撃つ", "杖を試す", "戦う", "仲間を守る", "離れて打つ敵を追う", "敵を待つ", "食べる", "強化する", "装備する",
-	"合成する", "壺を試す", "識別する", "店で値段を見る", "あかりを使う", "不要品を置く", "入れ替える", "休む", "階段へ向かう", "拾いに行く", "探索する",
+	"合成する", "壺を試す", "識別する", "品物を戻す", "店で値段を見る", "あかりを使う", "不要品を置く", "入れ替える", "休む", "階段へ向かう", "拾いに行く", "探索する",
 }
 
 // answer answers the prompt of g by the plan, or cancels it.
