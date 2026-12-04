@@ -433,8 +433,12 @@ const floodRooms = 2
 // islandItems is how many items an island holds (as in Shiren 5).
 const islandItems = 3
 
+// islandTiles is how many tiles an island has at least: its items, and
+// a trap of warp to get off it (islandWarp).
+const islandTiles = islandItems + 1
+
 // flood puts water in a room or two of the floor: a pond in the room, or
-// an island (a floor of at least islandItems tiles in a ring of water,
+// an island (a floor of at least islandTiles tiles in a ring of water,
 // once a floor). The water keeps off the edge of the room, so its doors
 // stay joined by the floor around it.
 func (l *Level) flood(rng *rand.Rand) {
@@ -466,14 +470,14 @@ func (l *Level) floodable() []int {
 }
 
 // raiseIsland puts an island in the inside in of a room: a floor of at
-// least islandItems tiles in a ring of water (none if it does not fit).
+// least islandTiles tiles in a ring of water (none if it does not fit).
 func (l *Level) raiseIsland(rng *rand.Rand, in Room) {
 	cw := between(rng, 1, min(in.W-2, 4))
 	ch := between(rng, 1, min(in.H-2, 3))
-	if cw*ch < islandItems {
-		cw = min(in.W-2, (islandItems+ch-1)/ch)
+	if cw*ch < islandTiles {
+		cw = min(in.W-2, (islandTiles+ch-1)/ch)
 	}
-	if cw*ch < islandItems {
+	if cw*ch < islandTiles {
 		return
 	}
 	x, y := in.X+rng.IntN(in.W-cw-1), in.Y+rng.IntN(in.H-ch-1)

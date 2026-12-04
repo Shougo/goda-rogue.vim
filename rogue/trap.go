@@ -78,6 +78,22 @@ func (g *Game) foundTrapAt(p Point) *Trap {
 	return nil
 }
 
+// islandWarp puts a trap of warp, found from the start, on the first of
+// free, the tiles of the island left with no item (Shougo 2026-12-04):
+// pulled or blown onto the island, with nothing to cross the water, the
+// player would have no way off it but the wind. None in a dungeon with no
+// trap of warp.
+func (g *Game) islandWarp(free []Point) {
+	if len(free) == 0 {
+		return
+	}
+	i := slices.IndexFunc(g.Dungeon.Traps, func(def *TrapDef) bool { return def.Effect == TrapWarp })
+	if i < 0 {
+		return
+	}
+	g.Traps = append(g.Traps, &Trap{Def: g.Dungeon.Traps[i], Pos: free[0], Found: true})
+}
+
 // placeTraps hides the traps of a new floor in its rooms (trapSpot), not
 // in a shop.
 func (g *Game) placeTraps(rng *rand.Rand, rooms []int) {

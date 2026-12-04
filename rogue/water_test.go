@@ -129,7 +129,7 @@ func TestFlood(t *testing.T) {
 		}
 		if len(l.Isles) > 0 {
 			islands++
-			if len(l.Isles) < islandItems {
+			if len(l.Isles) < islandTiles {
 				t.Fatalf("seed %d: an island of %d tiles", seed, len(l.Isles))
 			}
 			for _, p := range l.Isles {
@@ -146,8 +146,8 @@ func TestFlood(t *testing.T) {
 	}
 }
 
-// TestIslandItems: a floor with an island has its items on it, and no
-// stairs, monster or trap.
+// TestIslandItems: a floor with an island has its items on it, a trap of
+// warp (the way off it), and no stairs, monster nor other trap.
 func TestIslandItems(t *testing.T) {
 	d := cave()
 	found := 0
@@ -179,10 +179,21 @@ func TestIslandItems(t *testing.T) {
 					t.Errorf("%s on the island", m.Name)
 				}
 			}
+			// A trap of warp, the way off it, and no other.
+			var traps []*Trap
 			for _, tr := range g.Traps {
 				if g.Level.Island[tr.Pos] {
-					t.Error("a trap on the island")
+					traps = append(traps, tr)
 				}
+			}
+			if len(traps) != 1 || traps[0].Def.Effect != TrapWarp {
+				t.Errorf("traps on the island: %v", traps)
+			}
+			if _, ok := g.ItemAt(traps[0].Pos); ok {
+				t.Error("the trap of warp under an item")
+			}
+			if !traps[0].Found {
+				t.Error("the trap of warp hidden")
 			}
 		}
 		if found > 0 {
@@ -371,5 +382,59 @@ func TestChargeOverWater(t *testing.T) {
 	a, _ := m.ability(AbilityCharge)
 	if g.charge(m, a) || m.Pos != (Point{r.X + 1, r.Y + 1}) {
 		t.Errorf("charged over the water to %v", m.Pos)
+	}
+}
+
+// TestBotOffIsland: a bot on an island, nothing to cross the water with,
+// gets off by its trap of warp, seen from the start: it steps on it on
+// purpose (found traps are safe in the cave).
+func TestBotOffIsland(t *testing.T) {
+	d := cave()
+	var g *Game
+	for i := 0; i < 200 && g == nil; i++ {
+		c := NewGame(d, fmt.Sprint("isle", i))
+		for c.Depth < d.Floors {
+			c.DebugMode = true
+			if err := c.Do("debug", []string{debugFloor, fmt.Sprint(c.Depth + 1)}); err != nil {
+				t.Fatal(err)
+			}
+			if len(c.Level.Isles) > 0 {
+				g = c
+				break
+			}
+		}
+	}
+	if g == nil {
+		t.Fatal("no island")
+	}
+	var warp *Trap
+	for _, tr := range g.Traps {
+		if g.Level.Island[tr.Pos] {
+			warp = tr
+		}
+	}
+	// (No items to walk to.)
+	g.Monsters, g.Items = nil, nil
+	g.Stairs = Point{-1, -1}
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	for _, p := range g.Level.Isles {
+		if p != warp.Pos {
+			g.Player = p
+			break
+		}
+	}
+	g.HP, g.MaxHP = 999, 999
+	b := NewBot(BotCareful, 1)
+	n := 0
+	for ; n < 100 && g.Level.Island[g.Player] && g.Over == ""; n++ {
+		a, args := b.Next(g)
+		if err := g.Do(a, args); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if g.Level.Island[g.Player] {
+		t.Errorf("still on the island after %d actions [%s]", n, b.rule)
 	}
 }

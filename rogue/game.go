@@ -418,6 +418,7 @@ func (g *Game) populate(rng *rand.Rand, rooms []int, start int) {
 	for _, p := range isles[:min(len(isles), islandItems)] {
 		g.Items = append(g.Items, g.newItem(rng, p))
 	}
+	g.islandWarp(isles[min(len(isles), islandItems):])
 	if c.House > 0 && rng.IntN(100) < c.House {
 		g.fillHouse(rng, rooms, start)
 	}

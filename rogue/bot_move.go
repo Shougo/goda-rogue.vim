@@ -659,3 +659,39 @@ func (b *Bot) throughWalls(g *Game) (string, []string) {
 	b.dig, b.digOn = to, l
 	return "move", []string{step}
 }
+
+// warpOff is the bot with nothing else to do (cut off on an island, say:
+// one has a trap of warp, islandWarp) going to a trap of warp it has
+// found, with no item on it, and stepping on it: next to it, onto it,
+// and on it on purpose (commandStep) if it did not go off (the rule 見つ
+// けた罠 安全).
+func (b *Bot) warpOff(g *Game) (string, []string) {
+	warp := func(p Point) bool {
+		t := g.foundTrapAt(p)
+		_, item := g.ItemAt(p)
+		return t != nil && t.Def.Effect == TrapWarp && !item
+	}
+	if warp(g.Player) {
+		b.plan = []botStep{{label: commandStep}}
+		return "foot", nil
+	}
+	for _, name := range clockwise {
+		d := Directions[name]
+		if p := g.Player.Add(d); warp(p) && g.canStep(d) && g.MonsterAt(p) == nil {
+			return "move", []string{name}
+		}
+	}
+	return b.walk(g, func(p Point) bool {
+		// (Not where it stands: next to it already, it cannot step on
+		// it from there, a monster on it or a corner in the way.)
+		if p == g.Player {
+			return false
+		}
+		for _, d := range around {
+			if warp(p.Add(d)) {
+				return true
+			}
+		}
+		return false
+	})
+}

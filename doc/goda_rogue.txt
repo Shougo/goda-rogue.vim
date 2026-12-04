@@ -849,7 +849,8 @@ Every tile is one full-width character, two cells wide:
 		float go over it, and the player with a bracelet of 水渡り;
 		what is thrown flies over it, and what falls in sinks.
 		Some rooms have a pond, or an island of three items in a
-		ring of water
+		ring of water, with a trap of warp on it, seen from the
+		start: the way off it
 	柱 ＊	a pillar in a room, a sparkling wall ("GodaRoguePillar",
 		"GodaRogueSparkle"): each hides an item, a trap or a
 		monster.  A blow breaks it (or the staff of トンネル): what
@@ -1569,9 +1570,10 @@ The built-in dungeons:
 				(迷路), of a monster house (モンスターハウス),
 				of a shop (店), and of waterways in the
 				rooms (水路: a pond, or an island of three
-				items in a ring of water); the traps a monster
-				house adds in its room (ハウスの罠, optional,
-				min-max); how often a monster appears, and up
+				items and a trap of warp in a ring of water);
+				the traps a monster house adds in its room
+				(ハウスの罠, optional, min-max); how often a
+				monster appears, and up
 				to how many (湧きターン, 最大モンスター数,
 				optional, - for those of rules.txt); the
 				chance (%) that a room of 7x5 or more has

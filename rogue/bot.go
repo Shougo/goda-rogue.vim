@@ -208,6 +208,10 @@ func (b *Bot) Next(g *Game) (string, []string) {
 		b.rule = "壁を抜ける"
 		return action, args
 	}
+	if action, args := b.warpOff(g); action != "" {
+		b.rule = "ワープの罠を踏む"
+		return action, args
+	}
 	b.rule = "することがない"
 	return "wait", nil
 }
