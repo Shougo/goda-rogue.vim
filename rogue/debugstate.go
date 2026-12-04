@@ -399,6 +399,9 @@ func (g *Game) stateHidden(l stateLine, _ *stateLoad) error {
 	switch {
 	case what == "道具" && g.Dungeon.Item(id) != nil:
 		h.Item = g.newItemOf(g.rng, g.Dungeon.Item(id), p)
+		// Plain, as stateItem: not cursed by chance (a problem's staff
+		// came out cursed once the data changed the draws).
+		h.Item.Cursed, h.Item.Blessed, h.Item.Upgrade, h.Item.Mimic = false, false, 0, nil
 	case what == "罠" && g.Dungeon.Trap(id) != nil:
 		h.Trap = g.Dungeon.Trap(id)
 	case what == "敵" && g.Dungeon.Monster(id) != nil:
