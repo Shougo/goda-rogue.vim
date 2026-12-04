@@ -551,3 +551,69 @@ func TestBigRoomKeepersOffStairs(t *testing.T) {
 		t.Errorf("%s on the stairs, paid", m.Name)
 	}
 }
+
+// TestShopsNotCut: the shopkeepers of a shop do not cut its room in
+// parts, nor a way in off it: in a room three tiles high with its three
+// doors on one side, they stood across it, one by each door, and no one
+// could get in from there.
+func TestShopsNotCut(t *testing.T) {
+	g, r := roomGame(t, 12, 3)
+	room := g.Level.RoomAt(Point{r.X, r.Y})
+	// The room, 12 by 3, in the rock; three doors on its right.
+	for y := r.Y - 1; y <= r.Y+r.H; y++ {
+		for x := r.X - 1; x <= r.X+r.W; x++ {
+			g.Level.set(Point{x, y}, TileRock)
+		}
+	}
+	s := Room{X: r.X, Y: r.Y, W: 12, H: 3}
+	g.Level.Rooms[room] = s
+	for y := s.Y; y < s.Y+s.H; y++ {
+		for x := s.X; x < s.X+s.W; x++ {
+			g.Level.set(Point{x, y}, TileRoom)
+		}
+		g.Level.set(Point{s.X + s.W, y}, TileCorridor)
+	}
+	doors := g.doors(room)
+	if len(doors) != 3 {
+		t.Fatalf("doors %v", doors)
+	}
+	for _, door := range doors {
+		if p, ok := g.keeperHome(room, door); ok {
+			m := newMonster(kind("shoten1"))
+			m.Pos, m.Keeper = p, true
+			g.Monsters = append(g.Monsters, m)
+		}
+	}
+	if g.cutsShop(room, Point{-1, -1}) {
+		var at []Point
+		for _, m := range g.Monsters {
+			at = append(at, m.Pos)
+		}
+		t.Errorf("the shop is cut: shopkeepers at %v", at)
+	}
+}
+
+// TestKeeperTakesItsPlace: a shopkeeper next to its place, a monster on
+// it, changes places with it (it stayed at the way in, and neither the
+// player nor the monster could pass).
+func TestKeeperTakesItsPlace(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	k := g.Shop.Keepers[0]
+	var at Point
+	found := false
+	for _, d := range around {
+		if p := k.home.Add(d); g.inShop(p) && g.free(p) && g.clearFrom(p, k.home.Sub(p)) {
+			at, found = p, true
+			break
+		}
+	}
+	if !found {
+		t.Skip("no tile next to the place")
+	}
+	k.Pos = at
+	m := place(g, kind("nezumi1"), k.home)
+	g.actKeeper(k)
+	if k.Pos != k.home || m.Pos != at {
+		t.Errorf("shopkeeper at %v (place %v), monster at %v", k.Pos, k.home, m.Pos)
+	}
+}

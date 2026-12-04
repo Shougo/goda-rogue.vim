@@ -177,11 +177,51 @@ func (g *Game) keeperHome(i int, door Point) (Point, bool) {
 		Point{0, -1}, Point{0, 1}, Point{-1, 0}, Point{1, 0})
 	for _, d := range around {
 		p := e.Add(d)
-		if r.Contains(p) && g.free(p) && !g.isEntry(i, p) {
+		if r.Contains(p) && g.free(p) && !g.isEntry(i, p) && !g.cutsShop(i, p) {
 			return p, true
 		}
 	}
 	return Point{}, false
+}
+
+// cutsShop says whether a shopkeeper on p, with the ones in the room i,
+// would cut the room in parts, or a way in off it: three of them stood
+// across a room three tiles high, by its three doors on one side, and no
+// one could get in from there.
+func (g *Game) cutsShop(i int, p Point) bool {
+	r := g.Level.Rooms[i]
+	walls := func(q Point) bool { return q == p || g.MonsterAt(q) != nil }
+	var start []Point
+	for _, d := range g.doors(i) {
+		if e := g.entry(i, d); !walls(e) {
+			start = append(start, e)
+		}
+	}
+	if len(start) == 0 {
+		return true
+	}
+	// From one way in, all of the room free (the other ways in too).
+	seen := map[Point]bool{start[0]: true}
+	for queue := []Point{start[0]}; len(queue) > 0; {
+		q := queue[0]
+		queue = queue[1:]
+		for _, d := range around {
+			n := q.Add(d)
+			if !r.Contains(n) || seen[n] || walls(n) || !g.Level.At(n).Walkable() || !g.clearFrom(q, d) {
+				continue
+			}
+			seen[n] = true
+			queue = append(queue, n)
+		}
+	}
+	for y := r.Y; y < r.Y+r.H; y++ {
+		for x := r.X; x < r.X+r.W; x++ {
+			if q := (Point{x, y}); !seen[q] && !walls(q) && g.Level.At(q).Walkable() {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // isEntry says whether p is a tile a door of the room i leads to.
@@ -241,6 +281,13 @@ func (g *Game) actKeeper(m *Monster) {
 		}
 	}
 	if m.Pos != to {
+		// A monster on its place, next to it: they change places (one in
+		// the shop stood on it, the shopkeeper stayed at the way in, and
+		// neither the player nor the monster could pass).
+		if o := g.MonsterAt(to); o != nil && !o.Keeper && chebyshev(m.Pos, to) == 1 && g.clearFrom(m.Pos, to.Sub(m.Pos)) {
+			o.Pos, m.Pos = m.Pos, to
+			return
+		}
 		g.stepToward(m, to)
 	}
 }
