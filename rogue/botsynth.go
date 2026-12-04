@@ -1,57 +1,102 @@
 package rogue
 
+import "slices"
+
 // The bots and the pot of synthesis: nothing comes out of it, so a merge
-// takes four steps, one a turn, with no enemy in sight: the weapon (or
-// shield) equipped goes in first, as the base; then the others of its
-// category worth merging (an ability born with, seals, an upgrade value
-// known); then the pot is thrown at a wall next to the player, and
-// breaks; the rules to pick up and to equip do the rest, the base worth
-// more than before (gearWorth).
+// takes five steps, one a turn, with no enemy in sight: the weapon (or
+// shield) equipped comes off (what is equipped does not go in a pot),
+// and goes in first, as the base; then the others of its category worth
+// merging (an ability born with, seals, an upgrade value known); then the
+// pot is thrown at a wall next to the player, and breaks; the rules to
+// pick up and to equip do the rest, the base worth more than before
+// (gearWorth). Until then, the rule to equip leaves the category of the
+// base alone (merging).
 
 // synthesize is the step of a merge the bot is at, if any.
 func (b *Bot) synthesize(g *Game) (string, []string) {
-	if len(g.visibleEnemies()) > 0 || g.HP*2 < g.MaxHP {
-		return "", nil
-	}
-	pot := carried(g, func(it *Item) bool {
-		return it.Def.Category == CategoryPot && b.known(g, it, EffectSynthesis) && !it.curseKnown()
-	})
+	pot, base := b.synthPot(g)
 	if pot == nil {
 		return "", nil
 	}
 	room := pot.Charges - len(pot.Contents)
-	// The base: the first weapon or shield in it (an item put in to try
-	// the pot may lie before it, merging with nothing).
-	var base *Item
-	for _, it := range pot.Contents {
-		if c := it.Def.Category; c == CategoryWeapon || c == CategoryShield {
-			base = it
-			break
-		}
-	}
 	if base == nil {
+		if off := b.takenOff(g); off != nil {
+			if room >= 2 {
+				return b.putIn(pot, off)
+			}
+			b.unworn = nil
+			return "", nil
+		}
 		for _, c := range []Category{CategoryWeapon, CategoryShield} {
 			worn := g.equipped(c)
 			if room >= 2 && worn != nil && !worn.Cursed && b.material(g, worn) != nil {
-				return b.putIn(pot, worn)
+				b.unworn = worn
+				return b.use(worn, commandUnequip)
 			}
 		}
 		return "", nil
 	}
+	b.unworn = nil
 	if m := b.material(g, base); m != nil && room > 0 {
 		return b.putIn(pot, m)
 	}
 	return b.breakPot(g, pot)
 }
 
+// synthPot returns the pot of synthesis the bot knows and carries, not
+// known to be cursed, and the base of the merge in it (nil if none yet):
+// the first weapon or shield in it (an item put in to try the pot may lie
+// before it, merging with nothing). Nil with an enemy in sight or below
+// half the max HP: no merge then.
+func (b *Bot) synthPot(g *Game) (pot, base *Item) {
+	if len(g.visibleEnemies()) > 0 || g.HP*2 < g.MaxHP {
+		return nil, nil
+	}
+	pot = carried(g, func(it *Item) bool {
+		return it.Def.Category == CategoryPot && b.known(g, it, EffectSynthesis) && !it.curseKnown()
+	})
+	if pot == nil {
+		return nil, nil
+	}
+	for _, it := range pot.Contents {
+		if c := it.Def.Category; c == CategoryWeapon || c == CategoryShield {
+			return pot, it
+		}
+	}
+	return pot, nil
+}
+
+// takenOff is the weapon or shield the bot took off to put in the pot of
+// synthesis as the base, if it still carries it, not equipped.
+func (b *Bot) takenOff(g *Game) *Item {
+	if b.unworn == nil || b.unworn.Equipped || !slices.Contains(g.Inventory, b.unworn) {
+		return nil
+	}
+	return b.unworn
+}
+
+// merging says whether the bot is in the middle of a merge in a pot of
+// synthesis of the category c: the base of c taken off, or in the pot.
+// The rule to equip leaves c alone then: what it would put on, the base
+// or a material, would have to come off again.
+func (b *Bot) merging(g *Game, c Category) bool {
+	pot, base := b.synthPot(g)
+	if pot == nil {
+		return false
+	}
+	if base == nil {
+		base = b.takenOff(g)
+	}
+	return base != nil && base.Def.Category == c
+}
+
 // material is an item carried worth merging into base: of its category,
-// not equipped (unless nothing else is: the bots equip what they find
-// once the base is in the pot), not known to be cursed (a curse comes
-// along), with an ability born with, seals, or an upgrade value known
-// above 0, and room on base for what it brings.
+// not equipped (what is equipped does not go in a pot), not known to be
+// cursed (a curse comes along), with an ability born with, seals, or an
+// upgrade value known above 0, and room on base for what it brings.
 func (b *Bot) material(g *Game, base *Item) *Item {
 	return carried(g, func(it *Item) bool {
-		if it == base || it.Def.Category != base.Def.Category || it.curseKnown() || it.Equipped && it.Cursed {
+		if it == base || it.Def.Category != base.Def.Category || it.curseKnown() || it.Equipped {
 			return false
 		}
 		seals := len(it.Seals)

@@ -589,7 +589,7 @@ HP が %d 回復する。HP が満タンなら最大 HP が上がる。	You reco
 罠がすべて見え、歩いて罠を踏まない。敵は罠を踏むようになる。	You see all the traps and do not step on them walking. Enemies step on traps.
 道具を入れられるが、中の道具は使えず、割らないと取り出せない。	Holds items, but they cannot be used, nor taken out without breaking it.
 入れた道具は消える（入れるたびに容量が 1 つ減る）。割れると、その場所に落とし穴ができる。	What you put in vanishes (its room goes down by 1 each time). Broken, it leaves a pit there.
-武器と盾は、先に入れた同じ種類のものに印と修正値が合成される。同じ腕輪を入れるとひびが直る。中のものは出せない。	A weapon or a shield is merged with the first one of its kind in it: its seals and upgrades. The same bracelet mends the crack. Nothing comes out.
+武器と盾は、先に入れた同じ種類のものに印と修正値が合成される。同じ腕輪を入れるとひびが直る。中のものは出せない。装備中のものは外してから入れる。	A weapon or a shield is merged with the first one of its kind in it: its seals and upgrades. The same bracelet mends the crack. Nothing comes out. Take off what you wear before putting it in.
 道具を入れると HP が全部回復する。入れた道具はなくなり、壺の容量も 1 つ減る。	Putting an item in brings all your HP back. The item is gone, and the pot holds one less.
 入れた道具が識別される（修正値や回数、呪いも分かる）。取り出せる。	What you put in is identified (upgrades, charges and curses too). It can be taken out.
 入れた道具が祝福される（呪われた物は呪いが解ける）。取り出せる。	What you put in is blessed (a cursed one is uncursed). It can be taken out.

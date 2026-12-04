@@ -101,6 +101,9 @@ type Bot struct {
 	// feeding are the monsters of synthesis the bot feeds, and the base
 	// of the merge it threw first (botsynth.go).
 	feeding map[*Monster]*Item
+	// unworn is the weapon or shield the bot took off to put in a pot of
+	// synthesis, as the base of a merge (botsynth.go).
+	unworn *Item
 	// lastRisk is the chance of dying of the fight with the enemies
 	// that can attack the player (attackers) at its last choice (0 with
 	// none); fightRisk at the first choice of this fight (since the

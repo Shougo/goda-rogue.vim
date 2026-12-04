@@ -116,10 +116,16 @@ func TestSynthesis(t *testing.T) {
 		command(t, g, p, commandPutIn)
 		chooseLabel(t, g, g.Entry(it))
 	}
-	put(base)
-	if base.Equipped {
-		t.Error("a weapon in a pot is still equipped")
+	// What is equipped is not offered: it comes off first.
+	command(t, g, p, commandPutIn)
+	if g.Prompt == nil || slices.Contains(g.Prompt.Choices, g.Entry(base)) {
+		t.Fatalf("prompt %+v: the weapon equipped offered", g.Prompt)
 	}
+	if err := g.Do("cancel", nil); err != nil {
+		t.Fatal(err)
+	}
+	command(t, g, base, commandUnequip)
+	put(base)
 	put(other)
 	if len(p.Contents) != 1 || base.Upgrade != 3 || !slices.Equal(base.Seals, []string{"会", "会", "必"}) {
 		t.Fatalf("contents %d, upgrade %d, seals %v", len(p.Contents), base.Upgrade, base.Seals)

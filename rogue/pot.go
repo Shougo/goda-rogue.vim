@@ -55,9 +55,10 @@ func (g *Game) askPutIn(i int) bool {
 	}
 	p := &Prompt{Title: trf("%sに入れる", g.Name(pot)), Multi: true, kind: promptPutIn, item: i}
 	// Not the goods not paid for: in the pot, they would be the
-	// player's; nor what a curse keeps on the player.
+	// player's; nor what is equipped: it comes off first, a turn (and a
+	// curse keeps it on).
 	for j, it := range g.Inventory {
-		if it.Def.Category != CategoryPot && !it.ForSale && !(it.Equipped && it.Cursed) {
+		if it.Def.Category != CategoryPot && !it.ForSale && !it.Equipped {
 			p.Choices = append(p.Choices, g.Entry(it))
 			p.items = append(p.items, j)
 		}
@@ -78,7 +79,6 @@ func (g *Game) putIn(pot, it *Item) {
 		return
 	}
 	g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == it })
-	it.Equipped = false
 	g.sayf("%sを%sに入れた。", g.Name(it), g.Name(pot))
 	// Putting things in tells what the pot is, and how much it holds.
 	g.learn(pot)

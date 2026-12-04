@@ -67,7 +67,7 @@ var effectTexts = map[Effect]string{
 	EffectTrapper:        phrase("罠がすべて見え、歩いて罠を踏まない。敵は罠を踏むようになる。"),
 	EffectPlain:          phrase("道具を入れられるが、中の道具は使えず、割らないと取り出せない。"),
 	EffectBottomless:     phrase("入れた道具は消える（入れるたびに容量が 1 つ減る）。割れると、その場所に落とし穴ができる。"),
-	EffectSynthesis:      phrase("武器と盾は、先に入れた同じ種類のものに印と修正値が合成される。同じ腕輪を入れるとひびが直る。中のものは出せない。"),
+	EffectSynthesis:      phrase("武器と盾は、先に入れた同じ種類のものに印と修正値が合成される。同じ腕輪を入れるとひびが直る。中のものは出せない。装備中のものは外してから入れる。"),
 	EffectHealPot:        phrase("道具を入れると HP が全部回復する。入れた道具はなくなり、壺の容量も 1 つ減る。"),
 	EffectAppraise:       phrase("入れた道具が識別される（修正値や回数、呪いも分かる）。取り出せる。"),
 	EffectBlessPot:       phrase("入れた道具が祝福される（呪われた物は呪いが解ける）。取り出せる。"),

@@ -26,12 +26,13 @@ func (b *Bot) eat(g *Game) (string, []string) {
 
 // equip equips a weapon or a shield stronger than the one equipped (by
 // what is known of it), a bracelet when none is worn, arrows when none
-// are equipped.
+// are equipped. Not a weapon nor a shield in the middle of a merge in a
+// pot (merging).
 func (b *Bot) equip(g *Game) (string, []string) {
 	for _, c := range []Category{CategoryWeapon, CategoryShield, CategoryBracelet, CategoryArrow} {
 		worn := g.equipped(c)
-		if worn != nil && worn.Cursed {
-			// It does not come off.
+		if worn != nil && worn.Cursed || b.merging(g, c) {
+			// It does not come off; or the merge goes on.
 			continue
 		}
 		if c == CategoryBracelet {
