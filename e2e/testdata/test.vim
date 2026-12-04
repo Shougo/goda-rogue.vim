@@ -716,7 +716,9 @@ function! s:records() abort
   call s:answer(1)
   call s:check('retried', getline(1) =~# '^1F ', 1)
   call s:check('retried: a new run', search('冒険の結果', 'nw'), 0)
-  call s:check('retried: the same dungeon', s:messages(), ['1F に着いた。'])
+  " (The first message: a new seed may have something happen on arriving,
+  " as 何かが光った！)
+  call s:check('retried: the same dungeon', get(s:messages(), 0, ''), '1F に着いた。')
   call s:check('retried: another seed', s:status() =~# 'シード records$', 0)
 
   " The same seed again: the same floors. (The debug mode ends the run.)
