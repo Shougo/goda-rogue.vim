@@ -161,6 +161,12 @@ const (
 	// identified are forgotten, as by 物忘れ草 (forget; Shougo
 	// 2026-12-02). With none known, it attacks.
 	AbilityForget AbilityName = "物忘れ"
+	// AbilityStrip: next to the player, by a chance (a percent), instead
+	// of a blow, it takes so many (0 all: stripAll) of the weapon and the
+	// shield equipped off the player, and the bracelets too with 1, cursed
+	// or not (strip.go; Shougo 2026-12-04). With nothing to take off, it
+	// fails; but the ones that take all attack then.
+	AbilityStrip AbilityName = "装備外し"
 	// AbilityAfflict: by a chance (a percent), it brings a state to the
 	// player (what: 0 blind, 1 asleep, 2 confused, 3 its attack or its
 	// defense down) for so many turns: next to it, instead of a blow, or
@@ -316,6 +322,7 @@ var abilityDefs = map[AbilityName]abilityDef{
 	AbilityAfflict:    {[]string{"chance %", "sight", "what", "turns"}, []int{1, 0, afflictBlind, 1}, []int{100, 1, afflictMute, 99}, 0},
 	AbilityTrap:       {[]string{"chance %"}, []int{1}, []int{100}, 0},
 	AbilityForget:     {[]string{"chance %", "kinds"}, []int{1, 1}, []int{100, 9}, 0},
+	AbilityStrip:      {[]string{"chance %", "items", "bracelets"}, []int{1, stripAll, 0}, []int{100, 9, 1}, 0},
 	AbilityRevive:     {[]string{"HP %"}, []int{1}, []int{100}, 0},
 	AbilityExplode:    {[]string{"HP %", "damage %"}, []int{1, 1}, []int{99, 100}, 0},
 	AbilityHunger:     {[]string{"chance %", "fullness", "max fullness"}, []int{1, 0, 0}, []int{100, 999, 999}, 0},
@@ -337,7 +344,7 @@ const maxReach = 20
 
 // abilityNames are the abilities in a fixed order, for the error that
 // lists them.
-var abilityNames = []AbilityName{AbilityAnger, AbilityCritical, AbilityErratic, AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityMimic, AbilitySteal, AbilitySplit, AbilityRot, AbilitySynthesis, AbilityCurse, AbilityHunger, AbilityWarp, AbilityStill, AbilityHold, AbilityBurn, AbilityHeal, AbilityCheer, AbilityRevive, AbilityExplode, AbilityPack, AbilityFlee, AbilityTrap, AbilityLong, AbilityBlink, AbilityKnight, AbilityInvisible, AbilityWalls, AbilityThrow, AbilityReflect, AbilityRuin, AbilityRust, AbilityAfflict, AbilityBreath, AbilityPoison, AbilityDrain, AbilityLevelDrain, AbilityFrost, AbilityVenom, AbilityDodge, AbilityNoMagic, AbilityForget}
+var abilityNames = []AbilityName{AbilityAnger, AbilityCritical, AbilityErratic, AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityMimic, AbilitySteal, AbilitySplit, AbilityRot, AbilitySynthesis, AbilityCurse, AbilityHunger, AbilityWarp, AbilityStill, AbilityHold, AbilityBurn, AbilityHeal, AbilityCheer, AbilityRevive, AbilityExplode, AbilityPack, AbilityFlee, AbilityTrap, AbilityLong, AbilityBlink, AbilityKnight, AbilityInvisible, AbilityWalls, AbilityThrow, AbilityReflect, AbilityRuin, AbilityRust, AbilityAfflict, AbilityBreath, AbilityPoison, AbilityDrain, AbilityLevelDrain, AbilityFrost, AbilityVenom, AbilityDodge, AbilityNoMagic, AbilityForget, AbilityStrip}
 
 // lineAbilities are the abilities that reach the player from afar along
 // a line, their reach their first number.

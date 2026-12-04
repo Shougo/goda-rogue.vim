@@ -121,6 +121,11 @@
 #              instead of a blow: W 0 empties a staff, 1 takes a grass or
 #              a scroll away, 2 makes a pot a plain pot (普通の壺), 3 any of
 #              those; the seal 盗みよけ wards it off
+#   装備外し:C:N:B  next to the player, C% of its blows take N (0 all)
+#              of the weapon and the shield equipped off it instead, and
+#              of the bracelets too with B 1, cursed or not (they stay in
+#              the inventory). With nothing to take off, it fails; with N
+#              0, it attacks then
 #   サビ:C:N:H  it never attacks: next to the player, C% of its actions
 #              rust what the player has equipped by N (H 0: the weapon or
 #              the shield, 1: both, 2: one, or half of the time a seal of
@@ -301,6 +306,10 @@ wasure1	忘	ド忘れ坊	1	16	5	2	6	通常	-	-	物忘れ:25:1	-	道具:3	-
 wasure2	忘	物忘れ師	2	36	9	5	18	通常	-	-	物忘れ:25:2	-	道具:4	-
 wasure3	忘	大物忘れ師	3	58	13	7	55	通常	-	-	物忘れ:35:3	-	道具:6	-
 wasure4	忘	忘却王	4	86	18	10	160	通常	-	-	物忘れ:35:4	-	道具:8	-
+hagi1	剥	剥ぎ取り小僧	1	16	5	2	6	通常	-	-	装備外し:35:1:0	-	道具:3	-
+hagi2	剥	剥ぎ取り屋	2	36	9	5	18	通常	-	-	装備外し:35:1:1	-	道具:4	-
+hagi3	剥	大剥ぎ取り屋	3	58	13	7	55	通常	-	-	装備外し:35:2:1	-	道具:6	-
+hagi4	剥	剥ぎ取り王	4	86	18	10	160	通常	-	-	装備外し:35:0:1	-	道具:8	-
 gaki1	餓	餓鬼	1	14	5	1	5	通常	-	鬼族	飢え:25:10:0	-	道具:3	-
 gaki2	餓	青餓鬼	2	32	9	4	16	通常	-	鬼族	飢え:25:30:0	-	道具:4	-
 gaki3	餓	赤餓鬼	3	51	13	6	50	通常	-	鬼族	飢え:25:0:10	-	道具:6	-

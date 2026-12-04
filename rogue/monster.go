@@ -321,6 +321,9 @@ func (g *Game) insteadOfBlow(m *Monster) bool {
 	if a, ok := m.ability(AbilityForget); ok && g.forgetBy(m, a) {
 		return true
 	}
+	if a, ok := m.ability(AbilityStrip); ok && g.stripBy(m, a) {
+		return true
+	}
 	if a, ok := m.ability(AbilityHunger); ok && g.starve(m, a) {
 		return true
 	}

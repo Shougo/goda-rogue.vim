@@ -1163,6 +1163,15 @@ The built-in dungeons:
 				             first any of them, the others of
 				             its 種類 (fewer if it has fewer).
 				             With none known, it attacks
+				  装備外し:C:N:B  next to the player, C%
+				             of its blows take N (0 all) of
+				             the weapon and the shield
+				             equipped off it instead, and of
+				             the bracelets too with B 1,
+				             cursed or not (they stay in the
+				             inventory). With nothing to
+				             take off, it fails; with N 0,
+				             it attacks then
 				  飢え:C:N:M  next to the player, C% of
 				             its blows take N of its fullness
 				             instead, or (M above 0) M of its

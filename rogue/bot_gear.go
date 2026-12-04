@@ -41,18 +41,23 @@ func (b *Bot) equip(g *Game) (string, []string) {
 			}
 			continue
 		}
-		it := carried(g, func(it *Item) bool {
-			if it.Def.Category != c || it.Equipped {
+		var it *Item
+		if worn == nil && (c == CategoryWeapon || c == CategoryShield) {
+			it = bestGear(g, c)
+		} else {
+			it = carried(g, func(it *Item) bool {
+				if it.Def.Category != c || it.Equipped {
+					return false
+				}
+				switch {
+				case worn == nil:
+					return true
+				case c == CategoryWeapon || c == CategoryShield:
+					return gearWorth(g, it) > gearWorth(g, worn)
+				}
 				return false
-			}
-			switch {
-			case worn == nil:
-				return true
-			case c == CategoryWeapon || c == CategoryShield:
-				return gearWorth(g, it) > gearWorth(g, worn)
-			}
-			return false
-		})
+			})
+		}
 		if it != nil {
 			return b.use(it, commandEquip)
 		}
@@ -456,6 +461,29 @@ func (b *Bot) makeWay(g *Game) (string, []string) {
 	return b.walk(g, func(p Point) bool {
 		return !slices.ContainsFunc(near, func(k *Monster) bool { return p == k.home || chebyshev(k.Pos, p) < 2 })
 	})
+}
+
+// bestGear is the weapon (or shield: c) carried worth most (gearWorth),
+// for the bot with none equipped: not one known to be cursed, unless it
+// is all it has. A bot whose gear was taken off (装備外し) put the first
+// one back on, the cursed one taken off at last.
+func bestGear(g *Game, c Category) *Item {
+	var best *Item
+	better := func(it *Item) bool {
+		switch {
+		case best == nil:
+			return true
+		case best.curseKnown() != it.curseKnown():
+			return best.curseKnown()
+		}
+		return gearWorth(g, it) > gearWorth(g, best)
+	}
+	for _, it := range g.Inventory {
+		if it.Def.Category == c && !it.Equipped && !it.ForSale && better(it) {
+			best = it
+		}
+	}
+	return best
 }
 
 // returnGoods puts down the goods of the shop the player carries not paid

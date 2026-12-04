@@ -1361,3 +1361,7 @@
 45	45	komori4	2
 46	46	komori4	3
 47	50	komori4	4
+# The monster of 装備外し (Shougo 2026-12-04): as the one of 物忘れ.
+10	17	hagi1	1
+18	34	hagi2	1
+35	50	hagi3	1

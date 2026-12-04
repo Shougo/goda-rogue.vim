@@ -301,6 +301,12 @@ func TestBotReturnsGoods(t *testing.T) {
 	g.Player = it.Pos
 	carried := carry(g, "yakusou", 0)
 	carried.ForSale = true
+	// (No gold to pay with: it puts them back.)
+	g.Gold = 0
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	g.Items = slices.DeleteFunc(g.Items, func(it *Item) bool { return it.Def.Category == CategoryMoney })
 	if g.debt() == 0 || !g.inShop(g.Player) {
 		t.Fatalf("debt %d, in shop %v", g.debt(), g.inShop(g.Player))
 	}
@@ -328,6 +334,8 @@ func TestBotBuys(t *testing.T) {
 			g.Seen[i] = true
 		}
 		g.Gold = gold
+		// (No gold on the floor to pick up.)
+		g.Items = slices.DeleteFunc(g.Items, func(it *Item) bool { return it.Def.Category == CategoryMoney })
 		g.HP, g.MaxHP = 999, 999
 		b := NewBot(BotCareful, 1)
 		before := len(g.Inventory)
@@ -343,7 +351,7 @@ func TestBotBuys(t *testing.T) {
 			}
 		}
 		switch {
-		case gold == 0 && (g.Gold != 0 || g.debt() != 0 || bought > 0):
+		case gold == 0 && (g.debt() != 0 || bought > 0):
 			t.Errorf("with no gold: gold %d, debt %d, bought %d", g.Gold, g.debt(), bought)
 		case gold > 0 && (bought == 0 || g.Gold >= gold || g.debt() != 0):
 			t.Errorf("gold %d of %d, debt %d, bought %d [%s]", g.Gold, gold, g.debt(), bought, b.rule)

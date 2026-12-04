@@ -924,3 +924,10 @@ goda_rogue#start() で再開できる。	goda_rogue#start() resumes it.
 攻撃力が下がった！	Your attack fell!
 防御力がさらに下がり続ける……。	Your defense keeps falling...
 防御力が下がった！	Your defense fell!
+武器か盾	the weapon or the shield
+武器・盾・腕輪	the weapon, the shield or the bracelets
+隣から%d%%で、殴る代わりに%sを全部外す（呪われていても外れる。何も装備していなければ殴る）	Next to you, at %d%%, takes all of %s off you instead of hitting (cursed or not; with nothing equipped, it hits)
+隣から%d%%で、殴る代わりに%sを%dつ外す（呪われていても外れる）	Next to you, at %d%%, takes %s off you instead of hitting, %d of them (cursed or not)
+%sは装備をはぎ取ろうとした。しかし何も起こらなかった。	%s tried to strip your equipment, but nothing happened.
+%sは装備をはぎ取った！	%s stripped your equipment!
+装備している武器・盾・腕輪がすべて外れる（呪われていても外れる）。	The weapon, the shield and the bracelets equipped come off (cursed or not).

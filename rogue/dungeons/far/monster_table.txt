@@ -1692,3 +1692,8 @@
 76	99	manako4	4
 75	99	dokuryu4	1
 75	99	hyouryu4	1
+# The monster of 装備外し (Shougo 2026-12-04): as the one of 物忘れ.
+10	19	hagi1	1
+20	44	hagi2	1
+45	72	hagi3	1
+73	99	hagi4	1

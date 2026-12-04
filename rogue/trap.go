@@ -43,9 +43,12 @@ const (
 	// TrapForget: so many kinds of item identified are forgotten, as by
 	// 物忘れ草 (forget; Shougo 2026-12-02).
 	TrapForget TrapEffect = "物忘れ"
+	// TrapStrip takes the weapon, the shield and the bracelets equipped
+	// off, cursed or not (strip; Shougo 2026-12-04).
+	TrapStrip TrapEffect = "装備外し"
 )
 
-var trapEffects = []TrapEffect{TrapPit, TrapMine, TrapBigMine, TrapSnare, TrapPoison, TrapSleep, TrapWarp, TrapHunger, TrapRust, TrapRot, TrapCurse, TrapOnigiri, TrapSeal, TrapWhiff, TrapForget}
+var trapEffects = []TrapEffect{TrapPit, TrapMine, TrapBigMine, TrapSnare, TrapPoison, TrapSleep, TrapWarp, TrapHunger, TrapRust, TrapRot, TrapCurse, TrapOnigiri, TrapSeal, TrapWhiff, TrapForget, TrapStrip}
 
 // Trap is a trap on the floor; Found says whether the player knows it.
 type Trap struct {
@@ -166,6 +169,7 @@ var trapTexts = map[TrapEffect]string{
 	TrapSeal:    phrase("口が封じられる（そのフロアの間、食べる・飲む・読むができない）。"),
 	TrapWhiff:   phrase("しばらく攻撃が当たらなくなる（空振り）。"),
 	TrapForget:  phrase("識別した道具を何だったか忘れる（敵が踏むと、その敵の特技が封印される）。"),
+	TrapStrip:   phrase("装備している武器・盾・腕輪がすべて外れる（呪われていても外れる）。"),
 	TrapOnigiri: phrase("持ち物が 1 つおにぎりになる（装備中の物、壺、食料はならない。敵が踏むと、その敵がおにぎりになる）。踏むと壊れることがある。"),
 }
 
@@ -279,6 +283,10 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		g.say(stateTexts[MagicWhiff].player)
 	case TrapForget:
 		if !g.forget(max(n, 1), nil) {
+			g.say("何も起こらなかった。")
+		}
+	case TrapStrip:
+		if g.strip(stripAll, true) == 0 {
 			g.say("何も起こらなかった。")
 		}
 	}

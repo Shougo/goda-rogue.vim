@@ -18,3 +18,5 @@
 5	50	karaburiwana	2
 # 物忘れの罠: from the middle floors (Shougo 2026-12-02).
 20	50	wasurewana	2
+# 装備外し (Shougo 2026-12-04): as 呪い.
+10	50	sougihazushi	2

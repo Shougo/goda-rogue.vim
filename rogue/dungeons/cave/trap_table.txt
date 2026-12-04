@@ -15,3 +15,5 @@
 3	30	onigiriwana	1
 5	30	fuuinwana	2
 5	30	karaburiwana	2
+# 装備外し (Shougo 2026-12-04): as 呪い.
+8	30	sougihazushi	2

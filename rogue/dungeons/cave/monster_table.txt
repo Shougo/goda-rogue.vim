@@ -208,3 +208,7 @@
 15	30	gaki2	1
 # 龍 (fire from afar): rare, a weight of 1, at its rank's floors.
 28	30	ryuu1	1
+# The monster of 装備外し (Shougo 2026-12-04): rare, from when the
+# cursed items come (呪いの罠 from 8F).
+8	16	hagi1	1
+17	30	hagi2	1
