@@ -94,3 +94,62 @@ func TestBestGear(t *testing.T) {
 		t.Errorf("put on %v, not the cursed one, all there is", it)
 	}
 }
+
+// TestBotStripTrap: a bot stuck with a cursed item it would take off (a
+// bad bracelet; a weapon with a better one carried) steps on a trap of
+// 装備外し it has found, and does not put the cursed one back on; stuck
+// with a cursed item it would keep, it does not.
+func TestBotStripTrap(t *testing.T) {
+	setup := func() (*Game, *Trap) {
+		g, r := roomGame(t, 7, 3)
+		for i := range g.Seen {
+			g.Seen[i] = true
+		}
+		g.Player = Point{r.X, r.Y + 1}
+		tr := &Trap{Def: g.Dungeon.Trap("sougihazushi"), Pos: Point{r.X + 4, r.Y + 1}, Found: true}
+		g.Traps = append(g.Traps, tr)
+		return g, tr
+	}
+	run := func(g *Game) {
+		b := NewBot(BotCareful, 1)
+		for range 30 {
+			a, args := b.Next(g)
+			if err := g.Do(a, args); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+
+	// A bracelet of 爆発, cursed (it does not blow up in the test).
+	g, _ := setup()
+	br := carry(g, "bakuhatsu", 0)
+	def := *br.Def
+	def.Strength = 0
+	br.Def = &def
+	br.Equipped, br.Cursed, br.CurseTold = true, true, true
+	run(g)
+	if br.Equipped {
+		t.Error("the bracelet of 爆発 is still on")
+	}
+
+	// A cursed wooden sword, and an iron one +3.
+	g, _ = setup()
+	weak := carry(g, "bokutou", 0)
+	weak.Equipped, weak.Cursed, weak.CurseTold = true, true, true
+	good := carry(g, "tetsuken", 3)
+	run(g)
+	if weak.Equipped || !good.Equipped {
+		t.Errorf("wooden on %v, iron on %v", weak.Equipped, good.Equipped)
+	}
+
+	// A cursed iron sword +3, and nothing better: it keeps it.
+	g, tr := setup()
+	kept := carry(g, "tetsuken", 3)
+	kept.Equipped, kept.Cursed, kept.CurseTold = true, true, true
+	b := NewBot(BotCareful, 1)
+	b.begin()
+	if a, _ := b.stripTrap(g); a != "" {
+		t.Errorf("to the trap at %v with nothing better: %s", tr.Pos, a)
+	}
+	b.deciding = false
+}

@@ -463,6 +463,42 @@ func (b *Bot) makeWay(g *Game) (string, []string) {
 	})
 }
 
+// cursedOn is an item equipped that the bot would take off but for its
+// curse: a bracelet it takes off (braceletOff), a weapon or a shield with
+// a better one carried not known to be cursed (bestGear). Nil if none.
+func (b *Bot) cursedOn(g *Game) *Item {
+	for _, it := range g.Inventory {
+		if !it.Equipped || !it.Cursed {
+			continue
+		}
+		switch c := it.Def.Category; c {
+		case CategoryBracelet:
+			if off, _ := b.braceletOff(g, it); off {
+				return it
+			}
+		case CategoryWeapon, CategoryShield:
+			it.Equipped = false
+			alt := bestGear(g, c)
+			it.Equipped = true
+			if alt != nil && !alt.curseKnown() && gearWorth(g, alt) > gearWorth(g, it) {
+				return it
+			}
+		}
+	}
+	return nil
+}
+
+// stripTrap steps on a trap of 装備外し the bot has found, to be rid of an
+// item it is stuck with (cursedOn): all the equipment comes off, and
+// the rule to equip puts the rest back on (not the cursed one: bestGear,
+// spareBracelet). Not with an enemy in sight: that takes turns.
+func (b *Bot) stripTrap(g *Game) (string, []string) {
+	if len(g.visibleEnemies()) > 0 || b.cursedOn(g) == nil {
+		return "", nil
+	}
+	return b.stepOnTrap(g, TrapStrip)
+}
+
 // bestGear is the weapon (or shield: c) carried worth most (gearWorth),
 // for the bot with none equipped: not one known to be cursed, unless it
 // is all it has. A bot whose gear was taken off (装備外し) put the first
