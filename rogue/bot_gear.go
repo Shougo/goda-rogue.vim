@@ -180,6 +180,65 @@ func (b *Bot) badBracelet(g *Game, it *Item) bool {
 		func(e Effect) bool { return b.known(g, it, e) })
 }
 
+// blasting says whether the player wears a bracelet the bot knows to be
+// one of 爆発: it may blow up at any turn, and a shopkeeper next to it is
+// attacked then. One not cursed comes off (badBracelet), but not with an
+// enemy in sight; a cursed one stays on. The bots that wore a cursed one
+// died twice so in 2400 runs (2026-12-04): the shopkeeper they passed by
+// was angered.
+func (b *Bot) blasting(g *Game) bool {
+	return slices.ContainsFunc(g.bracelets(), func(it *Item) bool { return b.known(g, it, EffectBlast) })
+}
+
+// keeperZone is where a calm shopkeeper stands, and the tiles next to it:
+// an explosion there is an attack on it.
+func keeperZone(g *Game) map[Point]bool {
+	if g.Shop == nil {
+		return nil
+	}
+	var zone map[Point]bool
+	for _, k := range g.Shop.Keepers {
+		if k.Angry || !slices.Contains(g.Monsters, k) {
+			continue
+		}
+		zone = addLine(zone, k.Pos)
+		for _, d := range around {
+			zone = addLine(zone, k.Pos.Add(d))
+		}
+	}
+	return zone
+}
+
+// keepersNear is keeperZone when the player may blow up (blasting), and
+// nil otherwise. The bot does not walk there (passable), but on a floor
+// where it has nothing else to do (passBy): there, it walks round it if
+// it can (lines). Nor does it stay there (keepOff). The bots that blew up
+// next to a shopkeeper were resting there, or walking along a shop to
+// what lay beyond.
+func (b *Bot) keepersNear(g *Game) map[Point]bool {
+	if b.deciding && b.hasZone {
+		return b.zone
+	}
+	var zone map[Point]bool
+	if b.blasting(g) {
+		zone = keeperZone(g)
+	}
+	if b.deciding {
+		b.zone, b.hasZone = zone, true
+	}
+	return zone
+}
+
+// keepOff steps out of keepersNear, for the bot to wait or rest (rest),
+// or with nothing else to do.
+func (b *Bot) keepOff(g *Game) (string, []string) {
+	zone := b.keepersNear(g)
+	if !zone[g.Player] {
+		return "", nil
+	}
+	return b.walk(g, func(p Point) bool { return !zone[p] })
+}
+
 // goodBracelet says whether it is a bracelet worth a second: known, and
 // none of regeneration, hunger or the bad ones.
 func (b *Bot) goodBracelet(g *Game, it *Item) bool {
@@ -292,9 +351,10 @@ func strength(it *Item) int {
 }
 
 // toShop walks into a shop it has seen, with no enemy in sight, to learn
-// the prices of the kinds it carries and does not know (meet).
+// the prices of the kinds it carries and does not know (meet); not when
+// the player may blow up (blasting).
 func (b *Bot) toShop(g *Game) (string, []string) {
-	if g.Shop == nil || !g.keepersCalm() || len(b.threats(g)) > 0 {
+	if g.Shop == nil || !g.keepersCalm() || len(b.threats(g)) > 0 || b.blasting(g) {
 		return "", nil
 	}
 	if carried(g, func(it *Item) bool { return b.unsure(g, it) && !g.priced[it.Def.ID] && sellPrice(it) > 0 }) == nil {

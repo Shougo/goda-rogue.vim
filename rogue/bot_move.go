@@ -13,11 +13,14 @@ func (b *Bot) rest(g *Game) (string, []string) {
 	if !hurtAlly && (b.Style != BotCareful || g.HP*10 >= g.MaxHP*7) || !b.canRest(g) {
 		return "", nil
 	}
+	if action, args := b.keepOff(g); action != "" {
+		return action, args
+	}
 	if g.Level.RoomAt(g.Player) < 0 {
 		// Rest in a room, not in a corridor, where whatever comes
 		// is seen coming (the articles on 浜辺の魔洞, shiren2424).
 		if step, n, ok := b.route(g, func(p Point) bool {
-			return g.Level.RoomAt(p) >= 0 && !g.entrance(p)
+			return g.Level.RoomAt(p) >= 0 && !g.entrance(p) && !b.keepersNear(g)[p]
 		}); ok && n <= restWalk && g.MonsterAt(step) == nil {
 			return "move", []string{directionName(step.Sub(g.Player))}
 		}
@@ -324,15 +327,22 @@ func (b *Bot) route(g *Game, goal func(Point) bool) (Point, int, bool) {
 	return b.routeAvoiding(g, goal, nil)
 }
 
-// lines is reachLines, worked out once an action.
+// lines is reachLines, and keepersNear where the bot passes by them (it
+// walks round them too, if it can), worked out once an action.
 func (b *Bot) lines(g *Game) map[Point]bool {
-	if !b.deciding {
-		return reachLines(g)
+	if b.deciding && b.hasLines {
+		return b.enemyLines
 	}
-	if !b.hasLines {
-		b.enemyLines, b.hasLines = reachLines(g), true
+	lines := reachLines(g)
+	if b.passBy == g.Level {
+		for p := range b.keepersNear(g) {
+			lines = addLine(lines, p)
+		}
 	}
-	return b.enemyLines
+	if b.deciding {
+		b.enemyLines, b.hasLines = lines, true
+	}
+	return lines
 }
 
 // reachLines returns the tiles from where the enemies in sight, awake,
@@ -497,6 +507,10 @@ func (b *Bot) passable(g *Game, p Point) bool {
 		return false
 	}
 	if until, ok := b.shut[p]; ok && g.Turn < until {
+		return false
+	}
+	if zone := b.keepersNear(g); b.passBy != g.Level && zone[p] && !zone[g.Player] {
+		// (In it, the way out may be through it.)
 		return false
 	}
 	// An enemy is no wall: next to it, the bot fights it (a monster asleep

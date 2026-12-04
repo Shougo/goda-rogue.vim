@@ -101,6 +101,12 @@ type Bot struct {
 	// feeding are the monsters of synthesis the bot feeds, and the base
 	// of the merge it threw first (botsynth.go).
 	feeding map[*Monster]*Item
+	// zone is keepersNear, worked out once an action (hasZone).
+	zone    map[Point]bool
+	hasZone bool
+	// passBy is the floor where the bot found nothing to do but by a
+	// shopkeeper, the player able to blow up: it walks by them there.
+	passBy *Level
 	// unworn is the weapon or shield the bot took off to put in a pot of
 	// synthesis, as the base of a merge (botsynth.go).
 	unworn *Item
@@ -166,6 +172,25 @@ func (b *Bot) Next(g *Game) (string, []string) {
 		b.stuck, b.rule = 0, "迷った"
 		return "move", []string{clockwise[b.rng.IntN(len(clockwise))]}
 	}
+	if action, args := b.decide(g); action != "" {
+		return action, args
+	}
+	if b.keepersNear(g) != nil && b.passBy != g.Level {
+		// Nothing to do but by a shopkeeper: the way on is by it, and
+		// the bot passes by (not staying: keepOff).
+		b.passBy = g.Level
+		b.searched[0].done, b.searched[1].done, b.hasLines = false, false, false
+		if action, args := b.decide(g); action != "" {
+			return action, args
+		}
+	}
+	b.rule = "することがない"
+	return "wait", nil
+}
+
+// decide is the action of the first of the rules that has one ("" if
+// none), and its arguments; b.rule its name.
+func (b *Bot) decide(g *Game) (string, []string) {
 	for i, rule := range []func(*Game) (string, []string){
 		b.holdSanctuary, b.heal, b.afflicted, b.fused, b.danger, b.feedSynth, b.shoot, b.probeStaff, b.fight, b.guard, b.chase, b.await, b.eat, b.boost, b.equip, b.synthesize, b.probePot, b.identify, b.toShop, b.light,
 		b.tidy, b.trade, b.rest, b.leave, b.pick, b.explore,
@@ -189,15 +214,18 @@ func (b *Bot) Next(g *Game) (string, []string) {
 			return action, args
 		}
 	}
-	b.rule = "することがない"
-	return "wait", nil
+	if action, args := b.keepOff(g); action != "" {
+		b.rule = "店主から離れる"
+		return action, args
+	}
+	return "", nil
 }
 
 // begin begins a decision: what the bot remembers while it decides
 // (deciding) is forgotten.
 func (b *Bot) begin() {
 	b.plan = nil
-	b.deciding, b.hasLines, b.hasRooms = true, false, false
+	b.deciding, b.hasLines, b.hasRooms, b.hasZone = true, false, false, false
 	b.searched[0].done, b.searched[1].done = false, false
 	clear(b.leasts)
 	clear(b.kinds)

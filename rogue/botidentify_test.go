@@ -169,3 +169,76 @@ func TestBotProbesStaff(t *testing.T) {
 		t.Errorf("waved playing the way of the unknown: %s", a)
 	}
 }
+
+// TestBotKeepsOffKeeper: a bot that may blow up (a bracelet of 爆発 it
+// cannot take off) does not walk into a shop to see prices, nor rest next
+// to a shopkeeper (it steps out first), nor walks by one, but on a floor
+// where it has nothing else to do (passBy).
+func TestBotKeepsOffKeeper(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	forget(g, CategoryGrass)
+	carry(g, "yakusou", 0)
+	bracelet := carry(g, "bakuhatsu", 0)
+	bracelet.Equipped, bracelet.Cursed = true, true
+	// (It does not blow up in the test.)
+	def := *bracelet.Def
+	def.Strength = 0
+	bracelet.Def = &def
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	b := NewBot(BotCareful, 1)
+	if !b.blasting(g) {
+		t.Fatal("not blasting")
+	}
+	if a, _ := b.toShop(g); a != "" {
+		t.Errorf("to the shop: %s", a)
+	}
+	k := g.Shop.Keepers[0]
+	zone := keeperZone(g)
+	var next Point
+	found := false
+	for _, d := range around {
+		p := k.Pos.Add(d)
+		if g.Level.At(p).Walkable() && g.MonsterAt(p) == nil {
+			next, found = p, true
+			break
+		}
+	}
+	if !found {
+		t.Skip("no tile next to the shopkeeper")
+	}
+	g.Player = next
+	g.HP = g.MaxHP / 2
+	for range 3 {
+		a, args := b.Next(g)
+		if a == "wait" {
+			break
+		}
+		if err := g.Do(a, args); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if zone[g.Player] {
+		t.Errorf("rests next to the shopkeeper, at %v [%s]", g.Player, b.rule)
+	}
+	// From afar: not by the shopkeeper; but where it must pass by.
+	g.Player = Point{-1, -1}
+	for i := range g.Level.Tiles {
+		p := Point{i % g.Level.W, i / g.Level.W}
+		if g.Level.At(p).Walkable() && !zone[p] && g.MonsterAt(p) == nil {
+			g.Player = p
+			break
+		}
+	}
+	b.begin()
+	if b.passable(g, next) {
+		t.Error("walks by the shopkeeper")
+	}
+	b.begin()
+	b.passBy = g.Level
+	if !b.passable(g, next) {
+		t.Error("does not pass by where it must")
+	}
+	b.deciding = false
+}
