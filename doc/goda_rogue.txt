@@ -158,15 +158,17 @@ one for each door at least.  Picking an item up puts it on the bill: each
 shopkeeper then stands in its door at once, and walking into one asks
 to pay.  An item put down in the shop can be sold for half its price.
 Leaving the shop without paying (a warp, a pit, a door left free) is
-stealing: the shopkeepers get angry,
-guards come after the thief, and up to four more shopkeepers stand around
-the stairs (they do not act on that turn: a thief on the stairs can still
-go down).  The stronger the shopkeepers (their rank,
-their number), the harder it is; deep shops sell rarer items.  The
-attack button facing a calm shopkeeper talks to it, as walking into it
-does (no turn); hurting one (a thrown item, a staff) is stealing too.
-Angry shopkeepers sell no more, and with none left either: the items are
-anyone's.  Items not paid for cannot be put in a pot.
+stealing: the shopkeepers get angry, guards come after the thief, and up
+to four more shopkeepers stand around the stairs (they do not act on that
+turn: a thief on the stairs can still go down).  The stronger the
+shopkeepers (their rank, their number), the harder it is; deep shops sell
+rarer items.  The attack button facing a calm shopkeeper talks to it, as
+walking into it does (no turn).  Hurting one (a blow, a thrown item, a
+staff) angers all of the shop's shopkeepers (a red background): they
+fight, and sell no more, but it is no stealing until the player leaves
+the shop, or the floor, with goods.  After a theft, or with no
+shopkeeper left, the items are anyone's.  Items not paid for cannot be
+put in a pot.
 In a shop that trades, the inventory shows what the shop pays for each
 item (売), and the description of an item shows its price; for an item
 not identified, it also shows the kinds it may be by that price (the
@@ -830,6 +832,7 @@ GodaRogueAlly4
 GodaRogueKeeper1	Shopkeepers: the color of their rank, reversed.
 ...
 GodaRogueKeeper4
+GodaRogueKeeperAngry	Shopkeepers angry: a red background, bold.
 
 Items are not highlighted.
 

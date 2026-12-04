@@ -26,7 +26,7 @@ func TestHighlightCommands(t *testing.T) {
 	}
 	all := strings.Join(dark, "\n")
 	for _, g := range []string{hlPlayer, hlWall, hlFloor, hlWater, hlPillar, hlSparkle, hlSafe, hlStairs, hlTrap,
-		hlRank + "4", hlOver, hlAlly + "1", hlKeeper + "3", hlFacing, hlFacingFar, hlOldMessage, hlHP, hlHPLow,
+		hlRank + "4", hlOver, hlAlly + "1", hlKeeper + "3", hlKeeperAngry, hlFacing, hlFacingFar, hlOldMessage, hlHP, hlHPLow,
 		hlHPEmpty, hlHungry, hlTitle} {
 		if !strings.Contains(all, " "+g+" ") {
 			t.Errorf("%s not defined", g)

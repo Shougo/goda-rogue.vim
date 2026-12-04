@@ -430,13 +430,19 @@ func (g *Game) shopInfo(it *Item) []string {
 	return lines
 }
 
-// provoke makes the player a thief at an attack on a shopkeeper.
+// provoke angers the shopkeepers at an attack on one of them (a blow, a
+// staff, a thing thrown): all of the shop's fight the player from then
+// on. Not a theft (Shougo 2026-12-04: that was too hard): the player is a
+// thief only leaving the shop, or the floor, with goods (enterShop,
+// descend); the goods are for sale still, and there is no paying now.
 func (g *Game) provoke(m *Monster) {
 	if !m.Keeper || m.Angry || g.Shop == nil {
 		return
 	}
 	g.say("店主を怒らせてしまった！")
-	g.steal()
+	for _, k := range g.Shop.Keepers {
+		k.Angry, k.Hunter, k.Dozing = true, true, false
+	}
 }
 
 // closeShop is the shop without shopkeepers, or with them angry: what it

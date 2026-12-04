@@ -42,6 +42,9 @@ const (
 	// hlKeeper is a shopkeeper (not angry): the color of its rank,
 	// reversed.
 	hlKeeper = "GodaRogueKeeper"
+	// hlKeeperAngry is a shopkeeper angry: red behind it (Shougo
+	// 2026-12-04).
+	hlKeeperAngry = "GodaRogueKeeperAngry"
 	// hlFacing is the tile the player faces (and attacks), over its own
 	// highlight.
 	hlFacing = "GodaRogueFacing"
@@ -454,6 +457,9 @@ func (g *Game) miniGlyph(p Point) (byte, string) {
 		if m.Keeper && !m.Angry {
 			return miniMonster, hlKeeper + string(rune('0'+m.Rank))
 		}
+		if m.Keeper {
+			return miniMonster, hlKeeperAngry
+		}
 		if m.Over > 0 {
 			return miniMonster, hlOver
 		}
@@ -507,6 +513,9 @@ func (g *Game) glyph(p Point) (string, string) {
 		}
 		if m.Keeper && !m.Angry {
 			return m.Glyph, hlKeeper + string(rune('0'+m.Rank))
+		}
+		if m.Keeper {
+			return m.Glyph, hlKeeperAngry
 		}
 		if m.Over > 0 {
 			return m.Glyph, hlOver

@@ -8,12 +8,12 @@ import "slices"
 // owes: keepersToStairs), the staff of 入れ替え waved at that shopkeeper
 // from two tiles or more (the player on the stairs, the shopkeeper where
 // it stood: too far to strike at once, but one of rank 3 or more, which
-// moves twice), and down the stairs before anything else. The shopkeepers
-// that come by the stairs do not act on the turn they come; the others,
-// next to the stairs, and the guards may strike once: the bot steals only
-// with the HP to take all of their blows (thiefSafe). A way without the
-// scroll fails (the shopkeepers stand in the doors; no pit in a shop:
-// pitAt), so there is none.
+// moves twice), and down the stairs before anything else: the theft, as
+// the player leaves the floor (descend). The staff angers the shopkeepers
+// (provoke), no more: the others, next to the stairs, may strike once;
+// the bot steals only with the HP to take all of their blows (thiefSafe).
+// A way without the scroll fails (the shopkeepers stand in the doors; no
+// pit in a shop: pitAt), so there is none.
 
 // stealRank is the highest rank of the shopkeepers the bots steal from:
 // the higher ones move twice.
@@ -35,8 +35,8 @@ func (b *Bot) thiefTools(g *Game) (scroll, staff *Item) {
 // thiefSafe says whether the bot may steal from the shop: its shopkeepers
 // calm and of stealRank at most, the stairs there, the player able to
 // read, no enemy in sight, and its HP more than all the blows that may
-// fall on it on the stairs (the shopkeepers but one, and the most guards,
-// each at its hardest).
+// fall on it on the stairs (the shopkeepers but the one swapped, each at
+// its hardest; no guard comes before the theft).
 func (b *Bot) thiefSafe(g *Game) bool {
 	if g.Shop == nil || !g.keepersCalm() || g.Problem != nil || g.Stairs == (Point{-1, -1}) ||
 		g.Sealed || g.Blind > 0 || len(g.visibleEnemies()) > 0 {
@@ -53,9 +53,6 @@ func (b *Bot) thiefSafe(g *Game) bool {
 		if i > 0 {
 			blows += hardest(k.Def)
 		}
-	}
-	if def := g.Shop.Def; def.Guard != nil {
-		blows += def.Guards[1] * hardest(def.Guard)
 	}
 	return g.HP > blows
 }

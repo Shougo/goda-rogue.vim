@@ -188,14 +188,51 @@ func TestNoGoodsInPot(t *testing.T) {
 
 // TestProvokeIsTheft: attacking a shopkeeper makes the player a thief,
 // as in Shiren: the goods are free, and guards come.
-func TestProvokeIsTheft(t *testing.T) {
+// TestProvokeAngers: hurting a shopkeeper angers all of the shop's, but
+// is no theft (Shougo 2026-12-04): the goods carried are for sale still,
+// no guard comes; leaving the shop with them is.
+func TestProvokeAngers(t *testing.T) {
 	g := shopGame(t, "yorozu")
 	pickUpGoods(t, g)
+	debt := g.debt()
 	g.provoke(g.Shop.Keepers[0])
-	if g.debt() != 0 || len(forSale(g)) != 0 {
-		t.Errorf("debt %d, %d for sale", g.debt(), len(forSale(g)))
+	for i := range g.Seen {
+		g.Seen[i] = true
 	}
-	checkThief(t, g)
+	for _, k := range g.Shop.Keepers {
+		if !k.Angry || !k.hostile() {
+			t.Error("a shopkeeper is not angry")
+		}
+		// A red background, on the map and the mini-map.
+		if _, group := g.glyph(k.Pos); g.Visible(k.Pos) && group != hlKeeperAngry {
+			t.Errorf("an angry shopkeeper in %q", group)
+		}
+		if _, group := g.miniGlyph(k.Pos); g.Visible(k.Pos) && group != hlKeeperAngry {
+			t.Errorf("an angry shopkeeper in %q on the mini-map", group)
+		}
+	}
+	if g.debt() != debt || debt == 0 {
+		t.Errorf("debt %d, was %d", g.debt(), debt)
+	}
+	if strings.Contains(strings.Join(g.Log, ""), "泥棒だ！") {
+		t.Errorf("a thief: %q", g.Log)
+	}
+	for _, m := range g.Monsters {
+		if m.Def.Kind == KindGuard {
+			t.Error("a guard came")
+		}
+	}
+	// Out with the goods: a thief.
+	for i := range g.Level.Tiles {
+		if p := (Point{i % g.Level.W, i / g.Level.W}); g.Level.At(p).Walkable() && !g.inShop(p) {
+			g.Player = p
+			break
+		}
+	}
+	g.enterShop(true)
+	if !strings.Contains(strings.Join(g.Log, ""), "泥棒だ！") {
+		t.Errorf("no thief out of the shop: %q", g.Log)
+	}
 }
 
 func TestSteal(t *testing.T) {
