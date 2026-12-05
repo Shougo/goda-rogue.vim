@@ -17,6 +17,8 @@ type sight struct {
 	monster *Monster
 	item    *Item
 	trap    *Trap
+	// stairs: the stairs (or what looks like them, a decoy).
+	stairs bool
 }
 
 // lookAround asks which of the monsters and items the player sees to look
@@ -38,6 +40,19 @@ func (g *Game) lookAround() {
 			sights = append(sights, sight{pos: t.Pos, trap: t})
 		}
 	}
+	// The stairs seen, where they show (Muse's play, Shougo 2026-12-05:
+	// where they are from the player, to plan the way).
+	stairs := []Point{g.Stairs}
+	for _, d := range g.Decoys {
+		stairs = append(stairs, d.Pos)
+	}
+	for _, p := range stairs {
+		if p != g.Player && p.X >= 0 {
+			if glyph, _ := g.glyph(p); glyph == glyphStairs {
+				sights = append(sights, sight{pos: p, stairs: true})
+			}
+		}
+	}
 	if len(sights) == 0 {
 		g.say("見えるものはない。")
 		return
@@ -55,6 +70,8 @@ func (g *Game) lookAround() {
 			name = s.monster.Glyph + " " + s.monster.Name
 		case s.trap != nil:
 			name = glyphTrap + " " + s.trap.Def.Name
+		case s.stairs:
+			name = glyphStairs + " " + tr("階段")
 		default:
 			name = g.Label(s.item)
 		}
@@ -98,6 +115,10 @@ func (g *Game) lookAt(n int) {
 		g.sayf("%s：%s", t.Def.Name, trapTexts[t.Def.Effect])
 		return
 	}
+	if s.stairs {
+		g.say("階段がある。")
+		return
+	}
 	m := s.monster
 	if g.onlySensed(m) {
 		g.say("何かの気配がする。")
@@ -116,8 +137,14 @@ func (g *Game) lookAt(n int) {
 		msg += tr("  眠っている")
 	}
 	if !m.Ally {
-		// (Its max HP: Shougo 2026-11-29.)
-		msg += trf("  HP %d  攻撃 %d  防御 %d  経験値 %d", m.MaxHP, m.Attack, m.Defense, m.EXP)
+		// (Its max HP: Shougo 2026-11-29.) One that came after the floor
+		// began gives no EXP, and says so (Muse's play: the EXP came or
+		// not, as it seemed).
+		if m.Spawned {
+			msg += trf("  HP %d  攻撃 %d  防御 %d  経験値 0（後から湧いた）", m.MaxHP, m.Attack, m.Defense)
+		} else {
+			msg += trf("  HP %d  攻撃 %d  防御 %d  経験値 %d", m.MaxHP, m.Attack, m.Defense, m.EXP)
+		}
 		if m.Deep > 0 {
 			if g.Dungeon.Rules.DeepAttackOnly {
 				msg += trf("（深さ補正 攻撃 +%d%%）", m.Deep)

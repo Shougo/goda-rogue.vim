@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -119,5 +120,28 @@ func TestNoSightFromCorner(t *testing.T) {
 	if g.Level.EnteredRoom(corner) >= 0 || g.Visible(m.Pos) || g.IsSeen(Point{r.X + r.W - 1, r.Y}) {
 		t.Errorf("from the corner %v: room %d, enemy seen %v, room seen %v", corner,
 			g.Level.EnteredRoom(corner), g.Visible(m.Pos), g.IsSeen(Point{r.X + r.W - 1, r.Y}))
+	}
+}
+
+// TestLookStairsSpawned: the stairs seen are in what the player sees, and
+// a monster that came after the floor began says it gives no EXP (Muse's
+// play, Shougo 2026-12-05).
+func TestLookStairsSpawned(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.look()
+	g.Stairs = Point{r.X + 3, r.Y + 2}
+	m := place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
+	m.Spawned = true
+	if err := g.Do("look", nil); err != nil {
+		t.Fatal(err)
+	}
+	if p := g.Prompt; p == nil || !slices.Contains(p.Choices, "段 階段  右3 下2") {
+		t.Fatalf("prompt %+v", p)
+	}
+	if err := g.Do("choose", []string{"0"}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(g.Message, "経験値 0（後から湧いた）") {
+		t.Errorf("message %q", g.Message)
 	}
 }
