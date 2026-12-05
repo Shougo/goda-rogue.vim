@@ -345,10 +345,16 @@ func (g *Game) startCourse(c *Course) error {
 	g.supply(false)
 	g.Depth = c.Start - 1
 	// A level with no EXP: the least of the level (with none, the next
-	// levels never came).
-	if slices.ContainsFunc(c.lines, func(l stateLine) bool { return l.key == "レベル" }) &&
-		!slices.ContainsFunc(c.lines, func(l stateLine) bool { return l.key == "経験値" }) {
+	// levels never came); with no HP, the HP the levels gave, all of it.
+	has := func(key string) bool {
+		return slices.ContainsFunc(c.lines, func(l stateLine) bool { return l.key == key })
+	}
+	if has("レベル") && !has("経験値") {
 		g.EXP = g.levelEXP(g.PlayerLevel)
+	}
+	if has("レベル") && !has("HP") {
+		g.MaxHP += g.levelHP(g.PlayerLevel)
+		g.HP = g.MaxHP
 	}
 	g.sortInventory()
 	return nil
@@ -361,6 +367,18 @@ func (g *Game) levelEXP(n int) int {
 		return 0
 	}
 	return growth[n-2].EXP
+}
+
+// levelHP is the HP the player gains from level 1 to the level n.
+func (g *Game) levelHP(n int) int {
+	hp := 0
+	for i, gr := range g.Dungeon.Growth[g.Dungeon.Rules.Growth] {
+		if i+2 > n {
+			break
+		}
+		hp += gr.HP
+	}
+	return hp
 }
 
 // courseName is the name of the course of g's dungeon, "" for none.

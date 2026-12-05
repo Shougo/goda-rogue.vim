@@ -979,10 +979,13 @@ The items lying on a floor may be fewer (床の道具): a number or min-max, as
 a monster house, a shop and the hidden ones are as they are: >
 	床の道具	0
 <
-A level with no 経験値 starts with the least EXP of the level.  A course is
-another game: the same seed makes other floors than the dungeon's.  The
-replay keeps the course as it was, and the record its name (the best runs
-are by dungeon and course).
+A level with no 経験値 starts with the least EXP of the level, and with no
+HP, with all the HP the levels give.  A course is another game: the same
+seed makes other floors than the dungeon's.  The replay keeps the course as
+it was, and the record its name (the best runs are by dungeon and course).
+奈落の洞窟 has three: 深層から (31F to 50F, with the gear of a player
+there), 30F まで (its first 30 floors) and やりくり (30 floors, with no
+items on the floors and others given on each).
 
                                                          *goda-rogue-problems*
 A problem (問題, as Fei's) is a scene to solve: a state file

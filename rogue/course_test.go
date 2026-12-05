@@ -325,3 +325,45 @@ func TestAllKnown(t *testing.T) {
 		}
 	}
 }
+
+// TestBuiltinCourses: the courses of 奈落 load, from the floors they say;
+// 深層から starts with the HP of its level and its gear worn; やりくり
+// gives a weapon or a shield worn and nothing lies on its floors; 物忘れ,
+// based on 奈落, has none of them.
+func TestBuiltinCourses(t *testing.T) {
+	d, err := LoadBuiltin("deep")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range []struct {
+		id         string
+		start, end int
+	}{{"from31", 31, 50}, {"to30", 1, 30}, {"yarikuri", 1, 30}} {
+		if c := d.Course(w.id); c == nil || c.Start != w.start || c.End != w.end {
+			t.Fatalf("%s: %+v", w.id, c)
+		}
+	}
+	g := NewGame(d.WithCourse(d.Course("from31")), "b")
+	if g.Depth != 31 || g.PlayerLevel != 16 || g.MaxHP < 100 || g.HP != g.MaxHP {
+		t.Errorf("%dF, level %d, HP %d/%d", g.Depth, g.PlayerLevel, g.HP, g.MaxHP)
+	}
+	if g.equipped(CategoryWeapon) == nil || g.equipped(CategoryShield) == nil {
+		t.Error("not armed")
+	}
+	g = NewGame(d.WithCourse(d.Course("yarikuri")), "b")
+	if g.equipped(CategoryWeapon) == nil && g.equipped(CategoryShield) == nil {
+		t.Error("nothing worn")
+	}
+	for _, it := range g.Items {
+		if !g.inShop(it.Pos) && (g.House < 0 || g.House != g.Level.RoomAt(it.Pos)) && !slices.Contains(g.guaranteed[g.Depth], it.Def.ID) {
+			t.Errorf("%s on the floor", it.Def.ID)
+		}
+	}
+	f, err := LoadBuiltin("forget")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Courses) != 0 {
+		t.Errorf("物忘れ: %d courses", len(f.Courses))
+	}
+}

@@ -1,0 +1,15 @@
+# 31F to 50F, with what a player has on reaching 31F (Shougo 2026-12-06,
+# as the 地底の館 of Shiren 5): about the level, the weapon and the shield
+# of the careful bot there (cmd/analyze -blows, 2026-12-06: level 16.5,
+# defense 12), some food and grass, and items drawn.
+コース	深層から
+説明	31F から 50F。31F に着いたくらいの装備で始める。
+階	31
+レベル	16
+持ち物	doutanuki +6 装備
+持ち物	tetsutate +5 装備
+持ち物	ookiionigiri 識別
+持ち物	otogiri 識別
+持ち物	otogiri 識別
+持ち物	yakusou 識別
+支給	最初	床	6	識別
