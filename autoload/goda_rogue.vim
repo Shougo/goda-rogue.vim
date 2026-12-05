@@ -919,30 +919,28 @@ endfunction
 " typed.  The list stays out of the messages: printed there, a long one
 " scrolled the screen, and a redraw broke it (Shougo, 2026-11-24).
 function! s:input_choices(title, choices, prompt) abort
-  let width = len(len(a:choices))
+  let digits = len(len(a:choices))
   let lines = []
   for i in range(len(a:choices))
-    call add(lines, printf('%' . width . 'd: %s', i + 1, a:choices[i]))
+    call add(lines, printf('%' . digits . 'd: %s', i + 1, a:choices[i]))
   endfor
-  let w = min([max(map(copy(lines), 'strdisplaywidth(v:val)') + [strdisplaywidth(a:title) + 2]), &columns - 4])
-  let h = min([len(lines), &lines - 5])
-  let row = s:prompt_row(h)
+  let width = max(map(copy(lines), 'strdisplaywidth(v:val)') + [strdisplaywidth(a:title) + 2])
   if has('nvim')
     let buf = nvim_create_buf(v:false, v:true)
     call nvim_buf_set_lines(buf, 0, -1, v:true, lines)
     let win = nvim_open_win(buf, v:false, #{relative: 'editor',
-          \ row: row > 0 ? row - 1 : max([(&lines - h) / 2 - 1, 0]),
-          \ col: max([(&columns - w) / 2, 0]),
-          \ width: w, height: h, style: 'minimal', border: 'single',
+          \ row: 0, col: 0, width: 1, height: 1, style: 'minimal', border: 'single',
           \ title: ' ' . a:title . ' ', title_pos: 'center', focusable: v:false})
   else
-    let win = popup_create(lines, extend(#{title: ' ' . a:title . ' ',
-          \ border: [], maxheight: h, minwidth: w}, s:popup_place(row, w)))
+    let win = popup_create(lines, #{title: ' ' . a:title . ' ', border: []})
   endif
+  let s:menu_win = #{win: win, width: width, height: len(lines)}
+  call s:place_menu()
   redraw
   try
     return input(a:prompt)
   finally
+    let s:menu_win = {}
     if has('nvim')
       call nvim_win_close(win, v:true)
       call nvim_buf_delete(buf, #{force: v:true})
@@ -951,6 +949,38 @@ function! s:input_choices(title, choices, prompt) abort
     endif
     call s:clear_cmdline()
   endtry
+endfunction
+
+" The window of the menus open (s:input_choices, or the popup_menu() of
+" Vim): its window ID and the size of its lines; {} for none.
+let s:menu_win = {}
+
+" Place the window of the menus for the size of the screen: under the
+" title screen or in the middle (s:prompt_row), again when the screen is
+" resized (Shougo 2026-12-06).
+function! s:place_menu() abort
+  if empty(s:menu_win)
+    return
+  endif
+  let win = s:menu_win.win
+  let w = max([min([s:menu_win.width, &columns - 4]), 1])
+  let h = max([min([s:menu_win.height, &lines - 5]), 1])
+  let row = s:prompt_row(h)
+  if has('nvim')
+    if !nvim_win_is_valid(win)
+      return
+    endif
+    call nvim_win_set_config(win, #{relative: 'editor',
+          \ row: row > 0 ? row - 1 : max([(&lines - h) / 2 - 1, 0]),
+          \ col: max([(&columns - w) / 2, 0]), width: w, height: h})
+  else
+    if empty(popup_getpos(win))
+      return
+    endif
+    call popup_move(win, extend(#{minwidth: w, maxheight: h},
+          \ s:popup_place(row, w + 2)))
+  endif
+  redraw
 endfunction
 
 " Redraw, and empty the command line: a question answered stayed on it,
@@ -990,10 +1020,12 @@ function! s:select(title, choices, callback) abort
     call s:close_prompt()
     let w = max(map(copy(a:choices), 'strdisplaywidth(v:val)')
           \ + [strdisplaywidth(a:title) + 2]) + 2
-    let s:prompt = popup_menu(a:choices, extend(#{
+    let s:prompt = popup_menu(a:choices, #{
           \ title: ' ' . a:title . ' ',
           \ callback: {_, result -> s:selected(result)},
-          \ }, s:popup_place(s:prompt_row(len(a:choices)), w)))
+          \ })
+    let s:menu_win = #{win: s:prompt, width: w - 2, height: len(a:choices)}
+    call s:place_menu()
   endif
 endfunction
 
@@ -1010,6 +1042,9 @@ function! goda_rogue#_selected(idx) abort
 endfunction
 
 function! s:selected(idx) abort
+  if !has('nvim') && get(s:menu_win, 'win', -1) == s:prompt
+    let s:menu_win = {}
+  endif
   if type(a:idx) == v:t_number && a:idx == -2
     " A popup closed by the game: no answer.
     return
@@ -1233,6 +1268,8 @@ function! s:redraw_all() abort
       call win_execute(winid, 'call goda_rogue#_draw_title()')
     endfor
   endif
+  " The window of the menus, for the new size of the screen.
+  call s:place_menu()
   let bufnr = bufnr('goda-rogue://game')
   if bufnr < 0 || !goda#is_running('rogue')
     return
