@@ -559,3 +559,37 @@ func TestGiantOnigiri(t *testing.T) {
 		t.Error("not more in shops")
 	}
 }
+
+// TestGogo: ゴーゴー洞窟 is the cave in 10 floors, every item known and
+// none cursed; its courses go to 5F and 10F, with a weapon and a shield
+// worn and a pot of 合成.
+func TestGogo(t *testing.T) {
+	d, err := LoadBuiltin("gogo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Floors != 10 || !d.Rules.AllKnown || d.Rules.CurseGear != 0 || d.Rules.CurseItem != 0 {
+		t.Fatalf("%d floors, rules %+v", d.Floors, d.Rules)
+	}
+	for _, w := range []struct {
+		id  string
+		end int
+	}{{"5f", 5}, {"10f", 10}} {
+		c := d.Course(w.id)
+		if c == nil || c.End != w.end {
+			t.Fatalf("%s: %+v", w.id, c)
+		}
+		for i := range 5 {
+			g := NewGame(d.WithCourse(c), fmt.Sprint(i))
+			if g.equipped(CategoryWeapon) == nil || g.equipped(CategoryShield) == nil ||
+				!slices.ContainsFunc(g.Inventory, func(it *Item) bool { return it.Def.ID == "gousei" }) {
+				t.Errorf("%s seed %d: %v", w.id, i, g.Inventory)
+			}
+			for _, it := range append(g.Inventory, g.Items...) {
+				if g.unknown(it) || it.Cursed {
+					t.Errorf("%s seed %d: %s unknown or cursed", w.id, i, it.Def.ID)
+				}
+			}
+		}
+	}
+}

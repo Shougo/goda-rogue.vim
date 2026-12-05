@@ -1,0 +1,19 @@
+# The cave's trap_table.txt over 10 floors: the nth floor as the cave's floor
+# 3n-1 (as floors.txt). Made of the cave's; to make again when it changes.
+開始	終了	ID	頻度
+1	10	otoshiana	3
+2	10	jirai	2
+6	10	oogatajirai	1
+1	10	torabasami	3
+1	10	dokuya	3
+2	10	suimin	2
+1	10	warp	3
+1	10	harahe	2
+4	10	kuufuku	1
+2	10	sabi	2
+4	10	kusari	2
+3	10	noroi	2
+2	10	onigiriwana	1
+2	10	fuuinwana	2
+2	10	karaburiwana	2
+3	10	sougihazushi	2

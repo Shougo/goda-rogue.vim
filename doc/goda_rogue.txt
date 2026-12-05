@@ -62,8 +62,8 @@ and their rank is their color.  The game is Go, in a binary built from this
 plugin, and Vim talks to it through goda.vim.
 
 This is version 0.2.0 (|goda_rogue#version()|): はじまりの洞窟 (30 floors) is
-balanced, 奈落の洞窟, 果ての洞窟 and 物忘れの迷宮 are not yet (調整中 in the
-menu).  The
+balanced, 奈落の洞窟, 果ての洞窟, 物忘れの迷宮 and ゴーゴー洞窟 are not yet
+(調整中 in the menu).  The
 player moves around and attacks, and the enemies wander, chase and attack the
 player.  Going down the stairs of the last floor clears the dungeon.  Items
 can be picked up and dropped, and a weapon, a shield and up to two bracelets
@@ -1059,6 +1059,12 @@ The built-in dungeons:
 		the means to identify again, and 未知の腕輪, which is
 		stronger with more kinds not identified: either way should
 		do.  Not balanced yet.
+	gogo	ゴーゴー洞窟: 10 floors, based on the cave: its 30 floors
+		in 10 (its monsters, items and traps of the floors 3n-2 to
+		3n on the nth), a level for a third of the EXP, every item
+		known and none cursed.  Its courses (5F, 10F) start with a
+		weapon and a shield drawn and a pot of 合成.  Not balanced
+		yet.
 
 	header.txt		The name (名前), the description (説明) and
 				the number of floors (階数): key<TAB>value.

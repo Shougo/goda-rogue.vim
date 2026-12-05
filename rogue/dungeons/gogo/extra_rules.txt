@@ -1,0 +1,7 @@
+# The rules that differ from the cave's (rules.txt): every item known, and
+# none cursed (Shougo 2026-12-06).
+道具の識別	済み
+武具の呪い	0
+腕輪の呪い	0
+道具の呪い	0
+食料の呪い	0
