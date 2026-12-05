@@ -9,6 +9,8 @@
 #     気配察知  shows where the monsters are within 強さ tiles (0: of
 #               the floor), not what they are out of sight ("？")
 #     道具感知  shows the items of the floor
+#     階段察知  shows where the stairs are within 強さ tiles (0: of the
+#               floor), as seen
 #     サビよけ  nothing rusts (the seal does it by chance only)
 #     盗みよけ  nothing is stolen nor ruined (the seal: by chance)
 #     睡眠よけ  nothing puts the player to sleep
@@ -278,6 +280,7 @@ chikara	腕	力の腕輪	腕輪	3	ちから	14	-	-	0	1000
 kaifuku	腕	回復の腕輪	腕輪	0	回復	21	-	-	0	1500
 kehai	腕	気配察知の腕輪	腕輪	10	気配察知	21	-	-	0	2000
 dougu	腕	道具感知の腕輪	腕輪	0	道具感知	21	-	-	0	2000
+kaidan	腕	階段察知の腕輪	腕輪	10	階段察知	21	-	-	0	2000
 sabiyoke	腕	サビよけの腕輪	腕輪	0	サビよけ	10	-	-	0	1500
 nusumiyokeu	腕	盗みよけの腕輪	腕輪	0	盗みよけ	10	-	-	0	1500
 suiminyoke	腕	睡眠よけの腕輪	腕輪	0	睡眠よけ	10	-	-	0	1500

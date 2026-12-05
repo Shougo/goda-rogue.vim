@@ -15,6 +15,7 @@ var effectTexts = map[Effect]string{
 	EffectRegen:          phrase("HP の回復が 2 倍速くなる（お腹も 2 倍速く減る）。"),
 	EffectSenseEnemy:     phrase("%d マス以内の敵の居場所が分かる。"),
 	EffectSenseItem:      phrase("フロアの道具の場所が分かる。"),
+	EffectSenseStairs:    phrase("%d マス以内の階段の場所が分かる。"),
 	EffectEyeDrops:       phrase("フロアの罠と、道具に化けたものが見える。目つぶしも治る。"),
 	EffectMaxFull:        phrase("最大満腹度が %d 上がる（200 まで）。"),
 	EffectLessFull:       phrase("最大満腹度が %d 下がる（50 未満にはならない）。"),
@@ -234,6 +235,9 @@ func effectText(def *ItemDef) string {
 	}
 	if def.Effect == EffectSenseEnemy && def.Strength == 0 {
 		t = phrase("フロアの敵の居場所が分かる。")
+	}
+	if def.Effect == EffectSenseStairs && def.Strength == 0 {
+		t = phrase("フロアの階段の場所が分かる。")
 	}
 	return withPrefix(def.Category, withStrength(t, def.Strength))
 }

@@ -1033,6 +1033,24 @@ func (g *Game) sense() {
 			break
 		}
 	}
+	g.senseStairs()
+}
+
+// senseStairs shows the stairs, not seen yet, within the reach of a
+// bracelet of 階段察知 worn, as seen: the player knows where they are
+// from then on, the bracelet taken off or not (blind, it senses
+// nothing).
+func (g *Game) senseStairs() {
+	b := g.bracelet(EffectSenseStairs)
+	if b == nil || g.Blind > 0 || g.IsSeen(g.Stairs) {
+		return
+	}
+	if b.Def.Strength > 0 && chebyshev(g.Stairs, g.Player) > b.Def.Strength {
+		return
+	}
+	g.markSeen(g.Stairs)
+	g.use(EffectSenseStairs)
+	g.say("階段の場所が分かった。")
 }
 
 // wearAndTear cracks, as the player leaves the floor, the bracelets that

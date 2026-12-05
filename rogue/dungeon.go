@@ -346,14 +346,17 @@ const (
 	EffectRegen      Effect = "回復"
 	EffectSenseEnemy Effect = "気配察知"
 	EffectSenseItem  Effect = "道具感知"
-	EffectNoRust     Effect = "サビよけ"
-	EffectNoTheft    Effect = "盗みよけ"
-	EffectNoSleep    Effect = "睡眠よけ"
-	EffectNoConfuse  Effect = "混乱よけ"
-	EffectNoCurse    Effect = "呪いよけ"
-	EffectNoBlind    Effect = "目つぶしよけ"
-	EffectNoSeal     Effect = "口封じよけ"
-	EffectNoWeak     Effect = "弱りよけ"
+	// EffectSenseStairs, worn, shows the stairs within 強さ tiles (0: of
+	// the floor), as seen (Shougo, 2026-12-06).
+	EffectSenseStairs Effect = "階段察知"
+	EffectNoRust      Effect = "サビよけ"
+	EffectNoTheft     Effect = "盗みよけ"
+	EffectNoSleep     Effect = "睡眠よけ"
+	EffectNoConfuse   Effect = "混乱よけ"
+	EffectNoCurse     Effect = "呪いよけ"
+	EffectNoBlind     Effect = "目つぶしよけ"
+	EffectNoSeal      Effect = "口封じよけ"
+	EffectNoWeak      Effect = "弱りよけ"
 	// EffectHungry: hungry twice as fast, the blows of the player do
 	// its strength in % more.
 	EffectHungry Effect = "大食い"
@@ -524,7 +527,7 @@ const (
 
 // effects are the effects the items of each category can have.
 var effects = map[Category][]Effect{
-	CategoryBracelet: {EffectStrength, EffectRegen, EffectSenseEnemy, EffectSenseItem, EffectNoRust, EffectNoTheft, EffectNoSleep, EffectNoConfuse,
+	CategoryBracelet: {EffectStrength, EffectRegen, EffectSenseEnemy, EffectSenseItem, EffectSenseStairs, EffectNoRust, EffectNoTheft, EffectNoSleep, EffectNoConfuse,
 		EffectNoCurse, EffectNoBlind, EffectNoSeal, EffectNoWeak, EffectHungry, EffectDrops, EffectTrapper, EffectSmallStomach, EffectCritTaken,
 		EffectCall, EffectLeap, EffectBlast, EffectClumsy, EffectBlastGuard, EffectWaterWalk,
 		EffectFloat, EffectWalls, EffectSureThrow, EffectCursePower, EffectUnknownPower,

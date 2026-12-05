@@ -1418,7 +1418,7 @@ The built-in dungeons:
 				items.txt and extra_items.txt tell what
 				each does):
 				  腕輪: ちから 回復 気配察知 道具感知
-				        サビよけ 盗みよけ 睡眠よけ 混乱よけ
+				        階段察知 サビよけ 盗みよけ 睡眠よけ 混乱よけ
 				        呪いよけ 目つぶしよけ 口封じよけ
 				        弱りよけ 大食い 垂れ流し 罠使い 胃縮小
 				        痛恨 魔物呼び 転移 爆発 投げ下手

@@ -669,3 +669,42 @@ func TestWardHint(t *testing.T) {
 		t.Error("a bracelet of strength identified")
 	}
 }
+
+// TestSenseStairs: worn, the bracelet of 階段察知 shows the stairs within
+// its reach as seen (the bracelet identified, used), not beyond it, nor
+// blind.
+func TestSenseStairs(t *testing.T) {
+	g, r := roomGame(t, 3, 3)
+	g.Player = Point{r.X, r.Y}
+	b := wear(g, "kaidan")
+	reach := b.Def.Strength
+	// The stairs at a tile not seen, out of the reach, then in it.
+	unseen := func(in bool) Point {
+		for i, seen := range g.Seen {
+			p := Point{i % g.Level.W, i / g.Level.W}
+			if d := chebyshev(p, g.Player); !seen && g.Level.At(p).Walkable() && d > 1 && (d <= reach) == in {
+				return p
+			}
+		}
+		t.Fatalf("no tile not seen, in reach %v", in)
+		return Point{}
+	}
+	g.Stairs = unseen(false)
+	g.senseStairs()
+	if g.IsSeen(g.Stairs) || b.used {
+		t.Errorf("stairs at %v, %d tiles off, seen", g.Stairs, chebyshev(g.Stairs, g.Player))
+	}
+	g.Stairs = unseen(true)
+	g.Blind = 5
+	g.senseStairs()
+	if g.IsSeen(g.Stairs) {
+		t.Error("seen blind")
+	}
+	g.Blind = 0
+	if err := g.Do("wait", nil); err != nil {
+		t.Fatal(err)
+	}
+	if !g.IsSeen(g.Stairs) || !b.used || g.unknown(b) {
+		t.Errorf("stairs at %v: seen %v, used %v, unknown %v", g.Stairs, g.IsSeen(g.Stairs), b.used, g.unknown(b))
+	}
+}

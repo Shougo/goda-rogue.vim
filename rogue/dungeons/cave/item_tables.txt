@@ -75,6 +75,7 @@
 床	1	30	chikara	1
 床	1	30	kaifuku	1
 床	1	30	kehai	1
+床	1	30	kaidan	1
 床	1	30	sabiyoke	1
 床	1	30	suiminyoke	1
 床	1	30	konranyoke	1
@@ -264,7 +265,9 @@
 よろず	1	30	chikara	1
 よろず	1	30	kaifuku	1
 よろず	1	14	kehai	1
+よろず	1	14	kaidan	1
 よろず	15	30	kehai	3
+よろず	15	30	kaidan	3
 よろず	15	30	sabiyoke	3
 よろず	15	30	suiminyoke	3
 よろず	15	30	konranyoke	3
@@ -476,7 +479,9 @@
 腕輪	1	30	chikara	1
 腕輪	1	30	kaifuku	1
 腕輪	1	14	kehai	3
+腕輪	1	14	kaidan	3
 腕輪	15	30	kehai	5
+腕輪	15	30	kaidan	5
 腕輪	15	30	sabiyoke	5
 腕輪	15	30	suiminyoke	5
 腕輪	15	30	konranyoke	5
@@ -586,6 +591,7 @@
 変化	1	30	chikara	1
 変化	1	30	kaifuku	1
 変化	1	30	kehai	1
+変化	1	30	kaidan	1
 変化	1	30	sabiyoke	1
 変化	1	30	suiminyoke	1
 変化	1	30	konranyoke	1

@@ -390,6 +390,17 @@ func TestBotBuys(t *testing.T) {
 		// (No gold on the floor to pick up.)
 		g.Items = slices.DeleteFunc(g.Items, func(it *Item) bool { return it.Def.Category == CategoryMoney })
 		g.HP, g.MaxHP = 999, 999
+		// In the shop: across the floor, with the stairs seen, the bot
+		// does not walk to it (buy).
+		r := g.shopRoom()
+		for y := r.Y; y < r.Y+r.H && !g.inShop(g.Player); y++ {
+			for x := r.X; x < r.X+r.W; x++ {
+				if p := (Point{x, y}); g.inShop(p) && g.MonsterAt(p) == nil && !keepersSpot(g, p) {
+					g.Player = p
+					break
+				}
+			}
+		}
 		b := NewBot(BotCareful, 1)
 		before := len(g.Inventory)
 		bought := 0
