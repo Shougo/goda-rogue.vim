@@ -890,6 +890,22 @@ func TestBotGuardsFromDoorway(t *testing.T) {
 	}
 }
 
+// TestBotStepsOntoFoundTrap: onto an item of no use on a trap found (safe
+// on such floors), the bot steps rather than dash: a dash stops before
+// the trap, taking no turn (a bot dashed so till it was lost).
+func TestBotStepsOntoFoundTrap(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.FoundTrapsSafe = true })
+	g.Player = Point{r.X, r.Y}
+	p := Point{r.X + 1, r.Y}
+	g.Items = append(g.Items, &Item{Def: g.Dungeon.Item("futsuu"), Glyph: "壺", Pos: p})
+	trap(g, "noroi", p).Found = true
+	b := NewBot(BotCareful, 1)
+	if a, args := b.walk(g, func(q Point) bool { return q == p }); a != "move" {
+		t.Errorf("onto a trap found: %s %v", a, args)
+	}
+}
+
 // TestBotNotOntoAllyOnGoods: the bot does not walk onto an ally standing
 // on goods: it would dash there, and a dash stops before an ally, taking
 // no turn (a bot dashed so 3000 times). Onto one on an item of no use, it

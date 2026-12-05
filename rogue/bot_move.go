@@ -335,10 +335,12 @@ func (b *Bot) walk(g *Game, goal func(Point) bool) (string, []string) {
 	}
 	// Onto the goods of a shop or an item of no use, a dash: it stops on
 	// them without picking them up (leaving with goods is stealing). Not
-	// onto an ally: a dash stops before it, taking no turn, where a step
-	// changes places with it (an ally, following, stood on a heavy pot in
-	// the way out of a dead end: the bot waited 700 turns, till the wind).
-	if it, ok := g.ItemAt(p); ok && (it.ForSale || useless(g, it)) && g.MonsterAt(p) == nil {
+	// onto an ally, nor a trap found: a dash stops before them, taking no
+	// turn, where a step changes places with the ally, or steps on the
+	// trap (an ally, following, stood on a heavy pot in the way out of a
+	// dead end: the bot waited 700 turns, till the wind; a bot dashed
+	// toward a scroll it had put down on a trap till it was lost).
+	if it, ok := g.ItemAt(p); ok && (it.ForSale || useless(g, it)) && g.MonsterAt(p) == nil && g.foundTrapAt(p) == nil {
 		return "dash", []string{directionName(p.Sub(g.Player))}
 	}
 	return "move", []string{directionName(p.Sub(g.Player))}
