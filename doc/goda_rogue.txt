@@ -1680,6 +1680,8 @@ time goes on from where it was.  A new run replaces it.
 A replay is checked as it is replayed: after each action, the file has what
 happened in it (lines "# turn event": floors, damage, kills, levels, items
 picked up, used or identified, the end), and replaying must make the same.
+An item there is named as the player knew it then (藍色の草 until it is
+identified, an upgrade ? until known): a replay can be shared.
 Another version of the game, or of the data of the dungeon, may not: such a
 run cannot be resumed nor watched with it.  |goda_rogue#start()| says why
 in short (ゲームが更新された; 再生が記録と食い違った with the same version,

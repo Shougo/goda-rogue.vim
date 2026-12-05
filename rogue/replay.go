@@ -350,7 +350,7 @@ func (rp *Replay) NewReplayGame(d *Dungeon) (*Game, error) {
 			return nil, err
 		}
 	}
-	if err := checkEvents(0, rp.Events, g.takeEvents()); err != nil {
+	if err := g.checkEvents(0, rp.Events, g.takeEvents()); err != nil {
 		return nil, err
 	}
 	return g, nil
@@ -389,16 +389,51 @@ func (g *Game) replayAction(a ReplayAction) error {
 	if g.Over != "" {
 		g.Ended = g.Started
 	}
-	return checkEvents(a.Line, a.Events, g.takeEvents())
+	return g.checkEvents(a.Line, a.Events, g.takeEvents())
 }
 
 // checkEvents says whether the events recorded at the line are those
-// replaying made.
-func checkEvents(line int, recorded, made []string) error {
-	if strings.Join(checked(recorded), "\n") == strings.Join(checked(made), "\n") {
+// replaying made, as written (publicEvents), or as they were written
+// before (the IDs of the items).
+func (g *Game) checkEvents(line int, recorded, made []string) error {
+	want := strings.Join(checked(recorded), "\n")
+	if want == strings.Join(checked(g.publicEvents(made)), "\n") || want == strings.Join(checked(made), "\n") {
 		return nil
 	}
 	return fmt.Errorf("%w: line %d: events %q, replaying makes %q", ErrReplayMismatch, line, recorded, made)
+}
+
+// itemEvents are the events of an item kind (its ID), written in a replay
+// by the name the player knows it by (publicEvents).
+var itemEvents = []string{"pickup", "use", "swallowed", "identify", "forget"}
+
+// publicEvents are events as a replay has them: an item by the name the
+// player knows its kind by now, not its ID, which tells what an item not
+// identified is (Shougo 2026-12-05, after Muse's play: the replays are
+// shared). The game keeps the IDs (BotRun counts them).
+func (g *Game) publicEvents(events []string) []string {
+	out := make([]string, len(events))
+	for i, e := range events {
+		f := strings.Fields(e)
+		if len(f) == 3 && slices.Contains(itemEvents, f[1]) {
+			e = f[0] + " " + f[1] + " " + g.kindName(f[2])
+		}
+		out[i] = e
+	}
+	return out
+}
+
+// kindName is the name the player knows the item kind id by: its fake
+// name until it is identified (without a name the player gave it).
+func (g *Game) kindName(id string) string {
+	def := g.Dungeon.Item(id)
+	if def == nil {
+		return id
+	}
+	if g.identified[id] || g.fakeNames[id] == "" {
+		return def.Name
+	}
+	return g.fakeNames[id]
 }
 
 // uncheckedEvents are the events not checked against replaying: added
@@ -419,10 +454,10 @@ func checked(events []string) []string {
 }
 
 // gearEvent records the player on arriving on a floor: the level, HP,
-// attack and defense, and the weapon and the shield worn (ID, strength,
-// upgrade and seals, or "-"):
+// attack and defense, and the weapon and the shield worn (its name as the
+// player knows it, strength, upgrade, ? until known, and seals, or "-"):
 //
-//	12 gear level=8 hp=40/52 attack=17 defense=6 weapon=katana,12,+3,2 shield=-
+//	12 gear level=8 hp=40/52 attack=17 defense=6 weapon=刀,12,+3,2 shield=-
 //
 // So the gear along a run reads from its replay without replaying it,
 // when the data of the dungeon has changed since (the strengths are
@@ -433,7 +468,11 @@ func (g *Game) gearEvent() {
 		if it == nil {
 			return "-"
 		}
-		return fmt.Sprintf("%s,%d,%+d,%d", it.Def.ID, it.Strength(), it.Upgrade, len(it.Seals))
+		upgrade := "?"
+		if it.Known {
+			upgrade = fmt.Sprintf("%+d", it.Upgrade)
+		}
+		return fmt.Sprintf("%s,%d,%s,%d", g.kindName(it.Def.ID), it.Strength(), upgrade, len(it.Seals))
 	}
 	g.event("gear level=%d hp=%d/%d attack=%d defense=%d weapon=%s shield=%s",
 		g.PlayerLevel, g.HP, g.MaxHP, g.Attack(), g.Defense(), worn(CategoryWeapon), worn(CategoryShield))
@@ -496,7 +535,7 @@ func newRecorder(path string, g *Game, from *Replay) (*Recorder, error) {
 			writeAction(&b, a.Time, a.Action, a.Args, a.Events)
 		}
 	} else {
-		writeEvents(&b, g.takeEvents())
+		writeEvents(&b, g.publicEvents(g.takeEvents()))
 	}
 	if err := r.write(b.String()); err != nil {
 		f.Close()

@@ -424,8 +424,14 @@ func TestGearEvent(t *testing.T) {
 			gear = e
 		}
 	}
-	if want := fmt.Sprintf("weapon=katana,%d,+3,2 shield=-", katana.Strength()); !strings.HasSuffix(gear, want) {
+	// (By its name, and its upgrade known or not: a replay is shared.)
+	if want := fmt.Sprintf("weapon=刀,%d,+3,2 shield=-", katana.Strength()); !strings.HasSuffix(gear, want) {
 		t.Errorf("second floor: %q, want ending with %q", gear, want)
+	}
+	katana.Known = false
+	g.gearEvent()
+	if e := g.takeEvents(); !strings.HasSuffix(e[0], fmt.Sprintf("weapon=刀,%d,?,2 shield=-", katana.Strength())) {
+		t.Errorf("not known: %q", e)
 	}
 
 	dir := t.TempDir()
@@ -541,5 +547,25 @@ func TestSuspendAfterLists(t *testing.T) {
 	}
 	if got := state(g); got != want {
 		t.Errorf("an old replay:\n%s\nplayed:\n%s", got, want)
+	}
+}
+
+// TestPublicEvents: a replay names an item by what the player knows it
+// as, not its ID (Shougo 2026-12-05, after Muse's play); the replays
+// made before, with the IDs, replay still.
+func TestPublicEvents(t *testing.T) {
+	g := NewGame(cave(), "public")
+	g.identified["otogiri"] = false
+	g.identified["yakusou"] = true
+	got := g.publicEvents([]string{"3 pickup otogiri", "4 use yakusou", "5 kill nezumi1"})
+	want := []string{"3 pickup " + g.fakeNames["otogiri"], "4 use 薬草", "5 kill nezumi1"}
+	if g.fakeNames["otogiri"] == "" || !slices.Equal(got, want) {
+		t.Errorf("%q, want %q", got, want)
+	}
+	if err := g.checkEvents(1, []string{"3 pickup otogiri"}, []string{"3 pickup otogiri"}); err != nil {
+		t.Errorf("the IDs of before: %v", err)
+	}
+	if err := g.checkEvents(1, want[:1], []string{"3 pickup otogiri"}); err != nil {
+		t.Errorf("the names: %v", err)
 	}
 }

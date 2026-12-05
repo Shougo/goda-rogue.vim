@@ -463,7 +463,7 @@ func (p *Plugin) do(action string, args []string) (err error) {
 	if p.rec == nil || over || !records {
 		return nil
 	}
-	if err := p.rec.Action(g.PlayTime(), action, args, events); err != nil {
+	if err := p.rec.Action(g.PlayTime(), action, args, g.publicEvents(events)); err != nil {
 		return fmt.Errorf("replay %s: %w", p.rec.Path, err)
 	}
 	if g.Over != "" && g.Problem != nil {
@@ -550,7 +550,7 @@ func (p *Plugin) botStep(n int) (over bool, err error) {
 			}
 			events := g.takeEvents()
 			if p.rec != nil && recorded(action) {
-				if err := p.rec.Action(g.PlayTime(), action, args, events); err != nil {
+				if err := p.rec.Action(g.PlayTime(), action, args, g.publicEvents(events)); err != nil {
 					return true, fmt.Errorf("replay %s: %w", p.rec.Path, err)
 				}
 			}
