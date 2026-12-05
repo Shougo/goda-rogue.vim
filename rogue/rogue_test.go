@@ -1009,3 +1009,44 @@ func TestDistancesKept(t *testing.T) {
 		t.Error("not worked out again after a wall")
 	}
 }
+
+// TestStatusDrops: where the status line does not fit and cannot fold (no
+// rows to spare), the seed, the time, the steps and the facing go, in
+// that order, and the states at its end stay (Muse's play at 120 columns,
+// 2026-12-05: the end was cut).
+func TestStatusDrops(t *testing.T) {
+	g := NewGame(cave(), "status")
+	g.Prevent, g.PowerUp, g.Wind = true, 50, 1
+	status := func(width int) string {
+		lines := foldStatus(g.statusItems(), width, 1)
+		if len(lines) != 1 {
+			t.Fatalf("%d: %d lines", width, len(lines))
+		}
+		return lines[0]
+	}
+	all := status(1000)
+	for _, want := range []string{"シード", "時間", "歩数", "向き", "予防", "パワーアップ", "次の風まで"} {
+		if !strings.Contains(all, want) {
+			t.Fatalf("%q without %s", all, want)
+		}
+	}
+	gone := []string{"シード", "時間", "歩数", "向き"}
+	for n := range gone {
+		// Wide enough without the first n+1 of them.
+		width := cells(all)
+		for _, it := range g.statusItems() {
+			if slices.ContainsFunc(gone[:n+1], func(s string) bool { return strings.HasPrefix(it.text, s) }) {
+				width -= cells(it.text) + 2
+			}
+		}
+		s := status(width)
+		for i, name := range gone {
+			if strings.Contains(s, name) != (i > n) {
+				t.Errorf("%d cells: %q (%s)", width, s, name)
+			}
+		}
+		if !strings.Contains(s, "予防") || cells(s) > width {
+			t.Errorf("%d cells: %q", width, s)
+		}
+	}
+}

@@ -145,18 +145,23 @@ Bot から交代した。	You took over from the bot.
 階段がある。	There are stairs here.
 経験値 %d（次まで %d）	EXP %d (next %d)
 経験値 %d	EXP %d
-攻撃 %d  防御 %d  %s  ちから %d/%d  持ち物 %d/%d  ターン %d（この階 %d）  歩数 %d  時間 %s  向き %s  シード %s	Atk %d  Def %d  %s  Str %d/%d  Items %d/%d  Turn %d (floor %d)  Steps %d  Time %s  Facing %s  Seed %s
-  次の風まで %d	  Wind in %d
+攻撃 %d	Atk %d
+防御 %d	Def %d
+ちから %d/%d	Str %d/%d
+持ち物 %d/%d	Items %d/%d
+ターン %d（この階 %d）	Turn %d (floor %d)
+歩数 %d	Steps %d
+時間 %s	Time %s
+向き %s	Facing %s
+シード %s	Seed %s
+次の風まで %d	Wind in %d
 口封じ	Sealed
-  攻撃ダウン(%d)	  Atk down(%d)
-  防御ダウン(%d)	  Def down(%d)
-  パワーアップ(%d)	  Power-up(%d)
-  予防	  Prevention
-  手ぶら	  Empty-handed
-  遠投	  Far throw
-  %s(%d)	  %s(%d)
-  デバッグ	  Debug
-  停止	  Stopped
+攻撃ダウン(%d)	Atk down(%d)
+防御ダウン(%d)	Def down(%d)
+パワーアップ(%d)	Power-up(%d)
+予防	Prevention
+手ぶら	Empty-handed
+停止	Stopped
 %sから抜け出した。	You got free of %s.
 %sに捕まっていて動けない。	%s holds you: you cannot move.
 トラばさみから抜け出した。	You got out of the snare.

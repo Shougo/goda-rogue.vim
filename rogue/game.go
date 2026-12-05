@@ -1528,45 +1528,71 @@ func expText(exp int, growth []GrowthRow, level int) string {
 
 // Status is the status line, under the map.
 func (g *Game) Status() string {
-	s := trf("攻撃 %d  防御 %d  %s  ちから %d/%d  持ち物 %d/%d  ターン %d（この階 %d）  歩数 %d  時間 %s  向き %s  シード %s",
-		g.Attack(), g.Defense(), expText(g.EXP, g.Dungeon.Growth[g.Dungeon.Rules.Growth], g.PlayerLevel), g.CurrentStrength(), g.MaxStrength+g.braceletStrength()+g.cursePower()+g.unknownPower(),
-		len(g.Inventory), g.Dungeon.Rules.Capacity, g.Turn, g.FloorTurns, g.Steps,
-		playTime(g.PlayTime()), directionArrows[g.Facing], g.Seed)
-	if w := g.Dungeon.Rules.WindTurns; g.Wind > 0 && g.Wind < len(w) {
-		s += trf("  次の風まで %d", w[g.Wind]-g.FloorTurns)
+	texts := make([]string, 0, 16)
+	for _, it := range g.statusItems() {
+		texts = append(texts, it.text)
 	}
-	if names := g.States.names(phrase("口封じ"), true); len(names) > 0 {
-		s += "  " + strings.Join(names, "  ")
+	return strings.Join(texts, "  ")
+}
+
+// statusItem is an item of the status line, and how soon it is left out
+// where the line does not fit (foldStatus): 0 never, the highest first.
+type statusItem struct {
+	text string
+	drop int
+}
+
+// statusItems are the items of the status line. Where it does not fit,
+// the seed goes first, then the time, the steps and the facing (Shougo,
+// 2026-12-05): the states at its end were cut before.
+func (g *Game) statusItems() []statusItem {
+	items := []statusItem{
+		{trf("攻撃 %d", g.Attack()), 0},
+		{trf("防御 %d", g.Defense()), 0},
+		{expText(g.EXP, g.Dungeon.Growth[g.Dungeon.Rules.Growth], g.PlayerLevel), 0},
+		{trf("ちから %d/%d", g.CurrentStrength(), g.MaxStrength+g.braceletStrength()+g.cursePower()+g.unknownPower()), 0},
+		{trf("持ち物 %d/%d", len(g.Inventory), g.Dungeon.Rules.Capacity), 0},
+		{trf("ターン %d（この階 %d）", g.Turn, g.FloorTurns), 0},
+		{trf("歩数 %d", g.Steps), 2},
+		{trf("時間 %s", playTime(g.PlayTime())), 3},
+		{trf("向き %s", directionArrows[g.Facing]), 1},
+		{trf("シード %s", g.Seed), 4},
+	}
+	add := func(text string) { items = append(items, statusItem{text, 0}) }
+	if w := g.Dungeon.Rules.WindTurns; g.Wind > 0 && g.Wind < len(w) {
+		add(trf("次の風まで %d", w[g.Wind]-g.FloorTurns))
+	}
+	for _, name := range g.States.names(phrase("口封じ"), true) {
+		add(name)
 	}
 	if g.AttackDown > 0 {
-		s += trf("  攻撃ダウン(%d)", g.AttackDown)
+		add(trf("攻撃ダウン(%d)", g.AttackDown))
 	}
 	if g.DefenseDown > 0 {
-		s += trf("  防御ダウン(%d)", g.DefenseDown)
+		add(trf("防御ダウン(%d)", g.DefenseDown))
 	}
 	if g.PowerUp > 0 {
-		s += trf("  パワーアップ(%d)", g.PowerUp)
+		add(trf("パワーアップ(%d)", g.PowerUp))
 	}
 	if g.Prevent {
-		s += tr("  予防")
+		add(tr("予防"))
 	}
 	if g.farThrowKnown() {
-		s += tr("  遠投")
+		add(tr("遠投"))
 	}
 	if g.NoPickup {
-		s += tr("  手ぶら")
+		add(tr("手ぶら"))
 	}
 	if g.IncenseTurns > 0 {
-		s += trf("  %s(%d)", incenseNames[g.Incense], g.IncenseTurns)
+		add(fmt.Sprintf("%s(%d)", incenseNames[g.Incense], g.IncenseTurns))
 	}
-
 	if g.Debugged {
-		s += tr("  デバッグ")
+		add(tr("デバッグ"))
 	}
 	if g.Frozen {
-		s += tr("  停止")
+		add(tr("停止"))
 	}
-	return s
+	return items
 }
 
 // struggle is a turn caught in a snare: the player tries to move, and

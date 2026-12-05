@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -143,7 +144,7 @@ func (g *Game) Render(size Size) Screen {
 		g.result(&s, size.Width)
 	}
 	// (Folded where the map keeps foldRows rows at least.)
-	status := foldStatus(g.Status(), size.Width, size.Height-len(s.Lines)-messageLines-foldRows)
+	status := foldStatus(g.statusItems(), size.Width, size.Height-len(s.Lines)-messageLines-foldRows)
 	g.renderMap(&s, max(size.Width/2, 1), max(size.Height-len(s.Lines)-len(status)-messageLines, 1))
 	s.Lines = append(s.Lines, status...)
 	s.Under = len(status) + messageLines
@@ -628,29 +629,49 @@ const (
 	foldRows    = 5
 )
 
-// foldStatus folds the status line s to lines of width cells at most, at
-// the spaces between its items: at 120 columns, its end (the seed) was cut
-// (Muse's play). An item wider than width stays whole; past statusFolds
-// lines, or past room lines, the rest is left out.
-func foldStatus(s string, width, room int) []string {
-	if width <= 0 || room <= 1 || cells(s) <= width {
-		return []string{s}
+// foldStatus folds the status line, its items, to lines of width cells at
+// most, at the spaces between its items: at 120 columns, its end (the
+// seed) was cut (Muse's play). Past statusFolds lines, or past room lines,
+// the items that may go (statusItem.drop) go, the highest first: its end
+// was cut there, with the states (Muse's play again, 2026-12-05). An item
+// wider than width stays whole, and what does not fit still is left out.
+func foldStatus(items []statusItem, width, room int) []string {
+	most := max(min(statusFolds, room), 1)
+	for {
+		lines := foldItems(items, width)
+		if len(lines) <= most {
+			return lines
+		}
+		i := -1
+		for j, it := range items {
+			if it.drop > 0 && (i < 0 || it.drop > items[i].drop) {
+				i = j
+			}
+		}
+		if i < 0 {
+			return lines[:most]
+		}
+		items = slices.Delete(slices.Clone(items), i, i+1)
 	}
+}
+
+// foldItems folds the items to lines of width cells at most (with no
+// width, one line).
+func foldItems(items []statusItem, width int) []string {
 	var lines []string
 	line := ""
-	for _, item := range strings.Split(s, "  ") {
+	for i, it := range items {
 		switch {
-		case line == "":
-			line = item
-		case cells(line)+2+cells(item) <= width:
-			line += "  " + item
+		case i == 0:
+			line = it.text
+		case width <= 0 || cells(line)+2+cells(it.text) <= width:
+			line += "  " + it.text
 		default:
 			lines = append(lines, line)
-			line = item
+			line = it.text
 		}
 	}
-	lines = append(lines, line)
-	return lines[:min(len(lines), statusFolds, room)]
+	return append(lines, line)
 }
 
 // cells is the width of s on the screen: two cells for a character

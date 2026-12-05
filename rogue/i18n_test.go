@@ -92,7 +92,7 @@ func TestScreenTranslated(t *testing.T) {
 	catalogs.Store("test4", map[string]string{
 		"持ち物": "Items", "装備する": "Equip", "置く": "Drop",
 		"%sに倒された": "defeated by %s",
-		"攻撃 %d  防御 %d  %s  ちから %d/%d  持ち物 %d/%d  ターン %d（この階 %d）  歩数 %d  時間 %s  向き %s  シード %s": "Atk %d  Def %d  %s  Str %d/%d  Items %d/%d  Turn %d (%d)  Steps %d  Time %s  Facing %s  Seed %s",
+		"攻撃 %d":   "Atk %d",
 	})
 	Language = "test4"
 	g, _ := roomGame(t, 4, 3)
