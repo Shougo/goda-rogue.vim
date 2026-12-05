@@ -66,6 +66,15 @@ func (r Room) Around(p Point) bool {
 	return p.X >= r.X-1 && p.X <= r.X+r.W && p.Y >= r.Y-1 && p.Y <= r.Y+r.H
 }
 
+// Faces says whether p is in the room or on its wall ring but a corner: a
+// doorway, from where the room is seen. A corridor passing a corner of
+// the ring has no step into the room (it would cut the corners of the
+// walls), and the room is not seen from there.
+func (r Room) Faces(p Point) bool {
+	corner := (p.X == r.X-1 || p.X == r.X+r.W) && (p.Y == r.Y-1 || p.Y == r.Y+r.H)
+	return r.Around(p) && !corner
+}
+
 // EnteredRoom returns the room p is in, or whose doorway it is (a floor
 // tile of the wall ring around it), or -1: standing in the doorway, the
 // player sees the whole room, and so it is in it, for waking the room
@@ -76,7 +85,7 @@ func (l *Level) EnteredRoom(p Point) int {
 		return i
 	}
 	for i, r := range l.Rooms {
-		if r.Around(p) {
+		if r.Faces(p) {
 			return i
 		}
 	}

@@ -103,3 +103,21 @@ func TestLookFromDoorway(t *testing.T) {
 		t.Errorf("%v not seen from the doorway %v", far, door)
 	}
 }
+
+// TestNoSightFromCorner: a corridor passing a corner of the wall ring of
+// a room is no doorway: no step into the room, and the room and those in
+// it are not seen from there (a bot saw an enemy from one, could not
+// reach it, and walked away and back).
+func TestNoSightFromCorner(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	corner := Point{r.X - 1, r.Y + r.H}
+	g.Level.set(corner, TileCorridor)
+	g.Player = corner
+	m := place(g, kind("nezumi1"), Point{r.X + 2, r.Y + 1})
+	clear(g.Seen)
+	g.look()
+	if g.Level.EnteredRoom(corner) >= 0 || g.Visible(m.Pos) || g.IsSeen(Point{r.X + r.W - 1, r.Y}) {
+		t.Errorf("from the corner %v: room %d, enemy seen %v, room seen %v", corner,
+			g.Level.EnteredRoom(corner), g.Visible(m.Pos), g.IsSeen(Point{r.X + r.W - 1, r.Y}))
+	}
+}

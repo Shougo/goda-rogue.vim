@@ -164,7 +164,8 @@ func (g *Game) occupied(p Point) bool {
 }
 
 // sees says whether something on a sees what is on b: in the same room
-// (walls and doorways included), or next to it.
+// (walls and doorways included, not the corners of its wall ring: Room.Faces),
+// or next to it.
 func (g *Game) sees(a, b Point) bool {
 	if chebyshev(a, b) <= 1 {
 		return true
@@ -174,11 +175,11 @@ func (g *Game) sees(a, b Point) bool {
 		return false
 	}
 	l := g.Level
-	if i := l.RoomAt(a); i >= 0 && l.Rooms[i].Around(b) {
+	if i := l.RoomAt(a); i >= 0 && l.Rooms[i].Faces(b) {
 		return true
 	}
 	i := l.RoomAt(b)
-	return i >= 0 && l.Rooms[i].Around(a)
+	return i >= 0 && l.Rooms[i].Faces(a)
 }
 
 // monstersAct lets every monster act, as many times as its speed allows.

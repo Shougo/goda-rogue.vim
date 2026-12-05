@@ -555,7 +555,8 @@ func (g *Game) IsSafe(p Point) bool {
 }
 
 // Visible says whether the player sees what is on p now: in the same room
-// (walls and doorways included), or next to it, or anywhere on a lit
+// (walls and doorways included, not the corners: Room.Faces), or next to
+// it, or anywhere on a lit
 // floor; only next to it on a dark one.
 func (g *Game) Visible(p Point) bool {
 	switch {
