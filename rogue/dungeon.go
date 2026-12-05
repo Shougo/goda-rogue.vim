@@ -167,6 +167,11 @@ type Rules struct {
 	// MaxAllies is how many allies the player has at most (rules.txt
 	// 仲間の上限, 3 without it).
 	MaxAllies int
+	// AllKnown says that every item of the dungeon is known (rules.txt
+	// 道具の識別 済み, Shougo 2026-12-06, for a dungeon as the GoGo of
+	// Shiren 6): its kind from the start, its upgrade value, charges and
+	// curse as it is made.
+	AllKnown bool
 	// CurseGear and CurseBracelet are how rarely a weapon or a shield,
 	// and a bracelet, found in the dungeon are cursed: one in so many
 	// (rules.txt 武具の呪い and 腕輪の呪い; 0, as without them, for never;
@@ -959,7 +964,7 @@ func (l *loader) loadRules() {
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
 		"超過攻撃", "超過防御", "特殊モンスターハウス", "特殊モンスターハウス（巻物）",
 		"深さ補正開始", "深さ補正", "深さ補正の間隔", "深さ補正の対象",
-		"隠れた道具", "隠れた罠", "階で物忘れ",
+		"隠れた道具", "隠れた罠", "階で物忘れ", "道具の識別",
 	}
 	rk := l.keys("rules.txt", known)
 	// extra_rules.txt (optional) overrides keys of rules.txt: a dungeon on
@@ -1041,6 +1046,7 @@ func (l *loader) loadRules() {
 	r.OverDefense = l.optInt(rk, "超過防御", 100, defaultOverDefense)
 	// Optional: most dungeons have no debug mode.
 	r.Debug = l.keyFlag(rk, "デバッグ", "可", "不可", false)
+	r.AllKnown = l.keyFlag(rk, "道具の識別", "済み", "未識別", false)
 }
 
 // deepRules reads the correction by depth of rules.txt (optional, as

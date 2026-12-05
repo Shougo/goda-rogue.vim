@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"fmt"
+	"math/rand/v2"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -269,6 +270,58 @@ func TestCourseFloorItems(t *testing.T) {
 	for _, bad := range []string{"床の道具\t-1", "床の道具\t3-2", "床の道具\tx", "床の道具\t1\t2"} {
 		if _, err := ParseCourse(d, "x", "コース\tx\n"+bad+"\n"); err == nil {
 			t.Errorf("%q taken", bad)
+		}
+	}
+}
+
+// TestCourseSupplyEquip: 支給 装備 wears a weapon, a shield and up to two
+// bracelets drawn, one of each, known.
+func TestCourseSupplyEquip(t *testing.T) {
+	d := cave()
+	c, err := ParseCourse(d, "e", "コース\tx\n支給\t最初\t床\t20\t装備\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range 10 {
+		g := NewGame(d.WithCourse(c), fmt.Sprint(i))
+		worn := map[Category]int{}
+		has := map[Category]bool{}
+		for _, it := range g.Inventory {
+			has[it.Def.Category] = true
+			if it.Equipped {
+				worn[it.Def.Category]++
+				if it.Def.Category != CategoryBracelet && !it.Known {
+					t.Errorf("%s worn, not known", it.Def.ID)
+				}
+			}
+		}
+		for _, cat := range []Category{CategoryWeapon, CategoryShield} {
+			if has[cat] && worn[cat] != 1 {
+				t.Errorf("seed %d: %d %s worn", i, worn[cat], cat)
+			}
+		}
+		if worn[CategoryBracelet] > maxBracelets {
+			t.Errorf("seed %d: %d bracelets", i, worn[CategoryBracelet])
+		}
+	}
+}
+
+// TestAllKnown: with rules.txt 道具の識別 済み, every kind is known from
+// the start, and every item made, its upgrade value and curse too.
+func TestAllKnown(t *testing.T) {
+	d := *cave()
+	d.Rules.AllKnown = true
+	g := NewGame(&d, "known")
+	for _, def := range d.Items {
+		if !g.identified[def.ID] {
+			t.Fatalf("%s not identified", def.ID)
+		}
+	}
+	rng := rand.New(rand.NewPCG(1, 2))
+	for range 200 {
+		it := g.newItem(rng, Point{})
+		if g.unknown(it) {
+			t.Fatalf("%s unknown", it.Def.ID)
 		}
 	}
 }

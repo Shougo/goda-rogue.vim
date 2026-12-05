@@ -20,7 +20,7 @@ func (g *Game) nameItems() {
 			if it.Category != c {
 				continue
 			}
-			if len(names) == 0 {
+			if len(names) == 0 || d.Rules.AllKnown {
 				g.identified[it.ID] = true
 				continue
 			}

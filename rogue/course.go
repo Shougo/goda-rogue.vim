@@ -42,7 +42,8 @@ import (
 // 最初 gives them as the run starts; 毎階 on each floor, where the items
 // carried from the floor before are gone (on the first, it gives them
 // over what the player starts with). 識別: their kinds and numbers known;
-// 呪いなし: none cursed. What does not fit in the inventory is not
+// 呪いなし: none cursed; 装備: a weapon, a shield or a bracelet worn where
+// none of its kind is (for a start with gear drawn). What does not fit in the inventory is not
 // given; money adds to the gold.
 //
 // The items lying on a floor may be fewer (床の道具, Shougo 2026-12-06),
@@ -77,6 +78,9 @@ type Supply struct {
 	Table              string
 	N                  int
 	Identify, NoCurses bool
+	// Equip: a weapon, a shield or a bracelet is worn, where nothing
+	// of its kind is (装備, Shougo 2026-12-06).
+	Equip bool
 }
 
 // parseSupply reads a line 支給 of a course of d.
@@ -107,8 +111,10 @@ func parseSupply(d *Dungeon, l stateLine) (Supply, error) {
 			s.Identify = true
 		case "呪いなし":
 			s.NoCurses = true
+		case "装備":
+			s.Equip = true
 		default:
-			return s, fmt.Errorf("識別 or 呪いなし, not %q", a)
+			return s, fmt.Errorf("識別, 呪いなし or 装備, not %q", a)
 		}
 	}
 	return s, nil
@@ -150,10 +156,33 @@ func (g *Game) supply(each bool) {
 				g.Gold += it.Amount
 			case len(g.Inventory) < g.Dungeon.Rules.Capacity:
 				g.Inventory = append(g.Inventory, it)
+				if s.Equip {
+					g.wearSupplied(it)
+				}
 			}
 		}
 	}
 	g.sortInventory()
+}
+
+// wearSupplied wears it, an item given (支給 装備), if it is a weapon, a
+// shield or a bracelet and nothing of its kind is worn (two bracelets at
+// most); its upgrade value known then, as equip.
+func (g *Game) wearSupplied(it *Item) {
+	switch it.Def.Category {
+	case CategoryBracelet:
+		if len(g.bracelets()) >= maxBracelets {
+			return
+		}
+	case CategoryWeapon, CategoryShield:
+		if g.equipped(it.Def.Category) != nil {
+			return
+		}
+		it.Known = true
+	default:
+		return
+	}
+	it.Equipped, it.CurseTold = true, true
 }
 
 // resupply is the run of a course with 毎階 arriving on a floor (descend):

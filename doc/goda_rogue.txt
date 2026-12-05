@@ -966,9 +966,12 @@ Items may be drawn too (支給): N of an item table of the dungeon
 (item_tables.txt) for the floor, 最初 as the run starts, or 毎階 on each
 floor, where the items carried from the floor before are gone (on the first
 floor, over what the player starts with); 識別 makes them known, 呪いなし
-none cursed: >
+none cursed, 装備 wears a weapon, a shield or a bracelet where none of its
+kind is worn (a start with gear drawn, from a table of weapons and shields
+of category_tables.txt): >
 	支給	最初	床	4	識別
 	支給	毎階	床	12	識別 呪いなし
+	支給	最初	初期装備	2	呪いなし 装備
 <
 What does not fit in the inventory is not given; money adds to the gold.
 The items lying on a floor may be fewer (床の道具): a number or min-max, as
@@ -1110,7 +1113,11 @@ The built-in dungeons:
 				50 and 20; the rest a monster), and the
 				chance (%) that the player forgets a kind of
 				item identified on reaching a new floor
-				(階で物忘れ, default 0).  The hit rates
+				(階で物忘れ, default 0), and whether every
+				item is known (道具の識別: 済み or 未識別,
+				the default): its kind from the start, its
+				upgrade value, charges and curse as it is
+				made.  The hit rates
 				are percents: of the player (主の命中), of the
 				monsters (敵の命中, on the player and on an
 				ally), and, optional, of the allies
