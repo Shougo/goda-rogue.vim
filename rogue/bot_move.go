@@ -113,9 +113,39 @@ func (b *Bot) toStairs(g *Game) (string, []string) {
 	// (Also on what looks like stairs: a mimic the player came to stand
 	// on without walking there, which walking has no step to.)
 	if g.stairsAt(g.Player) {
+		if action, args := b.useUp(g); action != "" {
+			return action, args
+		}
 		return "stairs", nil
 	}
 	return b.walk(g, func(p Point) bool { return b.stairs(g, p) })
+}
+
+// useUp uses, on the stairs, what it carries that would be gone on the
+// floor below (a course of 支給 毎階, Shougo 2026-12-06: the bot knows the
+// rules of its dungeon), and still does good: the food it can eat while
+// not full, a known grass of HP while hurt, the grasses and scrolls of
+// boost. Not with an enemy in sight that would beat it.
+func (b *Bot) useUp(g *Game) (string, []string) {
+	if !g.losesItems() || g.Sealed || b.threatened(g) {
+		return "", nil
+	}
+	if action, args := b.boost(g); action != "" {
+		return action, args
+	}
+	if g.Fullness < g.MaxFullness {
+		if it := carried(g, func(it *Item) bool {
+			return it.Def.Category == CategoryFood && !spoiled(it) && !b.unsure(g, it)
+		}); it != nil {
+			return b.use(it, commandEat)
+		}
+	}
+	if g.HP < g.MaxHP {
+		if it := carried(g, func(it *Item) bool { return b.known(g, it, EffectHeal) }); it != nil {
+			return b.use(it, commandDrink)
+		}
+	}
+	return "", nil
 }
 
 // stairs says whether p looks like stairs to the bot: the stairs or a

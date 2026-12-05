@@ -185,6 +185,13 @@ func (g *Game) wearSupplied(it *Item) {
 	it.Equipped, it.CurseTold = true, true
 }
 
+// losesItems says whether the items carried are gone on the floor below:
+// a course of 支給 毎階, not on its last floor.
+func (g *Game) losesItems() bool {
+	c := g.Dungeon.course
+	return c != nil && g.Depth < c.End && slices.ContainsFunc(c.Supplies, func(s Supply) bool { return s.Each })
+}
+
 // resupply is the run of a course with 毎階 arriving on a floor (descend):
 // the items carried from the floor before are gone, and those of the
 // floor given.

@@ -367,3 +367,45 @@ func TestBuiltinCourses(t *testing.T) {
 		t.Errorf("物忘れ: %d courses", len(f.Courses))
 	}
 }
+
+// TestBotUsesUp: on the stairs of a course whose items are gone on the
+// floor below, the bot eats while not full and drinks a known grass of HP
+// while hurt; full and well, or on a dungeon that keeps them, it goes
+// down.
+func TestBotUsesUp(t *testing.T) {
+	d := cave()
+	c, err := ParseCourse(d, "y", "コース\tx\n支給\t毎階\t床\t1\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, _ := roomGame(t, 6, 3)
+	g.Dungeon = d.WithCourse(c)
+	g.Stairs = g.Player
+	onigiri := &Item{Def: d.Item("onigiri"), Glyph: "食"}
+	yakusou := &Item{Def: d.Item("yakusou"), Glyph: "草"}
+	g.identified["onigiri"], g.identified["yakusou"] = true, true
+	g.Inventory = []*Item{onigiri, yakusou}
+	g.Fullness = g.MaxFullness / 2
+	g.HP = g.MaxHP - 1
+	b := NewBot(BotCareful, 0)
+	uses := func(it *Item, command string) bool {
+		a, _ := b.toStairs(g)
+		return a == "inventory" && len(b.plan) == 2 && b.plan[0].item == it && b.plan[1].label == command
+	}
+	if !uses(onigiri, commandEat) {
+		t.Errorf("hungry: %+v", b.plan)
+	}
+	g.Fullness = g.MaxFullness
+	if !uses(yakusou, commandDrink) {
+		t.Errorf("hurt: %+v", b.plan)
+	}
+	g.HP = g.MaxHP
+	if a, args := b.toStairs(g); a != "stairs" {
+		t.Errorf("well: %s %v", a, args)
+	}
+	g.Fullness, g.HP = 1, 1
+	g.Dungeon = d
+	if a, args := b.toStairs(g); a != "stairs" {
+		t.Errorf("no course: %s %v", a, args)
+	}
+}
