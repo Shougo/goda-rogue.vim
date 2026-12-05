@@ -82,6 +82,9 @@ func (b *Bot) risk() float64 {
 // killTurns returns the turns the player expects to take to kill m, as a
 // player who knows the kinds of monsters (not their HP) would reckon.
 func killTurns(g *Game, m *Monster) float64 {
+	if outOfReach(g, m) {
+		return riskTurns
+	}
 	r := g.Dungeon.Rules
 	k := float64(r.DefenseK)
 	// The blows it takes, each of the mean damage (at least 1), each
@@ -90,6 +93,44 @@ func killTurns(g *Game, m *Monster) float64 {
 	blows := math.Ceil(float64(m.MaxHP)/blow - 1e-9)
 	// (Whiffing, the blows miss for its turns first.)
 	return float64(g.Whiff) + drainTurns(g, m, blows*100/float64(max(r.PlayerHitRate, 1)))
+}
+
+// unreached returns the enemies in sight next to the player that strike
+// it from where its blows do not reach them (outOfReach): not ones to
+// attack (adjacent), but in the fight.
+func unreached(g *Game) []*Monster {
+	var ms []*Monster
+	for _, m := range g.visibleEnemies() {
+		if chebyshev(m.Pos, g.Player) == 1 && outOfReach(g, m) && m.strikes(g, g.Player.Sub(m.Pos)) {
+			ms = append(ms, m)
+		}
+	}
+	return ms
+}
+
+// outOfReach says whether m, one of 壁抜け on the floor, is where the
+// blows of the player do not reach it: in the rock (reachesRock), or
+// next to it around a corner of rock, with no free tile of the floor
+// next to both to step out to. It strikes from there, and stays there: it
+// is not killed in the fight reckoned. The bots fought the others next to them in the doorway of a
+// monster house, a 冥使 striking on round the corner, at a chance of
+// dying reckoned 0 (158 of the 1556 deaths in deep and far, 2400 runs,
+// 2026-12-05).
+func outOfReach(g *Game, m *Monster) bool {
+	if _, ok := m.ability(AbilityWalls); !ok || g.MonsterAt(m.Pos) != m {
+		return false
+	}
+	if g.reachesRock(m.Pos) && (chebyshev(m.Pos, g.Player) > 1 || g.clearFrom(g.Player, m.Pos.Sub(g.Player)) || g.wears(EffectWalls)) {
+		return false
+	}
+	// It steps out to a free tile of the floor next to both (throughWalls).
+	for _, d := range around {
+		p := g.Player.Add(d)
+		if chebyshev(p, m.Pos) == 1 && g.Level.At(p).Walkable() && !g.occupied(p) {
+			return false
+		}
+	}
+	return true
 }
 
 // boostShare is how much more the blows of the player do, powered up
@@ -274,6 +315,7 @@ const comeReach = 5
 // those awake in sight within comeReach, coming.
 func (b *Bot) threats(g *Game) []*Monster {
 	ms := b.adjacent(g)
+	ms = append(ms, unreached(g)...)
 	for _, m := range g.visibleEnemies() {
 		// (Not a thief that fled with its loot: it keeps away, and the
 		// bots stepped to a shop and back, seeing it from one tile.)
@@ -483,7 +525,7 @@ func (b *Bot) dangerous(g *Game, ms []*Monster) bool {
 // are worked out once). One on one is asked of every monster in sight and
 // of the monster table: remembered.
 func (b *Bot) dangerousOne(g *Game, m *Monster, attack, defense int) bool {
-	key := riskKey{m.Def, m.MaxHP, m.Attack, m.Defense, g.HP, attack, defense, g.Turn % 2}
+	key := riskKey{m.Def, m.MaxHP, m.Attack, m.Defense, g.HP, attack, defense, g.Turn % 2, outOfReach(g, m)}
 	if d, ok := b.risks[key]; ok {
 		return d
 	}
@@ -510,6 +552,7 @@ type riskKey struct {
 	maxHP, attack, defense int
 	hp, pattack, pdefense  int
 	parity                 int
+	outOfReach             bool
 }
 
 // danger answers enemies next to the player that would kill it at the
@@ -525,7 +568,7 @@ type riskKey struct {
 func (b *Bot) danger(g *Game) (string, []string) {
 	near := b.adjacent(g)
 	ms := b.threats(g)
-	if len(near) == 0 && len(ms) < swarm && !slices.ContainsFunc(ms, func(m *Monster) bool { return farHits(g, m) != nil }) {
+	if len(near) == 0 && len(unreached(g)) == 0 && len(ms) < swarm && !slices.ContainsFunc(ms, func(m *Monster) bool { return farHits(g, m) != nil }) {
 		return "", nil
 	}
 	fight := fightDeath(g, ms, g.HP, 0)

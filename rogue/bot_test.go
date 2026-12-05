@@ -1337,3 +1337,50 @@ func TestBotFoodBeforeStairs(t *testing.T) {
 		}
 	}
 }
+
+// TestBotWallsDanger: a monster of 壁抜け next to the player where its
+// blows do not reach it (in the rock), with no tile to step out to,
+// strikes on, and is not killed in the fight the bot reckons: the bots
+// fought on, a 冥使 striking from round a corner, at a chance of dying
+// reckoned 0.
+func TestBotWallsDanger(t *testing.T) {
+	deep, err := LoadBuiltin("deep")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, r := roomGame(t, 5, 3)
+	g.Player = Point{r.X, r.Y + 1}
+	rock := Point{r.X - 1, r.Y + 1}
+	if g.Level.At(rock) != TileRock {
+		t.Skip("no rock left of the room")
+	}
+	// (No free tile of the floor next to both, for it to step out to.)
+	g.Level.set(Point{r.X, r.Y}, TileRock)
+	g.Level.set(Point{r.X, r.Y + 2}, TileRock)
+	m := place(g, deep.Monster("mei2"), rock)
+	g.look()
+	if !outOfReach(g, m) || !slices.Contains(unreached(g), m) || killTurns(g, m) != riskTurns {
+		t.Fatalf("out of reach %v, unreached %v, kill turns %v", outOfReach(g, m), unreached(g), killTurns(g, m))
+	}
+	if b := NewBot(BotCareful, 1); !slices.Contains(b.threats(g), m) {
+		t.Errorf("not a threat")
+	}
+	// A free tile next to both: it steps out there.
+	g.Level.set(Point{r.X, r.Y + 2}, TileRoom)
+	if outOfReach(g, m) {
+		t.Errorf("out of reach with a tile to step out to")
+	}
+	g.Level.set(Point{r.X, r.Y + 2}, TileRock)
+	// Out of the rock, next to the player: an enemy as any other.
+	m.Pos = Point{r.X + 1, r.Y + 1}
+	if outOfReach(g, m) || killTurns(g, m) >= riskTurns {
+		t.Errorf("in the room: out of reach %v, kill turns %v", outOfReach(g, m), killTurns(g, m))
+	}
+	// With little HP, the fight is one the careful bot does not take.
+	m.Pos = rock
+	g.HP = 10
+	b := NewBot(BotCareful, 1)
+	if d := fightDeath(g, b.threats(g), g.HP, 0); d < b.risk() {
+		t.Errorf("a chance of dying of %.2f with %d HP", d, g.HP)
+	}
+}
