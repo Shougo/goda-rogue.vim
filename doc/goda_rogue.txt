@@ -308,7 +308,8 @@ goda_rogue#start([{options}])
 				(play it), 縛りを選んで冒険に出る (play it
 				with a challenge, |goda-rogue-challenges|),
 				コースを選んで冒険に出る (play a course of
-				it, |goda-rogue-courses|; only if it has
+				it, |goda-rogue-courses|, then with a
+				challenge or 縛りなし; only if it has
 				some), 説明を見る (its description),
 				Bot の冒険を見る (watch a bot play it,
 				|goda_rogue#watch_bot()|) or やめる.
@@ -931,19 +932,19 @@ added is not seen: build it yourself then.  The same seed makes other floors
 once the files change.
 
                                                        *goda-rogue-challenges*
-A challenge (縛り) is chosen before a run (縛りを選んで冒険に出る), and cannot
-be broken: what the game can refuse, it refuses (no turn passes); what it
-cannot, ends the run as a failure (縛りを破った).  Only the player's own
-doings count.  The challenges of a dungeon are its challenges.txt (ID, 名前,
-縛り, 説明), or the common ones ("rogue/dungeons/challenges.txt", which tells
-the rules: 合成なし, 復活なし, 最大HP以上:N, 最大HP以下:N, 使用禁止:C,
-仲間を失わない).  They
-are not of the hash of the dungeon: the replay keeps the rules of its own,
-and the record its name.  A number written ? (最大HP以下:?) is asked as the
-challenge is chosen, and the ? of its name and description become it
-("最大HP 80 以下"): its records are those of that number.  The
-challenges.txt in |g:goda_rogue#data_dir| are the user's, for every
-dungeon, after its own (their IDs "user/" and theirs).
+A challenge (縛り) is chosen before a run (縛りを選んで冒険に出る, or after a
+course, コースを選んで冒険に出る), and cannot be broken: what the game can
+refuse, it refuses (no turn passes); what it cannot, ends the run as a failure
+(縛りを破った).  Only the player's own doings count.  The challenges of a
+dungeon are its challenges.txt (ID, 名前, 縛り, 説明), or the common ones
+("rogue/dungeons/challenges.txt", which tells the rules: 合成なし, 復活なし,
+最大HP以上:N, 最大HP以下:N, 使用禁止:C, 仲間を失わない).  They are not of the
+hash of the dungeon: the replay keeps the rules of its own, and the record its
+name.  A number written ? (最大HP以下:?) is asked as the challenge is chosen,
+and the ? of its name and description become it ("最大HP 80 以下"): its
+records are those of that number.  The challenges.txt in
+|g:goda_rogue#data_dir| are the user's, for every dungeon, after its own
+(their IDs "user/" and theirs).
 
                                                           *goda-rogue-courses*
 A course (コース) is a way to play a dungeon: from a floor to a floor, the

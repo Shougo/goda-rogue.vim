@@ -176,9 +176,40 @@ func TestMenuCourses(t *testing.T) {
 	if err != nil || len(r.Prompt.Choices) != 1 || !strings.Contains(r.Prompt.Choices[0], "中層（11〜20F）") {
 		t.Fatalf("%+v, %v", r.Prompt, err)
 	}
+	// Then a challenge, none first (Shougo 2026-12-06).
 	r, err = m.answer(0, "", true)
-	if err != nil || r.Call != menuStart || r.Options["course"] != "mid" || r.Options["dungeon"] != "cave" {
+	if err != nil || r.Prompt == nil || r.Prompt.Choices[0] != "縛りなし" || len(r.Prompt.Choices) != len(d.Challenges)+1 ||
+		!strings.Contains(r.Prompt.Title, "中層") {
+		t.Fatalf("%+v, %v", r.Prompt, err)
+	}
+	r, err = m.answer(0, "", true)
+	if err != nil || r.Call != menuStart || r.Options["course"] != "mid" || r.Options["dungeon"] != "cave" || r.Options["challenge"] != nil {
 		t.Errorf("%+v, %v", r, err)
+	}
+	// A challenge with the course.
+	j := slices.IndexFunc(d.Challenges, func(c *Challenge) bool { return c.Ask == "" })
+	m.courses(menuDungeon{"cave", &d, nil})
+	m.answer(0, "", true)
+	r, err = m.answer(j+1, "", true)
+	if err != nil || r.Call != menuStart || r.Options["course"] != "mid" || r.Options["challenge"] != d.Challenges[j].ID {
+		t.Errorf("%+v, %v", r, err)
+	}
+	// One that asks a number: the number, and then the run.
+	k := slices.IndexFunc(d.Challenges, func(c *Challenge) bool { return c.Ask != "" })
+	m.courses(menuDungeon{"cave", &d, nil})
+	m.answer(0, "", true)
+	if r, _ = m.answer(k+1, "", true); r.Prompt == nil || !r.Prompt.Input {
+		t.Fatalf("%+v", r)
+	}
+	r, err = m.answer(0, "3", true)
+	if err != nil || r.Call != menuStart || r.Options["course"] != "mid" || r.Options["challenge_number"] != 3 {
+		t.Errorf("%+v, %v", r, err)
+	}
+	// Cancelled, back to the courses.
+	m.courses(menuDungeon{"cave", &d, nil})
+	m.answer(0, "", true)
+	if r, _ = m.answer(-1, "", false); r.Prompt == nil || !strings.Contains(r.Prompt.Title, "コース") {
+		t.Errorf("%+v", r.Prompt)
 	}
 }
 

@@ -204,7 +204,7 @@ func (m *menu) dungeonMenu(e menuDungeon) MenuReply {
 	}
 	entries := []entry{
 		{tr("冒険に出る"), func() MenuReply { return m.call(menuStart, map[string]any{"dungeon": e.id}) }},
-		{tr("縛りを選んで冒険に出る"), func() MenuReply { return m.challenges(e) }},
+		{tr("縛りを選んで冒険に出る"), func() MenuReply { return m.challenges(e, nil) }},
 	}
 	if e.d != nil && len(e.d.Courses) > 0 {
 		entries = append(entries, entry{tr("コースを選んで冒険に出る"), func() MenuReply { return m.courses(e) }})
@@ -241,34 +241,53 @@ func (m *menu) courses(e menuDungeon) MenuReply {
 		if i < 0 || i >= len(cs) {
 			return m.dungeonMenu(e), nil
 		}
-		return m.call(menuStart, map[string]any{"dungeon": e.id, "course": cs[i].ID}), nil
+		return m.challenges(e, cs[i]), nil
 	})
 }
 
 // challenges asks which challenge (縛り) of the dungeon e, then the
-// number it asks for, if any, and starts a run with it.
-func (m *menu) challenges(e menuDungeon) MenuReply {
+// number it asks for, if any, and starts a run with it. With a course
+// (chosen before, courses), of the course: none first, its run as it is
+// (Shougo 2026-12-06: a course and a challenge together).
+func (m *menu) challenges(e menuDungeon, course *Course) MenuReply {
 	var cs []*Challenge
 	if e.d != nil {
 		cs = e.d.Challenges
 	}
 	var choices []string
-	for _, c := range cs {
-		choices = append(choices, c.Name+"："+tr(c.Description))
+	title := fmt.Sprintf(tr("%sの縛り"), e.label())
+	back := func() MenuReply { return m.dungeonMenu(e) }
+	if course != nil {
+		choices = append(choices, tr("縛りなし"))
+		cs = append([]*Challenge{nil}, cs...)
+		title = fmt.Sprintf(tr("%sの縛り"), e.d.Name+"・"+course.Name)
+		back = func() MenuReply { return m.courses(e) }
 	}
-	return m.ask(fmt.Sprintf(tr("%sの縛り"), e.label()), choices, func(i int) (MenuReply, error) {
+	for _, c := range cs {
+		if c != nil {
+			choices = append(choices, c.Name+"："+tr(c.Description))
+		}
+	}
+	return m.ask(title, choices, func(i int) (MenuReply, error) {
 		if i < 0 || i >= len(cs) {
-			return m.dungeonMenu(e), nil
+			return back(), nil
+		}
+		start := map[string]any{"dungeon": e.id}
+		if course != nil {
+			start["course"] = course.ID
 		}
 		c := cs[i]
-		start := map[string]any{"dungeon": e.id, "challenge": c.ID}
+		if c == nil {
+			return m.call(menuStart, start), nil
+		}
+		start["challenge"] = c.ID
 		if c.Ask == "" {
 			return m.call(menuStart, start), nil
 		}
 		m.answer = func(_ int, text string, ok bool) (MenuReply, error) {
 			n, err := strconv.Atoi(strings.TrimSpace(text))
 			if !ok || err != nil || n < 1 {
-				return m.challenges(e), nil
+				return m.challenges(e, course), nil
 			}
 			start["challenge_number"] = n
 			return m.call(menuStart, start), nil

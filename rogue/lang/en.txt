@@ -950,3 +950,4 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 30F まで。床に道具は落ちていない。毎階、持ち物が入れ替わる。	To 30F. No items lie on the floors; the items carried change on each floor.
 満腹度が最大まで回復する。	Fills the stomach.
 満腹のときに食べると、最大満腹度が %d 上がる。	\sEaten full, the max fullness goes up by %d.
+縛りなし	No challenge
