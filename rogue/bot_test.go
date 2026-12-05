@@ -1355,9 +1355,11 @@ func TestBotWallsDanger(t *testing.T) {
 	if g.Level.At(rock) != TileRock {
 		t.Skip("no rock left of the room")
 	}
-	// (No free tile of the floor next to both, for it to step out to.)
-	g.Level.set(Point{r.X, r.Y}, TileRock)
-	g.Level.set(Point{r.X, r.Y + 2}, TileRock)
+	// (No free tile of the floor next to both, for it to step out to: a
+	// doorway beside the rock, say.)
+	for _, p := range []Point{{r.X, r.Y}, {r.X, r.Y + 2}, {r.X - 1, r.Y}, {r.X - 1, r.Y + 2}} {
+		g.Level.set(p, TileRock)
+	}
 	m := place(g, deep.Monster("mei2"), rock)
 	g.look()
 	if !outOfReach(g, m) || !slices.Contains(unreached(g), m) || killTurns(g, m) != riskTurns {

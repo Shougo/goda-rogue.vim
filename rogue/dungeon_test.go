@@ -192,7 +192,7 @@ func TestDungeonErrors(t *testing.T) {
 		}, `効果: 草 has no effect "保存"`},
 		{"charges of a grass", func(m fstest.MapFS) {
 			m["items.txt"].Data = append(m["items.txt"].Data, "x\t草\tx\t草\t0\t-\t0\t3\t-\t0\t0\n"...)
-		}, `回数: only staffs, arrows and pots`},
+		}, `回数: only staffs, arrows, pots and food`},
 		{"bad charges", func(m fstest.MapFS) {
 			m["items.txt"].Data = append(m["items.txt"].Data, "x\t杖\tx\t杖\t0\t-\t0\t5-2\t-\t0\t0\n"...)
 		}, `回数: want min-max`},

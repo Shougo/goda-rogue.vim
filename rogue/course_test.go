@@ -383,9 +383,10 @@ func TestBuiltinCourses(t *testing.T) {
 }
 
 // TestBotUsesUp: on the stairs of a course whose items are gone on the
-// floor below, the bot uses what raises what stays: it eats while not
-// full, drinks a known grass of HP (hurt or not), puts the rest in a
-// known pot of 換金; not a grass that raises nothing; then it goes down,
+// floor below, the bot uses what raises what stays: it eats (full too),
+// drinks a known grass of HP (hurt or not) and one that does no harm,
+// puts the rest in a known pot of 換金 (not drinking a grass of
+// confusion); then it goes down,
 // and the money in the pot goes to the purse. On a dungeon that keeps
 // them, it goes down.
 func TestBotUsesUp(t *testing.T) {
@@ -404,25 +405,31 @@ func TestBotUsesUp(t *testing.T) {
 	}
 	onigiri, yakusou, gedoku, kankin, katana := item("onigiri"), item("yakusou"), item("gedoku"), item("kankin"), item("katana")
 	g.Inventory = []*Item{onigiri, yakusou, gedoku, kankin, katana}
-	g.Fullness = g.MaxFullness / 2
 	b := NewBot(BotCareful, 0)
 	uses := func(it *Item, command string) bool {
 		a, _ := b.toStairs(g)
 		return a == "inventory" && len(b.plan) >= 2 && b.plan[0].item == it && b.plan[1].label == command
 	}
+	// Full: the stomach grows.
 	if !uses(onigiri, commandEat) {
-		t.Errorf("hungry: %+v", b.plan)
+		t.Errorf("full: %+v", b.plan)
 	}
 	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it == onigiri })
 	if !uses(yakusou, commandDrink) {
 		t.Errorf("at full HP: %+v", b.plan)
 	}
 	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it == yakusou })
-	// The grass of 解毒 raises nothing: for money.
-	if !uses(kankin, commandPutIn) || b.plan[2].item != gedoku {
+	// The grass of 解毒: it fills a little.
+	if !uses(gedoku, commandDrink) {
+		t.Errorf("a grass: %+v", b.plan)
+	}
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it == gedoku })
+	// Not one that confuses.
+	g.Inventory = append(g.Inventory, item("konran"))
+	if !uses(kankin, commandPutIn) {
 		t.Errorf("cash: %+v", b.plan)
 	}
-	g.putIn(kankin, gedoku)
+	g.putIn(kankin, g.Inventory[len(g.Inventory)-1])
 	g.putIn(kankin, katana)
 	g.putIn(kankin, item("bokutou"))
 	if a, args := b.toStairs(g); a != "stairs" {
@@ -436,7 +443,8 @@ func TestBotUsesUp(t *testing.T) {
 	if err := g.Do("stairs", nil); err != nil {
 		t.Fatal(err)
 	}
-	if cash == 0 || g.Gold != gold+cash {
+	// (And what the new floor gives.)
+	if cash == 0 || g.Gold < gold+cash {
 		t.Errorf("gold %d, then %d (%d in the pot)", gold, g.Gold, cash)
 	}
 	g.Stairs = g.Player
@@ -445,5 +453,40 @@ func TestBotUsesUp(t *testing.T) {
 	g.Dungeon = d
 	if a, args := b.toStairs(g); a != "stairs" {
 		t.Errorf("no course: %s %v", a, args)
+	}
+}
+
+// TestFullnessGrows: food eaten full makes the stomach bigger by its 回数
+// (an onigiri 3, not a rotten one), and a grass drunk fills 5 (Shougo
+// 2026-12-06, as in Shiren).
+func TestFullnessGrows(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	d := g.Dungeon
+	eat := func(id string) {
+		def := d.Item(id)
+		it := &Item{Def: def, Glyph: def.Glyph}
+		g.Inventory = append(g.Inventory, it)
+		g.useItem(it)
+	}
+	max := g.MaxFullness
+	g.Fullness = max
+	eat("onigiri")
+	if g.MaxFullness != max+3 || g.Fullness != g.MaxFullness {
+		t.Errorf("onigiri full: %d/%d", g.Fullness, g.MaxFullness)
+	}
+	g.Fullness = 10
+	eat("onigiri")
+	if g.MaxFullness != max+3 {
+		t.Errorf("onigiri hungry: %d", g.MaxFullness)
+	}
+	g.Fullness = g.MaxFullness
+	eat("kusatta")
+	if g.MaxFullness != max+3 {
+		t.Errorf("rotten: %d", g.MaxFullness)
+	}
+	g.Fullness = 20
+	eat("gedoku")
+	if g.Fullness != 25 {
+		t.Errorf("grass: %d", g.Fullness)
 	}
 }

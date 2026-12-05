@@ -19,9 +19,8 @@ func TestBotOutOfRock(t *testing.T) {
 		g.Seen[i] = true
 	}
 	g.Player = Point{r.X - 1, r.Y}
-	if g.Level.At(g.Player) != TileRock {
-		t.Fatalf("%v is no rock", g.Player)
-	}
+	// (Rock, were it a doorway.)
+	g.Level.set(g.Player, TileRock)
 	b := NewBot(BotCareful, 1)
 	a, args := b.Next(g)
 	if b.rule != "壁から出る" || a != "move" {

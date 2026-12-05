@@ -193,8 +193,10 @@ goes off by itself: standing on it, the inventory lists it (marked
 kind and what it does.
 
 The player gets hungry: the fullness (満腹, on the top line) goes down a
-point every few turns.  Food restores it.  Starving, the player restores
-no HP and loses a point every turn, until it eats or dies.
+point every few turns.  Food restores it; eaten full, the player can hold
+more after (an おにぎり 3 more, a 大きなおにぎり 4).  A grass drunk restores
+5, whatever it does.  Starving, the player restores no HP and loses a point
+every turn, until it eats or dies.
 
 Every action that takes a turn (moving, attacking, waiting, a step of a
 dash) is followed by the turn of the monsters.  Slow monsters act every
@@ -1119,7 +1121,9 @@ The built-in dungeons:
 				50 and 20; the rest a monster), and the
 				chance (%) that the player forgets a kind of
 				item identified on reaching a new floor
-				(階で物忘れ, default 0), and whether every
+				(階で物忘れ, default 0), and the fullness a
+				grass drunk restores (草の満腹度, default
+				5), and whether every
 				item is known (道具の識別: 済み or 未識別,
 				the default): its kind from the start, its
 				upgrade value, charges and curse as it is
@@ -1530,7 +1534,9 @@ The built-in dungeons:
 				The 強さ of arrows is their attack.  回数 is
 				how many times a staff can be waved, how
 				many arrows there are, how many items a pot
-				holds (min-max; - for other items).  印 is
+				holds (min-max), how much more fullness a
+				food eaten full lets the player hold (- for
+				other items).  印 is
 				the ability a weapon or a shield is born
 				with (a seal of seals.txt at its 強さ; - for
 				none): it takes no slot and stays on the

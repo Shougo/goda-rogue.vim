@@ -33,8 +33,9 @@ func TestHungryGhost(t *testing.T) {
 	if g.MaxFullness != rule*minMaxFullness/100 {
 		t.Errorf("max fullness %d at least", g.MaxFullness)
 	}
-	// Eating more than it holds brings some back.
-	g.MaxFullness, g.Fullness = rule-20, rule-20
+	// Eating more than it holds brings some back (not full: full, the
+	// stomach grows first).
+	g.MaxFullness, g.Fullness = rule-20, rule-21
 	command(t, g, carry(g, "onigiri", 0), commandEat)
 	if g.MaxFullness != rule-20+fullnessBack || g.Fullness != g.MaxFullness {
 		t.Errorf("after eating: %d/%d", g.Fullness, g.MaxFullness)

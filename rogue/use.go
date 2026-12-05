@@ -56,8 +56,22 @@ func (g *Game) useItem(it *Item) {
 		g.identify(it)
 	}
 
+	// Food eaten full makes the stomach bigger (its 回数, Shougo
+	// 2026-12-06: as in Shiren); a grass drunk fills a little.
+	// (Bigger first: it fills the new room.)
+	if it.Def.Category == CategoryFood && g.Fullness >= g.MaxFullness && it.Def.Charges[0] > 0 {
+		g.stomach(it.Def.Charges[0])
+	}
 	g.effectOf(it, g.lucky(it, blessed))
+	if it.Def.Category == CategoryGrass {
+		// (Not as food: it brings no lost room back.)
+		g.Fullness = min(g.Fullness+g.Dungeon.Rules.GrassFullness, g.fullnessCap())
+	}
 }
+
+// defaultGrassFullness is the fullness a grass drunk restores, without
+// rules.txt 草の満腹度 (Shougo 2026-12-06).
+const defaultGrassFullness = 5
 
 // choosingEffects are those of the scrolls that ask for an item: the
 // scroll is identified once its effect is had, not when it is read

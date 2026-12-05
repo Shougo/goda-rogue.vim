@@ -187,7 +187,9 @@
 #     換金      money: what a shop would pay for it
 #     変化      another item, of the item table 変化 (item_tables.txt)
 # 回数 is how many times a staff can be waved, how many arrows there are,
-# how many items a pot holds (min-max; - for others).
+# how many items a pot holds (min-max), how much more fullness the player
+# can hold after eating a food full (Shougo 2026-12-06, as in Shiren; -
+# for others).
 # 印 is the ability a weapon, a shield or a bracelet is born with (素の能力: a seal
 # of seals.txt at its strength 強さ; - for none): it takes no slot, and
 # stays when the item is the base of a synthesis; merged into another,
@@ -419,8 +421,8 @@ innotsubo	壺	印の壺	壺	0	印の壺	0	1-2	-	0	3000
 shuuritsubo	壺	修理の壺	壺	0	修理	0	2-3	-	0	800
 nemuritsubo	壺	眠りの壺	壺	0	眠りの壺	0	2-4	-	0	500
 kemuritsubo	壺	煙の壺	壺	0	煙	0	2-4	-	0	400
-onigiri	食	おにぎり	食料	50	満腹	0	-	-	0	100
-ookiionigiri	食	大きなおにぎり	食料	100	満腹	0	-	-	0	200
+onigiri	食	おにぎり	食料	50	満腹	0	3	-	0	100
+ookiionigiri	食	大きなおにぎり	食料	100	満腹	0	4	-	0	200
 kusatta	食	腐ったおにぎり	食料	30	腐った	0	-	-	0	10
-yakionigiri	食	焼きおにぎり	食料	50	焼き	0	-	-	0	150
+yakionigiri	食	焼きおにぎり	食料	50	焼き	0	3	-	0	150
 okane	金	お金	お金	0	-	0	-	-	0	0
