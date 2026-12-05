@@ -265,11 +265,34 @@ func (b *Bot) workOutLeast(g *Game, foot *Item) *Item {
 	return low
 }
 
+// leaks notes the items the bot let fall since its last decision,
+// wearing a bracelet of drops (垂れ流し): carried then, on the floor at its
+// feet now.
+func (b *Bot) leaks(g *Game) {
+	if b.leakedOn != g.Level {
+		b.leaked, b.leakedOn = map[*Item]bool{}, g.Level
+	}
+	if g.wears(EffectDrops) {
+		for _, it := range b.carried {
+			if !slices.Contains(g.Inventory, it) && slices.Contains(g.Items, it) && chebyshev(it.Pos, b.carriedAt) <= 1 {
+				b.leaked[it] = true
+			}
+		}
+	}
+	b.carried, b.carriedAt = append(b.carried[:0], g.Inventory...), g.Player
+}
+
 // wants says whether the bot walks to the item on p: one it would pick
-// up (wanted), or, with a full inventory, one worth a trade.
+// up (wanted), or, with a full inventory, one worth a trade. Not to one
+// it let fall wearing a bracelet of drops (leaks), but food: it would let
+// it fall again, and the bots walked back for them all over the floor,
+// 500 turns, till the wind (on one, it picks it up).
 func (b *Bot) wants(g *Game, p Point) bool {
 	// (Both ways below need an item on p.)
 	if !b.mayHaveItem(g, p) {
+		return false
+	}
+	if it, ok := g.ItemAt(p); ok && b.leakedOn == g.Level && b.leaked[it] && it.Def.Category != CategoryFood {
 		return false
 	}
 	if wanted(g, p) {

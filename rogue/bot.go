@@ -148,6 +148,13 @@ type Bot struct {
 	// wants of every tile they can reach, most with nothing on them.
 	itemTiles    []bool
 	hasItemTiles bool
+	// leaked are the items the bot let fall, wearing a bracelet of drops
+	// (垂れ流し), on the floor leakedOn; carried is what it carried, and
+	// where it was, at its last decision (leaks).
+	leaked    map[*Item]bool
+	leakedOn  *Level
+	carried   []*Item
+	carriedAt Point
 	// gaveUp are the items the bot gave up in a trade on the floor
 	// gaveUpOn: it does not trade for them again (trade).
 	gaveUp   map[*Item]bool
@@ -188,6 +195,7 @@ func (b *Bot) Next(g *Game) (string, []string) {
 	}
 	b.begin()
 	defer func() { b.deciding = false }()
+	b.leaks(g)
 	if b.reckon(g) {
 		// Going round in circles: a random step, onto a floor (not into
 		// the rock, with a bracelet of 壁抜け known or not: the bots died

@@ -983,6 +983,31 @@ func TestBotCrossesLinesRatherThanFarRound(t *testing.T) {
 	}
 }
 
+// TestBotLeavesLeaked: wearing a bracelet of drops, the bot does not walk
+// back for an item it let fall, but food (the bots walked back for them
+// all over the floor, till the wind).
+func TestBotLeavesLeaked(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X + 2, r.Y + 1}
+	wear(g, "taranagashi")
+	staff := carry(g, "bashogae", 0)
+	food := carry(g, "ookiionigiri", 0)
+	b := NewBot(BotCareful, 1)
+	b.leaks(g)
+	for _, it := range []*Item{staff, food} {
+		g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == it })
+		g.land(it, g.Player)
+	}
+	b.leaks(g)
+	g.Player = Point{r.X + 5, r.Y + 1}
+	if b.wants(g, staff.Pos) {
+		t.Errorf("walks back for %s", g.Name(staff))
+	}
+	if !b.wants(g, food.Pos) {
+		t.Errorf("not back for %s", g.Name(food))
+	}
+}
+
 // TestBotNotOntoAllyOnGoods: the bot does not walk onto an ally standing
 // on goods: it would dash there, and a dash stops before an ally, taking
 // no turn (a bot dashed so 3000 times). Onto one on an item of no use, it
