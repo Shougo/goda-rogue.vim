@@ -207,11 +207,14 @@ func (b *Bot) chase(g *Game) (string, []string) {
 // fused steps away from an enemy next to the player that will explode at
 // its next action (AbilityExplode), out of its blast, rather than fight
 // it: the explosion takes half the HP (the bots lost 74 of 149 so). The
-// step keeps clear of the other enemies, if it can.
+// step keeps clear of the other enemies, if it can. Not from one bound
+// (かなしばり), which acts, and so explodes, no more till a blow frees it:
+// a bot kept off one in the way in to a monster house, 760 turns, till
+// the wind (far analyze careful 26, 35F).
 func (b *Bot) fused(g *Game) (string, []string) {
 	var bombs []*Monster
 	for _, m := range g.visibleEnemies() {
-		if m.Fused && chebyshev(m.Pos, g.Player) <= 1 {
+		if m.Fused && m.Bound == 0 && chebyshev(m.Pos, g.Player) <= 1 {
 			bombs = append(bombs, m)
 		}
 	}

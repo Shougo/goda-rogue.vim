@@ -978,6 +978,20 @@ func TestBotFusedStepsAway(t *testing.T) {
 	}
 }
 
+// TestBotFusedBound: a bomb bound (かなしばり) explodes no more till a blow
+// frees it: the bot fights it rather than keep off it (far analyze careful
+// 26 kept off one in a doorway till the wind).
+func TestBotFusedBound(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	g.Player = Point{r.X + 3, r.Y + 2}
+	m := place(g, kind("bakudan1"), g.Player.Add(Point{1, 0}))
+	m.Fused, m.Dozing, m.Bound = true, false, 20
+	b := NewBot(BotCareful, 1)
+	if a, args := b.Next(g); b.rule == "爆発から離れる" {
+		t.Errorf("%s %v [%s]", a, args, b.rule)
+	}
+}
+
 // TestBotCannonHurt: hurt, the bot leaves the lines of a cannon rather
 // than walk to it under its fire.
 func TestBotCannonHurt(t *testing.T) {
