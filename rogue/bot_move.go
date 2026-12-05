@@ -13,7 +13,7 @@ import (
 // wind still far.
 func (b *Bot) rest(g *Game) (string, []string) {
 	// (For a hurt ally too, whatever the bot.)
-	hurtAlly := slices.ContainsFunc(g.allies(), func(a *Monster) bool { return a.HP*10 < a.MaxHP*7 })
+	hurtAlly := slices.ContainsFunc(g.allies(), allyHurt)
 	if !hurtAlly && (b.Style != BotCareful || g.HP*10 >= g.MaxHP*7) {
 		return "", nil
 	}

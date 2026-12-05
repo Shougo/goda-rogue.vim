@@ -847,6 +847,49 @@ func TestBotApproachWaitsOnce(t *testing.T) {
 	}
 }
 
+// TestBotGuardsHurtAlly: the bot goes back to an ally away hurt enough
+// for it to rest for (rest), not one hurt less: it went back to it,
+// explored away, and back again, not resting for it.
+func TestBotGuardsHurtAlly(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X, r.Y + 1}
+	a := place(g, kind("nezumi1"), Point{r.X + 4, r.Y + 1})
+	a.Ally, a.Dozing = true, false
+	b := NewBot(BotCareful, 1)
+	a.HP = a.MaxHP * 9 / 10
+	if act, args := b.guard(g); act != "" {
+		t.Errorf("to an ally hurt little: %s %v", act, args)
+	}
+	a.HP = a.MaxHP / 2
+	if act, _ := b.guard(g); act != "move" {
+		t.Errorf("not to an ally hurt: %s", act)
+	}
+}
+
+// TestBotGuardsFromDoorway: in a doorway, an enemy on an ally next to
+// the player across a corner cannot be struck from there: the bot goes
+// where it can (it went back and forth while its ally was beaten).
+func TestBotGuardsFromDoorway(t *testing.T) {
+	g, r := roomGame(t, 6, 4)
+	door := Point{r.X - 1, r.Y + 1}
+	g.Level.set(door, TileCorridor)
+	g.Level.set(Point{r.X - 1, r.Y + 2}, TileRock)
+	g.Player = door
+	a := place(g, kind("nezumi1"), Point{r.X, r.Y + 1})
+	a.Ally, a.Dozing = true, false
+	m := place(g, kind("nezumi1"), Point{r.X, r.Y + 2})
+	m.Dozing = false
+	g.look()
+	b := NewBot(BotCareful, 1)
+	act, args := b.guard(g)
+	if act != "move" {
+		t.Fatalf("%s %v", act, args)
+	}
+	if p := g.Player.Add(Directions[args[0]]); !g.clearFrom(p, m.Pos.Sub(p)) {
+		t.Errorf("to %v, where it cannot strike %v either", p, m.Pos)
+	}
+}
+
 // TestBotNotOntoAllyOnGoods: the bot does not walk onto an ally standing
 // on goods: it would dash there, and a dash stops before an ally, taking
 // no turn (a bot dashed so 3000 times). Onto one on an item of no use, it

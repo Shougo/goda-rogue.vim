@@ -80,25 +80,39 @@ func (b *Bot) guard(g *Game) (string, []string) {
 		if !m.hostile() || m.Dozing || !b.onAlly(g, m) {
 			continue
 		}
-		// (Next to the player already, fight has it, or it cannot be
-		// struck from here: a corner.)
-		if d := chebyshev(m.Pos, g.Player); d > 1 && d <= guardReach && (near == nil || d < chebyshev(near.Pos, g.Player)) {
+		// (Next to the player already and struck from here, fight has
+		// it. Next to it across a corner, it cannot be struck from
+		// here: on to where it can (from a doorway, a bot went back and
+		// forth while its ally was beaten).)
+		d := chebyshev(m.Pos, g.Player)
+		if d == 1 && g.clearFrom(g.Player, m.Pos.Sub(g.Player)) || d > guardReach {
+			continue
+		}
+		if near == nil || d < chebyshev(near.Pos, g.Player) {
 			near = m
 		}
 	}
 	if near != nil {
-		return b.walk(g, func(p Point) bool { return chebyshev(p, near.Pos) == 1 })
+		return b.walk(g, func(p Point) bool {
+			return chebyshev(p, near.Pos) == 1 && g.clearFrom(p, near.Pos.Sub(p))
+		})
 	}
-	// An ally away (hurt, or any under 仲間を失わない): to it, to keep
-	// together (and rest by it).
+	// An ally away (hurt enough for the bot to rest for it, or any under
+	// 仲間を失わない): to it, to keep together (and rest by it). (Hurt
+	// less, rest does not wait for it: the bot went back to it, explored
+	// away, and back again.)
 	_, keep := g.rule(ChallengeKeepAllies)
 	for _, a := range g.allies() {
-		if (keep || a.HP < a.MaxHP) && chebyshev(a.Pos, g.Player) > 2 && chebyshev(a.Pos, g.Player) <= guardReach {
+		if (keep || allyHurt(a)) && chebyshev(a.Pos, g.Player) > 2 && chebyshev(a.Pos, g.Player) <= guardReach {
 			return b.walk(g, func(p Point) bool { return chebyshev(p, a.Pos) <= 1 })
 		}
 	}
 	return "", nil
 }
+
+// allyHurt says whether the bots rest for the ally a (rest): below 70%
+// of its HP.
+func allyHurt(a *Monster) bool { return a.HP*10 < a.MaxHP*7 }
 
 // guardReach is how far the bot goes to an enemy on an ally.
 const guardReach = 8
