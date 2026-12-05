@@ -333,8 +333,11 @@ func (b *Bot) walk(g *Game, goal func(Point) bool) (string, []string) {
 		return "", nil
 	}
 	// Onto the goods of a shop or an item of no use, a dash: it stops on
-	// them without picking them up (leaving with goods is stealing).
-	if it, ok := g.ItemAt(p); ok && (it.ForSale || useless(g, it)) {
+	// them without picking them up (leaving with goods is stealing). Not
+	// onto an ally: a dash stops before it, taking no turn, where a step
+	// changes places with it (an ally, following, stood on a heavy pot in
+	// the way out of a dead end: the bot waited 700 turns, till the wind).
+	if it, ok := g.ItemAt(p); ok && (it.ForSale || useless(g, it)) && g.MonsterAt(p) == nil {
 		return "dash", []string{directionName(p.Sub(g.Player))}
 	}
 	return "move", []string{directionName(p.Sub(g.Player))}
@@ -545,10 +548,11 @@ func (b *Bot) passable(g *Game, p Point) bool {
 	// (walking into it asks to pay).
 	m := g.MonsterAt(p)
 	if m != nil && m.Ally && g.Visible(p) {
-		// Not onto an ally on goods or an item of no use: walk dashes
-		// onto them, and a dash stops before an ally, taking no turn (a
-		// bot dashed so 3000 times).
-		if it, ok := g.ItemAt(p); ok && (it.ForSale || useless(g, it)) {
+		// Not onto an ally on goods: walk dashes onto them, not to pick
+		// them up, and a dash stops before an ally, taking no turn (a bot
+		// dashed so 3000 times). (Onto one on an item of no use, it
+		// steps: walk.)
+		if it, ok := g.ItemAt(p); ok && it.ForSale {
 			return false
 		}
 	}

@@ -849,9 +849,12 @@ func TestBotApproachWaitsOnce(t *testing.T) {
 
 // TestBotNotOntoAllyOnGoods: the bot does not walk onto an ally standing
 // on goods: it would dash there, and a dash stops before an ally, taking
-// no turn (a bot dashed so 3000 times).
+// no turn (a bot dashed so 3000 times). Onto one on an item of no use, it
+// steps, changing places with it (one in the way out of a dead end kept
+// a bot there till the wind).
 func TestBotNotOntoAllyOnGoods(t *testing.T) {
 	g, r := roomGame(t, 6, 3)
+	g.Player = Point{r.X, r.Y}
 	p := Point{r.X + 1, r.Y}
 	ally := place(g, kind("nezumi1"), p)
 	ally.Ally = true
@@ -859,7 +862,15 @@ func TestBotNotOntoAllyOnGoods(t *testing.T) {
 	if !b.passable(g, p) {
 		t.Fatal("not onto an ally")
 	}
-	g.Items = append(g.Items, &Item{Def: g.Dungeon.Item("yakusou"), Glyph: "草", Pos: p, ForSale: true})
+	pot := &Item{Def: g.Dungeon.Item("futsuu"), Glyph: "壺", Pos: p}
+	g.Items = append(g.Items, pot)
+	if !useless(g, pot) {
+		t.Fatal("an empty pot of use")
+	}
+	if a, _ := b.walk(g, func(q Point) bool { return q == p }); a != "move" {
+		t.Errorf("onto an ally on an item of no use: %s", a)
+	}
+	pot.ForSale = true
 	if b.passable(g, p) {
 		t.Error("onto an ally on goods")
 	}
