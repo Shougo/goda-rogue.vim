@@ -239,6 +239,13 @@ func effectText(def *ItemDef) string {
 	if def.Effect == EffectSenseStairs && def.Strength == 0 {
 		t = phrase("フロアの階段の場所が分かる。")
 	}
+	if def.Effect == EffectFood && def.Strength >= mostFullness {
+		// (The giant onigiri: as much as the stomach holds.)
+		t = phrase("満腹度が最大まで回復する。")
+	}
+	if def.Category == CategoryFood && def.Charges[0] > 0 {
+		return withPrefix(def.Category, withStrength(t, def.Strength)) + trf("満腹のときに食べると、最大満腹度が %d 上がる。", def.Charges[0])
+	}
 	return withPrefix(def.Category, withStrength(t, def.Strength))
 }
 

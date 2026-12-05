@@ -53,8 +53,9 @@ import (
 //
 //	床の道具	0
 //
-// The items of an island are no more than it; those of a monster house,
-// a shop or hidden ones are as they are.
+// The items of an island are no more than it; with 0, there are no
+// guaranteed items either (guaranteed_items.txt); those of a monster
+// house, a shop or hidden ones are as they are.
 
 // Course is a course of a dungeon.
 type Course struct {

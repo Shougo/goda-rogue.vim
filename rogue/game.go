@@ -440,8 +440,14 @@ func (g *Game) populate(rng *rand.Rand, rooms []int, start int) {
 	if c.Shop > 0 && rng.IntN(100) < c.Shop {
 		g.openShop(rng, rooms, start)
 	}
-	// The guaranteed items: free, so not in the shop.
-	for _, id := range g.guaranteed[g.Depth] {
+	// The guaranteed items: free, so not in the shop. None where a
+	// course leaves no items on the floors (床の道具 0, Shougo
+	// 2026-12-06: as its description says).
+	guaranteed := g.guaranteed[g.Depth]
+	if co := d.course; co != nil && co.FloorItems && co.MaxFloorItem == 0 {
+		guaranteed = nil
+	}
+	for _, id := range guaranteed {
 		if pos, ok := g.find(func() Point { return g.spot(rng, rooms) }, needFree|needNoShop); ok {
 			g.Items = append(g.Items, g.newItemOf(rng, d.Item(id), pos))
 		}

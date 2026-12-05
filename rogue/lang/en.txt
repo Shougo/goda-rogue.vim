@@ -948,3 +948,5 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 31F から 50F。31F に着いたくらいの装備で始める。	From 31F to 50F, with the gear of a player who has reached 31F.
 奈落の洞窟を 30F で突破にする。深い階の手前まで。	Clear 奈落の洞窟 at 30F, before the deep floors.
 30F まで。床に道具は落ちていない。毎階、持ち物が入れ替わる。	To 30F. No items lie on the floors; the items carried change on each floor.
+満腹度が最大まで回復する。	Fills the stomach.
+満腹のときに食べると、最大満腹度が %d 上がる。	\sEaten full, the max fullness goes up by %d.

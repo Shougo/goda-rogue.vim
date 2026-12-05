@@ -244,7 +244,7 @@ func TestCourseSupply(t *testing.T) {
 }
 
 // TestCourseFloorItems: 床の道具 sets the items lying on a floor; none
-// with 0 (but those of a monster house or a shop).
+// with 0, nor guaranteed ones (but those of a monster house or a shop).
 func TestCourseFloorItems(t *testing.T) {
 	d := cave()
 	c, err := ParseCourse(d, "f", "コース\tx\n床の道具\t0\n")
@@ -254,7 +254,7 @@ func TestCourseFloorItems(t *testing.T) {
 	for i := range 30 {
 		g := NewGame(d.WithCourse(c), fmt.Sprint(i))
 		for _, it := range g.Items {
-			if g.House >= 0 && g.House == g.Level.RoomAt(it.Pos) || g.inShop(it.Pos) || slices.Contains(g.guaranteed[g.Depth], it.Def.ID) {
+			if g.House >= 0 && g.House == g.Level.RoomAt(it.Pos) || g.inShop(it.Pos) {
 				continue
 			}
 			t.Fatalf("seed %d: %s on the floor", i, it.Def.ID)
@@ -369,7 +369,7 @@ func TestBuiltinCourses(t *testing.T) {
 		}
 	}
 	for _, it := range g.Items {
-		if !g.inShop(it.Pos) && (g.House < 0 || g.House != g.Level.RoomAt(it.Pos)) && !slices.Contains(g.guaranteed[g.Depth], it.Def.ID) {
+		if !g.inShop(it.Pos) && (g.House < 0 || g.House != g.Level.RoomAt(it.Pos)) {
 			t.Errorf("%s on the floor", it.Def.ID)
 		}
 	}
@@ -488,5 +488,43 @@ func TestFullnessGrows(t *testing.T) {
 	eat("gedoku")
 	if g.Fullness != 25 {
 		t.Errorf("grass: %d", g.Fullness)
+	}
+}
+
+// TestGiantOnigiri: the giant onigiri fills the stomach, and eaten full
+// makes it 5 bigger; rarer than the big one, less so in shops.
+func TestGiantOnigiri(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	d := g.Dungeon
+	def := d.Item("kyodaionigiri")
+	g.MaxFullness, g.Fullness = 150, 1
+	it := &Item{Def: def, Glyph: def.Glyph}
+	g.Inventory = append(g.Inventory, it)
+	g.useItem(it)
+	if g.Fullness != 150 || g.MaxFullness != 150 {
+		t.Errorf("hungry: %d/%d", g.Fullness, g.MaxFullness)
+	}
+	it = &Item{Def: def, Glyph: def.Glyph}
+	g.Inventory = append(g.Inventory, it)
+	g.useItem(it)
+	if g.Fullness != 155 || g.MaxFullness != 155 {
+		t.Errorf("full: %d/%d", g.Fullness, g.MaxFullness)
+	}
+	weight := func(table, id string) int {
+		for _, r := range d.ItemTable(table).Items {
+			if r.ID == id {
+				return r.Weight
+			}
+		}
+		return 0
+	}
+	for _, table := range []string{"床", "よろず"} {
+		giant, big := weight(table, "kyodaionigiri"), weight(table, "ookiionigiri")
+		if giant == 0 || giant*2 > big {
+			t.Errorf("%s: giant %d, big %d", table, giant, big)
+		}
+	}
+	if weight("よろず", "kyodaionigiri")*weight("床", "ookiionigiri") <= weight("床", "kyodaionigiri")*weight("よろず", "ookiionigiri") {
+		t.Error("not more in shops")
 	}
 }

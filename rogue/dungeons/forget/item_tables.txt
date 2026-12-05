@@ -184,8 +184,9 @@
 床	3	30	kaifukutsubo	1
 床	1	30	sokonuke	1
 床	1	30	futsuu	2
-床	1	30	onigiri	1
-床	1	30	ookiionigiri	2
+床	1	30	onigiri	3
+床	1	30	ookiionigiri	6
+床	1	30	kyodaionigiri	2
 床	1	30	okane	6
 よろず	1	30	bokutou	2
 よろず	1	30	tetsuken	3
@@ -365,8 +366,9 @@
 よろず	10	30	gousei	3
 よろず	3	30	kaifukutsubo	1
 よろず	1	30	sokonuke	1
-よろず	1	30	onigiri	1
-よろず	1	30	ookiionigiri	2
+よろず	1	30	onigiri	3
+よろず	1	30	ookiionigiri	6
+よろず	1	30	kyodaionigiri	3
 草	1	30	yakusou	5
 草	1	30	otogiri	3
 草	1	9	chikarakusa	1

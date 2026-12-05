@@ -189,8 +189,9 @@
 床	1	30	jakkatsubo	1
 床	1	30	kankin	1
 床	2	30	henka	1
-床	1	30	onigiri	1
-床	1	30	ookiionigiri	2
+床	1	30	onigiri	3
+床	1	30	ookiionigiri	6
+床	1	30	kyodaionigiri	2
 床	1	30	okane	6
 よろず	1	30	bokutou	2
 よろず	1	30	tetsuken	3
@@ -384,8 +385,9 @@
 よろず	1	30	jakkatsubo	1
 よろず	1	30	kankin	1
 よろず	2	30	henka	1
-よろず	1	30	onigiri	1
-よろず	1	30	ookiionigiri	2
+よろず	1	30	onigiri	3
+よろず	1	30	ookiionigiri	6
+よろず	1	30	kyodaionigiri	3
 草	1	30	yakusou	8
 草	1	30	otogiri	5
 草	1	9	chikarakusa	1
@@ -696,8 +698,9 @@
 変化	1	30	metsubushizue	1
 変化	1	30	kanashibarizue	1
 変化	1	30	tonneru	1
-変化	1	30	onigiri	1
-変化	1	30	ookiionigiri	2
+変化	1	30	onigiri	3
+変化	1	30	ookiionigiri	6
+変化	1	30	kyodaionigiri	2
 # 2026-11-28: 解毒草 and seven pots.
 床	5	30	gedoku	1
 よろず	5	30	gedoku	1

@@ -121,11 +121,15 @@ func playerDecision(g *Game, actions []ReplayAction, i int) (decision, int, erro
 	}
 	for {
 		label, item := chosen(g, a)
+		putIn := g.Prompt != nil && g.Prompt.kind == promptPutIn
 		if err := g.replayAction(a); err != nil {
 			return dc, i, err
 		}
 		i++
 		switch {
+		case item != "" && putIn:
+			// What is put in the pot (as botDecision names it).
+			dc.With += "に" + item
 		case item != "":
 			dc.With = item
 		case label != "":
@@ -149,7 +153,7 @@ func chosen(g *Game, a ReplayAction) (label, item string) {
 	if _, err := fmt.Sscan(a.Args[0], &c); err != nil || c < 0 || c >= len(p.Choices) {
 		return "", ""
 	}
-	if p.kind == promptInventory && c < len(p.items) && p.items[c] >= 0 && p.items[c] < len(g.Inventory) {
+	if (p.kind == promptInventory || p.kind == promptPutIn) && c < len(p.items) && p.items[c] >= 0 && p.items[c] < len(g.Inventory) {
 		item = g.Name(g.Inventory[p.items[c]])
 	}
 	return p.Choices[c], item

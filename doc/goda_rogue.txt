@@ -980,8 +980,9 @@ What does not fit in the inventory is not given; money adds to the gold.
 With 毎階, the money carried (in a pot too) goes to the gold before the
 items are gone.
 The items lying on a floor may be fewer (床の道具): a number or min-max, as
-道具の数 of floors.txt, 0 for none; an island then holds no more.  Those of
-a monster house, a shop and the hidden ones are as they are: >
+道具の数 of floors.txt, 0 for none; an island then holds no more, and with
+0 there are no guaranteed items (guaranteed_items.txt) either.  Those of a
+monster house, a shop and the hidden ones are as they are: >
 	床の道具	0
 <
 A level with no 経験値 starts with the least EXP of the level, and with no

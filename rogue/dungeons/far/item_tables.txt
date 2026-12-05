@@ -181,8 +181,9 @@
 床	3	99	kaifukutsubo	1
 床	1	99	sokonuke	1
 床	1	99	futsuu	2
-床	1	99	onigiri	1
-床	1	99	ookiionigiri	2
+床	1	99	onigiri	3
+床	1	99	ookiionigiri	6
+床	1	99	kyodaionigiri	2
 床	1	99	okane	6
 よろず	1	99	bokutou	2
 よろず	1	99	tetsuken	3
@@ -364,8 +365,9 @@
 よろず	10	99	gousei	3
 よろず	3	99	kaifukutsubo	1
 よろず	1	99	sokonuke	1
-よろず	1	99	onigiri	1
-よろず	1	99	ookiionigiri	2
+よろず	1	99	onigiri	3
+よろず	1	99	ookiionigiri	6
+よろず	1	99	kyodaionigiri	3
 草	1	99	yakusou	5
 草	1	99	otogiri	3
 草	1	9	chikarakusa	1
