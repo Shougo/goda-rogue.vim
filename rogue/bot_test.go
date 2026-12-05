@@ -928,6 +928,61 @@ func TestBotChasesAcrossCorner(t *testing.T) {
 	}
 }
 
+// TestBotCrossesLinesRatherThanFarRound: the bot fit goes through the
+// lines of a cannon rather than far round them (a bot walked 79 steps
+// round to stairs 5 steps off, lost sight of the cannon, and came back);
+// round them when it is hurt.
+func TestBotCrossesLinesRatherThanFarRound(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	if r.Y+r.H+12 >= g.Level.H || r.X+9 >= g.Level.W || r.X < 1 {
+		t.Skip("no room below")
+	}
+	at := func(x, y int) Point { return Point{r.X + x, r.Y + y} }
+	// The room walled in, a wall across it with a gap on the line of a
+	// cannon, and a long way round below.
+	for y := -1; y <= 14; y++ {
+		for x := -1; x <= 8; x++ {
+			if y < 0 || y > 2 || x < 0 || x > 7 {
+				g.Level.set(at(x, y), TileRock)
+			}
+		}
+	}
+	g.Level.set(at(2, 0), TileRock)
+	g.Level.set(at(2, 2), TileRock)
+	for y := 3; y <= 10; y++ {
+		g.Level.set(at(0, y), TileCorridor)
+		g.Level.set(at(3, y), TileCorridor)
+	}
+	for x := 1; x <= 2; x++ {
+		g.Level.set(at(x, 10), TileCorridor)
+	}
+	g.Player = at(0, 1)
+	m := place(g, kind("houdai1"), at(7, 1))
+	m.Dozing = false
+	g.HP, g.MaxHP = 100, 100
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	b := NewBot(BotCareful, 1)
+	goal := func(p Point) bool { return p == at(3, 2) }
+	if !b.lines(g)[at(2, 1)] {
+		t.Fatal("the gap is not on its line")
+	}
+	_, n, ok := b.routeAvoiding(g, goal, b.lines(g))
+	_, d, _ := b.routeAvoiding(g, goal, nil)
+	if !ok || n <= detourMax(d) {
+		t.Fatalf("round %d (%v), through %d", n, ok, d)
+	}
+	if p, k, _ := b.route(g, goal); k != d {
+		t.Errorf("round the lines (%d steps, %v) rather than through (%d)", k, p, d)
+	}
+	g.HP = 40
+	b = NewBot(BotCareful, 1)
+	if _, k, _ := b.route(g, goal); k != n {
+		t.Errorf("hurt, through the lines (%d steps) rather than round (%d)", k, n)
+	}
+}
+
 // TestBotNotOntoAllyOnGoods: the bot does not walk onto an ally standing
 // on goods: it would dash there, and a dash stops before an ally, taking
 // no turn (a bot dashed so 3000 times). Onto one on an item of no use, it

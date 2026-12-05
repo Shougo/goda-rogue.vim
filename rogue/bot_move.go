@@ -350,15 +350,28 @@ func (b *Bot) walk(g *Game, goal func(Point) bool) (string, []string) {
 // returns the first step toward it and how many steps it is away.
 func (b *Bot) route(g *Game, goal func(Point) bool) (Point, int, bool) {
 	// Around the lines of an enemy that charges, pulls or shoots, if
-	// there is a way: on one, it reaches the player from afar.
+	// there is a way: on one, it reaches the player from afar. Not far
+	// round, the bot fit (detourMax), but by the keepers where it may blow
+	// up (passBy): a bot walked 79 steps round a cannon's lines to stairs
+	// 5 steps off, lost sight of the cannon on the way, and came back.
 	lines := b.lines(g)
-	if len(lines) > 0 {
-		if p, n, ok := b.routeAvoiding(g, goal, lines); ok {
-			return p, n, true
-		}
+	if len(lines) == 0 {
+		return b.routeAvoiding(g, goal, nil)
 	}
-	return b.routeAvoiding(g, goal, nil)
+	p, n, ok := b.routeAvoiding(g, goal, lines)
+	if ok && (b.passBy == g.Level || g.HP*2 < g.MaxHP) {
+		return p, n, true
+	}
+	q, m, direct := b.routeAvoiding(g, goal, nil)
+	if ok && (!direct || n <= detourMax(m)) {
+		return p, n, true
+	}
+	return q, m, direct
 }
+
+// detourMax is how many steps the bots go round the lines of enemies
+// for a way of n steps through them.
+func detourMax(n int) int { return 2*n + 10 }
 
 // lines is reachLines, and keepersNear where the bot passes by them (it
 // walks round them too, if it can), worked out once an action.
