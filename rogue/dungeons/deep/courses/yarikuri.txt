@@ -1,9 +1,10 @@
 # 30 floors of 奈落 as the やりくり上手 of Shiren 6 (Shougo 2026-12-06):
 # nothing lies on the floors; on each, the items carried are gone and
-# others are given, known and not cursed, a weapon or a shield worn.
+# others are given, known and not cursed, a weapon and a shield worn.
 コース	やりくり
 説明	30F まで。床に道具は落ちていない。毎階、持ち物が入れ替わる。
 突破	30
 床の道具	0
-支給	毎階	武具	2	呪いなし 装備
+支給	毎階	武具	1	識別 呪いなし 装備 種類=武器
+支給	毎階	武具	1	識別 呪いなし 装備 種類=盾
 支給	毎階	床	6	識別 呪いなし

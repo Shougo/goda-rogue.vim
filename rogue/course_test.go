@@ -236,7 +236,7 @@ func TestCourseSupply(t *testing.T) {
 			}
 		}
 	}
-	for _, bad := range []string{"支給\t最後\t床\t3", "支給\t最初\tなし\t3", "支給\t最初\t床\t0", "支給\t最初\t床\t3\t祝福"} {
+	for _, bad := range []string{"支給\t最後\t床\t3", "支給\t最初\tなし\t3", "支給\t最初\t床\t0", "支給\t最初\t床\t3\t祝福", "支給\t最初\t草\t1\t種類=武器"} {
 		if _, err := ParseCourse(d, "x", "コース\tx\n"+bad+"\n"); err == nil {
 			t.Errorf("%q taken", bad)
 		}
@@ -350,9 +350,23 @@ func TestBuiltinCourses(t *testing.T) {
 	if g.equipped(CategoryWeapon) == nil || g.equipped(CategoryShield) == nil {
 		t.Error("not armed")
 	}
-	g = NewGame(d.WithCourse(d.Course("yarikuri")), "b")
-	if g.equipped(CategoryWeapon) == nil && g.equipped(CategoryShield) == nil {
-		t.Error("nothing worn")
+	for _, id := range []string{"ookiionigiri", "otogiri", "yakusou"} {
+		if !g.identified[id] {
+			t.Errorf("%s not identified", id)
+		}
+	}
+	// やりくり: a weapon and a shield worn and known, on each floor (Muse's
+	// play: two shields, one left unworn).
+	for i := range 10 {
+		g = NewGame(d.WithCourse(d.Course("yarikuri")), fmt.Sprint(i))
+		for _, c := range []Category{CategoryWeapon, CategoryShield} {
+			if it := g.equipped(c); it == nil || g.unknown(it) {
+				t.Errorf("seed %d: %s %v", i, c, it)
+			}
+		}
+		if slices.ContainsFunc(g.Inventory, g.unknown) {
+			t.Errorf("seed %d: an item not known", i)
+		}
 	}
 	for _, it := range g.Items {
 		if !g.inShop(it.Pos) && (g.House < 0 || g.House != g.Level.RoomAt(it.Pos)) && !slices.Contains(g.guaranteed[g.Depth], it.Def.ID) {

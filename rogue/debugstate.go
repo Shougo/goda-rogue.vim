@@ -43,8 +43,8 @@ import (
 // is made as usual (by the seed), and what the file lists is added.
 //
 // The attributes of an item: +N or -N (upgrade value), 印=会,錆 (seals),
-// 枠+N (more slots), 装備, 祝福, 呪い, 識別 (its upgrade and charges
-// known), 回数=N or 容量=N (charges), 数=N (arrows), 金額=N (money),
+// 枠+N (more slots), 装備, 祝福, 呪い, 識別 (its kind, upgrade and
+// charges known), 回数=N or 容量=N (charges), 数=N (arrows), 金額=N (money),
 // 中身=id;id (in a pot), 売り物, 貼りつき, ミミック=id (a mimic hidden as
 // it). Of a monster: 眠り, 仲間, HP=N, its states (below), 速さ=鈍足,
 // 通常, 倍速 or 移動倍速 (other than its kind's, as look names them), 怒り (enraged), 逃げ
@@ -503,7 +503,10 @@ func (g *Game) stateItem(fields []string, p Point) (*Item, error) {
 		case k == "呪い":
 			it.Cursed, it.CurseTold = true, true
 		case k == "識別":
+			// Its kind too (Muse's play of a course, 2026-12-06: the
+			// grasses given as known came unidentified).
 			it.Known = true
+			g.identified[def.ID] = true
 		case k == "回数" || k == "容量":
 			it.Charges, err = num()
 		case k == "数":

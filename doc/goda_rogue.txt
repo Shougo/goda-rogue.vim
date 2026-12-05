@@ -967,11 +967,12 @@ Items may be drawn too (支給): N of an item table of the dungeon
 floor, where the items carried from the floor before are gone (on the first
 floor, over what the player starts with); 識別 makes them known, 呪いなし
 none cursed, 装備 wears a weapon, a shield or a bracelet where none of its
-kind is worn (a start with gear drawn, from a table of weapons and shields
-of category_tables.txt): >
+kind is worn (a start with gear drawn), and 種類=武器 draws only the items
+of that category of the table: >
 	支給	最初	床	4	識別
 	支給	毎階	床	12	識別 呪いなし
-	支給	最初	初期装備	2	呪いなし 装備
+	支給	最初	武具	1	呪いなし 装備 種類=武器
+	支給	最初	武具	1	呪いなし 装備 種類=盾
 <
 What does not fit in the inventory is not given; money adds to the gold.
 The items lying on a floor may be fewer (床の道具): a number or min-max, as
@@ -1815,14 +1816,14 @@ file lists; without one, the floor 階 is made as usual and what the file
 lists is added to it.  The lines of 持ち物 replace the items carried.
 
 The attributes of an item: +N or -N (the upgrade value), 印=会,錆 (seals),
-枠+N (more slots), 装備, 祝福, 呪い, 識別 (its value and charges known),
+枠+N (more slots), 装備, 祝福, 呪い, 識別 (its kind, value and charges known),
 回数=N or 容量=N (the charges of a staff, the room of a pot), 数=N (arrows),
-金額=N (money), 中身=id;id (in a pot), 売り物, 貼りつき, ミミック=id (a
-mimic hidden as it).  Of a monster: 眠り, 仲間, HP=N, its states (below),
-速さ=鈍足, 通常, 倍速 or 移動倍速 (other than its kind's), 怒り (enraged by
-its ability; 怒り=N is the state), 逃げ (fled), 導火 (about to explode),
-ハウス (of the monster house), 店主 with 家=x,y and 戸=x,y (its place and the
-door it guards), 敵対 (an angry shopkeeper).  Of a trap: 見える.
+金額=N (money), 中身=id;id (in a pot), 売り物, 貼りつき, ミミック=id (a mimic
+hidden as it).  Of a monster: 眠り, 仲間, HP=N, its states (below), 速さ=鈍足,
+通常, 倍速 or 移動倍速 (other than its kind's), 怒り (enraged by its ability;
+怒り=N is the state), 逃げ (fled), 導火 (about to explode), ハウス (of the
+monster house), 店主 with 家=x,y and 戸=x,y (its place and the door it
+guards), 敵対 (an angry shopkeeper).  Of a trap: 見える.
 
 The states, of a monster or of the player (the line 状態): 混乱=N, 鈍足=N,
 倍速=N, 睡眠=N, 封印, 目つぶし=N, かなしばり=N, 同士討ち=N, 空振り=N, 無敵=N,

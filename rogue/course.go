@@ -43,7 +43,8 @@ import (
 // carried from the floor before are gone (on the first, it gives them
 // over what the player starts with). 識別: their kinds and numbers known;
 // 呪いなし: none cursed; 装備: a weapon, a shield or a bracelet worn where
-// none of its kind is (for a start with gear drawn). What does not fit in the inventory is not
+// none of its kind is (for a start with gear drawn); 種類=武器: only the
+// items of that category of the table. What does not fit in the inventory is not
 // given; money adds to the gold.
 //
 // The items lying on a floor may be fewer (床の道具, Shougo 2026-12-06),
@@ -81,6 +82,9 @@ type Supply struct {
 	// Equip: a weapon, a shield or a bracelet is worn, where nothing
 	// of its kind is (装備, Shougo 2026-12-06).
 	Equip bool
+	// Category, if set, is the only category drawn of the table (種類=,
+	// Muse's play, 2026-12-06: two shields of 武具 left one unworn).
+	Category Category
 }
 
 // parseSupply reads a line 支給 of a course of d.
@@ -106,15 +110,21 @@ func parseSupply(d *Dungeon, l stateLine) (Supply, error) {
 	}
 	s.N = n
 	for _, a := range l.fields[3:] {
-		switch a {
-		case "識別":
+		switch {
+		case a == "識別":
 			s.Identify = true
-		case "呪いなし":
+		case a == "呪いなし":
 			s.NoCurses = true
-		case "装備":
+		case a == "装備":
 			s.Equip = true
+		case strings.HasPrefix(a, "種類="):
+			c := Category(strings.TrimPrefix(a, "種類="))
+			if !slices.ContainsFunc(d.ItemTable(s.Table).Categories, func(r CategoryRow) bool { return r.Category == c }) {
+				return s, fmt.Errorf("no %q in the item table %q", c, s.Table)
+			}
+			s.Category = c
 		default:
-			return s, fmt.Errorf("識別, 呪いなし or 装備, not %q", a)
+			return s, fmt.Errorf("識別, 呪いなし, 装備 or 種類=, not %q", a)
 		}
 	}
 	return s, nil
@@ -139,7 +149,12 @@ func (g *Game) supply(each bool) {
 		}
 		t := g.Dungeon.ItemTable(s.Table)
 		for range s.N {
-			def := t.pick(rng, g.Dungeon, g.Depth)
+			var def *ItemDef
+			if s.Category != "" {
+				def = t.pickOf(rng, g.Dungeon, g.Depth, s.Category)
+			} else {
+				def = t.pick(rng, g.Dungeon, g.Depth)
+			}
 			if def == nil {
 				continue
 			}
