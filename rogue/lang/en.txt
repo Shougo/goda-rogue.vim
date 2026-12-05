@@ -919,6 +919,7 @@ Bot の冒険を見る	Watch a bot run
 キーが割り当てられていません。:help goda-rogue-examples を見てください。	No keys are mapped. See :help goda-rogue-examples.
 冒険を中断した。	You suspended the run.
 goda_rogue#start() で再開できる。	goda_rogue#start() resumes it.
+冒険をしていない。goda_rogue#start() で始めるか、再開できる。	No run is going on. goda_rogue#start() starts or resumes one.
 状態ファイル	State file
 番号（カンマで区切って複数）	Numbers (separated by commas)
 番号（q か空でやめる）	Number (q or nothing to quit)

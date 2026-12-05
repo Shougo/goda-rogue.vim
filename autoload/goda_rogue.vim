@@ -377,6 +377,7 @@ function! goda_rogue#load_state(name = '') abort
     if empty(name)
       let s:complete = s:request('states')
       let name = input(s:tr('状態ファイル') . ': ', '', 'customlist,goda_rogue#_complete_text')
+      call s:clear_cmdline()
       if empty(name)
         return
       endif
@@ -612,6 +613,12 @@ function! goda_rogue#do(action, ...) abort
   endif
   try
     let screen = goda#request('rogue', 'do', a:action, a:000, s:size())
+  catch /no game/
+    " A key of the game buffer with no run (suspended, or one that could
+    " not be resumed): no error, a hint (Muse's play: the error of the
+    " plugin showed as it was).
+    echomsg '[goda-rogue] ' . s:tr('冒険をしていない。goda_rogue#start() で始めるか、再開できる。')
+    return
   catch
     call s:print_error(v:exception)
     return
@@ -680,8 +687,12 @@ function! s:draw(screen) abort
     setlocal sidescrolloff=0
   endif
   call cursor(a:screen.cursor[0], a:screen.cursor[1])
-  if winsaveview().leftcol != 0
-    call winrestview(#{leftcol: 0})
+  " From its first line too: the screen is made for the window's height,
+  " and a window made smaller (the log under it) and back kept it
+  " scrolled, the status line out of sight (Muse's play).
+  let view = winsaveview()
+  if view.leftcol != 0 || view.topline != 1
+    call winrestview(#{leftcol: 0, topline: 1})
   endif
 
   call s:draw_floats(a:screen)
@@ -779,10 +790,12 @@ function! s:read_text(title, default, complete = []) abort
     let s:complete = a:complete
     let text = input(a:title . ': ', a:default,
           \ 'customlist,goda_rogue#_complete_text')
+    call s:clear_cmdline()
     return empty(text) ? v:null : text
   endif
   let cancel = "\x01"
   let text = inputdialog(a:title . ': ', a:default, cancel)
+  call s:clear_cmdline()
   return text ==# cancel ? v:null : text
 endfunction
 
@@ -861,8 +874,15 @@ function! s:input_choices(title, choices, prompt) abort
     else
       call popup_close(win)
     endif
-    redraw
+    call s:clear_cmdline()
   endtry
+endfunction
+
+" Redraw, and empty the command line: a question answered stayed on it,
+" as if it still waited (Muse's play).
+function! s:clear_cmdline() abort
+  redraw
+  echo ''
 endfunction
 
 " Ask to choose one of {choices} on the command line, with the list in a

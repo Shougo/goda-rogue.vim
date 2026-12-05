@@ -391,6 +391,15 @@ function! s:actions() abort
   call s:check('log last', getline('$'), s:last)
   close
   call win_gotoid(game)
+  " The game from its first line, the status line in sight, once the log
+  " is closed (it stayed scrolled: Muse's play).
+  " (Scrolled as a window made smaller and back leaves it. Neovim: Vim
+  " without a screen keeps the cursor line on top.)
+  if has('nvim')
+    call winrestview(#{topline: 5})
+    call goda_rogue#do('redraw')
+    call s:check('game from its first line after the log', winsaveview().topline, 1)
+  endif
 
   " The mini-map: a popup / floating window, toggled.
   let status = s:status()
@@ -476,7 +485,7 @@ function! s:replays() abort
   call goda_rogue#do('suspend')
   call s:check('suspended', getline(2), '  冒険を中断した。')
   call goda_rogue#do('wait')
-  call s:check('no game after suspending', execute('messages') =~# 'no game', 1)
+  call s:check('no game after suspending', execute('messages') =~# '冒険をしていない', 1)
 
   " Starting again offers to resume it.
   let g:goda_rogue#prompt_func = function('s:fake_prompt')
