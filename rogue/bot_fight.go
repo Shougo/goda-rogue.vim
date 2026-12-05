@@ -146,6 +146,38 @@ func (b *Bot) await(g *Game) (string, []string) {
 	return "", nil
 }
 
+// arriveTurns is how many turns the bots wait on a floor they have come
+// down to, in a room.
+const arriveTurns = 5
+
+// arrive waits a few turns on coming down to a floor where monsters of
+// 壁抜け appear (wallsHere; not on 1F, where the run starts, nor on the
+// last, where the stairs end it), in a room (not a shop: by the shopkeeper): the
+// monsters awake come to the player there, where it fights them one by
+// one, not in a corridor, where those of 壁抜け strike from the rock out
+// of its reach (Shougo, 2026-12-06).
+func (b *Bot) arrive(g *Game) (string, []string) {
+	if g.Depth == 1 || g.Depth >= g.Dungeon.Floors || g.FloorTurns >= arriveTurns || g.Level.RoomAt(g.Player) < 0 || g.entrance(g.Player) || g.inShop(g.Player) || !wallsHere(g) {
+		return "", nil
+	}
+	return "wait", nil
+}
+
+// wallsHere says whether monsters of 壁抜け appear on the floor, by its
+// list of monsters (showBestiary) as a player would (Shougo, 2026-12-06:
+// waiting is for them only).
+func wallsHere(g *Game) bool {
+	defs, _ := g.Dungeon.FloorKinds(g.Depth)
+	for _, d := range defs {
+		for _, a := range d.Abilities {
+			if a.Name == AbilityWalls {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // awaitOn starts the enemies awaited (await, approach) afresh on a new
 // floor.
 func (b *Bot) awaitOn(g *Game) {

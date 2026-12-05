@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"reflect"
@@ -1382,6 +1383,65 @@ func TestBotWallsDanger(t *testing.T) {
 	b := NewBot(BotCareful, 1)
 	if d := fightDeath(g, b.threats(g), g.HP, 0); d < b.risk() {
 		t.Errorf("a chance of dying of %.2f with %d HP", d, g.HP)
+	}
+}
+
+// TestBotArrive: come down to a floor where monsters of 壁抜け appear,
+// in a room, the bot waits a few turns, not in a corridor nor later.
+func TestBotArrive(t *testing.T) {
+	g, r := roomGame(t, 5, 3)
+	g.Player = Point{r.X + 2, r.Y + 1}
+	g.FloorTurns = 0
+	b := NewBot(BotCareful, 1)
+	if a, _ := b.arrive(g); a != "" {
+		t.Errorf("%q on 1F", a)
+	}
+	// A floor without monsters of 壁抜け (none in the cave), and one with
+	// (deep).
+	g.Depth = 2
+	if a, _ := b.arrive(g); a != "" {
+		t.Errorf("%q in the cave", a)
+	}
+	deep, err := LoadBuiltin("deep")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.Dungeon = deep
+	without, with := 0, 0
+	for f := 2; f < g.Dungeon.Floors; f++ {
+		g.Depth = f
+		if wallsHere(g) {
+			with = cmp.Or(with, f)
+		} else {
+			without = cmp.Or(without, f)
+		}
+	}
+	if without > 0 {
+		g.Depth = without
+		if a, _ := b.arrive(g); a != "" {
+			t.Errorf("%q on %dF, without monsters of 壁抜け", a, without)
+		}
+	}
+	if with == 0 {
+		t.Fatal("no floor of deep with monsters of 壁抜け")
+	}
+	g.Depth = with
+	if a, _ := b.arrive(g); a != "wait" {
+		t.Errorf("%q on arriving", a)
+	}
+	g.FloorTurns = arriveTurns
+	if a, _ := b.arrive(g); a != "" {
+		t.Errorf("%q after %d turns", a, arriveTurns)
+	}
+	g.FloorTurns = 0
+	for i, tile := range g.Level.Tiles {
+		if tile == TileCorridor {
+			g.Player = Point{i % g.Level.W, i / g.Level.W}
+			break
+		}
+	}
+	if a, _ := b.arrive(g); a != "" {
+		t.Errorf("%q in a corridor", a)
 	}
 }
 
