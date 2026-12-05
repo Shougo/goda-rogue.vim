@@ -40,7 +40,8 @@ import (
 //	支給	毎階	やりくり	12	識別 呪いなし
 //
 // 最初 gives them as the run starts; 毎階 on each floor, where the items
-// carried from the floor before are gone (on the first, it gives them
+// carried from the floor before are gone, but money (carried, or in a
+// pot) to the purse (on the first, it gives them
 // over what the player starts with). 識別: their kinds and numbers known;
 // 呪いなし: none cursed; 装備: a weapon, a shield or a bracelet worn where
 // none of its kind is (for a start with gear drawn); 種類=武器: only the
@@ -216,6 +217,15 @@ func (g *Game) resupply() {
 		return
 	}
 	if g.Depth > c.Start {
+		// The money carried, in a pot too, goes to the purse: the
+		// money stays (Shougo 2026-12-06).
+		for _, it := range g.Inventory {
+			for _, x := range append([]*Item{it}, it.Contents...) {
+				if x.Def.Category == CategoryMoney {
+					g.Gold += x.Amount
+				}
+			}
+		}
 		g.Inventory = nil
 	}
 	g.supply(true)

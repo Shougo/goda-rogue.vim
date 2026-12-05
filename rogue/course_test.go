@@ -383,9 +383,11 @@ func TestBuiltinCourses(t *testing.T) {
 }
 
 // TestBotUsesUp: on the stairs of a course whose items are gone on the
-// floor below, the bot eats while not full and drinks a known grass of HP
-// while hurt; full and well, or on a dungeon that keeps them, it goes
-// down.
+// floor below, the bot uses what raises what stays: it eats while not
+// full, drinks a known grass of HP (hurt or not), puts the rest in a
+// known pot of 換金; not a grass that raises nothing; then it goes down,
+// and the money in the pot goes to the purse. On a dungeon that keeps
+// them, it goes down.
 func TestBotUsesUp(t *testing.T) {
 	d := cave()
 	c, err := ParseCourse(d, "y", "コース\tx\n支給\t毎階\t床\t1\n")
@@ -395,29 +397,51 @@ func TestBotUsesUp(t *testing.T) {
 	g, _ := roomGame(t, 6, 3)
 	g.Dungeon = d.WithCourse(c)
 	g.Stairs = g.Player
-	onigiri := &Item{Def: d.Item("onigiri"), Glyph: "食"}
-	yakusou := &Item{Def: d.Item("yakusou"), Glyph: "草"}
-	g.identified["onigiri"], g.identified["yakusou"] = true, true
-	g.Inventory = []*Item{onigiri, yakusou}
+	item := func(id string) *Item {
+		g.identified[id] = true
+		def := d.Item(id)
+		return &Item{Def: def, Glyph: def.Glyph, Charges: 3}
+	}
+	onigiri, yakusou, gedoku, kankin, katana := item("onigiri"), item("yakusou"), item("gedoku"), item("kankin"), item("katana")
+	g.Inventory = []*Item{onigiri, yakusou, gedoku, kankin, katana}
 	g.Fullness = g.MaxFullness / 2
-	g.HP = g.MaxHP - 1
 	b := NewBot(BotCareful, 0)
 	uses := func(it *Item, command string) bool {
 		a, _ := b.toStairs(g)
-		return a == "inventory" && len(b.plan) == 2 && b.plan[0].item == it && b.plan[1].label == command
+		return a == "inventory" && len(b.plan) >= 2 && b.plan[0].item == it && b.plan[1].label == command
 	}
 	if !uses(onigiri, commandEat) {
 		t.Errorf("hungry: %+v", b.plan)
 	}
-	g.Fullness = g.MaxFullness
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it == onigiri })
 	if !uses(yakusou, commandDrink) {
-		t.Errorf("hurt: %+v", b.plan)
+		t.Errorf("at full HP: %+v", b.plan)
 	}
-	g.HP = g.MaxHP
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it == yakusou })
+	// The grass of 解毒 raises nothing: for money.
+	if !uses(kankin, commandPutIn) || b.plan[2].item != gedoku {
+		t.Errorf("cash: %+v", b.plan)
+	}
+	g.putIn(kankin, gedoku)
+	g.putIn(kankin, katana)
+	g.putIn(kankin, item("bokutou"))
 	if a, args := b.toStairs(g); a != "stairs" {
-		t.Errorf("well: %s %v", a, args)
+		t.Errorf("pot full: %s %v", a, args)
 	}
-	g.Fullness, g.HP = 1, 1
+	gold := g.Gold
+	cash := 0
+	for _, it := range kankin.Contents {
+		cash += it.Amount
+	}
+	if err := g.Do("stairs", nil); err != nil {
+		t.Fatal(err)
+	}
+	if cash == 0 || g.Gold != gold+cash {
+		t.Errorf("gold %d, then %d (%d in the pot)", gold, g.Gold, cash)
+	}
+	g.Stairs = g.Player
+	g.Fullness = 1
+	g.Inventory = []*Item{item("onigiri")}
 	g.Dungeon = d
 	if a, args := b.toStairs(g); a != "stairs" {
 		t.Errorf("no course: %s %v", a, args)

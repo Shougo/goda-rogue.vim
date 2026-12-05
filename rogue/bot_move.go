@@ -123,15 +123,16 @@ func (b *Bot) toStairs(g *Game) (string, []string) {
 
 // useUp uses, on the stairs, what it carries that would be gone on the
 // floor below (a course of 支給 毎階, Shougo 2026-12-06: the bot knows the
-// rules of its dungeon), and still does good: the food it can eat while
-// not full, a known grass of HP while hurt, the grasses and scrolls of
-// boost. Not with an enemy in sight that would beat it.
+// rules of its dungeon), for what stays there: its parameters and its
+// money (each use costs a turn, and fullness, for nothing else). The food
+// it can eat while not full; the known grasses that raise a parameter
+// (one of HP raises the max at full HP); a known pot of 換金 for money
+// (the money carried, in a pot too, goes to the purse: resupply). Not
+// merging nor the scrolls of upgrade: the gear is gone too. Not with an
+// enemy in sight that would beat it.
 func (b *Bot) useUp(g *Game) (string, []string) {
 	if !g.losesItems() || g.Sealed || b.threatened(g) {
 		return "", nil
-	}
-	if action, args := b.boost(g); action != "" {
-		return action, args
 	}
 	if g.Fullness < g.MaxFullness {
 		if it := carried(g, func(it *Item) bool {
@@ -140,13 +141,28 @@ func (b *Bot) useUp(g *Game) (string, []string) {
 			return b.use(it, commandEat)
 		}
 	}
-	if g.HP < g.MaxHP {
-		if it := carried(g, func(it *Item) bool { return b.known(g, it, EffectHeal) }); it != nil {
-			return b.use(it, commandDrink)
-		}
+	if it := carried(g, func(it *Item) bool {
+		return it.Def.Category == CategoryGrass && slices.ContainsFunc(raisingGrasses, func(e Effect) bool { return b.known(g, it, e) })
+	}); it != nil {
+		return b.use(it, commandDrink)
+	}
+	pot := carried(g, func(it *Item) bool { return b.known(g, it, EffectCash) })
+	if pot == nil || len(pot.Contents) >= pot.Charges {
+		return "", nil
+	}
+	// (Not a pot: a pot holds none.)
+	if it := carried(g, func(it *Item) bool {
+		return !it.Equipped && it.Def.Category != CategoryMoney && it.Def.Category != CategoryPot
+	}); it != nil {
+		return b.putIn(pot, it)
 	}
 	return "", nil
 }
+
+// raisingGrasses are the effects of the grasses that raise a parameter of
+// the player, which stays on the floor below (useUp): HP (or its max),
+// strength (or its max), the max of HP and fullness, the level.
+var raisingGrasses = []Effect{EffectHeal, EffectStrength, EffectMaxHP, EffectMaxFull, Effect(MagicLevelUp)}
 
 // stairs says whether p looks like stairs to the bot: the stairs or a
 // mimic that looks like them, seen (it cannot tell them apart).

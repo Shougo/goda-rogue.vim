@@ -975,6 +975,8 @@ of that category of the table: >
 	支給	最初	武具	1	呪いなし 装備 種類=盾
 <
 What does not fit in the inventory is not given; money adds to the gold.
+With 毎階, the money carried (in a pot too) goes to the gold before the
+items are gone.
 The items lying on a floor may be fewer (床の道具): a number or min-max, as
 道具の数 of floors.txt, 0 for none; an island then holds no more.  Those of
 a monster house, a shop and the hidden ones are as they are: >
