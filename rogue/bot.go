@@ -96,6 +96,11 @@ type Bot struct {
 	// stuck counts the actions without moving, to get out of a loop.
 	last  Point
 	stuck int
+	// inTurn counts the actions in the turn turnOf of the floor turnOn
+	// (sameTurn).
+	inTurn int
+	turnOf int
+	turnOn *Level
 	// risks remembers whether fights one on one are dangerous.
 	risks map[riskKey]bool
 	// feeding are the monsters of synthesis the bot feeds, and the base
@@ -217,6 +222,14 @@ func (b *Bot) Next(g *Game) (string, []string) {
 			return "move", []string{ways[b.rng.IntN(len(ways))]}
 		}
 	}
+	if b.sameTurn(g) > sameTurnMax {
+		// Rules undoing each other in the turn (one turns to an enemy,
+		// another back to another, a turn taking no turn): a bot did so
+		// for ever, two enemies next to it (2026-12-06). It strikes where
+		// it faces.
+		b.rule = "同じ手番で迷った"
+		return "attack", nil
+	}
 	if action, args := b.decide(g); action != "" {
 		return action, args
 	}
@@ -292,6 +305,19 @@ func (b *Bot) begin() {
 	clear(b.leasts)
 	clear(b.kinds)
 	b.hasItemTiles = false
+}
+
+// sameTurnMax is how many actions the bots take in one turn of the game
+// at most, all taking no turn, before they strike (Next).
+const sameTurnMax = 30
+
+// sameTurn counts the actions of the bot in this turn of the game.
+func (b *Bot) sameTurn(g *Game) int {
+	if g.Turn != b.turnOf || g.Level != b.turnOn {
+		b.turnOf, b.turnOn, b.inTurn = g.Turn, g.Level, 0
+	}
+	b.inTurn++
+	return b.inTurn
 }
 
 // reckon takes the state of g in before a decision: the monsters met,

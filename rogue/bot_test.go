@@ -1384,3 +1384,19 @@ func TestBotWallsDanger(t *testing.T) {
 		t.Errorf("a chance of dying of %.2f with %d HP", d, g.HP)
 	}
 }
+
+// TestBotSameTurn: the bot counts its actions in a turn of the game, and
+// starts over in the next.
+func TestBotSameTurn(t *testing.T) {
+	g, _ := roomGame(t, 3, 3)
+	b := NewBot(BotCareful, 1)
+	for i := 1; i <= 3; i++ {
+		if n := b.sameTurn(g); n != i {
+			t.Fatalf("%d, not %d", n, i)
+		}
+	}
+	g.Turn++
+	if n := b.sameTurn(g); n != 1 {
+		t.Errorf("%d in the next turn", n)
+	}
+}
