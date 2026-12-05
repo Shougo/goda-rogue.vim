@@ -617,3 +617,42 @@ func TestKeeperTakesItsPlace(t *testing.T) {
 		t.Errorf("shopkeeper at %v (place %v), monster at %v", k.Pos, k.home, m.Pos)
 	}
 }
+
+// TestShopDoor: walking in from the doorway of the shop's room greets
+// the player, and walking out to it with goods makes it a thief (the
+// doorway is of the room, not of the shop: it went by the rooms entered,
+// and neither happened).
+func TestShopDoor(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	var door, in Point
+	var dir string
+	for _, d := range g.doors(g.Shop.Room) {
+		for _, name := range clockwise {
+			q := d.Add(Directions[name])
+			if g.inShop(q) && g.MonsterAt(q) == nil && g.clearFrom(d, Directions[name]) {
+				door, in, dir = d, q, name
+			}
+		}
+	}
+	if dir == "" {
+		t.Skip("no doorway")
+	}
+	g.Player = door
+	g.Log = nil
+	if err := g.Do("move", []string{dir}); err != nil || g.Player != in {
+		t.Fatalf("not in: %v at %v", err, g.Player)
+	}
+	if !strings.Contains(strings.Join(g.Log, ""), sayWelcome) {
+		t.Errorf("not greeted: %q", g.Log)
+	}
+	it := pickUpGoods(t, g)
+	// The shopkeepers away from the door, asleep.
+	for _, k := range g.Shop.Keepers {
+		k.Pos, k.Dozing = Point{-5, -5}, true
+	}
+	g.Player = in
+	g.shove(door)
+	if it.ForSale || !g.Shop.Robbed {
+		t.Errorf("out to the doorway with goods, no thief: %q", g.Log)
+	}
+}

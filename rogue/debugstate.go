@@ -57,8 +57,8 @@ import (
 // turns left); of the player only: 攻撃ダウン=N, 防御ダウン=N,
 // パワーアップ=N, 予防, 手ぶら, 千里眼, あかり, 停止, 不死身.
 //
-// The shop: 店 its ID (shops.txt) and its area x,y,w,h; its shopkeepers
-// are the monsters with 店主. The monster house: モンスターハウス x,y (a
+// The shop: 店 its ID (shops.txt) and its area x,y,w,h, and 泥棒 once
+// the player stole from it; its shopkeepers are the monsters with 店主. The monster house: モンスターハウス x,y (a
 // tile of its room), and 見つけた once the player entered it.
 
 // The terrain characters of a state file.
@@ -267,7 +267,8 @@ func (g *Game) stateShop(l stateLine, _ *stateLoad) error {
 	if _, err := fmt.Sscanf(l.fields[1], "%d,%d,%d,%d", &r.X, &r.Y, &r.W, &r.H); err != nil {
 		return fmt.Errorf("x,y,w,h expected: %q", l.fields[1])
 	}
-	g.Shop = &Shop{Def: g.Dungeon.Shop(l.fields[0]), Room: g.Level.RoomAt(Point{r.X, r.Y}), Area: r}
+	g.Shop = &Shop{Def: g.Dungeon.Shop(l.fields[0]), Room: g.Level.RoomAt(Point{r.X, r.Y}), Area: r,
+		Robbed: slices.Contains(l.fields[2:], "泥棒")}
 	return nil
 }
 
@@ -628,7 +629,11 @@ func (g *Game) DumpState() string {
 	}
 	if g.Shop != nil {
 		a := g.Shop.Area
-		fmt.Fprintf(&b, "店\t%s %d,%d,%d,%d\n", g.Shop.Def.ID, a.X, a.Y, a.W, a.H)
+		robbed := ""
+		if g.Shop.Robbed {
+			robbed = " 泥棒"
+		}
+		fmt.Fprintf(&b, "店\t%s %d,%d,%d,%d%s\n", g.Shop.Def.ID, a.X, a.Y, a.W, a.H, robbed)
 	}
 	if g.House >= 0 {
 		r := g.Level.Rooms[g.House]

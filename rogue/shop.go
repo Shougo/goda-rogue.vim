@@ -33,6 +33,8 @@ type Shop struct {
 	Area Room
 	// Keepers are its shopkeepers.
 	Keepers []*Monster
+	// Robbed says whether the player stole from it (steal).
+	Robbed bool
 }
 
 // The prompts of a shop: paying, selling.
@@ -356,6 +358,7 @@ func (g *Game) sell() {
 // nothing), and they and their guards come after it.
 func (g *Game) steal() {
 	g.say(sayThief)
+	g.Shop.Robbed = true
 	for _, k := range g.Shop.Keepers {
 		k.Angry, k.Hunter, k.Dozing = true, true, false
 	}
@@ -421,7 +424,10 @@ func (g *Game) spawnNear(def *MonsterDef) *Monster {
 }
 
 // enterShop greets the player coming into the shop, and makes it a thief
-// going out of it with what it owes.
+// going out of it with what it owes, however it moved (walking, sent by a
+// staff or a trap). (It went by the rooms entered: the doorway of the
+// shop's room is of the room, not of the shop, and a player walked out of
+// it, or was swapped out, with goods, no thief, 2026-12-05.)
 func (g *Game) enterShop(wasIn bool) {
 	in := g.inShop(g.Player)
 	switch {

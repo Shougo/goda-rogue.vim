@@ -450,11 +450,13 @@ func (g *Game) warp() {
 		return
 	}
 	from := g.Level.RoomAt(g.Player)
+	wasInShop := g.inShop(g.Player)
 	g.Player = p
 	if room := g.Level.RoomAt(p); room != from {
 		g.wake(from)
 		g.wake(room)
 	}
+	g.enterShop(wasInShop)
 	g.look()
 	g.markSafe(p)
 }

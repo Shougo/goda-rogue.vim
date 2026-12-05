@@ -165,9 +165,10 @@ func TestDumpShopState(t *testing.T) {
 	m := g.spawnNear(g.Dungeon.Monster("nezumi1"))
 	m.Confused, m.Bound, m.Enraged, m.Speed = 5, 3, true, SpeedDouble
 	g.Shop.Keepers[0].Angry = true
+	g.Shop.Robbed = true
 	g.Confused, g.PowerUp, g.Prevent, g.Frozen = 4, 20, true, true
 	text := g.DumpState()
-	for _, want := range []string{"店\tyorozu ", "店主 家=", "敵対", "混乱=5", "かなしばり=3", "怒り", "速さ=倍速", "状態\t混乱=4 パワーアップ=20 予防 停止"} {
+	for _, want := range []string{"店\tyorozu ", " 泥棒\n", "店主 家=", "敵対", "混乱=5", "かなしばり=3", "怒り", "速さ=倍速", "状態\t混乱=4 パワーアップ=20 予防 停止"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("no %q in\n%s", want, text)
 		}
@@ -177,7 +178,7 @@ func TestDumpShopState(t *testing.T) {
 	if err := h.Do("debug", []string{"state", text}); err != nil {
 		t.Fatal(err)
 	}
-	if h.Shop == nil || len(h.Shop.Keepers) != len(g.Shop.Keepers) || !h.inShop(h.Shop.Keepers[0].home) {
+	if h.Shop == nil || len(h.Shop.Keepers) != len(g.Shop.Keepers) || !h.inShop(h.Shop.Keepers[0].home) || !h.Shop.Robbed {
 		t.Fatalf("shop %+v", h.Shop)
 	}
 	if again := h.DumpState(); strings.SplitN(again, "\n", 2)[1] != strings.SplitN(text, "\n", 2)[1] {

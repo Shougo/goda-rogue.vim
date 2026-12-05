@@ -1408,8 +1408,8 @@ func (g *Game) step(d Point, pick bool) bool {
 		g.wake(room)
 		g.enterHouse()
 		g.relicGlint()
-		g.enterShop(wasInShop)
 	}
+	g.enterShop(wasInShop)
 	g.look()
 	if t := g.TrapAt(to); t != nil {
 		depth := g.Depth
@@ -1446,8 +1446,8 @@ func (g *Game) shove(to Point) {
 		g.wake(room)
 		g.enterHouse()
 		g.relicGlint()
-		g.enterShop(wasInShop)
 	}
+	g.enterShop(wasInShop)
 	g.look()
 	if t := g.TrapAt(to); t != nil {
 		if g.stepOn(t) {
