@@ -293,7 +293,10 @@ FUNCTIONS                                               *goda-rogue-functions*
                                                           *goda_rogue#start()*
 goda_rogue#start([{options}])
 		Start a new game in the current window, in the buffer
-		"goda-rogue://game" (filetype "goda-rogue").
+		"goda-rogue://game" (filetype "goda-rogue").  The menus
+		before it are shown over a title screen (the buffer
+		"goda-rogue://title"); left, the buffer before it comes
+		back.
 		{options} is a |Dictionary|:
 		  dungeon	The ID of the dungeon (see
 				|goda_rogue#dungeons()|).

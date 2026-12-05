@@ -113,8 +113,17 @@ function! s:messages() abort
 endfunction
 
 function! s:start() abort
-  " Without a dungeon, the game asks which.
+  " Without a dungeon, the game asks which, over the title screen; the
+  " menus left, the buffer before it is back.
   let g:goda_rogue#prompt_func = function('s:fake_prompt')
+  let before = bufnr('%')
+  let s:asked = {}
+  call goda_rogue#start(#{seed: 'e2e'})
+  call s:check('title', bufname('%'), 'goda-rogue://title')
+  call s:check('title version', match(getline(1, '$'), 'goda-rogue\.vim v' . goda_rogue#version()) >= 0, 1)
+  call s:check('title corridor', match(getline(1, '$'), '主．．鼠') >= 0, 1)
+  call s:answer(0)
+  call s:check('title left', bufnr('%'), before)
   let s:asked = {}
   call goda_rogue#start(#{seed: 'e2e'})
   call s:check('dungeon prompt', get(s:asked, 'title', ''),

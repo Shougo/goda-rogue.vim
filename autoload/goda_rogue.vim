@@ -144,7 +144,42 @@ function! goda_rogue#start(options = {}) abort
   if type(get(options, 'seed', '')) == v:t_number
     let options.seed = string(options.seed)
   endif
+  call s:show_title()
   call s:menu('start', options)
+endfunction
+
+" Show the title screen in the current window, under the menus: the
+" buffer it replaces comes back if the menus are left (s:menu_do).
+function! s:show_title() abort
+  if !s:highlighted
+    call s:highlights()
+  endif
+  let bufnr = s:scratch('title')
+  if bufnr('%') != bufnr
+    let s:before_title = bufnr('%')
+  endif
+  try
+    let screen = s:request('title', s:size())
+  catch
+    call s:print_error(v:exception)
+    return
+  endtry
+  execute 'buffer' bufnr
+  setlocal nowrap nolist nonumber norelativenumber nospell
+  setlocal nocursorline nocursorcolumn signcolumn=no foldcolumn=0 colorcolumn=
+  setlocal modifiable
+  silent %delete _
+  call setline(1, screen.lines)
+  setlocal nomodifiable
+  call s:highlight_buffer(bufnr, screen.highlights)
+  call cursor(screen.cursor[0], screen.cursor[1])
+endfunction
+
+" Leave the title screen for the buffer it replaced, if it is shown.
+function! s:leave_title() abort
+  if bufname('%') ==# 'goda-rogue://title' && bufexists(get(s:, 'before_title', -1))
+    execute 'buffer' s:before_title
+  endif
 endfunction
 
 " ---------------------------------------------------------------------------
@@ -196,6 +231,9 @@ function! s:menu_do(reply) abort
     endif
   elseif has_key(reply, 'prompt')
     call s:menu_ask(reply.prompt)
+  else
+    " The menus left: back from the title screen.
+    call s:leave_title()
   endif
 endfunction
 

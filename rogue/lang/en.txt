@@ -941,3 +941,4 @@ goda_rogue#start() で再開できる。	goda_rogue#start() resumes it.
 %sは装備をはぎ取ろうとした。しかし何も起こらなかった。	%s tried to strip your equipment, but nothing happened.
 %sは装備をはぎ取った！	%s stripped your equipment!
 装備している武器・盾・腕輪がすべて外れる（呪われていても外れる）。	The weapon, the shield and the bracelets equipped come off (cursed or not).
+Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim

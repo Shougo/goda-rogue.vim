@@ -189,6 +189,17 @@ func (p *Plugin) handleVersion(ctx context.Context, h sdk.Host, params []any) (a
 	return Version, nil
 }
 
+// handleTitle serves the request title (Handlers).
+func (p *Plugin) handleTitle(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var size Size
+	if err := sdk.DecodeArgs(params, &size); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return sdk.Generic(TitleScreen(size))
+}
+
 // handleDungeons serves the request dungeons (Handlers).
 func (p *Plugin) handleDungeons(ctx context.Context, h sdk.Host, params []any) (any, error) {
 	var list []map[string]any

@@ -620,6 +620,7 @@ func (p *Plugin) watchScreen(size Size) Screen {
 //	bots(): the bots there are: style, name.
 //	compare(path, style): the lines of the comparison of the replay
 //	file with a bot (compare.go).
+//	title(size): the title screen for a window of size (title.go).
 //	step(n, size): watch n more actions of the replay or of the bot (-1:
 //	to the end), and return {screen, done}.
 //	records([path]): the lines that show the records of the file path.
@@ -635,6 +636,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 		"read_state":  p.handleReadState,
 		"dump_state":  p.handleDumpState,
 		"version":     p.handleVersion,
+		"title":       p.handleTitle,
 		"dungeons":    p.handleDungeons,
 		"do":          p.handleDo,
 		"last":        p.handleLast,
