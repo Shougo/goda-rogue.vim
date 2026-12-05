@@ -220,17 +220,24 @@ func section(p Point) int {
 // next to an enemy coming at the player, so that the enemy steps next to
 // it and the player strikes first (the articles on 浜辺の魔洞, shiren2424:
 // lead the enemy, take the first move). A fast enemy acts twice whatever
-// the player does: no waiting for it.
+// the player does: no waiting for it. Nor twice for one that did not
+// come, as await (a bot waited 330 turns for one in a room, seen from its
+// doorway, that did not come).
 func (b *Bot) approach(g *Game, goal func(Point) bool) (string, []string) {
 	action, args := b.walk(g, goal)
 	if action != "move" && action != "dash" || len(args) != 1 {
 		return action, args
 	}
 	p := g.Player.Add(Directions[args[0]])
+	b.awaitOn(g)
 	for _, m := range g.visibleEnemies() {
 		// (Not for one that never moves: it would wait for ever.)
 		// Nor for one that strikes from afar: it does not come.
 		if !m.Dozing && !m.Speed.fast() && !m.still() && !strikesFromAfar(m) && chebyshev(m.Pos, g.Player) == 2 && chebyshev(m.Pos, p) == 1 {
+			if at, ok := b.awaited[m]; ok && at == m.Pos {
+				continue
+			}
+			b.awaited[m] = m.Pos
 			return "wait", nil
 		}
 	}

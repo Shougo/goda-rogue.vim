@@ -828,6 +828,25 @@ func TestBotAwaitsEachOnce(t *testing.T) {
 	}
 }
 
+// TestBotApproachWaitsOnce: walking, the bot waits for an enemy about to
+// step next to it once; not again when it did not come (a bot waited
+// 330 turns for one in a room, seen from its doorway).
+func TestBotApproachWaitsOnce(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	g.HP, g.MaxHP = 999, 999
+	g.Player = Point{r.X, r.Y + 1}
+	m := place(g, kind("nezumi1"), Point{r.X + 2, r.Y})
+	m.Dozing = false
+	goal := func(p Point) bool { return p == Point{r.X + 5, r.Y + 1} }
+	b := NewBot(BotCareful, 1)
+	if a, _ := b.approach(g, goal); a != "wait" {
+		t.Fatalf("%s", a)
+	}
+	if a, _ := b.approach(g, goal); a == "wait" {
+		t.Errorf("waited again for one that did not come")
+	}
+}
+
 // TestBotChasesEagle: the bot does not wait for an eagle a knight's move
 // away, which swoops from there and never comes: it goes next to it.
 func TestBotChasesEagle(t *testing.T) {

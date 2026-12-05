@@ -110,9 +110,7 @@ const guardReach = 8
 // twice for the same one when it did not come: any of them (a bot waited
 // for four that did not come, one after the other, 700 turns).
 func (b *Bot) await(g *Game) (string, []string) {
-	if b.awaitedOn != g.Level {
-		b.awaited, b.awaitedOn = map[*Monster]Point{}, g.Level
-	}
+	b.awaitOn(g)
 	for _, m := range g.visibleEnemies() {
 		if m.Dozing || chebyshev(m.Pos, g.Player) != 2 || !g.sees(m.Pos, g.Player) || m.still() {
 			continue
@@ -132,6 +130,14 @@ func (b *Bot) await(g *Game) (string, []string) {
 		return "wait", nil
 	}
 	return "", nil
+}
+
+// awaitOn starts the enemies awaited (await, approach) afresh on a new
+// floor.
+func (b *Bot) awaitOn(g *Game) {
+	if b.awaitedOn != g.Level {
+		b.awaited, b.awaitedOn = map[*Monster]Point{}, g.Level
+	}
 }
 
 // reachAt strikes m, coming two tiles away on a line, with a weapon of 間合い
