@@ -971,6 +971,11 @@ none cursed: >
 	支給	毎階	床	12	識別 呪いなし
 <
 What does not fit in the inventory is not given; money adds to the gold.
+The items lying on a floor may be fewer (床の道具): a number or min-max, as
+道具の数 of floors.txt, 0 for none; an island then holds no more.  Those of
+a monster house, a shop and the hidden ones are as they are: >
+	床の道具	0
+<
 A level with no 経験値 starts with the least EXP of the level.  A course is
 another game: the same seed makes other floors than the dungeon's.  The
 replay keeps the course as it was, and the record its name (the best runs

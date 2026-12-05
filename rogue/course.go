@@ -44,6 +44,14 @@ import (
 // over what the player starts with). 識別: their kinds and numbers known;
 // 呪いなし: none cursed. What does not fit in the inventory is not
 // given; money adds to the gold.
+//
+// The items lying on a floor may be fewer (床の道具, Shougo 2026-12-06),
+// a number or min-max as 道具の数 of floors.txt; 0 for none:
+//
+//	床の道具	0
+//
+// The items of an island are no more than it; those of a monster house,
+// a shop or hidden ones are as they are.
 
 // Course is a course of a dungeon.
 type Course struct {
@@ -56,6 +64,10 @@ type Course struct {
 	lines []stateLine
 	// Supplies are its 支給.
 	Supplies []Supply
+	// FloorItems is set by 床の道具: the items of a floor are from
+	// MinFloorItem to MaxFloorItem, not as floors.txt says.
+	FloorItems                 bool
+	MinFloorItem, MaxFloorItem int
 }
 
 // Supply is a line 支給 of a course: N items of an item table, on its
@@ -190,6 +202,12 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 			} else {
 				end = n
 			}
+		case "床の道具":
+			lo, hi, err := parseSpan(l)
+			if err != nil {
+				return nil, stateError(l, err)
+			}
+			c.FloorItems, c.MinFloorItem, c.MaxFloorItem = true, lo, hi
 		case "支給":
 			sp, err := parseSupply(d, l)
 			if err != nil {
@@ -327,3 +345,30 @@ func courseName(g *Game) string {
 // quoteCourse is the course c as the replay keeps it: its ID, and its
 // text quoted.
 func quoteCourse(c *Course) string { return cell(c.ID) + "\t" + strconv.Quote(c.Text) }
+
+// parseSpan reads the line l as a number or min-max (床の道具), as a
+// column of floors.txt.
+func parseSpan(l stateLine) (int, int, error) {
+	if len(l.fields) != 1 {
+		return 0, 0, errors.New("a number or min-max expected")
+	}
+	lo, hi, ok := strings.Cut(l.fields[0], "-")
+	if !ok {
+		hi = lo
+	}
+	a, err1 := strconv.Atoi(lo)
+	b, err2 := strconv.Atoi(hi)
+	if err1 != nil || err2 != nil || a < 0 || b < a {
+		return 0, 0, fmt.Errorf("a number or min-max expected, not %q", l.fields[0])
+	}
+	return a, b, nil
+}
+
+// floorItems is how many items lie on the new floor, and how many an
+// island holds at most: as its course says, or floors.txt.
+func (g *Game) floorItems(rng *rand.Rand, c FloorCounts) (int, int) {
+	if co := g.Dungeon.course; co != nil && co.FloorItems {
+		return between(rng, co.MinFloorItem, co.MaxFloorItem), min(islandItems, co.MaxFloorItem)
+	}
+	return between(rng, c.MinItem, c.MaxItem), islandItems
+}

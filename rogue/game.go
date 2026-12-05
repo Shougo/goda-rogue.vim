@@ -422,17 +422,18 @@ func (g *Game) populate(rng *rand.Rand, rooms []int, start int) {
 		g.Monsters = append(g.Monsters, m)
 		g.pack(m)
 	}
-	for range between(rng, c.MinItem, c.MaxItem) {
+	items, island := g.floorItems(rng, c)
+	for range items {
 		pos := g.spot(rng, rooms)
 		g.Items = append(g.Items, g.newItem(rng, pos))
 	}
 	// The items of an island: as those of the floor.
 	isles := slices.Clone(g.Level.Isles)
 	rng.Shuffle(len(isles), func(i, j int) { isles[i], isles[j] = isles[j], isles[i] })
-	for _, p := range isles[:min(len(isles), islandItems)] {
+	for _, p := range isles[:min(len(isles), island)] {
 		g.Items = append(g.Items, g.newItem(rng, p))
 	}
-	g.islandWarp(isles[min(len(isles), islandItems):])
+	g.islandWarp(isles[min(len(isles), island):])
 	if c.House > 0 && rng.IntN(100) < c.House {
 		g.fillHouse(rng, rooms, start)
 	}

@@ -241,3 +241,34 @@ func TestCourseSupply(t *testing.T) {
 		}
 	}
 }
+
+// TestCourseFloorItems: 床の道具 sets the items lying on a floor; none
+// with 0 (but those of a monster house or a shop).
+func TestCourseFloorItems(t *testing.T) {
+	d := cave()
+	c, err := ParseCourse(d, "f", "コース\tx\n床の道具\t0\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range 30 {
+		g := NewGame(d.WithCourse(c), fmt.Sprint(i))
+		for _, it := range g.Items {
+			if g.House >= 0 && g.House == g.Level.RoomAt(it.Pos) || g.inShop(it.Pos) || slices.Contains(g.guaranteed[g.Depth], it.Def.ID) {
+				continue
+			}
+			t.Fatalf("seed %d: %s on the floor", i, it.Def.ID)
+		}
+	}
+	c, err = ParseCourse(d, "f", "コース\tx\n床の道具\t20-20\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g := NewGame(d.WithCourse(c), "many"); len(g.Items) < 20 {
+		t.Errorf("%d items", len(g.Items))
+	}
+	for _, bad := range []string{"床の道具\t-1", "床の道具\t3-2", "床の道具\tx", "床の道具\t1\t2"} {
+		if _, err := ParseCourse(d, "x", "コース\tx\n"+bad+"\n"); err == nil {
+			t.Errorf("%q taken", bad)
+		}
+	}
+}
