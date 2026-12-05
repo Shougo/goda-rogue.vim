@@ -100,6 +100,9 @@ type Screen struct {
 	Next    string `json:"next,omitempty"`
 	Dungeon string `json:"dungeon,omitempty"`
 	Seed    string `json:"seed,omitempty"`
+	// Under is how many lines are under the map: the status line, folded
+	// to the width, and the messages.
+	Under int `json:"under"`
 	// Alert says that an enemy came into sight during the action: the
 	// Vim script drops the keys typed ahead and stops for a moment (a
 	// held key of 足踏み would walk the player into it, as Asuka's
@@ -126,10 +129,6 @@ type ItemList struct {
 // messageLines is how many of the last messages are shown.
 const messageLines = 3
 
-// statusLines are the lines around the map: the top line over it, the
-// status line and the messages under it.
-const statusLines = 2 + messageLines
-
 // hpBarWidth is the width of the HP bar, in cells.
 const hpBarWidth = 10
 
@@ -143,8 +142,11 @@ func (g *Game) Render(size Size) Screen {
 	if g.Over != "" {
 		g.result(&s, size.Width)
 	}
-	g.renderMap(&s, max(size.Width/2, 1), max(size.Height-len(s.Lines)-1-messageLines, 1))
-	s.Lines = append(s.Lines, g.Status())
+	// (Folded where the map keeps foldRows rows at least.)
+	status := foldStatus(g.Status(), size.Width, size.Height-len(s.Lines)-messageLines-foldRows)
+	g.renderMap(&s, max(size.Width/2, 1), max(size.Height-len(s.Lines)-len(status)-messageLines, 1))
+	s.Lines = append(s.Lines, status...)
+	s.Under = len(status) + messageLines
 	g.messages(&s)
 	if g.ShowMap {
 		s.Minimap = g.minimap()
@@ -609,6 +611,38 @@ func columns(entries []string, width int, indent string) []string {
 		lines[i] = line
 	}
 	return lines
+}
+
+// statusFolds is how many lines the status line takes at most, and
+// foldRows how many rows of the map it leaves at least.
+const (
+	statusFolds = 3
+	foldRows    = 5
+)
+
+// foldStatus folds the status line s to lines of width cells at most, at
+// the spaces between its items: at 120 columns, its end (the seed) was cut
+// (Muse's play). An item wider than width stays whole; past statusFolds
+// lines, or past room lines, the rest is left out.
+func foldStatus(s string, width, room int) []string {
+	if width <= 0 || room <= 1 || cells(s) <= width {
+		return []string{s}
+	}
+	var lines []string
+	line := ""
+	for _, item := range strings.Split(s, "  ") {
+		switch {
+		case line == "":
+			line = item
+		case cells(line)+2+cells(item) <= width:
+			line += "  " + item
+		default:
+			lines = append(lines, line)
+			line = item
+		}
+	}
+	lines = append(lines, line)
+	return lines[:min(len(lines), statusFolds, room)]
 }
 
 // cells is the width of s on the screen: two cells for a character

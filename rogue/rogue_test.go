@@ -90,12 +90,18 @@ func TestRender(t *testing.T) {
 		s := g.Render(size)
 		// The map is between the top line, and the status line and the
 		// messages.
-		if len(s.Lines) != min(max(size.Height-statusLines, 1), MapHeight)+statusLines {
+		// (The status line folded to the width: Under.)
+		if len(s.Lines) != min(max(size.Height-1-s.Under, 1), MapHeight)+1+s.Under {
 			t.Errorf("%v: %d lines", size, len(s.Lines))
 		}
-		maps := s.Lines[1 : len(s.Lines)-1-messageLines]
+		for _, line := range s.Lines[len(s.Lines)-s.Under : len(s.Lines)-messageLines] {
+			if size.Width > 20 && cells(line) > size.Width {
+				t.Errorf("%v: a status line of %d cells", size, cells(line))
+			}
+		}
+		maps := s.Lines[1 : len(s.Lines)-s.Under]
 		wantW := min(max(size.Width/2, 1), MapWidth)
-		wantH := min(max(size.Height-statusLines, 1), MapHeight)
+		wantH := min(max(size.Height-1-s.Under, 1), MapHeight)
 		if len(maps) != wantH {
 			t.Errorf("%v: %d lines, want %d", size, len(maps), wantH)
 		}

@@ -678,6 +678,7 @@ function! s:draw(screen) abort
   endif
   setlocal nomodifiable
 
+  let s:under_map = get(a:screen, 'under', 4)
   call s:highlight_buffer(bufnr('%'), a:screen.highlights)
   " The map fits in the window: no horizontal scroll for the cursor near
   " its edge (the user's 'sidescrolloff', which a :set also gives this
@@ -1025,8 +1026,8 @@ function! s:draw_floats(screen) abort
 endfunction
 
 " The lines of the screen over the map (the top line) and under it (the
-" status line and the messages), which the windows beside the game leave
-" uncovered.
+" status line and the messages: the screen tells how many, the status line
+" folded), which the windows beside the game leave uncovered.
 let s:over_map = 1
 let s:under_map = 4
 

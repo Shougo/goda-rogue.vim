@@ -93,8 +93,18 @@ function! s:item_lines() abort
 endfunction
 
 " Under the map: the status line and three lines of messages.
-function! s:status() abort
-  return getline(line('$') - 3)
+function! s:status(last = line('$') - 3) abort
+  return join(getline(s:status_line(a:last), a:last), '  ')
+endfunction
+
+" The first line of the status line (folded to the width of the window),
+" its last on {last}.
+function! s:status_line(last = line('$') - 3) abort
+  let lnum = a:last
+  while lnum > 1 && getline(lnum) !~# '^\%(攻撃\|Atk\) '
+    let lnum -= 1
+  endwhile
+  return lnum
 endfunction
 
 " The messages shown (the empty lines left out).
@@ -135,8 +145,10 @@ function! s:start() abort
 
   let width = winwidth(0) - getwininfo(win_getid())[0].textoff
   let tiles = min([width / 2, 66])
-  let rows = min([winheight(0) - 5, 36])
-  call s:check('lines', line('$'), rows + 5)
+  " (The status line folded: its lines after the first.)
+  let folds = line('$') - 3 - s:status_line()
+  let rows = min([winheight(0) - 5 - folds, 36])
+  call s:check('lines', line('$'), rows + 5 + folds)
   call s:check('top line', getline(1), '1F  Lv1  HP  15/ 15             満腹 100%  0G')
   call s:check('hp bar', s:highlights(1), [[21, 31, 'GodaRogueHP']])
   for lnum in range(2, rows + 1)
@@ -508,7 +520,7 @@ function! s:replays() abort
   call s:check('watch', getline('$') =~# '^リプレイ  0/\d\+$', 1)
   call goda_rogue#replay_step(-1)
   call s:check('watched', getline('$') =~# '^リプレイ  \(\d\+\)/\1$', 1)
-  call s:check('watched status', s:timeless(getline(line('$') - 4)), status)
+  call s:check('watched status', s:timeless(s:status(line('$') - 4)), status)
   call goda_rogue#do('wait')
   call s:check('no action while watching', execute('messages') =~# 'a replay or a bot is being watched', 1)
 
