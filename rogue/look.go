@@ -31,7 +31,7 @@ func (g *Game) lookAround() {
 		}
 	}
 	for _, it := range g.Items {
-		if g.IsSeen(it.Pos) && g.MonsterAt(it.Pos) == nil || g.senses(it.Pos) {
+		if g.IsSeen(it.Pos) && g.itemShown(it.Pos) && g.MonsterAt(it.Pos) == nil || g.senses(it.Pos) {
 			sights = append(sights, sight{pos: it.Pos, item: it})
 		}
 	}

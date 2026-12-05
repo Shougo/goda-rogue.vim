@@ -467,7 +467,7 @@ func (g *Game) miniGlyph(p Point) (byte, string) {
 		}
 		return miniMonster, hlRank + string(rune('0'+m.Rank))
 	}
-	if _, ok := g.ItemAt(p); ok {
+	if _, ok := g.ItemAt(p); ok && g.itemShown(p) {
 		return miniItem, ""
 	}
 	if g.stairsAt(p) {
@@ -524,7 +524,7 @@ func (g *Game) glyph(p Point) (string, string) {
 		}
 		return m.Glyph, hlRank + string(rune('0'+m.Rank))
 	}
-	if it, ok := g.ItemAt(p); ok {
+	if it, ok := g.ItemAt(p); ok && g.itemShown(p) {
 		return it.Glyph, ""
 	}
 	if g.stairsAt(p) {
@@ -546,6 +546,14 @@ func (g *Game) glyph(p Point) (string, string) {
 		return glyphFloor, hlFloor
 	}
 	return glyphWall, hlWall
+}
+
+// itemShown says whether an item on p, a tile seen, shows: blind, only
+// next to the player. The floor is remembered, what lies on it not
+// (Shougo 2026-12-05: blind, the whole map stayed in sight, and nothing
+// seemed hidden; Muse's play).
+func (g *Game) itemShown(p Point) bool {
+	return g.Blind == 0 || chebyshev(p, g.Player) <= 1
 }
 
 // senses says whether a bracelet shows what is at p on a tile the player

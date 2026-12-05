@@ -1455,7 +1455,10 @@ The built-in dungeons:
 				かなしばり レベル+1 無敵 毒 引き寄せ 回復
 				透明 怒り 吸収 空振り
 				目つぶし: 10 turns, the player sees only
-				next to it, a monster walks at random):
+				next to it: the floor seen stays on the
+				map, the monsters and the items on it
+				only next to it; a monster walks at
+				random):
 				a grass on who drinks it, or on the monster
 				it is thrown at; a scroll on the enemies of
 				the room (next to the player, in a

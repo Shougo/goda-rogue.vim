@@ -145,3 +145,29 @@ func TestLookStairsSpawned(t *testing.T) {
 		t.Errorf("message %q", g.Message)
 	}
 }
+
+// TestBlindMap: blind, the floor seen stays on the map, but what lies on
+// it shows only next to the player, and a room is not seen whole
+// (Shougo 2026-12-05, after Muse's play).
+func TestBlindMap(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Player = Point{r.X, r.Y}
+	near := item(g, "yakusou", Point{r.X + 1, r.Y})
+	far := item(g, "otogiri", Point{r.X + 4, r.Y + 2})
+	g.look()
+	g.Blind = 10
+	if glyph, _ := g.glyph(far.Pos); glyph == far.Glyph {
+		t.Errorf("blind, %v shows %s", far.Pos, glyph)
+	}
+	if glyph, _ := g.glyph(near.Pos); glyph != near.Glyph {
+		t.Errorf("blind, next to it %v shows %s", near.Pos, glyph)
+	}
+	if glyph, _ := g.glyph(far.Pos); glyph != glyphFloor {
+		t.Errorf("blind, the floor %v shows %s", far.Pos, glyph)
+	}
+	clear(g.Seen)
+	g.look()
+	if g.IsSeen(Point{r.X + 4, r.Y + 2}) {
+		t.Error("blind, the room seen whole")
+	}
+}

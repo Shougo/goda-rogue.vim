@@ -502,10 +502,10 @@ func (g *Game) ItemAt(p Point) (*Item, bool) {
 
 // look marks what the player sees as seen: the whole room it is in, or
 // whose doorway it stands in (EnteredRoom: it sees the monsters there),
-// with its walls, and the tiles around it.
+// with its walls, and the tiles around it; blind, only those.
 func (g *Game) look() {
 	l := g.Level
-	if i := l.EnteredRoom(g.Player); i >= 0 && !g.Dark {
+	if i := l.EnteredRoom(g.Player); i >= 0 && !g.Dark && g.Blind == 0 {
 		r := l.Rooms[i]
 		for y := r.Y - 1; y <= r.Y+r.H; y++ {
 			for x := r.X - 1; x <= r.X+r.W; x++ {
