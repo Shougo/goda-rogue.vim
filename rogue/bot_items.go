@@ -278,7 +278,14 @@ func (b *Bot) wants(g *Game, p Point) bool {
 	// With a full inventory, it goes for an item to trade for (trade);
 	// not with its mouth sealed: trading often eats or drinks, and the
 	// bots walked to the item and away again for the floor.
+	// Nor for one it gave up here (trade), but food: what it is worth
+	// changes with what the bot carries, and it walked back and forth
+	// across a maze for the same few (far s2 careful 76: 300 turns on
+	// 42F, till the wind). On one, it may still trade.
 	it, ok := g.ItemAt(p)
+	if ok && b.gaveUpOn == g.Level && b.gaveUp[it] && it.Def.Category != CategoryFood {
+		return false
+	}
 	return ok && g.IsSeen(p) && p != g.Player && len(g.Inventory) >= g.Dungeon.Rules.Capacity &&
 		!g.inShop(p) && !it.Stuck && !g.NoPickup && !g.Sealed && b.least(g, it) != nil
 }
@@ -345,6 +352,10 @@ func (b *Bot) trade(g *Game) (string, []string) {
 		return b.use(low, commandEat)
 	}
 	// (Not use: nothing is used up.)
+	if b.gaveUpOn != g.Level {
+		b.gaveUp, b.gaveUpOn = map[*Item]bool{}, g.Level
+	}
+	b.gaveUp[low] = true
 	b.plan = []botStep{{item: low}, {label: commandSwap}}
 	return "inventory", nil
 }

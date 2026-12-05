@@ -637,6 +637,35 @@ func TestBotTrade(t *testing.T) {
 	}
 }
 
+// TestBotTradesNotBack: the bot does not walk to an item it gave up in
+// a trade on the floor (far s2 careful 76 walked back and forth across a
+// maze for the same few); to food it may.
+func TestBotTradesNotBack(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X + 1, r.Y + 1}
+	full(g)
+	g.Items = append(g.Items, &Item{Def: g.Dungeon.Item("senrigan"), Glyph: "巻", Pos: g.Player})
+	b := NewBot(BotCareful, 1)
+	if a, _ := b.trade(g); a != "inventory" || !b.gaveUp[b.plan[0].item] {
+		t.Fatalf("%s %+v", a, b.plan)
+	}
+	other := &Item{Def: g.Dungeon.Item("senrigan"), Glyph: "巻", Pos: Point{r.X + 3, r.Y + 1}}
+	g.Items = append(g.Items, other)
+	g.look()
+	if !b.wants(g, other.Pos) {
+		t.Fatal("not worth a trade")
+	}
+	b.gaveUp[other] = true
+	if b.wants(g, other.Pos) {
+		t.Error("it walks back to one given up")
+	}
+	*other = Item{Def: g.Dungeon.Item("ookiionigiri"), Glyph: "食", Pos: other.Pos}
+	g.Fullness = 0
+	if !b.wants(g, other.Pos) {
+		t.Error("it does not walk back to food given up, hungry")
+	}
+}
+
 // TestFoodWorth: food is worth more to the bot the less fullness it
 // holds, in its belly, its bag and its pots: a lot below 200, little
 // above 300.

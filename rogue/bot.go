@@ -148,6 +148,10 @@ type Bot struct {
 	// wants of every tile they can reach, most with nothing on them.
 	itemTiles    []bool
 	hasItemTiles bool
+	// gaveUp are the items the bot gave up in a trade on the floor
+	// gaveUpOn: it does not trade for them again (trade).
+	gaveUp   map[*Item]bool
+	gaveUpOn *Level
 	// awaited is where each enemy the bot waited for was then (await),
 	// on the floor awaitedOn.
 	awaited   map[*Monster]Point
