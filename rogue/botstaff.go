@@ -48,9 +48,39 @@ func (b *Bot) wallOff(g *Game, ms []*Monster) (*Monster, bool) {
 		if _, ok := g.ItemAt(p); ok {
 			continue
 		}
+		if !wayOn(g, p) {
+			// Not the only way on (a bot walled the only corridor to
+			// the stairs between it and an enemy, till the wind).
+			continue
+		}
 		return m, true
 	}
 	return nil, false
+}
+
+// wayOn says whether, with a wall on p, the player can still walk on
+// through the tiles seen: to the stairs, seen, or else to a tile next to
+// one not seen yet.
+func wayOn(g *Game, p Point) bool {
+	stairs := g.IsSeen(g.Stairs)
+	seen := map[Point]bool{g.Player: true}
+	queue := []Point{g.Player}
+	for len(queue) > 0 {
+		q := queue[0]
+		queue = queue[1:]
+		if stairs && q == g.Stairs || !stairs && frontier(g, q) {
+			return true
+		}
+		for _, d := range around {
+			r := q.Add(d)
+			if seen[r] || r == p || !g.IsSeen(r) || !g.Level.At(r).Walkable() || !g.clearFrom(q, d) {
+				continue
+			}
+			seen[r] = true
+			queue = append(queue, r)
+		}
+	}
+	return false
 }
 
 // leapAway returns the way to leap (飛びつき) that leaves the player the

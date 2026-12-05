@@ -64,3 +64,35 @@ func TestBotGuide(t *testing.T) {
 		t.Errorf("%s %+v", a, b.plan)
 	}
 }
+
+// TestBotWallNotOnlyWay: the bot does not wall off an enemy on the only
+// way to the stairs (a bot walled the only corridor to them, till the
+// wind).
+func TestBotWallNotOnlyWay(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	// The room cut in two by rock, a corridor tile the one way through,
+	// the left part with no other way out.
+	for y := r.Y - 1; y <= r.Y+r.H; y++ {
+		g.Level.set(Point{r.X + 2, y}, TileRock)
+		g.Level.set(Point{r.X - 1, y}, TileRock)
+	}
+	for x := r.X - 1; x <= r.X+2; x++ {
+		g.Level.set(Point{x, r.Y - 1}, TileRock)
+		g.Level.set(Point{x, r.Y + r.H}, TileRock)
+	}
+	g.Level.set(Point{r.X + 2, r.Y + 1}, TileCorridor)
+	g.Player = Point{r.X + 1, r.Y + 1}
+	m := place(g, kind("nezumi1"), Point{r.X + 3, r.Y + 1})
+	g.Stairs = Point{r.X + 6, r.Y + 1}
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	b := NewBot(BotCareful, 1)
+	if _, ok := b.wallOff(g, []*Monster{m}); ok {
+		t.Error("walled off the only way to the stairs")
+	}
+	g.Stairs = Point{r.X, r.Y}
+	if _, ok := b.wallOff(g, []*Monster{m}); !ok {
+		t.Error("not walled off, the stairs on its side")
+	}
+}
