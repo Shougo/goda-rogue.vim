@@ -78,6 +78,9 @@ type Replay struct {
 	// Problem is the problem the run is, if any (problem set<TAB>name, and
 	// problem_text, its file quoted).
 	Problem *Problem
+	// CourseID and CourseText are the course of the dungeon the run
+	// plays, if any, as it was (course ID<TAB>its file quoted).
+	CourseID, CourseText string
 	// Events are those before the first action (the first floor).
 	Events  []string
 	Actions []ReplayAction
@@ -253,6 +256,16 @@ func (p *replayParser) headerField(key, value string) error {
 			return fmt.Errorf("problem_text: %w", err)
 		}
 		p.problemText = text
+	case "course":
+		id, quoted, ok := strings.Cut(value, "\t")
+		if !ok {
+			return fmt.Errorf("course: want its ID and its text")
+		}
+		text, err := strconv.Unquote(quoted)
+		if err != nil {
+			return fmt.Errorf("course: %w", err)
+		}
+		rp.CourseID, rp.CourseText = id, text
 	case "challenge":
 		f := strings.Split(value, "\t")
 		if len(f) != 3 {
@@ -329,6 +342,14 @@ var ErrReplayMismatch = errors.New("the replay does not replay the same with thi
 func (rp *Replay) NewReplayGame(d *Dungeon) (*Game, error) {
 	if d.ID != rp.Dungeon {
 		return nil, fmt.Errorf("the replay is of the dungeon %q, not %q", rp.Dungeon, d.ID)
+	}
+	if rp.CourseText != "" {
+		// (The course as it was: the file may change.)
+		c, err := ParseCourse(d, rp.CourseID, rp.CourseText)
+		if err != nil {
+			return nil, fmt.Errorf("course %s: %w", rp.CourseID, err)
+		}
+		d = d.WithCourse(c)
 	}
 	if d.Hash != rp.Hash {
 		return nil, fmt.Errorf("%w: the dungeon %q has changed (hash %s, the replay's %s)",
@@ -542,6 +563,9 @@ func newRecorder(path string, g *Game, from *Replay) (*Recorder, error) {
 	}
 	if g.DebugMode {
 		b.WriteString("debug\t1\n")
+	}
+	if c := g.Dungeon.course; c != nil {
+		fmt.Fprintf(&b, "course\t%s\n", quoteCourse(c))
 	}
 	if c := g.Challenge; c != nil {
 		fmt.Fprintf(&b, "challenge\t%s\t%s\t%s\n", cell(c.ID), cell(c.Name), cell(c.Spec))

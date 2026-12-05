@@ -215,8 +215,22 @@ var directionArrows = map[string]string{
 	"upleft": "↖", "upright": "↗", "downleft": "↙", "downright": "↘",
 }
 
-// NewGame starts a run in the dungeon d on its first floor.
+// NewGame starts a run in the dungeon d on its first floor (of its
+// course, if it plays one: WithCourse).
 func NewGame(d *Dungeon, seed string) *Game {
+	g := newGame(d, seed)
+	if c := d.course; c != nil {
+		// (Its lines checked as it was read: ParseCourse.)
+		if err := g.startCourse(c); err != nil {
+			panic(err)
+		}
+	}
+	g.descend()
+	return g
+}
+
+// newGame is a run of d with the seed before its first floor.
+func newGame(d *Dungeon, seed string) *Game {
 	r := d.Rules
 	g := &Game{
 		Dungeon: d, Seed: seed, Facing: "down",
@@ -229,7 +243,6 @@ func NewGame(d *Dungeon, seed string) *Game {
 	g.rng = rand.New(g.pcg)
 	g.nameItems()
 	g.planGuaranteed()
-	g.descend()
 	return g
 }
 

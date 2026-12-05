@@ -132,8 +132,9 @@ type ContinueOptions struct {
 
 // BotOptions are the options of a run a bot plays, to be watched.
 type BotOptions struct {
-	// Dungeon and Seed are as in StartOptions.
+	// Dungeon, Course and Seed are as in StartOptions.
 	Dungeon string `json:"dungeon"`
+	Course  string `json:"course"`
 	Seed    string `json:"seed"`
 	// Style is how the bot plays (BotStyles); empty for careful.
 	Style string `json:"style"`
@@ -189,6 +190,9 @@ type StartOptions struct {
 	// ChallengeNumber is the number the challenge asks (? in its
 	// rules), if it does.
 	ChallengeNumber int `json:"challenge_number"`
+	// Course is the ID of the course of the dungeon to play
+	// (goda_rogue#dungeons() "courses"); empty for the dungeon itself.
+	Course string `json:"course"`
 	// Problem is the ID of a problem to solve (goda_rogue#problems()),
 	// set/name; its dungeon is the problem's.
 	Problem string `json:"problem"`

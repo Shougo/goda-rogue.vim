@@ -40,6 +40,9 @@ type Record struct {
 	// Challenge is the name of the challenge of the run (縛り), if any;
 	// the files before it have 11 columns.
 	Challenge string
+	// Course is the name of the course of the dungeon the run played, if
+	// any (course.go); the files before it have 12 columns.
+	Course string
 }
 
 // challengeName is the name of c, "" for none.
@@ -56,7 +59,7 @@ func recordOf(g *Game) Record {
 		Date: g.Ended, Dungeon: g.Dungeon.ID, Seed: g.Seed, Depth: g.Depth,
 		Cleared: g.Cleared, Result: g.Over, Turns: g.Turn, Time: g.PlayTime(),
 		Debug: g.Debugged, Continued: g.Continued, Botted: g.Botted,
-		Challenge: challengeName(g.Challenge),
+		Challenge: challengeName(g.Challenge), Course: courseName(g),
 	}
 }
 
@@ -75,7 +78,7 @@ func (r Record) line() string {
 		r.Date.Format(time.RFC3339), cell(r.Dungeon), cell(r.Seed), strconv.Itoa(r.Depth),
 		flag(r.Cleared), cell(r.Result), strconv.Itoa(r.Turns),
 		strconv.FormatInt(r.Time.Milliseconds(), 10), flag(r.Debug),
-		flag(r.Continued), flag(r.Botted), cell(r.Challenge),
+		flag(r.Continued), flag(r.Botted), cell(r.Challenge), cell(r.Course),
 	}, "\t")
 }
 
@@ -120,7 +123,10 @@ func readRecords(path string) ([]Record, error) {
 		if len(c) == 11 {
 			c = append(c, "")
 		}
-		if len(c) != 12 {
+		if len(c) == 12 {
+			c = append(c, "")
+		}
+		if len(c) != 13 {
 			continue
 		}
 		date, err1 := time.Parse(time.RFC3339, c[0])
@@ -133,7 +139,7 @@ func readRecords(path string) ([]Record, error) {
 		rs = append(rs, Record{
 			Date: date, Dungeon: c[1], Seed: c[2], Depth: depth, Cleared: c[4] == "1",
 			Result: c[5], Turns: turns, Time: time.Duration(ms) * time.Millisecond, Debug: c[8] == "1",
-			Continued: c[9] == "1", Botted: c[10] == "1", Challenge: c[11],
+			Continued: c[9] == "1", Botted: c[10] == "1", Challenge: c[11], Course: c[12],
 		})
 	}
 	return rs, sc.Err()
@@ -172,12 +178,18 @@ func (r Record) own() bool { return !r.Debug && !r.Continued && !r.Botted }
 // dungeon (only the runs all the player's own: Record.own), then every
 // run, the newest first. names gives the names of the dungeons by ID.
 func recordLines(rs []Record, names map[string]string) []string {
-	name := func(id string) string {
-		if n, ok := names[id]; ok {
-			return n
+	// (A course is a dungeon of its own here: "奈落・30F まで".)
+	name := func(r Record) string {
+		n, ok := names[r.Dungeon]
+		if !ok {
+			n = r.Dungeon
 		}
-		return id
+		if r.Course != "" {
+			n += "・" + r.Course
+		}
+		return n
 	}
+	key := func(r Record) string { return r.Dungeon + "\x00" + r.Course }
 	if len(rs) == 0 {
 		return []string{"記録はまだない。"}
 	}
@@ -188,17 +200,17 @@ func recordLines(rs []Record, names map[string]string) []string {
 		if !r.own() {
 			continue
 		}
-		b, ok := best[r.Dungeon]
+		b, ok := best[key(r)]
 		if !ok {
-			dungeons = append(dungeons, r.Dungeon)
+			dungeons = append(dungeons, key(r))
 		}
 		if !ok || better(r, b) {
-			best[r.Dungeon] = r
+			best[key(r)] = r
 		}
 	}
 	slices.Sort(dungeons)
 	for _, id := range dungeons {
-		lines = append(lines, "  "+best[id].summary(name(id)))
+		lines = append(lines, "  "+best[id].summary(name(best[id])))
 	}
 	if len(dungeons) == 0 {
 		lines = append(lines, "  （自分だけで遊んだ記録はまだない）")
@@ -211,7 +223,7 @@ func recordLines(rs []Record, names map[string]string) []string {
 	}
 	lines = append(lines, "", fmt.Sprintf("すべての記録（%d回、踏破%d回）", len(rs), won), "")
 	for _, r := range slices.Backward(rs) {
-		lines = append(lines, "  "+r.summary(name(r.Dungeon)))
+		lines = append(lines, "  "+r.summary(name(r)))
 	}
 	return lines
 }

@@ -35,6 +35,18 @@ func startChallenge(d *Dungeon, opts StartOptions) (*Challenge, error) {
 	return challenge, nil
 }
 
+// courseOf is d as its course id plays it (WithCourse), d itself for "".
+func courseOf(d *Dungeon, id string) (*Dungeon, error) {
+	if id == "" {
+		return d, nil
+	}
+	c := d.Course(id)
+	if c == nil {
+		return nil, fmt.Errorf("dungeon %q: no course %q", d.ID, id)
+	}
+	return d.WithCourse(c), nil
+}
+
 // handleStart serves the request start (Handlers).
 func (p *Plugin) handleStart(ctx context.Context, h sdk.Host, params []any) (any, error) {
 	var opts StartOptions
@@ -68,6 +80,11 @@ func (p *Plugin) handleStart(ctx context.Context, h sdk.Host, params []any) (any
 	d, err := loadDungeon(opts.Dungeon)
 	if err != nil {
 		return nil, fmt.Errorf("dungeon %q: %w", opts.Dungeon, err)
+	}
+	if problem == nil && opts.State == "" {
+		if d, err = courseOf(d, opts.Course); err != nil {
+			return nil, err
+		}
 	}
 	challenge, err := startChallenge(d, opts)
 	if err != nil {
@@ -218,10 +235,21 @@ func (p *Plugin) handleDungeons(ctx context.Context, h sdk.Host, params []any) (
 		}
 		list = append(list, map[string]any{
 			"id": d.ID, "name": d.Name, "description": tr(d.Description), "floors": d.Floors,
-			"tuning": d.Tuning, "challenges": challengeList(d),
+			"tuning": d.Tuning, "challenges": challengeList(d), "courses": courseList(d),
 		})
 	}
 	return sdk.Generic(list)
+}
+
+// courseList is the courses of d, as goda_rogue#dungeons() gives them.
+func courseList(d *Dungeon) []map[string]any {
+	list := []map[string]any{}
+	for _, c := range d.Courses {
+		list = append(list, map[string]any{
+			"id": c.ID, "name": c.Name, "description": c.Description, "start": c.Start, "end": c.End,
+		})
+	}
+	return list
 }
 
 // handleDo serves the request do (Handlers).
@@ -603,6 +631,9 @@ func (p *Plugin) handleBot(ctx context.Context, h sdk.Host, params []any) (any, 
 	d, err := loadDungeon(opts.Dungeon)
 	if err != nil {
 		return nil, fmt.Errorf("dungeon %q: %w", opts.Dungeon, err)
+	}
+	if d, err = courseOf(d, opts.Course); err != nil {
+		return nil, err
 	}
 	// No record, and a replay file of its own: the run is the
 	// bot's, not the player's.

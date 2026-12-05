@@ -195,23 +195,54 @@ func (m *menu) dungeons() (MenuReply, error) {
 }
 
 // dungeonMenu asks what to do with the dungeon e: play it, with a
-// challenge or not, read its description, or watch a bot play it.
+// challenge or not, or a course of it if it has some, read its
+// description, or watch a bot play it.
 func (m *menu) dungeonMenu(e menuDungeon) MenuReply {
-	return m.ask(e.label(),
-		[]string{tr("冒険に出る"), tr("縛りを選んで冒険に出る"), tr("説明を見る"), tr("Bot の冒険を見る"), tr("やめる")},
-		func(i int) (MenuReply, error) {
-			switch i {
-			case 0:
-				return m.call(menuStart, map[string]any{"dungeon": e.id}), nil
-			case 1:
-				return m.challenges(e), nil
-			case 2:
-				return m.describe(e), nil
-			case 3:
-				return m.bots(e), nil
-			}
+	type entry struct {
+		label string
+		do    func() MenuReply
+	}
+	entries := []entry{
+		{tr("冒険に出る"), func() MenuReply { return m.call(menuStart, map[string]any{"dungeon": e.id}) }},
+		{tr("縛りを選んで冒険に出る"), func() MenuReply { return m.challenges(e) }},
+	}
+	if e.d != nil && len(e.d.Courses) > 0 {
+		entries = append(entries, entry{tr("コースを選んで冒険に出る"), func() MenuReply { return m.courses(e) }})
+	}
+	entries = append(entries,
+		entry{tr("説明を見る"), func() MenuReply { return m.describe(e) }},
+		entry{tr("Bot の冒険を見る"), func() MenuReply { return m.bots(e) }},
+		entry{tr("やめる"), func() MenuReply { return MenuReply{} }})
+	var choices []string
+	for _, en := range entries {
+		choices = append(choices, en.label)
+	}
+	return m.ask(e.label(), choices, func(i int) (MenuReply, error) {
+		if i < 0 || i >= len(entries) {
 			return MenuReply{}, nil
-		})
+		}
+		return entries[i].do(), nil
+	})
+}
+
+// courses asks which course of the dungeon e (course.go), and starts a
+// run of it.
+func (m *menu) courses(e menuDungeon) MenuReply {
+	cs := e.d.Courses
+	var choices []string
+	for _, c := range cs {
+		label := fmt.Sprintf("%s（%s）", c.Name, c.Floors())
+		if c.Description != "" {
+			label += "：" + c.Description
+		}
+		choices = append(choices, label)
+	}
+	return m.ask(fmt.Sprintf(tr("%sのコース"), e.label()), choices, func(i int) (MenuReply, error) {
+		if i < 0 || i >= len(cs) {
+			return m.dungeonMenu(e), nil
+		}
+		return m.call(menuStart, map[string]any{"dungeon": e.id, "course": cs[i].ID}), nil
+	})
 }
 
 // challenges asks which challenge (縛り) of the dungeon e, then the

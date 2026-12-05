@@ -1,0 +1,181 @@
+package rogue
+
+import (
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"testing/fstest"
+)
+
+// testCourse is a course of the cave from 11F to 20F.
+const testCourse = `# a course
+コース	中層
+説明	11F から 20F まで。
+階	11
+突破	20
+レベル	10
+HP	60/60
+識別	yakusou
+持ち物	yakusou
+持ち物	ookiionigiri
+`
+
+// TestCourse: a course starts on its floor with the player as it says,
+// and is cleared on its last floor; its floors are its own.
+func TestCourse(t *testing.T) {
+	d := cave()
+	c, err := ParseCourse(d, "mid", testCourse)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Name != "中層" || c.Start != 11 || c.End != 20 || c.Floors() != "11〜20F" {
+		t.Fatalf("%+v", c)
+	}
+	dc := d.WithCourse(c)
+	if dc.Floors != 20 || dc.Hash == d.Hash || dc.Name != d.Name+"・中層" || d.Floors != 30 {
+		t.Fatalf("floors %d, hash %s (%s), name %q", dc.Floors, dc.Hash, d.Hash, dc.Name)
+	}
+	g := NewGame(dc, "course")
+	if g.Depth != 11 || g.PlayerLevel != 10 || g.HP != 60 || g.MaxHP != 60 || len(g.Inventory) != 2 {
+		t.Fatalf("%dF, level %d, HP %d/%d, %d items", g.Depth, g.PlayerLevel, g.HP, g.MaxHP, len(g.Inventory))
+	}
+	if g.EXP != g.levelEXP(10) || g.EXP == 0 {
+		t.Errorf("EXP %d at level 10", g.EXP)
+	}
+	if !g.identified["yakusou"] || g.identified["otogiri"] {
+		t.Error("the items known not as the course says")
+	}
+	// The last floor: the stairs clear it.
+	g.Depth = 20
+	g.Player = g.Stairs
+	if err := g.Do("stairs", nil); err != nil {
+		t.Fatal(err)
+	}
+	if !g.Cleared || !strings.Contains(g.Over, "20F") {
+		t.Errorf("cleared %v: %q", g.Cleared, g.Over)
+	}
+	// From 1F, the 30F of a dungeon of more: 3 lines.
+	short, err := ParseCourse(d, "short", "コース\t10F まで\n突破\t10\n")
+	if err != nil || short.Start != 1 || short.End != 10 || short.Floors() != "10F" {
+		t.Errorf("%+v, %v", short, err)
+	}
+	if g := NewGame(d.WithCourse(short), "short"); g.Depth != 1 || g.Dungeon.Floors != 10 {
+		t.Errorf("%dF of %d", g.Depth, g.Dungeon.Floors)
+	}
+}
+
+// TestCourseErrors: what a course may not say.
+func TestCourseErrors(t *testing.T) {
+	d := cave()
+	for _, tc := range []struct{ name, text, want string }{
+		{"no name", "階\t3\n", "コース"},
+		{"a terrain", "コース\tx\n地形\n#.#\n", "地形"},
+		{"a line of a scene", "コース\tx\n敵\t1,1 nezumi1\n", "not a line of a course"},
+		{"a floor out", "コース\tx\n階\t31\n", "a floor of 1 to 30"},
+		{"the end before the start", "コース\tx\n階\t10\n突破\t5\n", "before"},
+		{"an unknown item", "コース\tx\n持ち物\tnothing\n", "持ち物"},
+	} {
+		if _, err := ParseCourse(d, "x", tc.text); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: %v", tc.name, err)
+		}
+	}
+}
+
+// TestCourseLoaded: the courses of a dungeon are its courses/*.txt, by
+// name, and a wrong one is an error of the dungeon.
+func TestCourseLoaded(t *testing.T) {
+	m := copyFS(t)
+	m["courses/b.txt"] = &fstest.MapFile{Data: []byte("コース\tB\n突破\t5\n")}
+	m["courses/a.txt"] = &fstest.MapFile{Data: []byte(testCourse)}
+	d, err := LoadDungeon(m, "cave")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(d.Courses) != 2 || d.Courses[0].ID != "a" || d.Course("b").End != 5 || d.Course("c") != nil {
+		t.Fatalf("%+v", d.Courses)
+	}
+	// Not in the hash of the dungeon: its runs stay.
+	if d.Hash != cave().Hash {
+		t.Errorf("hash %s, not %s", d.Hash, cave().Hash)
+	}
+	m["courses/c.txt"] = &fstest.MapFile{Data: []byte("階\t3\n")}
+	if _, err := LoadDungeon(m, "cave"); err == nil || !strings.Contains(err.Error(), "courses/c.txt") {
+		t.Errorf("a wrong course: %v", err)
+	}
+}
+
+// TestCourseKept: the replay keeps the course as written, and replays the
+// run with it; the record has its name.
+func TestCourseKept(t *testing.T) {
+	d := cave()
+	c, err := ParseCourse(d, "mid", testCourse)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := NewGame(d.WithCourse(c), "kept")
+	path := filepath.Join(t.TempDir(), "r.replay")
+	rec, err := NewRecorder(path, g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range []string{"wait", "wait"} {
+		if err := g.Do(a, nil); err != nil {
+			t.Fatal(err)
+		}
+		if err := rec.Action(g.PlayTime(), a, nil, g.takeEvents()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rec.Close()
+	rp, err := ReadReplay(path)
+	if err != nil || rp.CourseID != "mid" || rp.CourseText != testCourse {
+		t.Fatalf("replay: %q, %v", rp.CourseID, err)
+	}
+	g2, err := rp.Play(d, len(rp.Actions))
+	if err != nil || g2.Depth != 11 || g2.Turn != g.Turn || g2.Dungeon.Floors != 20 {
+		t.Fatalf("replayed: %v", err)
+	}
+	records := filepath.Join(t.TempDir(), "records.tsv")
+	g.Over, g.Ended = "x", g.Started
+	if err := appendRecord(records, recordOf(g)); err != nil {
+		t.Fatal(err)
+	}
+	rs, err := readRecords(records)
+	if err != nil || len(rs) != 1 || rs[0].Course != "中層" {
+		t.Fatalf("records %+v, %v", rs, err)
+	}
+	lines := strings.Join(recordLines(rs, map[string]string{"cave": "洞窟"}), "\n")
+	if !strings.Contains(lines, "洞窟・中層 11F") {
+		t.Errorf("%s", lines)
+	}
+}
+
+// TestMenuCourses: a dungeon with courses offers them, and the one chosen
+// starts with the course; one with none does not.
+func TestMenuCourses(t *testing.T) {
+	m := &menu{opts: MenuOptions{Options: map[string]any{}}}
+	plain := cave()
+	if r := m.dungeonMenu(menuDungeon{"cave", plain, nil}); slices.Contains(r.Prompt.Choices, "コースを選んで冒険に出る") {
+		t.Errorf("courses offered without any: %q", r.Prompt.Choices)
+	}
+	d := *plain
+	c, err := ParseCourse(&d, "mid", testCourse)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.Courses = []*Course{c}
+	r := m.dungeonMenu(menuDungeon{"cave", &d, nil})
+	i := slices.Index(r.Prompt.Choices, "コースを選んで冒険に出る")
+	if i < 0 {
+		t.Fatalf("%q", r.Prompt.Choices)
+	}
+	r, err = m.answer(i, "", true)
+	if err != nil || len(r.Prompt.Choices) != 1 || !strings.Contains(r.Prompt.Choices[0], "中層（11〜20F）") {
+		t.Fatalf("%+v, %v", r.Prompt, err)
+	}
+	r, err = m.answer(0, "", true)
+	if err != nil || r.Call != menuStart || r.Options["course"] != "mid" || r.Options["dungeon"] != "cave" {
+		t.Errorf("%+v, %v", r, err)
+	}
+}

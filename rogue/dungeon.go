@@ -77,6 +77,10 @@ type Dungeon struct {
 	Floors      int
 	// Challenges are its challenges (challenges.txt, or the common one).
 	Challenges []*Challenge
+	// Courses are its courses (course.go); course is the one it plays as
+	// (WithCourse), nil for the dungeon itself.
+	Courses []*Course
+	course  *Course
 	// Tuning says what is left to tune of a dungeon not balanced yet
 	// (header.txt 調整中; "" for a balanced one).
 	Tuning string
@@ -921,6 +925,7 @@ func (l *loader) load() {
 	sum := sha256.Sum256(l.h)
 	l.d.Hash = fmt.Sprintf("%x", sum[:4])
 	l.loadChallenges()
+	l.loadCourses()
 }
 
 // loadHeader reads the header: the name, the description and the floors.

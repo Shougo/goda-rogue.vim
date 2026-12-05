@@ -537,7 +537,7 @@ endfunction
 "   style	How the bot plays: "careful" (the default) or "reckless".
 function! goda_rogue#watch_bot(options = {}) abort
   let options = {}
-  for key in ['dungeon', 'seed', 'style']
+  for key in ['dungeon', 'course', 'seed', 'style']
     if has_key(a:options, key)
       let options[key] = type(a:options[key]) == v:t_number
             \ ? string(a:options[key]) : a:options[key]

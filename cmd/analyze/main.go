@@ -27,6 +27,7 @@ import (
 
 func main() {
 	dungeon := flag.String("dungeon", "cave", "the dungeon (a built-in one)")
+	course := flag.String("course", "", "a course of the dungeon to play, by its ID (rogue/course.go)")
 	runs := flag.Int("runs", 100, "the runs of each bot")
 	bots := flag.String("bots", "careful,reckless", "the bots, by style, separated by commas")
 	seed := flag.String("seed", "analyze", "the prefix of the seeds of the runs")
@@ -64,6 +65,14 @@ func main() {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "analyze:", err)
 		os.Exit(1)
+	}
+	if *course != "" {
+		c := d.Course(*course)
+		if c == nil {
+			fmt.Fprintf(os.Stderr, "analyze: the dungeon %s has no course %q\n", d.ID, *course)
+			os.Exit(2)
+		}
+		d = d.WithCourse(c)
 	}
 	if *trace >= 0 {
 		name, _, _ := strings.Cut(*bots, ",")

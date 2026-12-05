@@ -305,7 +305,9 @@ goda_rogue#start([{options}])
 				and then what to do with it: 冒険に出る
 				(play it), 縛りを選んで冒険に出る (play it
 				with a challenge, |goda-rogue-challenges|),
-				説明を見る (its description),
+				コースを選んで冒険に出る (play a course of
+				it, |goda-rogue-courses|; only if it has
+				some), 説明を見る (its description),
 				Bot の冒険を見る (watch a bot play it,
 				|goda_rogue#watch_bot()|) or やめる.
 		  seed		A string or a number.  The same seed
@@ -322,6 +324,9 @@ goda_rogue#start([{options}])
 		  challenge_number
 				The number the challenge asks (? in
 				its rules).
+		  course	The ID of a course of the dungeon
+				(|goda-rogue-courses|).  Default: none,
+				the dungeon itself.
 		  problem	The ID of a problem to solve
 				(|goda-rogue-problems|): its set and
 				its name, "basics/01".
@@ -346,7 +351,10 @@ goda_rogue#dungeons()
 		"" for a balanced one) and "challenges" (|List| of
 		|Dictionary| with "id", "name", "description" and "ask",
 		the rule whose number is asked, or "",
-		|goda-rogue-challenges|).  A user's dungeon that cannot be
+		|goda-rogue-challenges|) and "courses" (|List| of
+		|Dictionary| with "id", "name", "description", "start"
+		and "end", its first and last floors,
+		|goda-rogue-courses|).  A user's dungeon that cannot be
 		read has "error" too, why (its "description" as well).
 
                                                        *goda_rogue#problems()*
@@ -444,6 +452,7 @@ goda_rogue#watch_bot([{options}])
 		the menu of a dungeon asks which one plays.
 		{options} is a |Dictionary|:
 		  dungeon	The ID of the dungeon.  Default: "cave".
+		  course	As in |goda_rogue#start()|.
 		  seed		As in |goda_rogue#start()|.
 		  style		How the bot plays: "careful" (the
 				default) or "reckless".
@@ -934,6 +943,30 @@ challenge is chosen, and the ? of its name and description become it
 challenges.txt in |g:goda_rogue#data_dir| are the user's, for every
 dungeon, after its own (their IDs "user/" and theirs).
 
+                                                          *goda-rogue-courses*
+A course (コース) is a way to play a dungeon: from a floor to a floor, the
+player as it says from the start.  The 30F of a dungeon of 50 floors, or its
+31F to 50F with the gear of a player there.  A course is a file of the
+directory "courses" of its dungeon (its name the ID of the course, without
+".txt"; not those of the dungeon it is based on): its name (コース), its
+description (説明, optional), its first floor (階, 1 by default), its last one
+(突破, the last of the dungeon by default), and the lines of the player of a
+state file (|goda_rogue#dump_state()|): レベル, 経験値, HP, ちから, 満腹度,
+お金, 識別, 持ち物 and 状態: >
+	コース	深層の入口
+	説明	31F から。合成した装備で。
+	階	31
+	突破	50
+	レベル	25
+	HP	180/180
+	識別	すべて
+	持ち物	doutanuki +10 印=会,錆 装備
+<
+A level with no 経験値 starts with the least EXP of the level.  A course is
+another game: the same seed makes other floors than the dungeon's.  The
+replay keeps the course as it was, and the record its name (the best runs
+are by dungeon and course).
+
                                                          *goda-rogue-problems*
 A problem (問題, as Fei's) is a scene to solve: a state file
 (|goda_rogue#dump_state()|) with its title (問題), what to do (説明, optional)
@@ -1417,14 +1450,14 @@ The built-in dungeons:
 				by its kind (the comments of the built-in
 				items.txt and extra_items.txt tell what
 				each does):
-				  腕輪: ちから 回復 気配察知 道具感知
-				        階段察知 サビよけ 盗みよけ 睡眠よけ 混乱よけ
+				  腕輪: ちから 回復 気配察知 道具感知 階段察知
+				        サビよけ 盗みよけ 睡眠よけ 混乱よけ
 				        呪いよけ 目つぶしよけ 口封じよけ
 				        弱りよけ 大食い 垂れ流し 罠使い 胃縮小
-				        痛恨 魔物呼び 転移 爆発 投げ下手
-				        耐爆 水渡り 浮遊 壁抜け 百発百中
-				        呪い力 未知力 空腹よけ 遠投 射撃
-				        しあわせ 忍び足 胃拡張 値切り
+				        痛恨 魔物呼び 転移 爆発 投げ下手 耐爆
+				        水渡り 浮遊 壁抜け 百発百中 呪い力
+				        未知力 空腹よけ 遠投 射撃 しあわせ
+				        忍び足 胃拡張 値切り
 				  草: HP回復 ちから 目薬 最大HP 最大満腹度+
 				      最大満腹度- 復活 火炎 解毒 元気 物忘れ
 				  巻物: あかり 干上がり 識別 武器強化 盾強化
