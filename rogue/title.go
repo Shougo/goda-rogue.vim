@@ -32,8 +32,14 @@ var titleCorridor = []struct{ glyph, group string }{
 	{glyphStairs, hlStairs},
 }
 
+// titleMenuRoom is the rows left under the title screen for the menus:
+// the window of the first menu (seven choices and its borders) and a
+// blank line (Shougo 2026-12-06: the menu covered the title).
+const titleMenuRoom = 10
+
 // TitleScreen is the title screen for a window of size: in the middle of
-// it, the title in letters of walls where it fits, else in a line.
+// it, the title in letters of walls where it fits, else in a line; as
+// high as leaves room for the menus under it.
 func TitleScreen(size Size) Screen {
 	s := Screen{Highlights: map[string][]Span{}}
 	var rows [][]titleCell
@@ -71,7 +77,14 @@ func TitleScreen(size Size) Screen {
 		[]titleCell{{"goda-rogue.vim v" + Version, ""}},
 		[]titleCell{{tr("Vim と Neovim で遊ぶローグライク"), ""}})
 
-	top := max((size.Height-len(rows))/2, 0)
+	// Room under it for the window of the menus (goda_rogue.vim
+	// s:prompt_row: it opens under the title, not over it), where the
+	// window is high enough.
+	room := 0
+	if size.Height >= len(rows)+titleMenuRoom {
+		room = titleMenuRoom
+	}
+	top := max((size.Height-len(rows)-room)/2, 0)
 	for range top {
 		s.Lines = append(s.Lines, "")
 	}

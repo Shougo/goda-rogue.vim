@@ -122,6 +122,19 @@ function! s:start() abort
   call s:check('title', bufname('%'), 'goda-rogue://title')
   call s:check('title version', match(getline(1, '$'), 'goda-rogue\.vim v' . goda_rogue#version()) >= 0, 1)
   call s:check('title corridor', match(getline(1, '$'), '主．．鼠') >= 0, 1)
+  " Resized, the title screen is drawn again for the new size, with room
+  " under it for the window of the menus.  (Vim in Ex mode keeps the size
+  " of its window: Neovim only.)
+  let [lines, columns] = [&lines, &columns]
+  set lines=50 columns=120
+  doautocmd VimResized
+  if winheight(0) >= 40
+    call s:check('title resized', prevnonblank(line('$')) + 10 <= winheight(0)
+          \ && match(getline(1, '$'), '^ \{30,}') >= 0, 1)
+  endif
+  let &lines = lines
+  let &columns = columns
+  doautocmd VimResized
   call s:answer(0)
   call s:check('title left', bufnr('%'), before)
   let s:asked = {}

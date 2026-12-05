@@ -158,21 +158,55 @@ function! s:show_title() abort
   if bufnr('%') != bufnr
     let s:before_title = bufnr('%')
   endif
+  execute 'buffer' bufnr
+  setlocal nowrap nolist nonumber norelativenumber nospell
+  setlocal nocursorline nocursorcolumn signcolumn=no foldcolumn=0 colorcolumn=
+  call s:draw_title()
+endfunction
+
+" Draw the title screen in the current window, for its size: again when
+" the size changed (s:redraw_all, s:prompt_row).
+function! s:draw_title() abort
+  let size = s:size()
   try
-    let screen = s:request('title', s:size())
+    let screen = s:request('title', size)
   catch
     call s:print_error(v:exception)
     return
   endtry
-  execute 'buffer' bufnr
-  setlocal nowrap nolist nonumber norelativenumber nospell
-  setlocal nocursorline nocursorcolumn signcolumn=no foldcolumn=0 colorcolumn=
+  let b:goda_rogue_title_size = size
   setlocal modifiable
   silent %delete _
   call setline(1, screen.lines)
   setlocal nomodifiable
-  call s:highlight_buffer(bufnr, screen.highlights)
+  call s:highlight_buffer(bufnr('%'), screen.highlights)
   call cursor(screen.cursor[0], screen.cursor[1])
+endfunction
+
+function! goda_rogue#_draw_title() abort
+  call s:draw_title()
+endfunction
+
+" The screen row (from 1) where a window of the menus {h} rows high (and
+" its borders) opens: under the title screen, if it is the current window
+" and there is room (Shougo 2026-12-06: it covered the title), else 0 (the
+" middle).  The title screen is drawn again first if the window changed
+" size meanwhile (resized while a question waited).
+function! s:prompt_row(h) abort
+  if bufname('%') !=# 'goda-rogue://title'
+    return 0
+  endif
+  if get(b:, 'goda_rogue_title_size', {}) != s:size()
+    call s:draw_title()
+  endif
+  let last = prevnonblank(line('$'))
+  let pos = screenpos(win_getid(), last, 1)
+  if pos.row == 0
+    return 0
+  endif
+  " A blank line, then the window.
+  let row = pos.row + 2
+  return row + a:h + 1 <= &lines - &cmdheight ? row : 0
 endfunction
 
 " Leave the title screen for the buffer it replaced, if it is shown.
@@ -892,16 +926,18 @@ function! s:input_choices(title, choices, prompt) abort
   endfor
   let w = min([max(map(copy(lines), 'strdisplaywidth(v:val)') + [strdisplaywidth(a:title) + 2]), &columns - 4])
   let h = min([len(lines), &lines - 5])
+  let row = s:prompt_row(h)
   if has('nvim')
     let buf = nvim_create_buf(v:false, v:true)
     call nvim_buf_set_lines(buf, 0, -1, v:true, lines)
     let win = nvim_open_win(buf, v:false, #{relative: 'editor',
-          \ row: max([(&lines - h) / 2 - 1, 0]), col: max([(&columns - w) / 2, 0]),
+          \ row: row > 0 ? row - 1 : max([(&lines - h) / 2 - 1, 0]),
+          \ col: max([(&columns - w) / 2, 0]),
           \ width: w, height: h, style: 'minimal', border: 'single',
           \ title: ' ' . a:title . ' ', title_pos: 'center', focusable: v:false})
   else
-    let win = popup_create(lines, #{title: ' ' . a:title . ' ', border: [],
-          \ pos: 'center', maxheight: h, minwidth: w})
+    let win = popup_create(lines, extend(#{title: ' ' . a:title . ' ',
+          \ border: [], maxheight: h, minwidth: w}, s:popup_place(row, w)))
   endif
   redraw
   try
@@ -952,11 +988,21 @@ function! s:select(title, choices, callback) abort
     call s:later({-> s:selected(s:input_one(a:title, a:choices))})
   else
     call s:close_prompt()
-    let s:prompt = popup_menu(a:choices, #{
+    let w = max(map(copy(a:choices), 'strdisplaywidth(v:val)')
+          \ + [strdisplaywidth(a:title) + 2]) + 2
+    let s:prompt = popup_menu(a:choices, extend(#{
           \ title: ' ' . a:title . ' ',
           \ callback: {_, result -> s:selected(result)},
-          \ })
+          \ }, s:popup_place(s:prompt_row(len(a:choices)), w)))
   endif
+endfunction
+
+" The options of a popup of Vim {w} wide at the screen row {row}: in the
+" middle across (s:prompt_row: 0 for the middle of the screen).
+function! s:popup_place(row, w) abort
+  return a:row > 0
+        \ ? #{pos: 'topleft', line: a:row, col: max([(&columns - a:w) / 2, 1])}
+        \ : #{pos: 'center'}
 endfunction
 
 function! goda_rogue#_selected(idx) abort
@@ -1180,6 +1226,13 @@ endfunction
 
 " Draw the game again in every window that shows it, for its new size.
 function! s:redraw_all() abort
+  " The title screen, for the new size of its windows.
+  let title = bufnr('goda-rogue://title')
+  if title > 0
+    for winid in win_findbuf(title)
+      call win_execute(winid, 'call goda_rogue#_draw_title()')
+    endfor
+  endif
   let bufnr = bufnr('goda-rogue://game')
   if bufnr < 0 || !goda#is_running('rogue')
     return
