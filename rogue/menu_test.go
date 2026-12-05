@@ -86,7 +86,7 @@ func TestMenuBotsProblems(t *testing.T) {
 
 	m, r, _ = newMenu(MenuOptions{Mode: "start", DataDir: t.TempDir()}, LastRun{State: "none"})
 	r = menuStep(t, m, len(r.Prompt.Choices))
-	if r.Prompt.Title != "問題集" || r.Prompt.Choices[0] != "はじめての問題（0/7）" {
+	if r.Prompt.Title != "問題集" || r.Prompt.Choices[0] != "はじめての問題（0/8）" {
 		t.Fatalf("problem sets %+v", r.Prompt)
 	}
 	r = menuStep(t, m, 1)

@@ -25,7 +25,8 @@ import (
 //
 //	問題	its title
 //	説明	what to do, a hint (optional)
-//	目標	階段 (go down the stairs) or 全滅 (defeat every enemy)
+//	目標	階段 (go down the stairs), 全滅 (defeat every enemy) or 泥棒 (go
+//		down the stairs having stolen from the shop)
 //	制限	N (optional: solve it in N turns at most)
 //
 // A problem has a terrain (地形) and the player (主人公) on it.
@@ -42,10 +43,14 @@ const (
 	// GoalDefeat: no enemy is left on the floor (a shopkeeper at peace
 	// is none).
 	GoalDefeat Goal = "全滅"
+	// GoalThief: the player goes down the stairs, having stolen from the
+	// shop of the floor (Fei's problem 「泥棒を成功させよ」, Shougo
+	// 2026-12-05).
+	GoalThief Goal = "泥棒"
 )
 
 // goals are the goals a problem may have.
-var goals = []Goal{GoalStairs, GoalDefeat}
+var goals = []Goal{GoalStairs, GoalDefeat, GoalThief}
 
 // Problem is a problem of a set.
 type Problem struct {
@@ -259,12 +264,23 @@ func (g *Game) overLimit() {
 // is solved, if its goal is the stairs; anything else going down (a pit)
 // fails it.
 func (g *Game) problemDescends(stairs bool) {
-	if stairs && g.Problem.Goal == GoalStairs {
+	robbed := g.Shop != nil && g.Shop.Robbed
+	if stairs && g.Problem.Goal == GoalThief && !robbed && g.debt() > 0 {
+		// Going down with what it owes: a thief (as descend).
+		g.steal()
+		robbed = true
+	}
+	if stairs && (g.Problem.Goal == GoalStairs || g.Problem.Goal == GoalThief && robbed) {
 		if g.Problem.Limit > 0 && g.Turn > g.Problem.Limit {
 			g.overLimit()
 			return
 		}
 		g.end(true, "問題を解いた")
+		return
+	}
+	if stairs && g.Problem.Goal == GoalThief {
+		g.say("まだ何も盗んでいない。")
+		g.Turn--
 		return
 	}
 	if stairs {

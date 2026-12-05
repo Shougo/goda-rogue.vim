@@ -42,7 +42,7 @@ func solve(t *testing.T, id string, actions ...[]string) *Game {
 // TestProblems: the built-in problems are solved by their solutions.
 func TestProblems(t *testing.T) {
 	sets, err := ProblemSets("")
-	if err != nil || len(sets) == 0 || sets[0].Name != "はじめての問題" || len(sets[0].Problems) < 7 {
+	if err != nil || len(sets) == 0 || sets[0].Name != "はじめての問題" || len(sets[0].Problems) < 8 {
 		t.Fatalf("sets %v, %v", sets, err)
 	}
 	// 01: the grass of sleep thrown at the bear, then to the stairs.
@@ -111,6 +111,27 @@ func TestProblems(t *testing.T) {
 	g = solve(t, "basics/07", right, right, []string{"turn", "down"}, []string{"attack"})
 	if len(g.Monsters) != 2 {
 		t.Errorf("07, the wrong pillar: %d monsters, log %q", len(g.Monsters), g.Log)
+	}
+	// 08: the goods, 大部屋 (the shopkeeper to the stairs), a swap with
+	// it, and down: a thief.
+	g = solve(t, "basics/08", []string{"move", "downright"}, right, []string{"use", "1", "読む"},
+		[]string{"move", "downright"}, []string{"move", "downright"}, []string{"turn", "right"},
+		[]string{"use", "1", "振る"}, []string{"stairs"})
+	if g.Over != "問題を解いた" || !g.Shop.Robbed {
+		t.Errorf("08: %q at %v, log %q", g.Over, g.Player, g.Log)
+	}
+	// Swapped out of the door with the goods, a thief kept from the
+	// stairs: the guards come.
+	g = solve(t, "basics/08", []string{"move", "downright"}, right, []string{"turn", "right"},
+		[]string{"use", "2", "振る"})
+	if !g.Shop.Robbed || g.Player != (Point{6, 2}) {
+		t.Errorf("08 swapped out: robbed %v at %v, log %q", g.Shop.Robbed, g.Player, g.Log)
+	}
+	// The stairs before stealing are no goal.
+	g = solve(t, "basics/08")
+	g.Player = g.Stairs
+	if g.Do("stairs", nil); g.Over != "" || g.Turn != 0 {
+		t.Errorf("08, stairs before stealing: %q, %d", g.Over, g.Turn)
 	}
 	// The stairs of a problem of 全滅 are no goal.
 	g = solve(t, "basics/03")

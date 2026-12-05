@@ -338,6 +338,7 @@ HPが%dになった。	Your HP became %d.
 問題を解いた	solved the problem
 %dターンで解けなかった	could not solve it in %d turns
 この問題の目標は階段ではない。	The goal of this problem is not the stairs.
+まだ何も盗んでいない。	You have stolen nothing yet.
 %sが目の前に現れた！	%s appeared in front of you!
 %sが舞い降りてきた！	%s swooped down!
 %sの力で生き返った！	You came back to life by %s!
@@ -913,6 +914,7 @@ Bot の冒険を見る	Watch a bot run
 部屋に出口がない。光る壁を殴ってみよう。	The room has no exit. Hit the shining wall.
 水は渡れない。向こう岸の鼠に杖を振ろう。	You cannot cross the water. Wave the staff at the rat on the other side.
 子熊を倒せばよい。柱の一本に杖が隠れている。もう一本には……。	Defeat the bear cub. A staff is hidden in one of the pillars. In the other...
+お金はない。品物を持ったまま階段を降りれば泥棒の成功。店主には勝てない。	You have no money. Go down the stairs with the goods and the theft succeeds. You cannot beat the shopkeeper.
 問題を解いていない。	You are not solving a problem.
 キーが割り当てられていません。:help goda-rogue-examples を見てください。	No keys are mapped. See :help goda-rogue-examples.
 冒険を中断した。	You suspended the run.

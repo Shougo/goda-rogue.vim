@@ -934,8 +934,9 @@ dungeon, after its own (their IDs "user/" and theirs).
                                                          *goda-rogue-problems*
 A problem (問題, as Fei's) is a scene to solve: a state file
 (|goda_rogue#dump_state()|) with its title (問題), what to do (説明, optional)
-and its goal (目標: 階段, going down the stairs, or 全滅, no enemy left) and
-its limit of turns (制限 N, optional), with a terrain (地形) and the player
+and its goal (目標: 階段, going down the stairs; 全滅, no enemy left; or
+泥棒, going down the stairs a thief of the shop of the floor) and its
+limit of turns (制限 N, optional), with a terrain (地形) and the player
 (主人公) on it: >
 	問題	壁の向こう
 	説明	階段の部屋へは道がない。
