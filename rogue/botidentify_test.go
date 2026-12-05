@@ -124,6 +124,39 @@ func TestBotToShop(t *testing.T) {
 	}
 }
 
+// TestBotToShopFar: the bot walks to no shop far off, the stairs seen or
+// not (a bot walked across the floor to a shop and back to the items
+// there, again and again, till the wind).
+func TestBotToShopFar(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	forget(g, CategoryGrass)
+	b := NewBot(BotCareful, 1)
+	carry(g, "yakusou", 0)
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	g.Stairs = Point{-1, -1}
+	shop := func(p Point) bool { return g.inShop(p) }
+	for i := range g.Level.Tiles {
+		p := Point{i % g.Level.W, i / g.Level.W}
+		if !g.Level.At(p).Walkable() || g.MonsterAt(p) != nil {
+			continue
+		}
+		g.Player = p
+		b.begin()
+		_, n, ok := b.route(g, shop)
+		if !ok || n <= 2*b.reach(g) {
+			continue
+		}
+		b.deciding = false
+		if a, args := b.toShop(g); a != "" {
+			t.Errorf("from %v, %d steps off: %s %v", p, n, a, args)
+		}
+		return
+	}
+	t.Skip("no tile far from the shop")
+}
+
 // TestBotProbesStaff: with no danger, the bot waves a staff it does not
 // know at an enemy on one of its lines, two tiles away or more, to learn
 // it; each staff once; not in danger, nor next to the enemy, nor playing

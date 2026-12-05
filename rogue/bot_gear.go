@@ -549,7 +549,7 @@ func (b *Bot) returnGoods(g *Game) (string, []string) {
 
 // toShop walks into a shop it has seen, with no enemy in sight, to learn
 // the prices of the kinds it carries and does not know (meet); not when
-// the player may blow up (blasting), nor far off with the stairs seen.
+// the player may blow up (blasting), nor far off.
 func (b *Bot) toShop(g *Game) (string, []string) {
 	if g.Shop == nil || !g.keepersCalm() || b.dangerous(g, b.threats(g)) || b.blasting(g) {
 		return "", nil
@@ -558,9 +558,10 @@ func (b *Bot) toShop(g *Game) (string, []string) {
 		return "", nil
 	}
 	shop := func(p Point) bool { return g.inShop(p) && g.IsSeen(p) }
-	if _, n, ok := b.route(g, shop); !ok || b.seesStairs(g) && n > 2*b.reach(g) {
-		// Not far off with the stairs seen, as buy: the bots walked to a
-		// shop across the floor and back to the stairs, till the wind.
+	if _, n, ok := b.route(g, shop); !ok || n > 2*b.reach(g) {
+		// Not far off, as buy: the bots walked to a shop across the floor
+		// and back to the stairs, or to the items there, again and
+		// again, till the wind.
 		return "", nil
 	}
 	return b.walk(g, shop)
