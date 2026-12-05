@@ -88,3 +88,18 @@ func TestLookAbilities(t *testing.T) {
 		}
 	}
 }
+
+// TestLookFromDoorway: standing in a doorway, the player sees the whole
+// room, as it sees the monsters there (a bot saw an archer in a room it
+// had not seen, and walked to the doorway and away again).
+func TestLookFromDoorway(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	door := Point{r.X - 1, r.Y + 1}
+	g.Level.set(door, TileCorridor)
+	g.Player = door
+	clear(g.Seen)
+	g.look()
+	if far := (Point{r.X + r.W - 1, r.Y + r.H - 1}); !g.IsSeen(far) {
+		t.Errorf("%v not seen from the doorway %v", far, door)
+	}
+}
