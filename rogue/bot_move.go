@@ -544,6 +544,14 @@ func (b *Bot) passable(g *Game, p Point) bool {
 	// in a corridor would cut the floor off). A calm shopkeeper is one
 	// (walking into it asks to pay).
 	m := g.MonsterAt(p)
+	if m != nil && m.Ally && g.Visible(p) {
+		// Not onto an ally on goods or an item of no use: walk dashes
+		// onto them, and a dash stops before an ally, taking no turn (a
+		// bot dashed so 3000 times).
+		if it, ok := g.ItemAt(p); ok && (it.ForSale || useless(g, it)) {
+			return false
+		}
+	}
 	return m == nil || !g.Visible(p) || m.Ally || m.hostile()
 }
 

@@ -847,6 +847,24 @@ func TestBotApproachWaitsOnce(t *testing.T) {
 	}
 }
 
+// TestBotNotOntoAllyOnGoods: the bot does not walk onto an ally standing
+// on goods: it would dash there, and a dash stops before an ally, taking
+// no turn (a bot dashed so 3000 times).
+func TestBotNotOntoAllyOnGoods(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	p := Point{r.X + 1, r.Y}
+	ally := place(g, kind("nezumi1"), p)
+	ally.Ally = true
+	b := NewBot(BotCareful, 1)
+	if !b.passable(g, p) {
+		t.Fatal("not onto an ally")
+	}
+	g.Items = append(g.Items, &Item{Def: g.Dungeon.Item("yakusou"), Glyph: "草", Pos: p, ForSale: true})
+	if b.passable(g, p) {
+		t.Error("onto an ally on goods")
+	}
+}
+
 // TestBotChasesEagle: the bot does not wait for an eagle a knight's move
 // away, which swoops from there and never comes: it goes next to it.
 func TestBotChasesEagle(t *testing.T) {
