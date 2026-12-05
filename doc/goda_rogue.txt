@@ -1679,8 +1679,9 @@ happened in it (lines "# turn event": floors, damage, kills, levels, items
 picked up, used or identified, the end), and replaying must make the same.
 Another version of the game, or of the data of the dungeon, may not: such a
 run cannot be resumed nor watched with it.  |goda_rogue#start()| says why
-in short (ゲームが更新された; for a user's dungeon, ダンジョンがない once it
-is removed, ダンジョンが読み込めない, ダンジョンが変わった), puts the error in
+in short (ゲームが更新された; 再生が記録と食い違った with the same version,
+a bug; for a user's dungeon, ダンジョンがない once it is removed,
+ダンジョンが読み込めない, ダンジョンが変わった), puts the error in
 the |:messages| (for a bug report), and offers to save it with
 |goda_rogue#save_replay()|, to watch it with the version that played it.
 

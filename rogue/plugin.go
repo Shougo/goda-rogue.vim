@@ -219,7 +219,10 @@ type LastRun struct {
 
 // The reasons a run cannot be resumed (LastRun.Reason).
 const (
-	reasonUpdated   = "ゲームが更新された"
+	reasonUpdated = "ゲームが更新された"
+	// (The same version and revision: a bug of the game, not an update;
+	// Muse's report, 2026-12-05.)
+	reasonMismatch  = "再生が記録と食い違った"
 	reasonNoDungeon = "ダンジョンがない"
 	// (A user's dungeon: one that its maker broke, or changed.)
 	reasonBadDungeon     = "ダンジョンが読み込めない"
@@ -303,8 +306,11 @@ func lastRun(path string) LastRun {
 		reason := reasonUnreadable
 		if errors.Is(err, ErrReplayMismatch) {
 			reason = reasonUpdated
-			if strings.HasPrefix(d.ID, UserPrefix) {
+			switch {
+			case strings.HasPrefix(d.ID, UserPrefix):
 				reason = reasonChangedDungeon
+			case rp.Version == Version && rp.Revision != "" && rp.Revision == revision():
+				reason = reasonMismatch
 			}
 		}
 		return LastRun{State: "broken", Error: err.Error(), Reason: reason, Dungeon: d.ID, Name: d.Name}
@@ -449,11 +455,12 @@ func (p *Plugin) do(action string, args []string) (err error) {
 		}
 	}()
 	over := g.Over != ""
+	records := g.Records(action)
 	if err := g.Do(action, args); err != nil {
 		return err
 	}
 	events := g.takeEvents()
-	if p.rec == nil || over || !recorded(action) {
+	if p.rec == nil || over || !records {
 		return nil
 	}
 	if err := p.rec.Action(g.PlayTime(), action, args, events); err != nil {

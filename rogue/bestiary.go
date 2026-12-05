@@ -20,7 +20,7 @@ func (g *Game) showBestiary() {
 		g.say("この階に出るモンスターはいない。")
 		return
 	}
-	g.Prompt = &Prompt{Title: trf("この階に出るモンスター（%dF）", g.Depth), Choices: names, kind: promptInfo}
+	g.Prompt = &Prompt{Title: trf("この階に出るモンスター（%dF）", g.Depth), Choices: names, kind: promptInfo, unrecorded: true}
 }
 
 // FloorKinds are the kinds of monsters that appear on the floor f

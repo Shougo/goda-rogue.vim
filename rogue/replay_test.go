@@ -493,3 +493,53 @@ func TestLastRunUserDungeon(t *testing.T) {
 		t.Errorf("error %q", got.Error)
 	}
 }
+
+// TestSuspendAfterLists: the lists of the monsters and of the catalog
+// are not in the replay, nor the answers to them: a run is resumed after
+// them (the replay had the answers and not the lists, and could not
+// replay; Muse's play, 2026-12-05).
+func TestSuspendAfterLists(t *testing.T) {
+	p, path := recordedGame(t, t.TempDir(), "lists")
+	for _, a := range [][]string{
+		{"monsters"}, {"choose", "1"},
+		{"move", "right"},
+		{"catalog"}, {"cancel"},
+		{"move", "left"},
+		{"monsters"}, {"cancel"},
+	} {
+		if err := p.do(a[0], a[1:]); err != nil {
+			t.Fatalf("%v: %v", a, err)
+		}
+	}
+	want := state(p.game)
+	if err := p.suspend(); err != nil {
+		t.Fatal(err)
+	}
+	_, g, err := replayGame(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := state(g); got != want {
+		t.Errorf("resumed:\n%s\nplayed:\n%s", got, want)
+	}
+	// A replay made before, with the answers to the lists, replays too.
+	q, old := recordedGame(t, t.TempDir(), "lists")
+	for _, a := range [][]string{{"move", "right"}, {"move", "left"}} {
+		if err := q.do(a[0], a[1:]); err != nil {
+			t.Fatal(err)
+		}
+		if err := q.rec.Action(q.game.PlayTime(), "choose", []string{"1"}, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want = state(q.game)
+	if err := q.suspend(); err != nil {
+		t.Fatal(err)
+	}
+	if _, g, err = replayGame(old); err != nil {
+		t.Fatal(err)
+	}
+	if got := state(g); got != want {
+		t.Errorf("an old replay:\n%s\nplayed:\n%s", got, want)
+	}
+}

@@ -244,7 +244,7 @@ func (p *Plugin) handleDo(ctx context.Context, h sdk.Host, params []any) (any, e
 		}
 		return sdk.Generic(screen)
 	}
-	if p.driver != nil && recorded(action) {
+	if p.driver != nil && p.game.Records(action) {
 		// Any key of the player takes the run back.
 		if err := p.drive(""); err != nil {
 			return nil, err

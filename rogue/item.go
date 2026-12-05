@@ -234,6 +234,10 @@ type Prompt struct {
 	// scroll is the scroll read that asks (a scroll that chooses): it is
 	// identified once its effect is had (Shougo, 2026-11-27).
 	scroll *Item
+	// unrecorded says that the prompt was opened by an action not in the
+	// replay (a list: monsters, catalog), and so is the answer to it
+	// (Game.Records).
+	unrecorded bool
 }
 
 // chooseMany answers the prompt p with the choices of arg, separated by

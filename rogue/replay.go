@@ -112,6 +112,18 @@ func recorded(action string) bool {
 	return true
 }
 
+// Records says whether the action, done now, goes in the replay
+// (recorded): not the answer to a prompt opened by an action not in it
+// (the list of the monsters or the catalog: the replay had the answer and
+// not the list, could not answer, and the run could not be resumed;
+// Muse's play, 2026-12-05).
+func (g *Game) Records(action string) bool {
+	if (action == "choose" || action == "cancel") && g.Prompt != nil && g.Prompt.unrecorded {
+		return false
+	}
+	return recorded(action)
+}
+
 // revision is the VCS revision of the binary, if it was built with one.
 func revision() string {
 	info, ok := debug.ReadBuildInfo()
@@ -362,6 +374,12 @@ func (rp *Replay) Play(d *Dungeon, n int) (*Game, error) {
 // replayAction does the action a of a replay, and checks its events.
 func (g *Game) replayAction(a ReplayAction) error {
 	if a.Action == replaySuspend {
+		return nil
+	}
+	if (a.Action == "choose" || a.Action == "cancel") && g.Prompt == nil {
+		// The answer to a list not in the replay (Game.Records): the
+		// replays made before it was left out have it, and nothing to
+		// answer.
 		return nil
 	}
 	if err := g.Do(a.Action, a.Args); err != nil {
