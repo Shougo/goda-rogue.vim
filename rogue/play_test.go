@@ -335,7 +335,9 @@ func checkGame(g *Game) error {
 	if n := len(g.bracelets()); n > maxBracelets {
 		fail("%d bracelets worn", n)
 	}
-	if g.debt() > 0 && !g.keepersCalm() {
+	// (Angry, the shopkeepers are owed still: it is no theft till the
+	// player leaves the shop with the goods, enterShop.)
+	if g.debt() > 0 && (g.Shop == nil || len(g.Shop.Keepers) == 0) {
 		fail("a debt of %dG to no shopkeeper", g.debt())
 	}
 	pots := func(items []*Item, in string) {

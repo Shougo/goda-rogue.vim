@@ -6,8 +6,9 @@
 #   防御      adds it to the defense
 #   会心      its % of the attacks of the player do twice the damage
 #   必中      its % of the attacks of the player that would miss hit
-#   反撃      with a chance of its %, the damage the player takes goes
-#             back to the attacker
+#   反撃      its % of the damage the player takes from a blow goes back
+#             to the attacker (1 at least; the abilities add up, 100%
+#             at most)
 #   サビよけ  the weapon and the shield do not rust; a monster of rust
 #             takes the seal away instead (one born with it, never). It
 #             does not add up: never twice on one item

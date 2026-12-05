@@ -33,6 +33,13 @@ func TestBotRestsOutOfSight(t *testing.T) {
 		t.Errorf("rests with an enemy in sight: %s", a)
 	}
 	b.deciding = false
+	// (Another room near, the bot would go and rest there: not this
+	// test's.)
+	for i := range g.Level.Rooms {
+		if i != room {
+			b.noRest[i] = 1 << 30
+		}
+	}
 	// One out of the door: the room not seen from there.
 	out := door.Add(door.Sub(g.entry(room, door)))
 	g.Player = out

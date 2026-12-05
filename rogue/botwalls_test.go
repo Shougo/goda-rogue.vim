@@ -53,10 +53,14 @@ func TestBotOutOfRock(t *testing.T) {
 // first), at the price of the rock it crosses; not with too little HP.
 func TestBotThroughWalls(t *testing.T) {
 	g, r := roomGame(t, 7, 3)
-	// A wall across the room, the stairs beyond it.
+	// A wall across the room, the stairs beyond it. (The doorways of the
+	// room walled too: no way round.)
 	wall := r.X + 3
 	for y := r.Y; y < r.Y+r.H; y++ {
 		g.Level.set(Point{wall, y}, TileRock)
+	}
+	for _, d := range g.doors(g.Level.RoomAt(Point{r.X, r.Y})) {
+		g.Level.set(d, TileRock)
 	}
 	g.Stairs = Point{r.X + r.W - 1, r.Y + 1}
 	for i := range g.Seen {

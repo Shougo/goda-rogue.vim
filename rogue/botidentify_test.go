@@ -300,10 +300,14 @@ func TestBotProbesNoWallAcross(t *testing.T) {
 	}
 	b.deciding = false
 	// A wall across the room but for the tile in front of the player:
-	// a wall there would cut it off from the rest.
+	// a wall there would cut it off from the rest. (Its own column and
+	// the one on its left walled too, for no doorway on the left of the
+	// room to lead round.)
 	b = NewBot(BotCareful, 1)
-	for y := r.Y; y < r.Y+r.H; y++ {
+	for y := r.Y - 1; y <= r.Y+r.H; y++ {
+		g.Level.set(Point{r.X - 1, y}, TileRock)
 		if y != r.Y+1 {
+			g.Level.set(Point{r.X, y}, TileRock)
 			g.Level.set(Point{r.X + 1, y}, TileRock)
 		}
 	}
