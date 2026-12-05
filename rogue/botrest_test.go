@@ -70,3 +70,36 @@ func TestBotStaysPulledBack(t *testing.T) {
 		t.Error("stopped fleeing, not pulled back")
 	}
 }
+
+// TestBotNoRestFromDoorway: a careful bot hurt, in the doorway of a room
+// where an enemy is seen, does not walk into that room to rest for a
+// while (it went from the doorway to the corridor and back, again and
+// again).
+func TestBotNoRestFromDoorway(t *testing.T) {
+	g, r := roomGame(t, 5, 3)
+	room := g.Level.RoomAt(Point{r.X, r.Y})
+	doors := g.doors(room)
+	if len(doors) == 0 {
+		t.Skip("no door")
+	}
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	g.Player = doors[0]
+	if g.Level.RoomAt(g.Player) >= 0 || g.Level.EnteredRoom(g.Player) != room {
+		t.Skip("the door is in the room")
+	}
+	m := place(g, kind("nezumi1"), Point{r.X + r.W - 1, r.Y + r.H - 1})
+	m.Dozing = true
+	g.HP = g.MaxHP / 2
+	b := NewBot(BotCareful, 1)
+	if !g.Visible(m.Pos) {
+		t.Skip("the enemy is not seen")
+	}
+	if a, _ := b.rest(g); a != "" {
+		t.Errorf("rests with an enemy in sight: %s", a)
+	}
+	if b.noRest[room] <= g.Turn {
+		t.Errorf("the room is not left out: %v", b.noRest)
+	}
+}

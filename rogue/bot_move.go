@@ -21,10 +21,11 @@ func (b *Bot) rest(g *Game) (string, []string) {
 		b.noRest, b.noRestOn = nil, g.Level
 	}
 	if !b.canRest(g) {
-		if room := g.Level.RoomAt(g.Player); room >= 0 && len(g.visibleEnemies()) > 0 {
+		if room := g.Level.EnteredRoom(g.Player); room >= 0 && len(g.visibleEnemies()) > 0 {
 			// Not in this room for a while: an enemy seen in it (one
 			// that does not come, say) kept the bot from resting, it
-			// stepped out to the corridor, rested, and back in.
+			// stepped out to the corridor, rested, and back in. (From
+			// its doorway too, where the room is all seen.)
 			if b.noRest == nil {
 				b.noRest = map[int]int{}
 			}
