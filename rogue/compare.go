@@ -175,6 +175,10 @@ func botDecision(g *Game, b *Bot, action string) decision {
 		if len(b.plan) == 2 && b.plan[0].item != nil {
 			return decision{Kind: b.plan[1].label, With: g.Name(b.plan[0].item)}
 		}
+		// A pot to put an item in (putIn, a pot tried: probePot): both.
+		if len(b.plan) == 3 && b.plan[0].item != nil && b.plan[2].item != nil {
+			return decision{Kind: b.plan[1].label, With: g.Name(b.plan[0].item) + "に" + g.Name(b.plan[2].item)}
+		}
 	case "foot":
 		if len(b.plan) == 1 {
 			with := "足元の物"

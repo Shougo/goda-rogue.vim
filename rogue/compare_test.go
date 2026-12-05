@@ -92,3 +92,16 @@ func botRun(t *testing.T, d *Dungeon, seed, path string) *Replay {
 	}
 	return rp
 }
+
+// TestBotDecisionPot: a pot the bot puts an item in is named with the
+// item (Muse's comparison showed "inventory［壺を試す］" only).
+func TestBotDecisionPot(t *testing.T) {
+	g, _ := roomGame(t, 3, 3)
+	b := NewBot(BotCareful, 1)
+	pot, grass := carry(g, "hozon", 0), carry(g, "yakusou", 0)
+	action, _ := b.putIn(pot, grass)
+	d := botDecision(g, b, action)
+	if d.Kind != commandPutIn || d.With != g.Name(pot)+"に"+g.Name(grass) {
+		t.Errorf("%+v", d)
+	}
+}
