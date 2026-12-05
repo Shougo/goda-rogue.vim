@@ -201,7 +201,10 @@ func (b *Bot) chase(g *Game) (string, []string) {
 			archer = m
 		}
 	}
-	if archer == nil || chebyshev(archer.Pos, g.Player) <= 1 {
+	if archer == nil || chebyshev(archer.Pos, g.Player) <= 1 && g.clearFrom(g.Player, archer.Pos.Sub(g.Player)) {
+		// (Next to it across a corner of the walls, it cannot be struck
+		// from here, and fight leaves it: on to where it can (a bot went
+		// back and forth next to a cannon).)
 		return "", nil
 	}
 	if archer.still() && g.HP*2 < g.MaxHP {
@@ -214,7 +217,9 @@ func (b *Bot) chase(g *Game) (string, []string) {
 		}
 		return b.walk(g, func(p Point) bool { return !lines[p] })
 	}
-	if action, args := b.walk(g, func(p Point) bool { return chebyshev(p, archer.Pos) == 1 }); action != "" || !archer.still() {
+	if action, args := b.walk(g, func(p Point) bool {
+		return chebyshev(p, archer.Pos) == 1 && g.clearFrom(p, archer.Pos.Sub(p))
+	}); action != "" || !archer.still() {
 		return action, args
 	}
 	// No tile next to a cannon seen yet (it stands in a dark room): on

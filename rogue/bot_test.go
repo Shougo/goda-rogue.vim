@@ -906,6 +906,28 @@ func TestBotStepsOntoFoundTrap(t *testing.T) {
 	}
 }
 
+// TestBotChasesAcrossCorner: next to a cannon across a corner of the
+// walls, the bot cannot strike it: it goes where it can (it went back and
+// forth next to one).
+func TestBotChasesAcrossCorner(t *testing.T) {
+	g, r := roomGame(t, 6, 4)
+	door := Point{r.X - 1, r.Y + 1}
+	g.Level.set(door, TileCorridor)
+	g.Level.set(Point{r.X - 1, r.Y + 2}, TileRock)
+	g.Player = door
+	m := place(g, kind("houdai1"), Point{r.X, r.Y + 2})
+	m.Dozing = false
+	g.look()
+	b := NewBot(BotCareful, 1)
+	a, args := b.chase(g)
+	if a != "move" {
+		t.Fatalf("%s %v", a, args)
+	}
+	if p := g.Player.Add(Directions[args[0]]); !g.clearFrom(p, m.Pos.Sub(p)) {
+		t.Errorf("to %v, where it cannot strike %v either", p, m.Pos)
+	}
+}
+
 // TestBotNotOntoAllyOnGoods: the bot does not walk onto an ally standing
 // on goods: it would dash there, and a dash stops before an ally, taking
 // no turn (a bot dashed so 3000 times). Onto one on an item of no use, it
