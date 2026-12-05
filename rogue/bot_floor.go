@@ -62,11 +62,31 @@ func (b *Bot) threatened(g *Game) bool {
 
 // hungry says whether the player is hungry with nothing to eat: time to
 // go down and find food, not to rest. With its mouth sealed (for the
-// floor), what it carries cannot be eaten: going down opens it.
+// floor), what it carries cannot be eaten: going down opens it. Food
+// seen not far off is something to eat: the bots left it for the
+// stairs, two tiles from a big onigiri at 42% (9 of their 41 deaths of
+// hunger in deep and far in 2400 runs, 2026-12-05, were on 1F to 9F).
 func (b *Bot) hungry(g *Game) bool {
+	return b.lowOnFood(g) && (g.Sealed || !b.foodNear(g))
+}
+
+// lowOnFood says whether the player is hungry, but for food on the floor:
+// not for two floors' turns, and no food carried (or none that it can
+// eat, its mouth sealed).
+func (b *Bot) lowOnFood(g *Game) bool {
 	r := g.Dungeon.Rules
 	return g.Fullness*r.HungerTurns/hungerRate(g) < 2*b.floorTurns() &&
 		(g.Sealed || carried(g, func(it *Item) bool { return it.Def.Category == CategoryFood }) == nil)
+}
+
+// foodNear says whether food the bot would pick up is seen not far off
+// (within as far as pick walks with the stairs seen).
+func (b *Bot) foodNear(g *Game) bool {
+	_, n, ok := b.route(g, func(p Point) bool {
+		it, ok := g.ItemAt(p)
+		return ok && it.Def.Category == CategoryFood && b.wants(g, p)
+	})
+	return ok && n <= 2*b.reach(g)
 }
 
 // defaultFloorTurns are the turns the bot expects to spend on a floor

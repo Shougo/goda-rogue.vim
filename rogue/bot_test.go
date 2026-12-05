@@ -1307,3 +1307,33 @@ func TestBotStaffWorse(t *testing.T) {
 		}
 	}
 }
+
+// TestBotFoodBeforeStairs: hungry with no food carried, both bots pick up
+// the food they see not far off before going down (they left a big
+// onigiri two tiles off for the stairs, and starved on 5F).
+func TestBotFoodBeforeStairs(t *testing.T) {
+	for _, style := range []BotStyle{BotCareful, BotReckless} {
+		g, r := roomGame(t, 8, 3)
+		g.Stairs = Point{r.X + 6, r.Y + 1}
+		g.Player = Point{r.X + 3, r.Y + 1}
+		food := &Item{Def: g.Dungeon.Item("ookiionigiri"), Glyph: "食", Pos: Point{r.X, r.Y + 1}}
+		g.Items = append(g.Items, food)
+		g.look()
+		// Hungry for the bots (two floors' turns left), not starving.
+		g.Fullness = g.MaxFullness * 35 / 100
+		b := NewBot(style, 1)
+		if !b.lowOnFood(g) {
+			t.Fatalf("fullness %d: not hungry", g.Fullness)
+		}
+		for range 6 {
+			a, args := b.Next(g)
+			if err := g.Do(a, args); err != nil {
+				t.Fatal(err)
+			}
+		}
+		// (Picked up, and maybe eaten.)
+		if g.Depth != 1 || slices.Contains(g.Items, food) {
+			t.Errorf("%v: on %dF, the food left on 1F", style, g.Depth)
+		}
+	}
+}

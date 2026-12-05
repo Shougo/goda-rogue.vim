@@ -81,6 +81,10 @@ func (b *Bot) leave(g *Game) (string, []string) {
 	// on one tile and not on the next (an enemy in sight from there)
 	// would send it back and forth.
 	going := b.leaving.depth == g.Depth && g.Turn < b.leaving.until
+	if !going && !last && !b.windNear(g) && !g.Sealed && b.lowOnFood(g) && b.foodNear(g) {
+		// Food first, for the reckless bot too (pick).
+		return "", nil
+	}
 	if b.Style == BotCareful && !going && !last && !b.windNear(g) && !b.hungry(g) &&
 		!b.threatened(g) && !b.dangerousFloor(g) && !b.costlyFloor(g) && !b.exploredEnough(g) {
 		return "", nil
