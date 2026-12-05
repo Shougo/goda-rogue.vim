@@ -962,6 +962,15 @@ state file (|goda_rogue#dump_state()|): レベル, 経験値, HP, ちから, 満
 	識別	すべて
 	持ち物	doutanuki +10 印=会,錆 装備
 <
+Items may be drawn too (支給): N of an item table of the dungeon
+(item_tables.txt) for the floor, 最初 as the run starts, or 毎階 on each
+floor, where the items carried from the floor before are gone (on the first
+floor, over what the player starts with); 識別 makes them known, 呪いなし
+none cursed: >
+	支給	最初	床	4	識別
+	支給	毎階	床	12	識別 呪いなし
+<
+What does not fit in the inventory is not given; money adds to the gold.
 A level with no 経験値 starts with the least EXP of the level.  A course is
 another game: the same seed makes other floors than the dungeon's.  The
 replay keeps the course as it was, and the record its name (the best runs

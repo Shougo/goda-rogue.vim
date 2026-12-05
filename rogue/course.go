@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
+	"math/rand/v2"
 	"path"
 	"slices"
 	"strconv"
@@ -29,6 +31,19 @@ import (
 // Its floors are not those of the dungeon with the same seed: the course
 // is in the hash of its runs (WithCourse). A run's course is in its
 // replay, as written, and its record.
+//
+// Its items may be fixed (持ち物) or drawn (支給, Shougo 2026-12-06: both,
+// for a dungeon as the やりくり上手 of Shiren 6), from an item table of
+// the dungeon (item_tables.txt) on the floor:
+//
+//	支給	最初	やりくり	12	識別 呪いなし
+//	支給	毎階	やりくり	12	識別 呪いなし
+//
+// 最初 gives them as the run starts; 毎階 on each floor, where the items
+// carried from the floor before are gone (on the first, it gives them
+// over what the player starts with). 識別: their kinds and numbers known;
+// 呪いなし: none cursed. What does not fit in the inventory is not
+// given; money adds to the gold.
 
 // Course is a course of a dungeon.
 type Course struct {
@@ -39,13 +54,115 @@ type Course struct {
 	// Text is the file as written (the replay keeps it).
 	Text  string
 	lines []stateLine
+	// Supplies are its 支給.
+	Supplies []Supply
+}
+
+// Supply is a line 支給 of a course: N items of an item table, on its
+// first floor (Each false) or each floor.
+type Supply struct {
+	Each               bool
+	Table              string
+	N                  int
+	Identify, NoCurses bool
+}
+
+// parseSupply reads a line 支給 of a course of d.
+func parseSupply(d *Dungeon, l stateLine) (Supply, error) {
+	var s Supply
+	if len(l.fields) < 3 {
+		return s, errors.New("最初 or 毎階, an item table and a number expected")
+	}
+	switch l.fields[0] {
+	case "最初":
+	case "毎階":
+		s.Each = true
+	default:
+		return s, fmt.Errorf("最初 or 毎階, not %q", l.fields[0])
+	}
+	s.Table = l.fields[1]
+	if d.ItemTable(s.Table) == nil {
+		return s, fmt.Errorf("no item table %q", s.Table)
+	}
+	n, err := strconv.Atoi(l.fields[2])
+	if err != nil || n < 1 {
+		return s, fmt.Errorf("a number expected, not %q", l.fields[2])
+	}
+	s.N = n
+	for _, a := range l.fields[3:] {
+		switch a {
+		case "識別":
+			s.Identify = true
+		case "呪いなし":
+			s.NoCurses = true
+		default:
+			return s, fmt.Errorf("識別 or 呪いなし, not %q", a)
+		}
+	}
+	return s, nil
+}
+
+// supply gives the items of the supplies of g's course on its floor
+// (each: those of 毎階, else of 最初), drawn by a random source of the
+// floor of their own: the same, whatever the player did before.
+func (g *Game) supply(each bool) {
+	c := g.Dungeon.course
+	if c == nil {
+		return
+	}
+	stream := math.MaxUint64 - 4 - 2*uint64(g.Depth)
+	if each {
+		stream--
+	}
+	rng := rand.New(rand.NewPCG(seedHash(g.Dungeon, g.Seed), stream))
+	for _, s := range c.Supplies {
+		if s.Each != each {
+			continue
+		}
+		t := g.Dungeon.ItemTable(s.Table)
+		for range s.N {
+			def := t.pick(rng, g.Dungeon, g.Depth)
+			if def == nil {
+				continue
+			}
+			it := g.newItemOf(rng, def, Point{})
+			if s.NoCurses {
+				it.Cursed = false
+			}
+			if s.Identify {
+				g.identified[def.ID] = true
+				it.Known = true
+			}
+			switch {
+			case def.Category == CategoryMoney:
+				g.Gold += it.Amount
+			case len(g.Inventory) < g.Dungeon.Rules.Capacity:
+				g.Inventory = append(g.Inventory, it)
+			}
+		}
+	}
+	g.sortInventory()
+}
+
+// resupply is the run of a course with 毎階 arriving on a floor (descend):
+// the items carried from the floor before are gone, and those of the
+// floor given.
+func (g *Game) resupply() {
+	c := g.Dungeon.course
+	if c == nil || !slices.ContainsFunc(c.Supplies, func(s Supply) bool { return s.Each }) {
+		return
+	}
+	if g.Depth > c.Start {
+		g.Inventory = nil
+	}
+	g.supply(true)
 }
 
 // courseDir is the directory of the courses of a dungeon.
 const courseDir = "courses"
 
 // coursePlayerKeys are the lines of a state file a course may have, but
-// its own (コース, 説明, 突破, 階): of the player, read as a state file
+// its own (コース, 説明, 突破, 階, 支給): of the player, read as a state file
 // reads them (stateReaders).
 var coursePlayerKeys = []string{"レベル", "経験値", "HP", "ちから", "満腹度", "お金", "識別", "持ち物", "状態"}
 
@@ -73,6 +190,12 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 			} else {
 				end = n
 			}
+		case "支給":
+			sp, err := parseSupply(d, l)
+			if err != nil {
+				return nil, stateError(l, err)
+			}
+			c.Supplies = append(c.Supplies, sp)
 		default:
 			if !slices.Contains(coursePlayerKeys, l.key) {
 				return nil, stateError(l, errors.New("not a line of a course"))
@@ -171,6 +294,9 @@ func (g *Game) startCourse(c *Course) error {
 			return stateError(l, err)
 		}
 	}
+	g.Depth = c.Start
+	g.supply(false)
+	g.Depth = c.Start - 1
 	// A level with no EXP: the least of the level (with none, the next
 	// levels never came).
 	if slices.ContainsFunc(c.lines, func(l stateLine) bool { return l.key == "レベル" }) &&

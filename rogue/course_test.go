@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -177,5 +178,66 @@ func TestMenuCourses(t *testing.T) {
 	r, err = m.answer(0, "", true)
 	if err != nil || r.Call != menuStart || r.Options["course"] != "mid" || r.Options["dungeon"] != "cave" {
 		t.Errorf("%+v, %v", r, err)
+	}
+}
+
+// TestCourseSupply: 支給 最初 gives items as the run starts, 支給 毎階 on
+// each floor, the items from the floor before gone; the same for the same
+// seed, whatever was done; known and not cursed as it says.
+func TestCourseSupply(t *testing.T) {
+	d := cave()
+	c, err := ParseCourse(d, "s", "コース\tやりくり\n階\t3\n持ち物\tyakusou\n支給\t最初\t床\t4\t識別 呪いなし\n支給\t毎階\t床\t3\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := NewGame(d.WithCourse(c), "supply")
+	if len(g.Inventory) != 8 {
+		t.Fatalf("%d items on the first floor", len(g.Inventory))
+	}
+	known := 0
+	for _, it := range g.Inventory {
+		if !g.unknown(it) {
+			known++
+		}
+	}
+	if known < 4 {
+		t.Errorf("%d known", known)
+	}
+	again := NewGame(d.WithCourse(c), "supply")
+	for i, it := range g.Inventory {
+		if again.Inventory[i].Def != it.Def || again.Inventory[i].Upgrade != it.Upgrade {
+			t.Fatalf("item %d: %s, then %s", i, it.Def.ID, again.Inventory[i].Def.ID)
+		}
+	}
+	first := slices.Clone(g.Inventory)
+	g.Player = g.Stairs
+	if err := g.Do("stairs", nil); err != nil {
+		t.Fatal(err)
+	}
+	// (Money of the table goes to the gold.)
+	if g.Depth != 4 || len(g.Inventory) == 0 || len(g.Inventory) > 3 {
+		t.Fatalf("%dF, %d items", g.Depth, len(g.Inventory))
+	}
+	for _, it := range g.Inventory {
+		if slices.Contains(first, it) {
+			t.Errorf("%s from the floor before", it.Def.ID)
+		}
+	}
+	// Not cursed, by many draws.
+	nc, err := ParseCourse(d, "nc", "コース\tx\n支給\t最初\t床\t20\t呪いなし\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range 20 {
+		for _, it := range NewGame(d.WithCourse(nc), fmt.Sprint(i)).Inventory {
+			if it.Cursed {
+				t.Fatalf("%s cursed", it.Def.ID)
+			}
+		}
+	}
+	for _, bad := range []string{"支給\t最後\t床\t3", "支給\t最初\tなし\t3", "支給\t最初\t床\t0", "支給\t最初\t床\t3\t祝福"} {
+		if _, err := ParseCourse(d, "x", "コース\tx\n"+bad+"\n"); err == nil {
+			t.Errorf("%q taken", bad)
+		}
 	}
 }

@@ -309,6 +309,7 @@ func (g *Game) descend() {
 	rooms, start := g.placeStairs(rng)
 	g.populate(rng, rooms, start)
 	g.bringAllies(along)
+	g.resupply()
 	g.look()
 	g.markSafe(g.Player)
 	g.sayf("%dF に着いた。", g.Depth)
