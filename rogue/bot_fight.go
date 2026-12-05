@@ -97,13 +97,13 @@ func (b *Bot) guard(g *Game) (string, []string) {
 			return chebyshev(p, near.Pos) == 1 && g.clearFrom(p, near.Pos.Sub(p))
 		})
 	}
-	// An ally away (hurt enough for the bot to rest for it, or any under
-	// 仲間を失わない): to it, to keep together (and rest by it). (Hurt
-	// less, rest does not wait for it: the bot went back to it, explored
-	// away, and back again.)
+	// An ally away (hurt enough for the bot to rest for it, the bot able
+	// to rest, or any under 仲間を失わない): to it, to keep together (and
+	// rest by it). (Hurt less, or the bot hungry, rest does not wait for
+	// it: the bot went back to it, explored away, and back again.)
 	_, keep := g.rule(ChallengeKeepAllies)
 	for _, a := range g.allies() {
-		if (keep || allyHurt(a)) && chebyshev(a.Pos, g.Player) > 2 && chebyshev(a.Pos, g.Player) <= guardReach {
+		if (keep || allyHurt(a) && b.canRest(g)) && chebyshev(a.Pos, g.Player) > 2 && chebyshev(a.Pos, g.Player) <= guardReach {
 			return b.walk(g, func(p Point) bool { return chebyshev(p, a.Pos) <= 1 })
 		}
 	}

@@ -864,6 +864,10 @@ func TestBotGuardsHurtAlly(t *testing.T) {
 	if act, _ := b.guard(g); act != "move" {
 		t.Errorf("not to an ally hurt: %s", act)
 	}
+	g.Fullness = g.Dungeon.Rules.Fullness / 4
+	if act, args := b.guard(g); act != "" {
+		t.Errorf("to an ally hurt, hungry, unable to rest by it: %s %v", act, args)
+	}
 }
 
 // TestBotGuardsFromDoorway: in a doorway, an enemy on an ally next to
