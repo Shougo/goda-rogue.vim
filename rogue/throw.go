@@ -13,6 +13,13 @@ func (g *Game) shoot() bool {
 		g.say("矢を装備していない。")
 		return false
 	}
+	if a.ForSale {
+		// As throwing them (allowed): shot, the arrows for sale were the
+		// player's for nothing in the shop, and one out of it stayed for
+		// sale.
+		g.say("店主「お代を払ってからにしてください。」")
+		return false
+	}
 	g.throwItem(a)
 	return true
 }

@@ -656,3 +656,23 @@ func TestShopDoor(t *testing.T) {
 		t.Errorf("out to the doorway with goods, no thief: %q", g.Log)
 	}
 }
+
+// Arrows for sale cannot be shot: shot, the split ones were the player's
+// for nothing, and the last one landed out of the shop still for sale.
+func TestShootGoods(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	g.Player = forSale(g)[0].Pos
+	a := arrows(g, "kiya", 3)
+	a.ForSale, a.Equipped = true, true
+	debt, turn := g.debt(), g.Turn
+	if err := g.Do("shoot", nil); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(g.Message, "お代を払ってから") || a.Count != 3 || g.Turn != turn || g.debt() != debt {
+		t.Errorf("message %q, count %d, turn %d (%d), debt %d (%d)", g.Message, a.Count, g.Turn, turn, g.debt(), debt)
+	}
+	// The bot does not try it.
+	if act, _ := (&Bot{}).shoot(g); act != "" {
+		t.Errorf("the bot: %q", act)
+	}
+}

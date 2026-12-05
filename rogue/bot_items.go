@@ -12,7 +12,8 @@ import (
 // it, within an arrow's range, nothing in between.
 func (b *Bot) shoot(g *Game) (string, []string) {
 	arrows := g.equipped(CategoryArrow)
-	if arrows == nil {
+	if arrows == nil || arrows.ForSale {
+		// (Not paid for: they cannot be shot.)
 		return "", nil
 	}
 	for _, m := range g.visibleEnemies() {
