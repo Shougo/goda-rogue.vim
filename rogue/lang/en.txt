@@ -673,7 +673,7 @@ HP が全回復し、困っていることを 1 つ（当てはまる中から�
 防御力 +%d。	Defense +%d.
 %d%% の確率で会心の一撃（2 倍のダメージ）。	Critical blows (double damage) at %d%%.
 外れるはずの攻撃の %d%% が当たる。	%d%% of the attacks that would miss hit.
-%d%% の確率で受けたダメージを相手に返す。	Returns the damage you take to the attacker at %d%%.
+受けたダメージの %d%% を相手に返す。	Returns %d%% of the damage you take to the attacker.
 武器と盾がサビない（サビを吹きかける敵には、代わりに印を消される）。	The weapon and the shield do not rust (rusting monsters erase a seal instead).
 お腹が減る速さが %d%% 遅くなる。	You get hungry %d%% slower.
 正面に加えて、左右の斜め前にも %d%% のダメージで攻撃する。	Attacks the front-left and front-right too, with %d%% of the damage.

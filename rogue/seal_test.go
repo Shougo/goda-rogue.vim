@@ -156,3 +156,25 @@ func TestSealSure(t *testing.T) {
 		}
 	}
 }
+
+// TestCounter: 反撃 returns its % of each blow taken, 1 at least, the
+// abilities added up (Shougo 2026-12-05: not all of it by a chance).
+func TestCounter(t *testing.T) {
+	g, _ := roomGame(t, 8, 3)
+	shield := carry(g, "hangeki", 0)
+	shield.Equipped = true
+	if got := g.counter(20); got != 6 {
+		t.Errorf("30%% of 20: %d", got)
+	}
+	if got := g.counter(3); got != 1 {
+		t.Errorf("30%% of 3: %d, want 1 at least", got)
+	}
+	shield.Seals = []string{"反"}
+	if got := g.counter(20); got != 9 {
+		t.Errorf("30%% and 15%% of 20: %d", got)
+	}
+	shield.Equipped = false
+	if got := g.counter(20); got != 0 {
+		t.Errorf("no shield: %d", got)
+	}
+}

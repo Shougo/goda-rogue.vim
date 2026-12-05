@@ -594,9 +594,9 @@ func (g *Game) hitPlayer(m *Monster) {
 		g.say("毒が回った。")
 		g.loseStrength(a.Values[1])
 	}
-	if g.sealChance(SealCounter) {
+	if back := g.counter(n); back > 0 {
 		g.say("反撃した！")
-		g.hurt(m, n)
+		g.hurt(m, back)
 	}
 }
 

@@ -212,7 +212,7 @@ func TestMixedSynthesis(t *testing.T) {
 		t.Errorf("defense %d", n)
 	}
 	info := strings.Join(g.info(carry(g, "chikarakusa", 0)), "\n")
-	for _, want := range []string{"武器に異種合成すると【力】力の印：攻撃力 +2。", "盾に異種合成すると【力】力の印：15% の確率"} {
+	for _, want := range []string{"武器に異種合成すると【力】力の印：攻撃力 +2。", "盾に異種合成すると【力】力の印：受けたダメージの 15% を相手に返す"} {
 		if !strings.Contains(info, want) {
 			t.Errorf("info %q, want %q", info, want)
 		}

@@ -208,6 +208,19 @@ func (g *Game) sealShare(e SealEffect) float64 {
 	return 1 - not
 }
 
+// counter is the damage of n taken that goes back to the attacker: the
+// strengths of the abilities of 反撃 (added up, 100% at most) of it,
+// each blow, 1 at least (Shougo 2026-12-05: it was all of n, by the
+// chance of their strength, and the shield did too much; Muse's play).
+func (g *Game) counter(n int) int {
+	pct := min(g.sealStrength(SealCounter), 100)
+	if pct <= 0 || n <= 0 {
+		return 0
+	}
+	g.useSeal(SealCounter)
+	return max(n*pct/100, 1)
+}
+
 // sealChance says, by the share of the abilities of the effect e, whether
 // it works this time.
 func (g *Game) sealChance(e SealEffect) bool {

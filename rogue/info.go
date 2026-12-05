@@ -163,7 +163,7 @@ var sealTexts = map[SealEffect]string{
 	SealDefense:     phrase("防御力 +%d。"),
 	SealCrit:        phrase("%d%% の確率で会心の一撃（2 倍のダメージ）。"),
 	SealSure:        phrase("外れるはずの攻撃の %d%% が当たる。"),
-	SealCounter:     phrase("%d%% の確率で受けたダメージを相手に返す。"),
+	SealCounter:     phrase("受けたダメージの %d%% を相手に返す。"),
 	SealNoRust:      phrase("武器と盾がサビない（サビを吹きかける敵には、代わりに印を消される）。"),
 	SealNoHunger:    phrase("お腹が減る速さが %d%% 遅くなる。"),
 	SealThree:       phrase("正面に加えて、左右の斜め前にも %d%% のダメージで攻撃する。"),
