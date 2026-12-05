@@ -557,8 +557,8 @@ func TestPublicEvents(t *testing.T) {
 	g := NewGame(cave(), "public")
 	g.identified["otogiri"] = false
 	g.identified["yakusou"] = true
-	got := g.publicEvents([]string{"3 pickup otogiri", "4 use yakusou", "5 kill nezumi1"})
-	want := []string{"3 pickup " + g.fakeNames["otogiri"], "4 use 薬草", "5 kill nezumi1"}
+	got := g.publicEvents([]string{"3 pickup otogiri", "4 use yakusou", "5 kill nezumi1", "6 hurt 3 nezumi1", "7 hurt 5 毒矢"})
+	want := []string{"3 pickup " + g.fakeNames["otogiri"], "4 use 薬草", "5 kill 鼠", "6 hurt 3 鼠", "7 hurt 5 毒矢"}
 	if g.fakeNames["otogiri"] == "" || !slices.Equal(got, want) {
 		t.Errorf("%q, want %q", got, want)
 	}
@@ -567,5 +567,12 @@ func TestPublicEvents(t *testing.T) {
 	}
 	if err := g.checkEvents(1, want[:1], []string{"3 pickup otogiri"}); err != nil {
 		t.Errorf("the names: %v", err)
+	}
+	// The replays of 2026-12-05: the items by name, the monsters by ID.
+	if err := g.checkEvents(1, []string{want[1], "5 kill nezumi1"}, []string{"4 use yakusou", "5 kill nezumi1"}); err != nil {
+		t.Errorf("the monsters by ID: %v", err)
+	}
+	if err := g.checkEvents(1, want[1:3], []string{"4 use yakusou", "5 kill nezumi1"}); err != nil {
+		t.Errorf("the monsters by name: %v", err)
 	}
 }

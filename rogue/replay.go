@@ -397,26 +397,53 @@ func (g *Game) replayAction(a ReplayAction) error {
 // before (the IDs of the items).
 func (g *Game) checkEvents(line int, recorded, made []string) error {
 	want := strings.Join(checked(recorded), "\n")
-	if want == strings.Join(checked(g.publicEvents(made)), "\n") || want == strings.Join(checked(made), "\n") {
-		return nil
+	// (The replays of 2026-12-05 named the items only, and not those of
+	// revive; the ones before them, nothing: they replay still.)
+	for _, events := range [][]string{g.publicEvents(made), g.publicItems(made), made} {
+		if want == strings.Join(checked(events), "\n") {
+			return nil
+		}
 	}
 	return fmt.Errorf("%w: line %d: events %q, replaying makes %q", ErrReplayMismatch, line, recorded, made)
 }
 
 // itemEvents are the events of an item kind (its ID), written in a replay
 // by the name the player knows it by (publicEvents).
-var itemEvents = []string{"pickup", "use", "swallowed", "identify", "forget"}
+var itemEvents = []string{"pickup", "use", "swallowed", "identify", "forget", "revive"}
+
+// monsterEvents are the events of a monster kind (its ID, the last
+// field), written in a replay by its name (publicEvents).
+var monsterEvents = []string{"hurt", "afflicted", "starved", "forgetting", "mimic", "kill", "strip",
+	"part", "cursed", "stolen", "ruined", "rusted", "warped"}
 
 // publicEvents are events as a replay has them: an item by the name the
 // player knows its kind by now, not its ID, which tells what an item not
 // identified is (Shougo 2026-12-05, after Muse's play: the replays are
-// shared). The game keeps the IDs (BotRun counts them).
+// shared), and a monster by its name, to read alike (Shougo, the same
+// day). The game keeps the IDs (BotRun counts them).
 func (g *Game) publicEvents(events []string) []string {
+	return g.public(events, itemEvents, true)
+}
+
+// publicItems are the events as the replays of 2026-12-05 had them: the
+// items by name but for revive, the monsters by ID.
+func (g *Game) publicItems(events []string) []string {
+	return g.public(events, slices.DeleteFunc(slices.Clone(itemEvents), func(e string) bool { return e == "revive" }), false)
+}
+
+func (g *Game) public(events, items []string, monsters bool) []string {
 	out := make([]string, len(events))
 	for i, e := range events {
 		f := strings.Fields(e)
-		if len(f) == 3 && slices.Contains(itemEvents, f[1]) {
+		switch {
+		case len(f) == 3 && slices.Contains(items, f[1]):
 			e = f[0] + " " + f[1] + " " + g.kindName(f[2])
+		case monsters && len(f) >= 3 && slices.Contains(monsterEvents, f[1]):
+			// (A trap that hurts has its name there already.)
+			if def := g.Dungeon.Monster(f[len(f)-1]); def != nil {
+				f[len(f)-1] = def.Name
+				e = strings.Join(f, " ")
+			}
 		}
 		out[i] = e
 	}
