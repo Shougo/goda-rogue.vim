@@ -220,6 +220,9 @@ func TestDungeonErrors(t *testing.T) {
 		{"unknown kind in a table", func(m fstest.MapFS) {
 			m["category_tables.txt"].Data = append(m["category_tables.txt"].Data, "床\t1\t30\t宝石\t1\n"...)
 		}, `種類: no kind "宝石"`},
+		{"a pot of 変化 making pots", func(m fstest.MapFS) {
+			m["category_tables.txt"].Data = append(m["category_tables.txt"].Data, "変化\t1\t30\t壺\t1\n"...)
+		}, `種類: no pot of 変化`},
 		{"items of an unknown table", func(m fstest.MapFS) {
 			m["item_tables.txt"].Data = append(m["item_tables.txt"].Data, "宝\t1\t30\tkatana\t1\n"...)
 		}, `表: no table "宝"`},

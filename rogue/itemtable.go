@@ -102,6 +102,11 @@ func (l *loader) loadItemTables(d *Dungeon) {
 			l.errorf(row.file, row.n, "種類: no kind %q", r.Category)
 			continue
 		}
+		if row.cols["表"] == changeTable && r.Category == CategoryPot {
+			// What a pot of 変化 makes stays in it: no pot in a pot.
+			l.errorf(row.file, row.n, "種類: no pot of %s", changeTable)
+			continue
+		}
 		t := table(row.cols["表"])
 		t.Categories = append(t.Categories, r)
 	}

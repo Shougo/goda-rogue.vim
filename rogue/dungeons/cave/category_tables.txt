@@ -45,7 +45,8 @@
 武具	1	30	武器	1
 武具	1	30	盾	1
 腕輪	1	30	腕輪	1
-# The pot of 変化: the kinds of the floors, but money.
+# The pot of 変化: the kinds of the floors, but pots (one would be in a
+# pot) and money.
 変化	1	30	武器	6
 変化	1	30	盾	7
 変化	1	30	腕輪	4
@@ -53,7 +54,6 @@
 変化	1	30	草	11
 変化	1	30	巻物	7
 変化	1	30	杖	3
-変化	1	30	壺	4
 変化	1	8	食料	9
 変化	9	18	食料	10
 変化	19	30	食料	12

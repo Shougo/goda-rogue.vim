@@ -348,8 +348,10 @@ func TestSensingBracelets(t *testing.T) {
 		for i := range g.Level.Tiles {
 			p := Point{i % g.Level.W, i / g.Level.W}
 			if d := chebyshev(p, far); g.Level.At(p).Walkable() && d > 1 && (d <= reach) == near {
-				g.Player = p
-				return
+				// (Not seen from there: sensed only.)
+				if g.Player = p; !g.Visible(far) {
+					return
+				}
 			}
 		}
 		t.Fatalf("no tile near %v", near)
@@ -358,8 +360,9 @@ func TestSensingBracelets(t *testing.T) {
 	if glyph() != glyphUnknown {
 		t.Errorf("%q with 気配察知, out of its reach", glyph())
 	}
+	// Sensed, not seen: where it is, not what it is (onlySensed).
 	at(true)
-	if glyph() != m.Glyph {
+	if glyph() != glyphSensed {
 		t.Errorf("%q with 気配察知", glyph())
 	}
 	if c, _ := g.miniGlyph(far); c != miniMonster {

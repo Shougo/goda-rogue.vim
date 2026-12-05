@@ -111,8 +111,24 @@ func TestBotToShop(t *testing.T) {
 	for i := range g.Seen {
 		g.Seen[i] = true
 	}
-	if g.inShop(g.Player) {
-		t.Skip("starts in the shop")
+	// Out of the shop, not far off (TestBotToShopFar).
+	near := false
+	for i := range g.Level.Tiles {
+		p := Point{i % g.Level.W, i / g.Level.W}
+		if !g.Level.At(p).Walkable() || g.inShop(p) || g.MonsterAt(p) != nil {
+			continue
+		}
+		g.Player = p
+		b.begin()
+		_, n, ok := b.route(g, func(p Point) bool { return g.inShop(p) })
+		b.deciding = false
+		if ok && n <= 2*b.reach(g) {
+			near = true
+			break
+		}
+	}
+	if !near {
+		t.Fatal("no tile near the shop")
 	}
 	if a, _ := b.toShop(g); a == "" {
 		t.Fatal("not to the shop")

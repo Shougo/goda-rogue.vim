@@ -513,7 +513,7 @@
 腕輪	15	30	dougu	5
 # What a pot of 変化 makes of what is put in it (Shougo, 2026-11-27:
 # its own table, for items it alone makes, or never makes): for now the
-# items of the floors, but the pot of 変化 itself and money.
+# items of the floors, but pots (one would be in a pot) and money.
 変化	1	30	bokutou	3
 変化	1	30	tetsuken	2
 変化	3	30	katana	1
@@ -690,14 +690,6 @@
 変化	1	30	metsubushizue	1
 変化	1	30	kanashibarizue	1
 変化	1	30	tonneru	1
-変化	1	30	hozon	3
-変化	2	30	gousei	1
-変化	3	30	kaifukutsubo	1
-変化	1	30	sokonuke	1
-変化	1	30	shikibetsutsubo	1
-変化	3	30	kyoukatsubo	1
-変化	1	30	jakkatsubo	1
-変化	1	30	kankin	1
 変化	1	30	onigiri	1
 変化	1	30	ookiionigiri	2
 # 2026-11-28: 解毒草 and seven pots.
@@ -709,21 +701,16 @@
 よろず	5	30	shukufukutsubo	1
 床	2	30	noroitsubo	1
 よろず	2	30	noroitsubo	1
-変化	2	30	noroitsubo	1
 床	2	30	kaijutsubo	1
 よろず	2	30	kaijutsubo	1
-変化	2	30	kaijutsubo	1
 床	10	30	innotsubo	1
 よろず	10	30	innotsubo	1
 床	3	30	shuuritsubo	1
 よろず	3	30	shuuritsubo	1
-変化	3	30	shuuritsubo	1
 床	2	30	nemuritsubo	1
 よろず	2	30	nemuritsubo	1
-変化	2	30	nemuritsubo	1
 床	2	30	kemuritsubo	1
 よろず	2	30	kemuritsubo	1
-変化	2	30	kemuritsubo	1
 # 元気草, 物忘れ草 (2026-11-28).
 床	1	30	genki	1
 よろず	1	30	genki	1
