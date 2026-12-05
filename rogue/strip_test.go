@@ -153,3 +153,32 @@ func TestBotStripTrap(t *testing.T) {
 	}
 	b.deciding = false
 }
+
+// TestStripBigStomach: a bracelet of 胃拡張 stripped in the turn of the
+// monsters, the fullness over the cap is gone in that turn.
+func TestStripBigStomach(t *testing.T) {
+	g, r := roomGame(t, 5, 3)
+	b := carry(g, "ikakuchou", 0)
+	b.Equipped = true
+	g.Fullness = g.fullnessCap()
+	if g.Fullness <= g.MaxFullness {
+		t.Fatalf("fullness %d, max %d", g.Fullness, g.MaxFullness)
+	}
+	m := place(g, kind("hagi2"), Point{r.X + 1, r.Y})
+	a, _ := m.ability(AbilityStrip)
+	a.Values[0] = 100
+	for i := range 20 {
+		if !b.Equipped {
+			break
+		}
+		if i == 19 {
+			t.Fatal("not stripped")
+		}
+		if err := g.Do("wait", nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if g.Fullness > g.fullnessCap() {
+		t.Errorf("fullness %d of %d", g.Fullness, g.fullnessCap())
+	}
+}

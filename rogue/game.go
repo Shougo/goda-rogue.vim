@@ -1204,6 +1204,9 @@ func (g *Game) tick(rest bool) {
 	g.alliesBound()
 	if !g.Frozen {
 		g.monstersAct()
+		// A bracelet of 大食い stripped (剥ぎ取り屋) or stolen: what is
+		// over the cap is gone now, not at the next turn.
+		g.Fullness = min(g.Fullness, g.fullnessCap())
 	}
 	g.sense()
 	g.showSensed()
