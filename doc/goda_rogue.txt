@@ -1975,7 +1975,8 @@ file lists; without one, the floor 階 is made as usual and what the file
 lists is added to it.  The lines of 持ち物 replace the items carried.
 
 The attributes of an item: +N or -N (the upgrade value), 印=会,錆 (seals),
-枠+N (more slots), 装備, 祝福, 呪い, 識別 (its kind, value and charges known),
+枠+N (more slots), 青神器=N or 金神器=N (a relic, of the bonus N), 装備, 祝福,
+呪い, 識別 (its kind, value and charges known),
 回数=N or 容量=N (the charges of a staff, the room of a pot), 数=N (arrows),
 金額=N (money), 中身=id;id (in a pot), 売り物, 貼りつき, ミミック=id (a mimic
 hidden as it).  Of a monster: 眠り, 仲間, HP=N, its states (below), 速さ=鈍足,

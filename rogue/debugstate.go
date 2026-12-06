@@ -499,6 +499,12 @@ func (g *Game) stateItem(fields []string, p Point) (*Item, error) {
 			it.MoreSlots, err = strconv.Atoi(strings.TrimPrefix(a, "枠+"))
 		case k == "印":
 			it.Seals = strings.Split(v, ",")
+		case k == relicAttrs[RelicBlue] || k == relicAttrs[RelicGold]:
+			it.Relic = RelicBlue
+			if k == relicAttrs[RelicGold] {
+				it.Relic = RelicGold
+			}
+			it.RelicBonus, err = num()
 		case k == "装備":
 			it.Equipped = true
 		case k == "祝福":
@@ -715,6 +721,10 @@ func (g *Game) DumpState() string {
 	return b.String()
 }
 
+// relicAttrs are the attributes of a relic in a state file: its kind, its
+// bonus the value.
+var relicAttrs = map[int]string{RelicBlue: "青神器", RelicGold: "金神器"}
+
 // stateItemText is the item it in a state file: its ID and attributes.
 func stateItemText(it *Item) string {
 	s := []string{it.Def.ID}
@@ -726,6 +736,10 @@ func stateItemText(it *Item) string {
 	}
 	if it.MoreSlots > 0 {
 		s = append(s, fmt.Sprintf("枠+%d", it.MoreSlots))
+	}
+	if name, ok := relicAttrs[it.Relic]; ok {
+		// (Shougo 2026-12-07: a relic was read back as none.)
+		s = append(s, fmt.Sprintf("%s=%d", name, it.RelicBonus))
 	}
 	for _, f := range []struct {
 		on   bool

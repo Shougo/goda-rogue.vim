@@ -185,3 +185,24 @@ func TestDumpShopState(t *testing.T) {
 		t.Errorf("dumped again:\n%s\nfirst:\n%s", again, text)
 	}
 }
+
+// TestStateRelic: a relic is written and read again, its bonus too
+// (Shougo 2026-12-07).
+func TestStateRelic(t *testing.T) {
+	g := NewGame(cave(), "relic")
+	g.DebugMode = true
+	it := putAtFoot(g, "katana")
+	it.Relic, it.RelicBonus, it.MoreSlots, it.Seals = RelicGold, 7, 2, []string{"会"}
+	text := g.DumpState()
+	if !strings.Contains(text, "katana 印=会 枠+2 金神器=7") {
+		t.Fatalf("%s", text)
+	}
+	h := NewGame(cave(), "other")
+	h.DebugMode = true
+	if err := h.Do("debug", []string{"state", text}); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := h.ItemAt(g.Player); !ok || got.Relic != RelicGold || got.RelicBonus != 7 || got.MoreSlots != 2 {
+		t.Errorf("%+v", got)
+	}
+}
