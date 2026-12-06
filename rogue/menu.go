@@ -73,7 +73,7 @@ func newMenu(o MenuOptions, last LastRun) (*menu, MenuReply, error) {
 		if last.State != "suspended" {
 			return m, m.call(menuContinue, nil), nil
 		}
-		return m, m.ask(suspendedTitle(last), []string{tr("捨てて続きを遊ぶ"), tr("やめる")},
+		return m, m.askFirst(suspendedTitle(last), []string{tr("捨てて続きを遊ぶ"), tr("やめる")},
 			func(i int) (MenuReply, error) {
 				if i == 0 {
 					return m.call(menuContinue, nil), nil
@@ -83,7 +83,7 @@ func newMenu(o MenuOptions, last LastRun) (*menu, MenuReply, error) {
 	}
 	switch last.State {
 	case "suspended":
-		return m, m.ask(suspendedTitle(last), []string{tr("再開する"), tr("捨てて新しく始める")},
+		return m, m.askFirst(suspendedTitle(last), []string{tr("再開する"), tr("捨てて新しく始める")},
 			func(i int) (MenuReply, error) {
 				switch i {
 				case 0:
@@ -101,7 +101,7 @@ func newMenu(o MenuOptions, last LastRun) (*menu, MenuReply, error) {
 		if last.Name != "" {
 			what = last.Name + "："
 		}
-		r := m.ask(fmt.Sprintf(tr("再開できない冒険があります（%s%s）"), what, tr(last.Reason)),
+		r := m.askFirst(fmt.Sprintf(tr("再開できない冒険があります（%s%s）"), what, tr(last.Reason)),
 			[]string{tr("リプレイを保存して新しく始める"), tr("捨てて新しく始める")},
 			func(i int) (MenuReply, error) {
 				switch i {
@@ -125,11 +125,26 @@ func suspendedTitle(last LastRun) string {
 	return fmt.Sprintf(tr("中断した冒険があります（%s %dF  %dターン  %s）"), last.Name, last.Depth, last.Turn, last.Time)
 }
 
+// The Cancel of the prompts of the menus: no choice leaves the menus at
+// the first ones (the run left behind, the dungeons), and goes back a
+// menu after them (Shougo 2026-12-06).
+const (
+	menuQuit = "quit"
+	menuBack = "back"
+)
+
 // ask shows a prompt of choices, whose choice (from 0; -1 for none) goes
-// to pick.
+// to pick; none goes back a menu (pick says where).
 func (m *menu) ask(title string, choices []string, pick func(int) (MenuReply, error)) MenuReply {
 	m.answer = func(i int, _ string, _ bool) (MenuReply, error) { return pick(i) }
-	return MenuReply{Prompt: &Prompt{Title: title, Choices: choices}}
+	return MenuReply{Prompt: &Prompt{Title: title, Choices: choices, Cancel: menuBack}}
+}
+
+// askFirst is ask for a first menu: none leaves the menus.
+func (m *menu) askFirst(title string, choices []string, pick func(int) (MenuReply, error)) MenuReply {
+	r := m.ask(title, choices, pick)
+	r.Prompt.Cancel = menuQuit
+	return r
 }
 
 // call returns the reply calling call with the options and more.
@@ -182,7 +197,7 @@ func (m *menu) dungeons() (MenuReply, error) {
 		choices = append(choices, e.label())
 	}
 	choices = append(choices, tr("問題を解く"))
-	return m.ask(fmt.Sprintf(tr("ダンジョン（goda-rogue %s）"), Version), choices,
+	return m.askFirst(fmt.Sprintf(tr("ダンジョン（goda-rogue %s）"), Version), choices,
 		func(i int) (MenuReply, error) {
 			switch {
 			case i == len(list):
@@ -196,7 +211,8 @@ func (m *menu) dungeons() (MenuReply, error) {
 
 // dungeonMenu asks what to do with the dungeon e: play it, with a
 // challenge or not, or a course of it if it has some, read its
-// description, or watch a bot play it.
+// description, or watch a bot play it; or go back to the dungeons (the
+// menus are left from there: Shougo 2026-12-06, やめる here left them).
 func (m *menu) dungeonMenu(e menuDungeon) MenuReply {
 	type entry struct {
 		label string
@@ -212,14 +228,14 @@ func (m *menu) dungeonMenu(e menuDungeon) MenuReply {
 	entries = append(entries,
 		entry{tr("説明を見る"), func() MenuReply { return m.describe(e) }},
 		entry{tr("Bot の冒険を見る"), func() MenuReply { return m.bots(e) }},
-		entry{tr("やめる"), func() MenuReply { return MenuReply{} }})
+		entry{tr("戻る"), nil})
 	var choices []string
 	for _, en := range entries {
 		choices = append(choices, en.label)
 	}
 	return m.ask(e.label(), choices, func(i int) (MenuReply, error) {
-		if i < 0 || i >= len(entries) {
-			return MenuReply{}, nil
+		if i < 0 || i >= len(entries) || entries[i].do == nil {
+			return m.dungeons()
 		}
 		return entries[i].do(), nil
 	})
@@ -237,6 +253,7 @@ func (m *menu) courses(e menuDungeon) MenuReply {
 		}
 		choices = append(choices, label)
 	}
+	choices = append(choices, tr("戻る"))
 	return m.ask(fmt.Sprintf(tr("%sのコース"), e.label()), choices, func(i int) (MenuReply, error) {
 		if i < 0 || i >= len(cs) {
 			return m.dungeonMenu(e), nil
@@ -268,6 +285,7 @@ func (m *menu) challenges(e menuDungeon, course *Course) MenuReply {
 			choices = append(choices, c.Name+"："+tr(c.Description))
 		}
 	}
+	choices = append(choices, tr("戻る"))
 	return m.ask(title, choices, func(i int) (MenuReply, error) {
 		if i < 0 || i >= len(cs) {
 			return back(), nil
@@ -319,9 +337,10 @@ func (m *menu) bots(e menuDungeon) MenuReply {
 	for _, s := range styles {
 		choices = append(choices, tr(botNames[s]))
 	}
+	choices = append(choices, tr("戻る"))
 	return m.ask("Bot", choices, func(i int) (MenuReply, error) {
 		if i < 0 || i >= len(styles) {
-			return MenuReply{}, nil
+			return m.dungeonMenu(e), nil
 		}
 		return m.call(menuWatchBot, map[string]any{"dungeon": e.id, "style": styles[i].String()}), nil
 	})
@@ -345,9 +364,10 @@ func (m *menu) problemSets() (MenuReply, error) {
 		}
 		choices = append(choices, fmt.Sprintf("%s（%d/%d）", s.Name, n, len(s.Problems)))
 	}
+	choices = append(choices, tr("戻る"))
 	return m.ask(tr("問題集"), choices, func(i int) (MenuReply, error) {
 		if i < 0 || i >= len(sets) {
-			return MenuReply{}, nil
+			return m.dungeons()
 		}
 		return m.problems(sets[i], solved), nil
 	}), nil
@@ -363,6 +383,7 @@ func (m *menu) problems(s *ProblemSet, solved map[string]bool) MenuReply {
 			choices = append(choices, p.Title)
 		}
 	}
+	choices = append(choices, tr("戻る"))
 	return m.ask(s.Name, choices, func(i int) (MenuReply, error) {
 		if i < 0 || i >= len(s.Problems) {
 			return m.problemSets()

@@ -174,12 +174,12 @@ func TestMenuCourses(t *testing.T) {
 		t.Fatalf("%q", r.Prompt.Choices)
 	}
 	r, err = m.answer(i, "", true)
-	if err != nil || len(r.Prompt.Choices) != 1 || !strings.Contains(r.Prompt.Choices[0], "中層（11〜20F）") {
+	if err != nil || len(r.Prompt.Choices) != 2 || !strings.Contains(r.Prompt.Choices[0], "中層（11〜20F）") || r.Prompt.Choices[1] != "戻る" {
 		t.Fatalf("%+v, %v", r.Prompt, err)
 	}
 	// Then a challenge, none first (Shougo 2026-12-06).
 	r, err = m.answer(0, "", true)
-	if err != nil || r.Prompt == nil || r.Prompt.Choices[0] != "縛りなし" || len(r.Prompt.Choices) != len(d.Challenges)+1 ||
+	if err != nil || r.Prompt == nil || r.Prompt.Choices[0] != "縛りなし" || len(r.Prompt.Choices) != len(d.Challenges)+2 ||
 		!strings.Contains(r.Prompt.Title, "中層") {
 		t.Fatalf("%+v, %v", r.Prompt, err)
 	}

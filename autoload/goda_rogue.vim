@@ -276,7 +276,8 @@ function! s:menu_ask(prompt) abort
     call s:ask_text(a:prompt, {text -> s:menu_answer(text)})
     return
   endif
-  call s:select(a:prompt.title, a:prompt.choices, {idx -> s:menu_answer(idx)})
+  call s:select(a:prompt.title, a:prompt.choices, {idx -> s:menu_answer(idx)},
+        \ get(a:prompt, 'cancel', ''))
 endfunction
 
 function! goda_rogue#problems() abort
@@ -991,25 +992,32 @@ function! s:clear_cmdline() abort
 endfunction
 
 " Ask to choose one of {choices} on the command line, with the list in a
-" window (s:input_choices): the choice, from 1 (0 for none).
-function! s:input_one(title, choices) abort
-  let n = str2nr(trim(s:input_choices(a:title, a:choices, s:tr('番号（q か空でやめる）') . ': ')))
+" window (s:input_choices): the choice, from 1 (0 for none).  The prompt
+" says what none does, {cancel} of the menus before a run: "quit" leaves
+" them, "back" goes back a menu; else the prompt is closed.
+function! s:input_one(title, choices, cancel) abort
+  let what = a:cancel ==# 'quit' ? s:tr('番号（q か空でやめる）')
+        \ : a:cancel ==# 'back' ? s:tr('番号（q か空で戻る）')
+        \ : s:tr('番号（q か空で閉じる）')
+  let n = str2nr(trim(s:input_choices(a:title, a:choices, what . ': ')))
   return n >= 1 && n <= len(a:choices) ? n : 0
 endfunction
 
 " Ask to choose one of {choices} with the selection UI; {callback} gets the
-" choice, from 1 (0 or less for none).
-function! s:select(title, choices, callback) abort
+" choice, from 1 (0 or less for none).  [cancel] is what none does
+" (s:input_one).
+function! s:select(title, choices, callback, cancel = '') abort
   let s:on_select = a:callback
   if !empty(get(g:, 'goda_rogue#prompt_func', ''))
     call call(g:goda_rogue#prompt_func,
-          \ [#{title: a:title, choices: a:choices}, {idx -> s:selected(idx)}])
+          \ [#{title: a:title, choices: a:choices, cancel: a:cancel},
+          \  {idx -> s:selected(idx)}])
   elseif has('nvim')
     " Once the current action is over (s:later).  Not vim.ui.select(): the
     " default prints the list as messages (a long one broke), and one set
     " by a plugin could not be called off once asked (Shougo 2026-12-06:
     " g:goda_rogue#prompt_func for another UI).
-    call s:later({-> s:selected(s:input_one(a:title, a:choices))})
+    call s:later({-> s:selected(s:input_one(a:title, a:choices, a:cancel))})
   else
     call s:close_prompt()
     let w = max(map(copy(a:choices), 'strdisplaywidth(v:val)')

@@ -31,19 +31,39 @@ func TestMenuDungeons(t *testing.T) {
 		t.Errorf("choices %q", c)
 	}
 	r = menuStep(t, m, 1)
-	want := []string{"冒険に出る", "縛りを選んで冒険に出る", "説明を見る", "Bot の冒険を見る", "やめる"}
+	want := []string{"冒険に出る", "縛りを選んで冒険に出る", "説明を見る", "Bot の冒険を見る", "戻る"}
 	if r.Prompt.Title != "はじまりの洞窟（30F）" || !slices.Equal(r.Prompt.Choices, want) {
 		t.Fatalf("dungeon menu %+v", r.Prompt)
 	}
+	// Back to the dungeons, by 戻る or no choice (Shougo 2026-12-06:
+	// やめる left the menus); no choice there leaves them.
+	if r.Prompt.Cancel != menuBack {
+		t.Errorf("cancel %q", r.Prompt.Cancel)
+	}
+	for _, a := range []any{5, nil} {
+		if r = menuStep(t, m, a); r.Prompt == nil || !strings.HasPrefix(r.Prompt.Title, "ダンジョン（") || r.Prompt.Cancel != menuQuit {
+			t.Fatalf("back to the dungeons (%v) %+v", a, r)
+		}
+		menuStep(t, m, 1)
+	}
+	m.dungeons()
+	if r = menuStep(t, m, nil); r.Prompt != nil || r.Call != "" {
+		t.Errorf("no dungeon %+v", r)
+	}
+	r = menuStep(t, m, 1)
 	r = menuStep(t, m, 3)
 	if !strings.HasPrefix(r.Prompt.Title, "はじまりの洞窟（30F）： ") || len(r.Prompt.Choices) != 1 {
 		t.Errorf("description %+v", r.Prompt)
 	}
 	r = menuStep(t, m, 1)
 	r = menuStep(t, m, 2)
-	if !strings.HasPrefix(r.Prompt.Choices[0], "合成なし：") {
+	if !strings.HasPrefix(r.Prompt.Choices[0], "合成なし：") || r.Prompt.Choices[len(r.Prompt.Choices)-1] != "戻る" {
 		t.Fatalf("challenges %q", r.Prompt.Choices)
 	}
+	if r = menuStep(t, m, len(r.Prompt.Choices)); r.Prompt.Choices[0] != "冒険に出る" {
+		t.Fatalf("戻る from challenges %+v", r.Prompt)
+	}
+	r = menuStep(t, m, 2)
 	low := slices.IndexFunc(r.Prompt.Choices, func(c string) bool { return strings.HasPrefix(c, "最大HP ? 以下") })
 	if r = menuStep(t, m, 0); r.Prompt.Choices[0] != "冒険に出る" {
 		t.Fatalf("back from challenges %+v", r.Prompt)
@@ -77,9 +97,17 @@ func TestMenuBotsProblems(t *testing.T) {
 	}
 	menuStep(t, m, 1)
 	r := menuStep(t, m, 4)
-	if r.Prompt.Title != "Bot" || len(r.Prompt.Choices) != 2 {
+	if r.Prompt.Title != "Bot" || len(r.Prompt.Choices) != 3 || r.Prompt.Choices[2] != "戻る" {
 		t.Fatalf("bots %+v", r.Prompt)
 	}
+	if r = menuStep(t, m, 3); r.Prompt.Title != "はじまりの洞窟（30F）" {
+		t.Fatalf("back from the bots %+v", r.Prompt)
+	}
+	menuStep(t, m, 4)
+	if r = menuStep(t, m, nil); r.Prompt.Title != "はじまりの洞窟（30F）" {
+		t.Fatalf("no bot %+v", r.Prompt)
+	}
+	menuStep(t, m, 4)
 	if r = menuStep(t, m, 2); r.Call != menuWatchBot || r.Options["style"] != "reckless" || r.Options["dungeon"] != "cave" {
 		t.Errorf("bot %+v", r)
 	}
@@ -88,6 +116,17 @@ func TestMenuBotsProblems(t *testing.T) {
 	r = menuStep(t, m, len(r.Prompt.Choices))
 	if r.Prompt.Title != "問題集" || r.Prompt.Choices[0] != "はじめての問題（0/8）" {
 		t.Fatalf("problem sets %+v", r.Prompt)
+	}
+	if r = menuStep(t, m, len(r.Prompt.Choices)); !strings.HasPrefix(r.Prompt.Title, "ダンジョン（") {
+		t.Fatalf("back from the problem sets %+v", r.Prompt)
+	}
+	menuStep(t, m, len(r.Prompt.Choices))
+	r = menuStep(t, m, 1)
+	if c := r.Prompt.Choices; c[len(c)-1] != "戻る" {
+		t.Fatalf("problems %q", c)
+	}
+	if r = menuStep(t, m, len(r.Prompt.Choices)); r.Prompt.Title != "問題集" {
+		t.Fatalf("戻る %+v", r.Prompt)
 	}
 	r = menuStep(t, m, 1)
 	if r = menuStep(t, m, 0); r.Prompt.Title != "問題集" {

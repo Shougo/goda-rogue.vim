@@ -227,6 +227,10 @@ type Prompt struct {
 	// Complete are the texts an Input prompt completes (the scroll of
 	// 白紙: the names of the scrolls known).
 	Complete []string `json:"complete,omitempty"`
+	// Cancel is what no choice does, for the menus before a run (the
+	// prompt says it): "quit" leaves them (the dungeons), "back" goes
+	// back a menu. None (the prompts of a run): the prompt is closed.
+	Cancel string `json:"cancel,omitempty"`
 
 	// farThrow says that 投げる of an item prompt shows as 遠投
 	// (farThrows), the choice the same.

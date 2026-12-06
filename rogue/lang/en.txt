@@ -931,6 +931,8 @@ goda_rogue#start() で再開できる。	goda_rogue#start() resumes it.
 状態ファイル	State file
 番号（カンマで区切って複数）	Numbers (separated by commas)
 番号（q か空でやめる）	Number (q or nothing to quit)
+番号（q か空で戻る）	Number (q or nothing to go back)
+番号（q か空で閉じる）	Number (q or nothing to close)
 攻撃力がさらに下がり続ける……。	Your attack keeps falling...
 攻撃力が下がった！	Your attack fell!
 防御力がさらに下がり続ける……。	Your defense keeps falling...

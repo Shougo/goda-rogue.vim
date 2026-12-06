@@ -144,11 +144,17 @@ function! s:start() abort
   call s:check('version', goda_rogue#version() =~# '^\d\+\.\d\+\.\d\+$', 1)
   call s:check('dungeon choice', get(s:asked, 'choices', [''])[0], 'はじまりの洞窟（30F）')
   call s:check('dungeon choice tuning', get(s:asked, 'choices', ['', ''])[1], '奈落の洞窟（50F・調整中）')
+  call s:check('dungeon prompt cancel', get(s:asked, 'cancel', ''), 'quit')
   call s:answer(1)
   " Then what to do with it: its description, and back.
   call s:check('dungeon menu', get(s:asked, 'title', ''), 'はじまりの洞窟（30F）')
   call s:check('dungeon menu choices', get(s:asked, 'choices', []),
-        \ ['冒険に出る', '縛りを選んで冒険に出る', '説明を見る', 'Bot の冒険を見る', 'やめる'])
+        \ ['冒険に出る', '縛りを選んで冒険に出る', '説明を見る', 'Bot の冒険を見る', '戻る'])
+  " No choice goes back to the dungeons (Shougo 2026-12-06).
+  call s:check('dungeon menu cancel', get(s:asked, 'cancel', ''), 'back')
+  call s:answer(0)
+  call s:check('dungeons again', get(s:asked, 'cancel', ''), 'quit')
+  call s:answer(1)
   " The challenges, and back.
   call s:answer(2)
   call s:check('challenges', get(s:asked, 'choices', [''])[0] =~# '^合成なし：', 1)
@@ -611,7 +617,7 @@ function! s:replays() abort
   call s:answer(1)
   call s:answer(4)
   call s:check('bot menu', get(s:asked, 'title', ''), 'Bot')
-  call s:check('bot menu choices', len(get(s:asked, 'choices', [])), 2)
+  call s:check('bot menu choices', get(s:asked, 'choices', [])[-1:], ['戻る'])
   call s:answer(2)
   unlet g:goda_rogue#prompt_func
   call goda_rogue#replay_pause()

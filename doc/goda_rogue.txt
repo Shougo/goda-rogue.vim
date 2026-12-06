@@ -313,7 +313,9 @@ goda_rogue#start([{options}])
 				challenge or 縛りなし; only if it has
 				some), 説明を見る (its description),
 				Bot の冒険を見る (watch a bot play it,
-				|goda_rogue#watch_bot()|) or やめる.
+				|goda_rogue#watch_bot()|) or 戻る (back
+				to the dungeons).  The menus after
+				it have 戻る as their last choice.
 		  seed		A string or a number.  The same seed
 				makes the same floors in the same
 				dungeon, whatever the player does on
@@ -800,7 +802,9 @@ g:goda_rogue#prompt_func
 		A function to show the prompts with instead of the
 		editor's selection UI (|goda-rogue-prompts|): it gets the
 		prompt (a |Dictionary| with "title" and "choices", and
-		"multi" true when several may be chosen) and a function
+		"multi" true when several may be chosen, "cancel" for a
+		menu before a run: "quit" when no choice leaves the
+		menus, "back" when it goes back a menu) and a function
 		to call with the choice, from 1 (0 to cancel), or with a
 		|List| of choices when "multi" is true.  A prompt for a
 		text (a name) has "input" true, "default" (the text to
@@ -912,6 +916,10 @@ shown with the editor's selection UI: |popup_menu()| in Vim; in Neovim
 the numbered list in a floating window and the number typed on the
 command line (not vim.ui.select(), even replaced by a plugin).  Set
 |g:goda_rogue#prompt_func| to show it another way.
+
+No choice (<Esc>, or q or nothing typed) closes the prompt.  In the
+menus before a run, it leaves them at the list of dungeons, and goes back
+a menu after it (the command line says which).
 
 Some prompts take several choices at once (the items to put in a pot):
 the list is shown in a popup (a floating window in Neovim), and their
