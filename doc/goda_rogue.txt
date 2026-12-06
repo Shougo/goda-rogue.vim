@@ -1060,8 +1060,9 @@ The built-in dungeons:
 		stronger with more kinds not identified: either way should
 		do.  Not balanced yet.
 	gogo	ゴーゴー洞窟: 10 floors, based on the cave: its 30 floors
-		in 10 (its monsters, items and traps of the floors 3n-2 to
-		3n on the nth), a level for a third of the EXP, every item
+		in 10 (its items and traps of the floor 3n-1 on the nth,
+		its monsters about 6 floors ahead: of the floors 3n+4 to
+		3n+7), a level for half the EXP, every item
 		known and none cursed.  Its courses (5F, 10F) start with a
 		weapon and a shield drawn and a pot of 合成.  Not balanced
 		yet.

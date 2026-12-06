@@ -1,6 +1,7 @@
 # A short dungeon (Shougo 2026-12-06, as the GoGo of Shiren 6): the cave's
-# 30 floors in 10 (monster_table.txt, floors.txt), a level for a third of
-# the EXP (growth.txt), every item known and none cursed (extra_rules.txt).
+# 30 floors in 10 (floors.txt and the tables), its monsters ahead
+# (monster_table.txt), a level for half the EXP (growth.txt), every item
+# known and none cursed (extra_rules.txt).
 # Its courses (courses/) give gear drawn and a pot of 合成, to 5F or 10F.
 # The files not here are the cave's (元).
 名前	ゴーゴー洞窟
