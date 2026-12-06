@@ -768,3 +768,21 @@ func TestCrackSwitch(t *testing.T) {
 		}
 	}
 }
+
+// TestPickUpName: picking up, or not, says the upgrade value known
+// (Shougo 2026-12-06).
+func TestPickUpName(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	it := &Item{Def: g.Dungeon.Item("seme"), Glyph: "剣", Pos: g.Player, Upgrade: 2, Known: true}
+	g.Items = append(g.Items, it)
+	for len(g.Inventory) < g.Dungeon.Rules.Capacity {
+		carry(g, "yakusou", 0)
+	}
+	if g.pickUp(false); !strings.HasSuffix(g.Message, "持ち物がいっぱいで、攻めの剣+2を拾えない。") {
+		t.Errorf("full: %q", g.Message)
+	}
+	g.Inventory = nil
+	if g.pickUp(false); !strings.HasSuffix(g.Message, "攻めの剣+2を拾った。") {
+		t.Errorf("picked up: %q", g.Message)
+	}
+}

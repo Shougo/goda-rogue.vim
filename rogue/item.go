@@ -125,6 +125,17 @@ func (g *Game) Label(it *Item) string {
 	return it.Glyph + " " + g.describe(it)
 }
 
+// upName is the name of it with its upgrade value, when known (Shougo
+// 2026-12-06: "攻めの剣を拾えない" said not which one): for the messages
+// of picking up.
+func (g *Game) upName(it *Item) string {
+	s := g.Name(it)
+	if it.upgradable() && it.Known && it.Upgrade != 0 && !it.Unmasked {
+		s += fmt.Sprintf("%+d", it.Upgrade)
+	}
+	return s
+}
+
 // Entry is the line of it in a list of items: its icon, a column that marks
 // equipped items with E, and its description, so the names line up.
 func (g *Game) Entry(it *Item) string {
@@ -443,13 +454,13 @@ func (g *Game) pickUp(walked bool) bool {
 		}
 	}
 	if len(g.Inventory) >= g.Dungeon.Rules.Capacity {
-		g.sayf("持ち物がいっぱいで、%sを拾えない。", g.Name(it))
+		g.sayf("持ち物がいっぱいで、%sを拾えない。", g.upName(it))
 		return true
 	}
 	g.Items = slices.Delete(g.Items, i, i+1)
 	g.Inventory = append(g.Inventory, it)
 	g.sortInventory()
-	g.sayf("%sを拾った。", g.Name(it))
+	g.sayf("%sを拾った。", g.upName(it))
 	g.event("pickup %s", it.Def.ID)
 	if it.ForSale {
 		g.sayf("店主「%dG です。」", g.buyPrice(it))
