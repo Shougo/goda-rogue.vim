@@ -64,8 +64,8 @@
 # A seal may have two rows, one for weapons and one for shields: the seal
 # of a material (items.txt) is the one for what it is merged into.
 印	名前	効果	強さ	印の強さ	付く先	対象
-攻	攻撃の印	攻撃	3	2	武器	-
-防	防御の印	防御	3	2	盾	-
+攻	攻撃の印	攻撃	4	2	武器	-
+防	防御の印	防御	4	2	盾	-
 会	会心の印	会心	25	12	武器	-
 必	必中の印	必中	100	50	武器	-
 反	反撃の印	反撃	30	15	盾	-
