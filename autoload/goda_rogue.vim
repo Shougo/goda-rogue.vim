@@ -1004,17 +1004,11 @@ function! s:select(title, choices, callback) abort
   if !empty(get(g:, 'goda_rogue#prompt_func', ''))
     call call(g:goda_rogue#prompt_func,
           \ [#{title: a:title, choices: a:choices}, {idx -> s:selected(idx)}])
-  elseif has('nvim') && luaeval('not debug.getinfo(vim.ui.select, "S").source:find("vim[/\\]ui%.lua$")')
-    " A vim.ui.select() set by a plugin.  Ask once the current action is
-    " over: an answer comes inside win_execute(), where it does not wait.
-    call luaeval('vim.schedule(function()'
-          \ . ' vim.ui.select(_A[1], {prompt = _A[2]},'
-          \ . '  function(_, idx) vim.fn["goda_rogue#_selected"](idx or 0) end)'
-          \ . ' end)',
-          \ [a:choices, a:title])
   elseif has('nvim')
-    " Once the current action is over (s:later).  The default
-    " vim.ui.select() prints the list as messages: a long one broke.
+    " Once the current action is over (s:later).  Not vim.ui.select(): the
+    " default prints the list as messages (a long one broke), and one set
+    " by a plugin could not be called off once asked (Shougo 2026-12-06:
+    " g:goda_rogue#prompt_func for another UI).
     call s:later({-> s:selected(s:input_one(a:title, a:choices))})
   else
     call s:close_prompt()
@@ -1035,10 +1029,6 @@ function! s:popup_place(row, w) abort
   return a:row > 0
         \ ? #{pos: 'topleft', line: a:row, col: max([(&columns - a:w) / 2, 1])}
         \ : #{pos: 'center'}
-endfunction
-
-function! goda_rogue#_selected(idx) abort
-  call s:selected(a:idx)
 endfunction
 
 function! s:selected(idx) abort

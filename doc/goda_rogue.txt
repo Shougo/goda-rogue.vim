@@ -907,7 +907,7 @@ PROMPTS                                                   *goda-rogue-prompts*
 When the game asks for a choice (which item, what to do with it), it is
 shown with the editor's selection UI: |popup_menu()| in Vim; in Neovim
 the numbered list in a floating window and the number typed on the
-command line, or vim.ui.select() once a plugin replaces it.  Set
+command line (not vim.ui.select(), even replaced by a plugin).  Set
 |g:goda_rogue#prompt_func| to show it another way.
 
 Some prompts take several choices at once (the items to put in a pot):
