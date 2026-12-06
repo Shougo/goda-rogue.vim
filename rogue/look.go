@@ -62,20 +62,22 @@ func (g *Game) lookAround() {
 	})
 	p := &Prompt{Title: phrase("見えるもの"), kind: promptLook}
 	for _, s := range sights {
-		name := ""
+		name, group := "", ""
 		switch {
 		case s.monster != nil && g.onlySensed(s.monster):
 			name = glyphSensed + " " + tr("何かの気配")
 		case s.monster != nil:
-			name = s.monster.Glyph + " " + s.monster.Name
+			name, group = s.monster.Glyph+" "+s.monster.Name, monsterGroup(s.monster)
 		case s.trap != nil:
-			name = glyphTrap + " " + s.trap.Def.Name
+			name, group = glyphTrap+" "+s.trap.Def.Name, hlTrap
 		case s.stairs:
-			name = glyphStairs + " " + tr("階段")
+			name, group = glyphStairs+" "+tr("階段"), hlStairs
 		default:
 			name = g.Label(s.item)
 		}
 		p.Choices = append(p.Choices, name+"  "+g.whereIs(s.pos))
+		// (Their glyphs colored as on the map.)
+		p.Groups = append(p.Groups, group)
 	}
 	g.Prompt = p
 	g.sights = sights

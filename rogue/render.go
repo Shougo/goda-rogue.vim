@@ -535,19 +535,7 @@ func (g *Game) glyph(p Point) (string, string) {
 		if g.onlySensed(m) {
 			return glyphSensed, ""
 		}
-		if m.Ally {
-			return m.Glyph, hlAlly + string(rune('0'+m.Rank))
-		}
-		if m.Keeper && !m.Angry {
-			return m.Glyph, hlKeeper + string(rune('0'+m.Rank))
-		}
-		if m.Keeper {
-			return m.Glyph, hlKeeperAngry
-		}
-		if m.Over > 0 {
-			return m.Glyph, hlOver
-		}
-		return m.Glyph, hlRank + string(rune('0'+m.Rank))
+		return m.Glyph, monsterGroup(m)
 	}
 	if it, ok := g.ItemAt(p); ok && g.itemShown(p) {
 		return it.Glyph, ""
@@ -571,6 +559,22 @@ func (g *Game) glyph(p Point) (string, string) {
 		return glyphFloor, hlFloor
 	}
 	return glyphWall, hlWall
+}
+
+// monsterGroup is the highlight group of the glyph of m: by its rank, an
+// ally's, a shopkeeper's.
+func monsterGroup(m *Monster) string {
+	switch {
+	case m.Ally:
+		return hlAlly + string(rune('0'+m.Rank))
+	case m.Keeper && !m.Angry:
+		return hlKeeper + string(rune('0'+m.Rank))
+	case m.Keeper:
+		return hlKeeperAngry
+	case m.Over > 0:
+		return hlOver
+	}
+	return hlRank + string(rune('0'+m.Rank))
 }
 
 // itemShown says whether an item on p, a tile seen, shows: blind, only

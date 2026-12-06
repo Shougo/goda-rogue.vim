@@ -823,7 +823,9 @@ g:goda_rogue#prompt_func
 		prompt (a |Dictionary| with "title" and "choices", and
 		"multi" true when several may be chosen, "cancel":
 		"quit" when no choice leaves the menus before a run,
-		"back" when it goes back a menu or a prompt) and a function
+		"back" when it goes back a menu or a prompt, and "groups":
+		the highlight groups of the glyphs the choices start with,
+		as on the map, "" for none) and a function
 		to call with the choice, from 1 (0 to cancel), or with a
 		|List| of choices when "multi" is true.  A prompt for a
 		text (a name) has "input" true, "default" (the text to

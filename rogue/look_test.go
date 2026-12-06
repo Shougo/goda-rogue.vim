@@ -31,6 +31,10 @@ func TestLook(t *testing.T) {
 	if p == nil || p.Title != "見えるもの" || strings.Join(p.Choices, "|") != strings.Join(want, "|") {
 		t.Fatalf("prompt %+v", p)
 	}
+	// Their glyphs colored as on the map (Shougo 2026-12-06).
+	if g := p.Groups; !slices.Equal(g, []string{hlRank + "2", "", hlRank + "1"}) {
+		t.Errorf("groups %q", g)
+	}
 	if err := g.Do("choose", []string{"2"}); err != nil {
 		t.Fatal(err)
 	}

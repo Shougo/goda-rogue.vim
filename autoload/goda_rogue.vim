@@ -823,7 +823,8 @@ function! s:ask(prompt) abort
     return
   endif
   call s:select(a:prompt.title, a:prompt.choices,
-        \ {idx -> goda_rogue#_answer(winid, idx)}, get(a:prompt, 'cancel', ''))
+        \ {idx -> goda_rogue#_answer(winid, idx)}, get(a:prompt, 'cancel', ''),
+        \ get(a:prompt, 'groups', []))
 endfunction
 
 " Ask for a text ({prompt}.input: a name), starting with {prompt}.default,
@@ -919,7 +920,7 @@ endfunction
 " a popup (Vim), and ask on the command line with {prompt}: the answer
 " typed.  The list stays out of the messages: printed there, a long one
 " scrolled the screen, and a redraw broke it (Shougo, 2026-11-24).
-function! s:input_choices(title, choices, prompt) abort
+function! s:input_choices(title, choices, prompt, groups = []) abort
   let digits = len(len(a:choices))
   let lines = []
   for i in range(len(a:choices))
@@ -935,6 +936,8 @@ function! s:input_choices(title, choices, prompt) abort
   else
     let win = popup_create(lines, #{title: ' ' . a:title . ' ', border: []})
   endif
+  " (After the number: "1: 巻 ...".)
+  call s:color_glyphs(win, a:choices, a:groups, digits + 2)
   let s:menu_win = #{win: win, width: width, height: len(lines)}
   call s:place_menu()
   redraw
@@ -995,29 +998,30 @@ endfunction
 " window (s:input_choices): the choice, from 1 (0 for none).  The prompt
 " says what none does, {cancel} of the menus before a run: "quit" leaves
 " them, "back" goes back a menu; else the prompt is closed.
-function! s:input_one(title, choices, cancel) abort
+function! s:input_one(title, choices, cancel, groups = []) abort
   let what = a:cancel ==# 'quit' ? s:tr('番号（q か空でやめる）')
         \ : a:cancel ==# 'back' ? s:tr('番号（q か空で戻る）')
         \ : s:tr('番号（q か空で閉じる）')
-  let n = str2nr(trim(s:input_choices(a:title, a:choices, what . ': ')))
+  let n = str2nr(trim(s:input_choices(a:title, a:choices, what . ': ', a:groups)))
   return n >= 1 && n <= len(a:choices) ? n : 0
 endfunction
 
 " Ask to choose one of {choices} with the selection UI; {callback} gets the
 " choice, from 1 (0 or less for none).  [cancel] is what none does
 " (s:input_one).
-function! s:select(title, choices, callback, cancel = '') abort
+function! s:select(title, choices, callback, cancel = '', groups = []) abort
   let s:on_select = a:callback
   if !empty(get(g:, 'goda_rogue#prompt_func', ''))
     call call(g:goda_rogue#prompt_func,
-          \ [#{title: a:title, choices: a:choices, cancel: a:cancel},
+          \ [#{title: a:title, choices: a:choices, cancel: a:cancel,
+          \    groups: a:groups},
           \  {idx -> s:selected(idx)}])
   elseif has('nvim')
     " Once the current action is over (s:later).  Not vim.ui.select(): the
     " default prints the list as messages (a long one broke), and one set
     " by a plugin could not be called off once asked (Shougo 2026-12-06:
     " g:goda_rogue#prompt_func for another UI).
-    call s:later({-> s:selected(s:input_one(a:title, a:choices, a:cancel))})
+    call s:later({-> s:selected(s:input_one(a:title, a:choices, a:cancel, a:groups))})
   else
     call s:close_prompt()
     let w = max(map(copy(a:choices), 'strdisplaywidth(v:val)')
@@ -1027,8 +1031,23 @@ function! s:select(title, choices, callback, cancel = '') abort
           \ callback: {_, result -> s:selected(result)},
           \ })
     let s:menu_win = #{win: s:prompt, width: w - 2, height: len(a:choices)}
+    call s:color_glyphs(s:prompt, a:choices, a:groups, 0)
     call s:place_menu()
   endif
+endfunction
+
+" Color the glyphs the {choices} start with, shown in the window {win}
+" from the byte {col} (0 for the first) of its lines, by the highlight
+" groups {groups} ("" for none), as on the map (Shougo 2026-12-06).
+function! s:color_glyphs(win, choices, groups, col) abort
+  for i in range(min([len(a:choices), len(a:groups)]))
+    if a:groups[i] ==# ''
+      continue
+    endif
+    let n = len(strcharpart(a:choices[i], 0, 1))
+    call matchaddpos(a:groups[i], [[i + 1, a:col + 1, n]], 10, -1,
+          \ #{window: a:win})
+  endfor
 endfunction
 
 " The options of a popup of Vim {w} wide at the screen row {row}: in the

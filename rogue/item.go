@@ -248,6 +248,10 @@ type Prompt struct {
 	// (those after it; in a run, a prompt opened from the inventory, the
 	// action "back"). None: the prompt is closed.
 	Cancel string `json:"cancel,omitempty"`
+	// Groups are the highlight groups of the glyphs the choices start
+	// with, as on the map ("" for none; none at all for a prompt with no
+	// glyphs): the sights of look (Shougo 2026-12-06).
+	Groups []string `json:"groups,omitempty"`
 	// back is the prompt "back" goes back to (Shougo 2026-12-06).
 	back *Prompt
 
