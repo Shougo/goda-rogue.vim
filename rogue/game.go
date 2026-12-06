@@ -1612,9 +1612,18 @@ type statusItem struct {
 // the seed goes first, then the time, the steps and the facing (Shougo,
 // 2026-12-05): the states at its end were cut before.
 func (g *Game) statusItems() []statusItem {
+	attack, defense := trf("攻撃 %d", g.Attack()), trf("防御 %d", g.Defense())
+	// (Bare, said so, in a warning color: Shougo 2026-12-06 played three
+	// floors after a trap took the gear off, not knowing it.)
+	if g.equipped(CategoryWeapon) == nil {
+		attack += tr("（武器なし）")
+	}
+	if g.equipped(CategoryShield) == nil {
+		defense += tr("（盾なし）")
+	}
 	items := []statusItem{
-		{trf("攻撃 %d", g.Attack()), 0},
-		{trf("防御 %d", g.Defense()), 0},
+		{attack, 0},
+		{defense, 0},
 		{expText(g.EXP, g.Dungeon.Growth[g.Dungeon.Rules.Growth], g.PlayerLevel), 0},
 		{trf("ちから %d/%d", g.CurrentStrength(), g.MaxStrength+g.braceletStrength()+g.cursePower()+g.unknownPower()), 0},
 		{trf("持ち物 %d/%d", len(g.Inventory), g.Dungeon.Rules.Capacity), 0},

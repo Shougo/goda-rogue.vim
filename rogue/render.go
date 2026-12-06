@@ -61,6 +61,9 @@ const (
 	hlHPEmpty = "GodaRogueHPEmpty"
 	// hlHungry is the fullness of the top line at hungryShare or less.
 	hlHungry = "GodaRogueHungry"
+	// hlBare is the attack or the defense of the status line with no
+	// weapon or no shield equipped.
+	hlBare = "GodaRogueBare"
 	// hlTitle is the title of the result screen.
 	hlTitle = "GodaRogueTitle"
 )
@@ -149,6 +152,7 @@ func (g *Game) Render(size Size) Screen {
 	status := foldStatus(g.statusItems(), size.Width, size.Height-len(s.Lines)-messageLines-foldRows)
 	g.renderMap(&s, max(size.Width/2, 1), max(size.Height-len(s.Lines)-len(status)-messageLines, 1))
 	s.Lines = append(s.Lines, status...)
+	g.markBare(&s, len(s.Lines)-len(status))
 	s.Under = len(status) + messageLines
 	g.messages(&s)
 	if g.ShowMap {
@@ -393,6 +397,26 @@ func (g *Game) topLine(hl map[string][]Span) string {
 		hl[hlHungry] = append(hl[hlHungry], Span{1, len(line) + 1, len(line) + len(full) + 1})
 	}
 	return line + full + fmt.Sprintf("  %dG", g.Gold)
+}
+
+// markBare highlights in s the attack or the defense of the status line
+// (its lines from the index first) with no weapon or no shield equipped
+// (hlBare).
+func (g *Game) markBare(s *Screen, first int) {
+	for _, bare := range []struct {
+		c    Category
+		text string
+	}{{CategoryWeapon, trf("攻撃 %d", g.Attack()) + tr("（武器なし）")}, {CategoryShield, trf("防御 %d", g.Defense()) + tr("（盾なし）")}} {
+		if g.equipped(bare.c) != nil {
+			continue
+		}
+		for i := first; i < len(s.Lines); i++ {
+			if col := strings.Index(s.Lines[i], bare.text); col >= 0 {
+				s.Highlights[hlBare] = append(s.Highlights[hlBare], Span{i + 1, col + 1, col + len(bare.text) + 1})
+				break
+			}
+		}
+	}
 }
 
 // hungryShare is the fullness (a percent of the rule) from which the top

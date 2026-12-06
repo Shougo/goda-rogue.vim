@@ -117,7 +117,7 @@ func TestRender(t *testing.T) {
 			t.Errorf("%v: the cursor %v is not on the player", size, c)
 		}
 		for group, spans := range s.Highlights {
-			if group == hlHP || group == hlHPLow || group == hlHPEmpty || group == hlOldMessage {
+			if group == hlHP || group == hlHPLow || group == hlHPEmpty || group == hlOldMessage || group == hlBare {
 				continue
 			}
 			for _, sp := range spans {
@@ -1162,5 +1162,23 @@ func TestStepStraight(t *testing.T) {
 	g.stepToward(m, g.Player)
 	if m.Pos != (Point{r.X + 4, r.Y + 2}) {
 		t.Errorf("at %v: want straight ahead", m.Pos)
+	}
+}
+
+// TestBareStatus: with no weapon or no shield equipped, the status line
+// says so, in a warning color (Shougo 2026-12-06: a trap took the gear
+// off, and three floors went by bare).
+func TestBareStatus(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	s := g.Render(Size{Width: 200, Height: 40})
+	status := strings.Join(s.Lines, "\n")
+	if !strings.Contains(status, "（武器なし）") || !strings.Contains(status, "（盾なし）") || len(s.Highlights[hlBare]) != 2 {
+		t.Fatalf("bare: %v", s.Highlights[hlBare])
+	}
+	carry(g, "bokutou", 0).Equipped = true
+	carry(g, "kitate", 0).Equipped = true
+	s = g.Render(Size{Width: 200, Height: 40})
+	if strings.Contains(strings.Join(s.Lines, "\n"), "なし）") || len(s.Highlights[hlBare]) != 0 {
+		t.Errorf("equipped: %v", s.Highlights[hlBare])
 	}
 }

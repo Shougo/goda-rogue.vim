@@ -86,7 +86,8 @@ func highlightCommands(background string) []string {
 	cmds = append(cmds,
 		"highlight default link "+hlOldMessage+" Comment",
 		"highlight default link "+hlTitle+" Title",
-		"highlight default link "+hlHungry+" WarningMsg")
+		"highlight default link "+hlHungry+" WarningMsg",
+		"highlight default link "+hlBare+" WarningMsg")
 	define(hlHP, c.hp, "", "bg")
 	define(hlHPLow, c.hpLow, "", "bg")
 	define(hlHPEmpty, c.hpEmpty, "", "bg")

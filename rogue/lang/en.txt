@@ -972,3 +972,5 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 どの武器を強化する？	Which weapon to upgrade?
 どの盾を強化する？	Which shield to upgrade?
 %sはサビを吹きかけたが、サビよけの印が守った。	%s breathed rust, but the rust-proof seal kept it off.
+（武器なし）	\s(no weapon)
+（盾なし）	\s(no shield)

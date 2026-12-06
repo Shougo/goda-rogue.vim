@@ -866,6 +866,9 @@ GodaRogueHPLow		filled part, the filled part at a quarter of HP or
 GodaRogueHPEmpty	less, and the rest.
 GodaRogueHungry		The fullness of the top line at 10% or less (with
 			"（空腹！）" at 0%).
+GodaRogueBare		The attack or the defense of the status line with
+			no weapon or no shield equipped (with "（武器なし）"
+			or "（盾なし）").
 GodaRogueRank1		Enemies of rank 1 to 4: green, blue, purple, red.
 ...
 GodaRogueRank4
