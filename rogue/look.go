@@ -2,6 +2,8 @@ package rogue
 
 import (
 	"cmp"
+	"fmt"
+	"math"
 	"slices"
 	"strings"
 )
@@ -173,10 +175,12 @@ func (g *Game) lookAt(n int) {
 		// (Its max HP: Shougo 2026-11-29.) One that came after the floor
 		// began gives no EXP, and says so (Muse's play: the EXP came or
 		// not, as it seemed).
+		// (Its HP now too: what the player could count from the blows,
+		// told. Shougo 2026-12-07.)
 		if m.Spawned {
-			msg += trf("  HP %d  攻撃 %d  防御 %d  経験値 0（後から湧いた）", m.MaxHP, m.Attack, m.Defense)
+			msg += trf("  HP %d/%d  攻撃 %d  防御 %d  経験値 0（後から湧いた）", m.HP, m.MaxHP, m.Attack, m.Defense)
 		} else {
-			msg += trf("  HP %d  攻撃 %d  防御 %d  経験値 %d", m.MaxHP, m.Attack, m.Defense, m.EXP)
+			msg += trf("  HP %d/%d  攻撃 %d  防御 %d  経験値 %d", m.HP, m.MaxHP, m.Attack, m.Defense, m.EXP)
 		}
 		if m.Deep > 0 {
 			if g.Dungeon.Rules.DeepAttackOnly {
@@ -193,6 +197,9 @@ func (g *Game) lookAt(n int) {
 		msg += "  " + strings.Join(m.Def.Attrs, "  ")
 	}
 	g.say(msg)
+	if !m.Ally {
+		g.say(g.damageText(m))
+	}
 	if len(m.Def.Abilities) > 0 {
 		var texts []string
 		for _, a := range m.Def.Abilities {
@@ -394,4 +401,80 @@ func (g *Game) abilityText(a Ability) string {
 		return tr("道具や店の品に化ける（拾おうとすると正体を現す。気配察知や目薬で見破れる）")
 	}
 	return string(a.Name)
+}
+
+// damageText tells the damage of a blow of the player at m and of one of
+// m at the player, when they hit, and how many blows bring the HP to 0 so
+// (Shougo 2026-12-07: a roguelike's players reckon it with tools of
+// their own; better told here). Not the chances: 会心, its abilities.
+func (g *Game) damageText(m *Monster) string {
+	lo, hi := g.blowRange(m)
+	tlo, thi := g.hitRange(m)
+	blows := func(hp, lo, hi int) int { return max(int(math.Ceil(float64(hp)/(float64(lo+hi)/2))), 1) }
+	return trf("与えるダメージ %s（あと %d 発）  受けるダメージ %s（HP が尽きるまで %d 発）  命中 %d%% / %d%%",
+		span(lo, hi), blows(m.HP, lo, hi), span(tlo, thi), blows(g.HP, tlo, thi),
+		g.Dungeon.Rules.PlayerHitRate, g.Dungeon.Rules.MonsterHitRate)
+}
+
+// span is lo〜hi, or one number.
+func span(lo, hi int) string {
+	if lo == hi {
+		return fmt.Sprint(lo)
+	}
+	return fmt.Sprintf("%d〜%d", lo, hi)
+}
+
+// randomShares are the least and the most of the randomness of a damage
+// (damage: +-1/8), or none with the rule 固定.
+func (g *Game) randomShares() []float64 {
+	if g.Dungeon.Rules.Fixed {
+		return []float64{1, 1}
+	}
+	return []float64{0.875, 1.125}
+}
+
+// blowRange is the least and the most damage a blow of the player that
+// hits deals m, as Game.blow reckons it (not 会心).
+func (g *Game) blowRange(m *Monster) (int, int) {
+	r := g.Dungeon.Rules
+	var out []int
+	for _, f := range g.randomShares() {
+		n := max(int(float64(g.Attack())*f*float64(r.DefenseK)/float64(r.DefenseK+m.Defense)+0.5), 1)
+		if b := g.bracelet(EffectHungry); b != nil {
+			n = int(math.Round(float64(n) * float64(100+b.Def.Strength) / 100))
+		}
+		if g.PowerUp > 0 {
+			n = n * powerUpRate / 100
+		}
+		if g.Rage > 0 {
+			n = n * rageRate / 100
+		}
+		if s := g.slayShare(m); s > 0 {
+			n = int(math.Round(float64(n) * (1 + s)))
+		}
+		if s := g.sealShare(SealDesperate); s > 0 && g.HP*3 <= g.MaxHP {
+			n = int(math.Round(float64(n) * (1 + s)))
+		}
+		out = append(out, g.harm(m, g.weakening(n)))
+	}
+	return out[0], out[1]
+}
+
+// hitRange is the least and the most damage a blow of m that hits deals
+// the player, as Game.hitPlayer reckons it (not 痛恨).
+func (g *Game) hitRange(m *Monster) (int, int) {
+	r := g.Dungeon.Rules
+	var out []int
+	for _, f := range g.randomShares() {
+		n := max(int(float64(m.Attack)*f*float64(r.DefenseK)/float64(r.DefenseK+g.Defense())+0.5), 1)
+		if m.Rage > 0 {
+			n = n * rageRate / 100
+		}
+		n = g.weakened(n)
+		if b := g.bracelet(EffectSmallStomach); b != nil && n > 0 {
+			n = max(int(math.Round(float64(n)*float64(100-b.Def.Strength)/100)), 1)
+		}
+		out = append(out, n)
+	}
+	return out[0], out[1]
 }

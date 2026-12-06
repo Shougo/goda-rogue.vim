@@ -775,8 +775,8 @@ HP が満タンのとき、受けるダメージを %d%% 減らす。	At full HP
   店主	  shopkeeper
   怒っている	  angry
   眠っている	  asleep
-  HP %d  攻撃 %d  防御 %d  経験値 %d	  HP %d  Atk %d  Def %d  EXP %d
-  HP %d  攻撃 %d  防御 %d  経験値 0（後から湧いた）	  HP %d  Atk %d  Def %d  EXP 0 (came later)
+  HP %d/%d  攻撃 %d  防御 %d  経験値 %d	  HP %d/%d  Atk %d  Def %d  EXP %d
+  HP %d/%d  攻撃 %d  防御 %d  経験値 0（後から湧いた）	  HP %d/%d  Atk %d  Def %d  EXP 0 (came later)
 （深さ補正 攻撃 +%d%%）	 (depth bonus: attack +%d%%)
 （深さ補正 +%d%%）	 (depth bonus +%d%%)
 封印	Sealed
@@ -982,3 +982,4 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 この階を自分でやりなおす	Play this floor again yourself
 やりなおしの階では交代できない。	No handing over on a floor played again.
 %dF をやりなおす（%dターン）。	Playing %dF again (turn %d).
+与えるダメージ %s（あと %d 発）  受けるダメージ %s（HP が尽きるまで %d 発）  命中 %d%% / %d%%	Dealt %s (%d more blows)  Taken %s (%d blows to no HP)  Hit %d%% / %d%%

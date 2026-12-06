@@ -64,11 +64,32 @@ func TestLookStats(t *testing.T) {
 	m.Confused, m.Rage = 5, 5
 	g.Do("look", nil)
 	g.Do("choose", []string{"0"})
-	// Its max HP, and its states.
-	want := fmt.Sprintf("HP %d  攻撃 %d  防御 %d  経験値 %d  状態：混乱(5) 怒り(5)", m.MaxHP, m.Attack, m.Defense, m.EXP)
-	if !strings.Contains(strings.Join(g.Log, "\n"), want) && (g.Prompt == nil || !strings.Contains(g.Prompt.Title, want)) {
-		t.Errorf("no %q in %q / %+v", want, g.Log, g.Prompt)
+	// Its HP now and max, and its states; the damage of a blow either
+	// way, and how many blows to 0 HP (Shougo 2026-12-07).
+	log := strings.Join(g.Log, "\n")
+	want := fmt.Sprintf("HP 3/%d  攻撃 %d  防御 %d  経験値 %d  状態：混乱(5) 怒り(5)", m.MaxHP, m.Attack, m.Defense, m.EXP)
+	if !strings.Contains(log, want) {
+		t.Errorf("no %q in %q", want, g.Log)
 	}
+	lo, hi := g.blowRange(m)
+	tlo, thi := g.hitRange(m)
+	if lo < 1 || lo > hi || tlo < 1 || tlo > thi || !strings.Contains(log, fmt.Sprintf("与えるダメージ %s（あと 1 発）", span(lo, hi))) ||
+		!strings.Contains(log, "受けるダメージ "+span(tlo, thi)) {
+		t.Errorf("damage %d-%d, %d-%d: %q", lo, hi, tlo, thi, g.Log)
+	}
+	// As a blow does: one hit takes so much.
+	hp := m.HP
+	m.HP = 999
+	g.Player = Point{r.X, r.Y}
+	g.Facing = "right"
+	for range 20 {
+		before := m.HP
+		g.blow(m, 1, false)
+		if n := before - m.HP; n != 0 && (n < lo || n > hi) {
+			t.Errorf("a blow of %d, not %d-%d", n, lo, hi)
+		}
+	}
+	m.HP = hp
 }
 
 // TestNewEnemy: an enemy that came into sight is new; one seen before is
