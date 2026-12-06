@@ -1145,7 +1145,9 @@ The built-in dungeons:
 				item identified on reaching a new floor
 				(階で物忘れ, default 0), and the fullness a
 				grass drunk restores (草の満腹度, default
-				5), and whether every
+				5), and the EXP of the levels of
+				growth.txt times N or N/M (経験値の倍率,
+				default 1), and whether every
 				item is known (道具の識別: 済み or 未識別,
 				the default): its kind from the start, its
 				upgrade value, charges and curse as it is

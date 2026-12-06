@@ -668,3 +668,18 @@ func TestScaled(t *testing.T) {
 		}
 	}
 }
+
+// TestEXPRate: ゴーゴー洞窟 (経験値の倍率 1/2) levels for half the cave's
+// EXP.
+func TestEXPRate(t *testing.T) {
+	cv := cave()
+	d, err := LoadBuiltin("gogo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, g := range d.Growth["普通"] {
+		if want := max((cv.Growth["普通"][i].EXP+1)/2, 1); g.EXP != want || g.HP != cv.Growth["普通"][i].HP {
+			t.Errorf("level %d: %+v, want EXP %d", g.Level, g, want)
+		}
+	}
+}

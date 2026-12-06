@@ -1,10 +1,9 @@
 # A short dungeon (Shougo 2026-12-06, as the GoGo of Shiren 6): the cave's
 # 30 floors in 10 (縮尺: its tables read 3 floors a floor, scaled.go),
 # its monsters six and a half of the cave's floors ahead (敵の先行: the
-# gear merged meets stronger monsters), a level for half the EXP
-# (growth.txt), every item known and none cursed (extra_rules.txt). The
-# careful bot clears the course 10F about 65% of the time (Shougo's
-# target).
+# gear merged meets stronger monsters), a level for half the EXP, every
+# item known and none cursed (extra_rules.txt). The careful bot clears
+# the course 10F about 65% of the time (Shougo's target).
 # Its courses (courses/) give gear drawn and a pot of 合成, to 5F or 10F.
 # The files not here are the cave's (元).
 名前	ゴーゴー洞窟

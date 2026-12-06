@@ -5,3 +5,6 @@
 腕輪の呪い	0
 道具の呪い	0
 食料の呪い	0
+# A level for half the cave's EXP (Shougo 2026-12-06): 10 floors give
+# fewer kills than the cave's 30, but not too many levels.
+経験値の倍率	1/2

@@ -295,6 +295,9 @@ func TestDungeonErrors(t *testing.T) {
 		{"cracking grass", func(m fstest.MapFS) {
 			m["items.txt"].Data = append(m["items.txt"].Data, "x\t草\tx\t草\t0\t-\t5\t-\t-\t0\t0\n"...)
 		}, `ひび: only bracelets`},
+		{"bad EXP rate", func(m fstest.MapFS) {
+			m["rules.txt"].Data = append(m["rules.txt"].Data, "経験値の倍率\t1/0\n"...)
+		}, `経験値の倍率: want N or N/M`},
 		{"scale with no base", func(m fstest.MapFS) {
 			m["header.txt"].Data = append(m["header.txt"].Data, "縮尺\t3\n"...)
 		}, `縮尺: only a dungeon of a 元`},
