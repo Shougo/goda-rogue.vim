@@ -1462,3 +1462,25 @@ func TestBotSameTurn(t *testing.T) {
 		t.Errorf("%d in the next turn", n)
 	}
 }
+
+// TestBotBreaksHidden: the careful bot breaks a pillar it has seen,
+// standing square next to it (Shougo 2026-12-06: it passed them by).
+func TestBotBreaksHidden(t *testing.T) {
+	g, r := roomGame(t, 7, 5)
+	p := Point{r.X + 3, r.Y + 2}
+	g.Level.set(p, TileRock)
+	g.Level.hide(p, HiddenPillar)
+	g.Player = Point{r.X + 2, r.Y + 2}
+	g.look()
+	b := NewBot(BotCareful, 1)
+	for range 4 {
+		a, args := b.Next(g)
+		if err := g.Do(a, args); err != nil {
+			t.Fatal(err)
+		}
+		if g.Level.At(p) != TileRock {
+			return
+		}
+	}
+	t.Errorf("not broken: %s", b.rule)
+}
