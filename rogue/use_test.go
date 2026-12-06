@@ -328,3 +328,48 @@ func TestBoltItems(t *testing.T) {
 		}
 	}
 }
+
+// TestPullStaff: the staff of 引き寄せ pulls the first on its line, a
+// monster to before the player or an item to its feet (Shougo
+// 2026-12-06: it drew the enemies of the floor, a staff of harm only).
+func TestPullStaff(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Facing = "right"
+	s := carry(g, "hikiyosezue", 0)
+	s.Charges = 9
+	far := place(g, kind("nezumi1"), Point{r.X + 5, r.Y + 2})
+	far.Asleep = 99
+	it := &Item{Def: g.Dungeon.Item("yakusou"), Glyph: "草", Pos: Point{r.X + 2, r.Y}}
+	m := place(g, kind("nezumi1"), Point{r.X + 4, r.Y})
+	m.Asleep = 99
+	g.Items = append(g.Items, it)
+	// The item, nearer: at the player's feet.
+	command(t, g, s, commandWave)
+	if it.Pos != g.Player || m.Pos != (Point{r.X + 4, r.Y}) || far.Pos != (Point{r.X + 5, r.Y + 2}) {
+		t.Fatalf("item %v, monster %v, far %v", it.Pos, m.Pos, far.Pos)
+	}
+	// Then the monster: before the player.
+	command(t, g, s, commandWave)
+	if m.Pos != (Point{r.X + 1, r.Y}) || far.Pos != (Point{r.X + 5, r.Y + 2}) {
+		t.Errorf("monster %v, far %v", m.Pos, far.Pos)
+	}
+}
+
+// TestSwapFromRock: the player in the rock (壁抜け) does not change
+// places with a monster: it would be in the rock (a random play found
+// it, 2026-12-06).
+func TestSwapFromRock(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	rock := Point{r.X - 1, r.Y}
+	g.Player = rock
+	g.Facing = "right"
+	m := place(g, kind("nezumi1"), Point{r.X + 2, r.Y})
+	m.Asleep = 99
+	s := carry(g, "bashogae", 0)
+	s.Charges = 3
+	carry(g, "kabenuke", 0).Equipped = true
+	command(t, g, s, commandWave)
+	if m.Pos != (Point{r.X + 2, r.Y}) || g.Player != rock {
+		t.Errorf("monster %v, player %v", m.Pos, g.Player)
+	}
+}

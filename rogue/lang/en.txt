@@ -965,3 +965,6 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 20F まで。武器と盾がランダムに支給され、合成の壺を持って始まる。	To 20F. A weapon and a shield drawn at random, and a pot of synthesis to start with.
 メッセージ	Messages
 メッセージはない	no messages
+魔法弾の当たった敵を目の前まで、道具を足元まで引き寄せる（手前のほう）。	pulls the enemy its magic bolt hits to before you, or an item to your feet (the nearer one).
+%sを引き寄せた。	Pulled %s.
+%sとは入れ替われなかった。	Could not change places with %s.

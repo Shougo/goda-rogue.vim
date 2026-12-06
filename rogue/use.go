@@ -238,6 +238,10 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 	case EffectLost:
 		g.lost()
 	case EffectGatherFoes:
+		if it.Def.Category == CategoryStaff {
+			g.pullStaff()
+			break
+		}
 		g.gatherFoes()
 	case EffectTrouble:
 		g.trouble()
@@ -368,6 +372,12 @@ func (g *Game) swapPlaces() {
 	}
 	m.Dozing = false
 	g.provoke(m)
+	if t := g.Level.At(g.Player); !t.Walkable() && !(t == TileWater && m.swims()) {
+		// (The player in the rock, with a bracelet of 壁抜け: the
+		// monster would be put there.)
+		g.sayf("%sとは入れ替われなかった。", m.Name)
+		return
+	}
 	to := m.Pos
 	m.Pos = g.Player
 	g.sayf("%sと場所が入れ替わった。", m.Name)
@@ -398,6 +408,46 @@ func (g *Game) bolt() *Monster {
 	}
 	g.say("魔法弾は何にも当たらなかった。")
 	return nil
+}
+
+// pullStaff is the staff of 引き寄せ (Shougo 2026-12-06: it drew the
+// enemies of the floor around, as the scroll, a staff of harm only): its
+// bolt pulls the first thing on its way, a monster to before the player,
+// as a monster's bolt pulls it, or an item to the player's feet (around,
+// with one there). Goods and an item stuck to the floor stay, the bolt
+// going on.
+func (g *Game) pullStaff() {
+	d := Directions[g.Facing]
+	for p := g.Player; ; {
+		// (As bolt: into the rock, with a bracelet of 壁抜け.)
+		into := g.MonsterAt(p.Add(d)) != nil && g.Level.At(p.Add(d)) == TileRock && g.wears(EffectWalls)
+		if !into && !g.clearFrom(p, d) {
+			break
+		}
+		p = p.Add(d)
+		if !into && !g.Level.At(p).Open() {
+			break
+		}
+		if m := g.MonsterAt(p); m != nil {
+			switch {
+			case magicProof(m):
+				g.sayf("%sには魔法が効かない！", m.Name)
+			case g.reflects(m, reflectStaffs):
+				g.magicOnPlayer(MagicPull, back(d), m)
+			default:
+				g.provoke(m)
+				g.magicOn(m, MagicPull, d)
+			}
+			return
+		}
+		if it, ok := g.ItemAt(p); ok && !it.ForSale && !it.Stuck {
+			g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == it })
+			g.sayf("%sを引き寄せた。", g.Name(it))
+			g.land(it, g.Player)
+			return
+		}
+	}
+	g.say("魔法弾は何にも当たらなかった。")
 }
 
 // blowAwayTiles is how far a blow-away bolt sends a monster.

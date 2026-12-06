@@ -117,7 +117,8 @@
 #               gets the seal of サビよけ (錆); a bracelet chosen, its
 #               cracks go
 #     引き寄せ  brings the enemies of the floor (not a shopkeeper) around
-#               the player
+#               the player; a staff's bolt pulls the first on its way,
+#               an enemy to before the player, an item to its feet
 #     救い  the HP back in full, and one of the troubles at random
 #               solved (surrounded: those next bound; hungry: full;
 #               cursed gear: uncursed; bad states: gone; strength down:

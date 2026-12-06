@@ -233,6 +233,9 @@ func effectText(def *ItemDef) string {
 	if def.Category == CategoryPot {
 		return tr(t)
 	}
+	if def.Effect == EffectGatherFoes && def.Category == CategoryStaff {
+		t = phrase("魔法弾の当たった敵を目の前まで、道具を足元まで引き寄せる（手前のほう）。")
+	}
 	if def.Effect == EffectSenseEnemy && def.Strength == 0 {
 		t = phrase("フロアの敵の居場所が分かる。")
 	}
