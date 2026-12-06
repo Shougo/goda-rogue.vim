@@ -361,6 +361,8 @@ func TestPullStaff(t *testing.T) {
 func TestSwapFromRock(t *testing.T) {
 	g, r := roomGame(t, 6, 3)
 	rock := Point{r.X - 1, r.Y}
+	// (Rock, whatever the floor has there: a doorway, say.)
+	g.Level.set(rock, TileRock)
 	g.Player = rock
 	g.Facing = "right"
 	m := place(g, kind("nezumi1"), Point{r.X + 2, r.Y})

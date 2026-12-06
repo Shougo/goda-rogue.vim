@@ -1058,6 +1058,8 @@ func TestAttackRoundCorner(t *testing.T) {
 	g, r := roomGame(t, 4, 3)
 	door := Point{r.X - 1, r.Y + 1}
 	g.Level.set(door, TileCorridor)
+	// (The corner: rock, whatever the floor has there.)
+	g.Level.set(Point{r.X - 1, r.Y}, TileRock)
 	g.Player = door
 	m := place(g, kind("nezumi1"), Point{r.X, r.Y})
 	m.Asleep = 99

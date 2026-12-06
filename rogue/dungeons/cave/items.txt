@@ -206,7 +206,7 @@
 # a weapon or a shield, a charge of a staff or a room of a pot adds to it
 # (- or none: 5).
 ID	字	名前	種類	強さ	効果	ひび	回数	印	印数	値段
-bokutou	剣	木刀	武器	3	-	0	-	-	2	200
+bokutou	剣	木刀	武器	3	-	0	-	-	5	200
 tetsuken	剣	鉄の剣	武器	7	-	0	-	-	3	800
 katana	剣	刀	武器	10	-	0	-	-	4	1500
 kaishin	剣	鋭刃の剣	武器	6	-	0	-	会	3	1200
@@ -245,7 +245,7 @@ kusakari	剣	草刈りの鎌	武器	6	-	0	-	刈	3	1500
 mori	剣	銛	武器	7	-	0	-	銛	3	2000
 nagayari	剣	長槍	武器	6	-	0	-	槍	3	2000
 sorasaki	剣	空裂きの剣	武器	7	-	0	-	空	3	2000
-kitate	盾	木の盾	盾	3	-	0	-	-	2	200
+kitate	盾	木の盾	盾	3	-	0	-	-	5	200
 tetsutate	盾	鉄の盾	盾	7	-	0	-	-	3	800
 seidou	盾	青銅の盾	盾	5	-	0	-	-	3	700
 kintate	盾	金の盾	盾	4	-	0	-	錆	3	1000

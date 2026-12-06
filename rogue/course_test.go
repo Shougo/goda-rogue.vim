@@ -235,8 +235,10 @@ func TestCourseSupply(t *testing.T) {
 			known++
 		}
 	}
-	if known < 4 {
-		t.Errorf("%d known", known)
+	// (The 3 of 毎階 and the 薬草 may be unknown; those of 識別 are
+	// known, but money went to the gold.)
+	if len(g.Inventory)-known > 4 {
+		t.Errorf("%d known of %d", known, len(g.Inventory))
 	}
 	again := NewGame(d.WithCourse(c), "supply")
 	for i, it := range g.Inventory {
