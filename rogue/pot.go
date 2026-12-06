@@ -140,10 +140,11 @@ func (g *Game) merge(base, it *Item, mixed bool) bool {
 			g.addSeal(base, s)
 		}
 		base.Known = base.Known && it.Known
-		// A curse comes along with the rest, unless a blessing of
-		// either takes it; a blessing does not come along.
-		base.Cursed = (base.Cursed || it.Cursed) && !(base.Blessed || it.Blessed)
-		base.Blessed = false
+		// A curse and a blessing come along with the rest (Shougo
+		// 2026-12-06: the blessing too), but one of either takes the
+		// other's: none is left then.
+		cursed, blessed := base.Cursed || it.Cursed, base.Blessed || it.Blessed
+		base.Cursed, base.Blessed = cursed && !blessed, blessed && !cursed
 		g.sayf("%sと%sが合成された！", g.Name(base), g.Name(it))
 		g.synthesized()
 		return true

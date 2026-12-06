@@ -151,13 +151,27 @@ func TestBlessedPrice(t *testing.T) {
 	}
 }
 
-// TestBlessedSynthesis: the blessing of either takes the curse of the
-// other, and does not come along.
+// TestBlessedSynthesis: a curse and a blessing come along in a synthesis
+// (Shougo 2026-12-06), and one of either takes the other's.
 func TestBlessedSynthesis(t *testing.T) {
 	g, _ := roomGame(t, 4, 3)
-	base, it := carry(g, "bokutou", 0), carry(g, "bokutou", 0)
-	base.Blessed, it.Cursed = true, true
-	if !g.merge(base, it, false) || base.Cursed || base.Blessed {
-		t.Errorf("cursed %v, blessed %v", base.Cursed, base.Blessed)
+	for _, c := range []struct {
+		name                                     string
+		baseCursed, baseBlessed, cursed, blessed bool
+		wantCursed, wantBlessed                  bool
+	}{
+		{"a blessing put in", false, false, false, true, false, true},
+		{"a curse put in", false, false, true, false, true, false},
+		{"the base's blessing", false, true, false, false, false, true},
+		{"the base's curse", true, false, false, false, true, false},
+		{"a blessing on a curse", true, false, false, true, false, false},
+		{"a curse on a blessing", false, true, true, false, false, false},
+		{"both blessed", false, true, false, true, false, true},
+	} {
+		base, it := carry(g, "bokutou", 0), carry(g, "bokutou", 0)
+		base.Cursed, base.Blessed, it.Cursed, it.Blessed = c.baseCursed, c.baseBlessed, c.cursed, c.blessed
+		if !g.merge(base, it, false) || base.Cursed != c.wantCursed || base.Blessed != c.wantBlessed {
+			t.Errorf("%s: cursed %v, blessed %v", c.name, base.Cursed, base.Blessed)
+		}
 	}
 }

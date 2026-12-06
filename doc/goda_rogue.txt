@@ -627,7 +627,9 @@ inventory                                               *goda-rogue-inventory*
 		does not go in a pot: take it off first (one turn).  A pot of
 		synthesis (合成の壺) gives nothing back: a weapon or a shield
 		put in it first gets the seals and upgrades of another of its
-		kind; every item put in takes room, the merged ones too.  A
+		kind, and its curse or blessing (a curse and a blessing
+		take each other away); every item put in takes room, the
+		merged ones too.  A
 		material (an item with a seal, as a grass) is not merged in
 		it: mixed synthesis (異種合成) is a monster's, as in Shiren.
 		A pot of healing (回復の壺) restores all HP for each item put
