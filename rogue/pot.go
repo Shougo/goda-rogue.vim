@@ -41,10 +41,25 @@ func (g *Game) potLabel(it *Item) string {
 	return s
 }
 
-// askPutIn asks which item to put in the pot it (at index i); it says
-// whether the turn passes (a cursed pot takes nothing).
+// potAt is the pot at index i of the inventory, or the one under the
+// player (footIndex: Shougo 2026-12-06, one there could not be used).
+func (g *Game) potAt(i int) *Item {
+	if i == footIndex {
+		return g.foot()
+	}
+	return g.Inventory[i]
+}
+
+// hasPot says whether the player still has pot: carried, or under it.
+func (g *Game) hasPot(pot *Item) bool {
+	return slices.Contains(g.Inventory, pot) || g.foot() == pot
+}
+
+// askPutIn asks which item to put in the pot it (at index i, or under the
+// player: potAt); it says whether the turn passes (a cursed pot takes
+// nothing).
 func (g *Game) askPutIn(i int) bool {
-	pot := g.Inventory[i]
+	pot := g.potAt(i)
 	if g.curseStops(pot) {
 		return true
 	}
@@ -210,7 +225,7 @@ func (g *Game) addSeal(base *Item, glyph string) {
 
 // lookIn shows what is in the pot it (at index i), to choose one.
 func (g *Game) lookIn(i int) {
-	pot := g.Inventory[i]
+	pot := g.potAt(i)
 	if len(pot.Contents) == 0 {
 		g.sayf("%sには何も入っていない。", g.Name(pot))
 		return
@@ -239,7 +254,7 @@ func inPotCommands(pot, it *Item) []string {
 // askInPot asks what to do with the item at index n in the pot at index i
 // of the inventory.
 func (g *Game) askInPot(i, n int) {
-	pot := g.Inventory[i]
+	pot := g.potAt(i)
 	it := pot.Contents[n]
 	g.Prompt = &Prompt{
 		Title:   g.Label(it),
@@ -251,7 +266,7 @@ func (g *Game) askInPot(i, n int) {
 // doInPot does the command c with the item at index n in the pot at index
 // i; it says whether the turn passes.
 func (g *Game) doInPot(i, n int, c string) bool {
-	pot := g.Inventory[i]
+	pot := g.potAt(i)
 	it := pot.Contents[n]
 	if ok, turn := g.allowed(it, pot, placePot, c); !ok {
 		return turn
@@ -296,7 +311,7 @@ func (g *Game) takeOut(pot *Item, n int) bool {
 func (g *Game) discard(it *Item) {
 	g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == it })
 	g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == it })
-	for _, pot := range g.Inventory {
+	for _, pot := range append(slices.Clone(g.Inventory), g.Items...) {
 		pot.Contents = slices.DeleteFunc(pot.Contents, func(x *Item) bool { return x == it })
 	}
 }

@@ -276,7 +276,7 @@ func (g *Game) chooseMany(p *Prompt, arg string) (bool, error) {
 		}
 	}
 	g.Prompt = nil
-	pot := g.Inventory[p.item]
+	pot := g.potAt(p.item)
 	for i, it := range its {
 		if len(pot.Contents) >= pot.Charges {
 			g.sayf("%sはいっぱいだ。", g.Name(pot))
@@ -284,7 +284,7 @@ func (g *Game) chooseMany(p *Prompt, arg string) (bool, error) {
 		}
 		if i > 0 {
 			g.endTurn(false)
-			if g.Over != "" || !slices.Contains(g.Inventory, pot) || !slices.Contains(g.Inventory, it) && g.foot() != it {
+			if g.Over != "" || !g.hasPot(pot) || !slices.Contains(g.Inventory, it) && g.foot() != it {
 				return false, nil
 			}
 		}
@@ -578,6 +578,10 @@ func (g *Game) footCommands(it *Item) []string {
 	if c, ok := useCommands[it.Def.Category]; ok {
 		cs = append(cs, c)
 	}
+	if it.Def.Category == CategoryPot {
+		// (Used where it is, as carried: Shougo 2026-12-06.)
+		cs = append(cs, commandLook, commandPutIn)
+	}
 	return append(cs, commandThrow, commandInfo)
 }
 
@@ -687,7 +691,7 @@ func (g *Game) choose(arg string) (bool, error) {
 		if it == nil {
 			return false, nil
 		}
-		g.putIn(g.Inventory[p.item], it)
+		g.putIn(g.potAt(p.item), it)
 		return true, nil
 	case promptPot:
 		g.askInPot(p.item, n)
@@ -833,6 +837,11 @@ func (g *Game) doAtFoot(c string) bool {
 			return g.askBlank(it)
 		}
 		g.useItem(it)
+	case commandPutIn:
+		return g.askPutIn(footIndex)
+	case commandLook:
+		g.lookIn(footIndex)
+		return false
 	default:
 		return false
 	}

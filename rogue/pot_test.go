@@ -414,3 +414,36 @@ func TestPutInFromFoot(t *testing.T) {
 		t.Errorf("stuck: %q", g.Prompt.Choices)
 	}
 }
+
+// TestFootPot: a pot under the player can be looked in and put in, as one
+// carried (Shougo 2026-12-06).
+func TestFootPot(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	p := &Item{Def: g.Dungeon.Item("hozon"), Glyph: "壺", Pos: g.Player, Charges: 3, Known: true}
+	g.Items = append(g.Items, p)
+	a := carry(g, "yakusou", 0)
+	if err := g.Do("foot", nil); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(g.Prompt.Choices, commandPutIn) || !slices.Contains(g.Prompt.Choices, commandLook) {
+		t.Fatalf("commands %q", g.Prompt.Choices)
+	}
+	g.Do("choose", []string{fmt.Sprint(slices.Index(g.Prompt.Choices, commandPutIn))})
+	if g.Prompt == nil || g.Prompt.kind != promptPutIn {
+		t.Fatalf("prompt %+v", g.Prompt)
+	}
+	g.Do("choose", []string{fmt.Sprint(slices.Index(g.Prompt.Choices, g.Entry(a)))})
+	if len(p.Contents) != 1 || p.Contents[0] != a || slices.Contains(g.Inventory, a) {
+		t.Fatalf("contents %v", p.Contents)
+	}
+	g.Do("foot", nil)
+	g.Do("choose", []string{fmt.Sprint(slices.Index(g.Prompt.Choices, commandLook))})
+	if g.Prompt == nil || g.Prompt.kind != promptPot {
+		t.Fatalf("look %+v", g.Prompt)
+	}
+	g.Do("choose", []string{"0"})
+	g.Do("choose", []string{fmt.Sprint(slices.Index(g.Prompt.Choices, commandTakeOut))})
+	if len(p.Contents) != 0 || !slices.Contains(g.Inventory, a) {
+		t.Errorf("taken out: contents %v", p.Contents)
+	}
+}

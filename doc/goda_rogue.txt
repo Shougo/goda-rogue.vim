@@ -626,7 +626,8 @@ inventory                                               *goda-rogue-inventory*
 		last, marked [足元]: it can be picked up (拾う; money:
 		財布に入れる too), swapped with an item carried (交換: one
 		turn, also offered on the items carried; not in a shop), used
-		or thrown where it lies.  A scroll of identification can
+		or thrown where it lies (a pot looked in and put in, 見る
+		and 入れる).  A scroll of identification can
 		identify it too.  A found trap under the player is listed too:
 		踏む sets it off on purpose.  見る lists the items in a pot:
 		one of them can be taken out (出す), and in a pot of keeping
