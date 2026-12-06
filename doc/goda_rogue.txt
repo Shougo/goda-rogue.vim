@@ -606,7 +606,8 @@ inventory                                               *goda-rogue-inventory*
 		what is thrown flying through the monsters it hits, but a
 		pot),
 		財布に入れる (put money in the purse, the gold; no turn),
-		見る or 入れる (see what is in a pot, put an item in it), 置く
+		見る or 入れる (see what is in a pot, put an item in it:
+		one carried, or the one under the player, last), 置く
 		(drop it), 名前を つける (name a kind not identified: its
 		items show the name after their fake name, 橙の草「混乱?」,
 		until it is identified; asked on the command line, or by

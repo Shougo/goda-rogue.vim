@@ -478,7 +478,11 @@ func (b *Bot) answer(g *Game) (string, []string) {
 	i := -1
 	switch {
 	case step.item != nil && (p.kind == promptInventory || p.kind == promptPutIn):
-		i = slices.Index(p.items, slices.Index(g.Inventory, step.item))
+		// (Not the item under the player, footIndex, for one not
+		// carried.)
+		if j := slices.Index(g.Inventory, step.item); j >= 0 {
+			i = slices.Index(p.items, j)
+		}
 	case step.item == nil:
 		i = slices.Index(p.Choices, step.label)
 	}

@@ -266,7 +266,7 @@ func (g *Game) chooseMany(p *Prompt, arg string) (bool, error) {
 		if err != nil || n < 0 || n >= len(p.Choices) {
 			return false, fmt.Errorf("choose: no choice %q", f)
 		}
-		if it := g.Inventory[p.items[n]]; !slices.Contains(its, it) {
+		if it := g.putInItem(p, n); it != nil && !slices.Contains(its, it) {
 			its = append(its, it)
 		}
 	}
@@ -279,7 +279,7 @@ func (g *Game) chooseMany(p *Prompt, arg string) (bool, error) {
 		}
 		if i > 0 {
 			g.endTurn(false)
-			if g.Over != "" || !slices.Contains(g.Inventory, pot) || !slices.Contains(g.Inventory, it) {
+			if g.Over != "" || !slices.Contains(g.Inventory, pot) || !slices.Contains(g.Inventory, it) && g.foot() != it {
 				return false, nil
 			}
 		}
@@ -678,7 +678,11 @@ func (g *Game) choose(arg string) (bool, error) {
 	case promptOrder:
 		return g.giveOrder(n), nil
 	case promptPutIn:
-		g.putIn(g.Inventory[p.item], g.Inventory[p.items[n]])
+		it := g.putInItem(p, n)
+		if it == nil {
+			return false, nil
+		}
+		g.putIn(g.Inventory[p.item], it)
 		return true, nil
 	case promptPot:
 		g.askInPot(p.item, n)

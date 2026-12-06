@@ -63,12 +63,28 @@ func (g *Game) askPutIn(i int) bool {
 			p.items = append(p.items, j)
 		}
 	}
+	// And the item under the player, last, as one that could be picked
+	// up (Shougo 2026-12-06): not money, nor goods, nor one stuck there.
+	if it := g.foot(); it != nil && it.Def.Category != CategoryPot && it.Def.Category != CategoryMoney &&
+		!it.ForSale && !it.Stuck && !g.NoPickup {
+		p.Choices = append(p.Choices, g.footEntry(it))
+		p.items = append(p.items, footIndex)
+	}
 	if len(p.Choices) == 0 {
 		g.say("入れるものがない。")
 		return false
 	}
 	g.Prompt = p
 	return false
+}
+
+// putInItem is the item of the entry n of the prompt p of a pot: one
+// carried, or the one under the player.
+func (g *Game) putInItem(p *Prompt, n int) *Item {
+	if p.items[n] == footIndex {
+		return g.foot()
+	}
+	return g.Inventory[p.items[n]]
 }
 
 // putIn puts it in pot: it is kept, merged with what is in a pot of
@@ -79,6 +95,8 @@ func (g *Game) putIn(pot, it *Item) {
 		return
 	}
 	g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == it })
+	// (Or from under the player.)
+	g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == it })
 	g.sayf("%sを%sに入れた。", g.Name(it), g.Name(pot))
 	// Putting things in tells what the pot is, and how much it holds.
 	g.learn(pot)

@@ -373,3 +373,44 @@ func TestHealingPot(t *testing.T) {
 		t.Errorf("prompt %v, message %q", g.Prompt, g.Message)
 	}
 }
+
+// TestPutInFromFoot: the item under the player can be put in a pot too,
+// last in the list (Shougo 2026-12-06), alone or with others; not one
+// stuck there.
+func TestPutInFromFoot(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	p := pot(g, "hozon", 3)
+	a := carry(g, "yakusou", 0)
+	foot := &Item{Def: g.Dungeon.Item("otogiri"), Glyph: "草", Pos: g.Player}
+	g.Items = append(g.Items, foot)
+	command(t, g, p, commandPutIn)
+	c := g.Prompt.Choices
+	if c[len(c)-1] != g.footEntry(foot) {
+		t.Fatalf("choices %q", c)
+	}
+	if err := g.Do("choose", []string{fmt.Sprint(len(c) - 1)}); err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Contents) != 1 || p.Contents[0] != foot || g.foot() != nil {
+		t.Errorf("contents %v, foot %v", p.Contents, g.foot())
+	}
+
+	foot = &Item{Def: g.Dungeon.Item("otogiri"), Glyph: "草", Pos: g.Player}
+	g.Items = append(g.Items, foot)
+	command(t, g, p, commandPutIn)
+	idx := slices.Index(g.Prompt.Choices, g.Entry(a))
+	if err := g.Do("choose", []string{fmt.Sprintf("%d,%d", idx, len(g.Prompt.Choices)-1)}); err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Contents) != 3 || p.Contents[1] != a || p.Contents[2] != foot || g.foot() != nil {
+		t.Errorf("several: contents %v", p.Contents)
+	}
+
+	q := pot(g, "hozon", 3)
+	stuck := &Item{Def: g.Dungeon.Item("otogiri"), Glyph: "草", Pos: g.Player, Stuck: true}
+	g.Items = append(g.Items, stuck)
+	command(t, g, q, commandPutIn)
+	if g.Prompt != nil && slices.Contains(g.Prompt.Choices, g.footEntry(stuck)) {
+		t.Errorf("stuck: %q", g.Prompt.Choices)
+	}
+}
