@@ -1671,6 +1671,8 @@ The built-in dungeons:
 				ランクN, the monsters of the rank), 倍率 (N,
 				N/M or a decimal: the weights times it,
 				rounded, 1 at least; 0 leaves them out).
+				表 必ず is guaranteed_items.txt: an item
+				left out of it, by 0 (no other rate).
 				For a dungeon with a base, without copying
 				its tables: >
 					床	巻物	2

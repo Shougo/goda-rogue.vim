@@ -25,3 +25,4 @@
 よろず	inzoudai	2
 よろず	inkeshi	2
 床	食料	1/2
+必ず	shikibetsu	0

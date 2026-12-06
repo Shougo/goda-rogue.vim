@@ -9,3 +9,4 @@
 よろず	shikibetsutsubo	0
 変化	shikibetsu	0
 床	食料	1/2
+必ず	shikibetsu	0

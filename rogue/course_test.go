@@ -782,6 +782,11 @@ func TestGogoNoIdentifying(t *testing.T) {
 				}
 			}
 		}
+		// Nor the one sure to be on the first floors (Shougo
+		// 2026-12-06).
+		if g := slices.ContainsFunc(d.Guaranteed, func(r FloorRow) bool { return r.ID == "shikibetsu" }); g == gogo {
+			t.Errorf("%s: guaranteed %v", id, d.Guaranteed)
+		}
 		if !gogo && !d.Rules.AllKnown {
 			found := false
 			for _, r := range d.ItemTable("床").Items {

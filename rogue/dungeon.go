@@ -1460,9 +1460,6 @@ func (l *loader) loadTables() {
 	// Shopkeepers and guards are not monsters of the floors.
 	d.MonsterRows = l.appearance("monster_table.txt", func(id string) bool { m := d.Monster(id); return m != nil && m.Kind == "" })
 	l.loadItemTables(d)
-	l.loadWeights(d)
-	l.loadHouses(d)
-	l.checkDrops(d)
 	if _, err := fs.Stat(l.fsys, "guaranteed_items.txt"); err == nil {
 		for _, row := range l.table("guaranteed_items.txt", "開始", "終了", "ID") {
 			r := FloorRow{ID: row.cols["ID"]}
@@ -1473,6 +1470,10 @@ func (l *loader) loadTables() {
 			d.Guaranteed = append(d.Guaranteed, r)
 		}
 	}
+	// (After the guaranteed items: weights.txt may leave some out.)
+	l.loadWeights(d)
+	l.loadHouses(d)
+	l.checkDrops(d)
 }
 
 // loadTraps reads the traps and their table.

@@ -17,11 +17,15 @@ import (
 //	床	kyouka	3/2
 //	敵	ランク4	1/2
 //
-// 表 is an item table (category_tables.txt) or 敵 (monster_table.txt).
+// 表 is an item table (category_tables.txt), 敵 (monster_table.txt) or
+// 必ず (guaranteed_items.txt: an item left out with 0, the only rate).
 // 対象 is, of an item table, a kind of items (the weight of the kind) or
 // an item (its weight among those of its kind); of 敵, a monster or ランク
 // N (the monsters of the rank). 倍率 is N, N/M or a decimal: the weights
 // times it, rounded, 1 at least where it was more than 0 (0 to leave out).
+
+// guaranteedTable is the 表 of weights.txt for guaranteed_items.txt.
+const guaranteedTable = "必ず"
 
 // loadWeights reads weights.txt, if any, and changes the weights.
 func (l *loader) loadWeights(d *Dungeon) {
@@ -47,6 +51,20 @@ func (l *loader) loadWeights(d *Dungeon) {
 			return 0
 		}
 		target, found := row.cols["対象"], false
+		if row.cols["表"] == guaranteedTable {
+			// The guaranteed items: left out only (Shougo 2026-12-06: a
+			// scroll of identifying on the first floors of ゴーゴー洞窟).
+			if rate.Sign() != 0 {
+				l.errorf(row.file, row.n, "倍率: %s takes 0 only (to leave an item out)", guaranteedTable)
+				continue
+			}
+			n := len(d.Guaranteed)
+			d.Guaranteed = slices.DeleteFunc(d.Guaranteed, func(r FloorRow) bool { return r.ID == target })
+			if len(d.Guaranteed) == n {
+				l.errorf(row.file, row.n, "対象: %q is not in %s", target, guaranteedTable)
+			}
+			continue
+		}
 		if row.cols["表"] == "敵" {
 			rank, isRank := strings.CutPrefix(target, "ランク")
 			n, err := strconv.Atoi(rank)
