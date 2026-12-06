@@ -63,3 +63,18 @@ func TestHungryGhost(t *testing.T) {
 		t.Errorf("fed: %v, EXP %d to %d, %q", g.MonsterAt(Point{r.X + 2, r.Y}), exp, g.EXP, g.Message)
 	}
 }
+
+// TestFullnessLabelRaised: a max fullness raised (food eaten full) shows
+// too (Shougo 2026-12-06), and none when it is the rule's.
+func TestFullnessLabelRaised(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	rule := g.Dungeon.Rules.Fullness
+	g.MaxFullness, g.Fullness = rule, rule
+	if l := g.fullnessLabel(); l != "100%" {
+		t.Errorf("the rule's: %q", l)
+	}
+	g.MaxFullness = rule + 3
+	if l := g.fullnessLabel(); l != "100%（最大 103%）" {
+		t.Errorf("raised: %q", l)
+	}
+}

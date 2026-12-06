@@ -40,12 +40,13 @@ func (g *Game) fullnessCap() int {
 }
 
 // fullnessLabel is the fullness of the status: a percent of the rule,
-// and the max when a hungry ghost or a bracelet lowered it ("80%（最大
-// 90%）").
+// and the max when it is not the rule's: a hungry ghost or a bracelet
+// lowered it, food eaten full or a bracelet raised it ("80%（最大 90%）").
 func (g *Game) fullnessLabel() string {
 	rule := g.Dungeon.Rules.Fullness
 	s := fmt.Sprintf("%d%%", g.Fullness*100/rule)
-	if c := g.fullnessCap(); c < rule {
+	// (Raised too, by food eaten full: Shougo 2026-12-06 could not see it.)
+	if c := g.fullnessCap(); c != rule {
 		s += fmt.Sprintf("（最大 %d%%）", c*100/rule)
 	}
 	return s

@@ -4,7 +4,8 @@
 # as likely among the pots, twice in shops (the upgraded gear merged: in
 # 果て, merging with monsters is hard). The scrolls of 印増大 and 印消し
 # three times as likely, twice in shops (Shougo 2026-12-06: the seals
-# merged need room). No scrolls nor pots of
+# merged need room). Food half as likely (Shougo 2026-12-06: too much for
+# 20 floors). No scrolls nor pots of
 # identifying, nor bracelets of 未知, the items being known here (Shougo
 # 2026-12-06: one picked up let the player down).
 表	対象	倍率
@@ -23,3 +24,4 @@
 床	inkeshi	3
 よろず	inzoudai	2
 よろず	inkeshi	2
+床	食料	1/2

@@ -904,7 +904,8 @@ The background of the tile the player faces (and attacks) is
 "GodaRogueFacing".
 
 The top line shows what matters all the time: the floor, the level, HP with a
-bar, the fullness, and the gold.  Then the window shows the part of the floor
+bar, the fullness (with the max, when it is not 100%: 100%（最大 103%）),
+and the gold.  Then the window shows the part of the floor
 around the player that fits.  Under the map are the status line (the attack,
 the defense, the EXP and the EXP to the next level, the strength (now /
 max: poison lowers it under its max), the
