@@ -831,7 +831,8 @@ func TestGogoFar5(t *testing.T) {
 	if d.Floors != 20 || d.Scale != 5 || !d.Rules.AllKnown || d.Tuning == "" || len(d.Courses) != 1 {
 		t.Errorf("floors %d, scale %d, known %v, tuning %q, courses %d", d.Floors, d.Scale, d.Rules.AllKnown, d.Tuning, len(d.Courses))
 	}
-	if d.Monster("kuma2").HP != gf.Monster("kuma2").HP {
-		t.Error("not ゴーゴー果て's strengths")
+	// (Its own strengths: weaker than ゴーゴー果て's, Shougo 2026-12-06.)
+	if d.Monster("kuma2").HP >= gf.Monster("kuma2").HP {
+		t.Error("ゴーゴー果て's strengths")
 	}
 }

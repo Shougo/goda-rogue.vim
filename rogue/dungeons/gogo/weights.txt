@@ -52,13 +52,3 @@
 腕輪	mamonoyobi	0
 腕輪	tsuukon	0
 草	ishukushoutane	0
-# The healing items and the staffs, half as many again (Shougo
-# 2026-12-06: too few against the monsters).
-床	杖	3/2
-よろず	杖	3/2
-床	yakusou	3/2
-床	otogiri	3/2
-床	kaifukutsubo	3/2
-よろず	yakusou	3/2
-よろず	otogiri	3/2
-よろず	kaifukutsubo	3/2
