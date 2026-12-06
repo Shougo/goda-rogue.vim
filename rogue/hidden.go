@@ -125,7 +125,7 @@ func (g *Game) fillHidden(rng *rand.Rand) {
 		case n < d.Rules.HiddenItems+d.Rules.HiddenTraps && len(d.TrapRows) > 0:
 			h.Trap = d.Trap(pick(rng, d.TrapRows, g.Depth))
 		default:
-			h.Monster = d.Monster(pick(rng, d.MonsterRows, g.Depth))
+			h.Monster = d.Monster(pick(rng, d.MonsterRows, g.monsterFloor()))
 		}
 	}
 }

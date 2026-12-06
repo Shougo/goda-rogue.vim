@@ -1,8 +1,13 @@
 # 5 floors, with a weapon and a shield drawn, worn, and a pot of 合成
-# (Shougo 2026-12-06).
+# (Shougo 2026-12-06), and the monsters of the dungeon's 10 (its nth
+# floor, those of the dungeon's 2n-th: 敵の階). Its player starts at
+# level 5, for fewer kills: the careful bot clears it about 62% of the
+# time (600 runs; Shougo's target 65%, 70% at level 6).
 コース	5F
-説明	5F まで。武器と盾がランダムに支給され、合成の壺を持って始まる。
+説明	5F まで。武器と盾がランダムに支給され、合成の壺を持って始まる。敵は 10F までと同じだけ強くなる。
 突破	5
+敵の階	2
+レベル	5
 持ち物	gousei 識別
 支給	最初	武具	1	装備 種類=武器
 支給	最初	武具	1	装備 種類=盾

@@ -7,8 +7,9 @@ package rogue
 func (g *Game) showBestiary() {
 	var names []string
 	seen := map[string]bool{}
+	f := g.monsterFloor()
 	for _, r := range g.Dungeon.MonsterRows {
-		if g.Depth < r.First || g.Depth > r.Last || r.Weight <= 0 || seen[r.ID] {
+		if f < r.First || f > r.Last || r.Weight <= 0 || seen[r.ID] {
 			continue
 		}
 		seen[r.ID] = true

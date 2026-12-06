@@ -593,3 +593,29 @@ func TestGogo(t *testing.T) {
 		}
 	}
 }
+
+// TestCourseMonsterFloors: 敵の階 gives a floor of a course the monsters
+// of a deeper floor of its dungeon (its last at most).
+func TestCourseMonsterFloors(t *testing.T) {
+	d := cave()
+	c, err := ParseCourse(d, "m", "コース\tx\n突破\t10\n敵の階\t4\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := NewGame(d.WithCourse(c), "m")
+	for _, w := range [][2]int{{1, 4}, {5, 20}, {8, 30}, {10, 30}} {
+		g.Depth = w[0]
+		if f := g.monsterFloor(); f != w[1] {
+			t.Errorf("%dF: the monsters of %dF", w[0], f)
+		}
+	}
+	g.Dungeon = d
+	if g.monsterFloor() != 10 {
+		t.Errorf("no course: %d", g.monsterFloor())
+	}
+	for _, bad := range []string{"敵の階\t0", "敵の階\tx"} {
+		if _, err := ParseCourse(d, "x", "コース\tx\n"+bad+"\n"); err == nil {
+			t.Errorf("%q taken", bad)
+		}
+	}
+}

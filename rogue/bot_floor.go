@@ -30,9 +30,10 @@ func (b *Bot) floorDanger(g *Game) float64 {
 		clear(b.floorDangers)
 	}
 	total, bad := 0, 0
+	f := g.monsterFloor()
 	for _, r := range g.Dungeon.MonsterRows {
 		def := g.Dungeon.Monster(r.ID)
-		if r.First > g.Depth || g.Depth > r.Last || def == nil {
+		if r.First > f || f > r.Last || def == nil {
 			continue
 		}
 		total += r.Weight

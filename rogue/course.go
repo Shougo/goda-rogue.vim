@@ -53,6 +53,13 @@ import (
 //
 //	床の道具	0
 //
+// Its floors may have the monsters of deeper ones of the dungeon (敵の階,
+// Shougo 2026-12-06: a short course with the dungeon's monsters to its
+// end), by how many floors of the dungeon a floor of the course is (its
+// nth floor, those of the dungeon's floor n times it, its last at most):
+//
+//	敵の階	2
+//
 // The items of an island are no more than it; with 0, there are no
 // guaranteed items either (guaranteed_items.txt); those of a monster
 // house, a shop or hidden ones are as they are.
@@ -68,6 +75,12 @@ type Course struct {
 	lines []stateLine
 	// Supplies are its 支給.
 	Supplies []Supply
+	// MonsterFloors is how many floors of the dungeon's monster tables
+	// a floor of the course is (敵の階, 1 without it): its nth floor has
+	// the monsters of the dungeon's floor n times it.
+	MonsterFloors int
+	// dungeonFloors are the floors of its dungeon (monsterFloor).
+	dungeonFloors int
 	// FloorItems is set by 床の道具: the items of a floor are from
 	// MinFloorItem to MaxFloorItem, not as floors.txt says.
 	FloorItems                 bool
@@ -246,7 +259,7 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 	if len(terrain) > 0 {
 		return nil, errors.New("a course has no 地形")
 	}
-	c := &Course{ID: id, Text: text, Start: 1, End: d.Floors, lines: lines}
+	c := &Course{ID: id, Text: text, Start: 1, End: d.Floors, lines: lines, MonsterFloors: 1, dungeonFloors: d.Floors}
 	end := 0
 	for _, l := range lines {
 		switch l.key {
@@ -264,6 +277,12 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 			} else {
 				end = n
 			}
+		case "敵の階":
+			n, err := stateInt(l, 0)
+			if err != nil || n < 1 {
+				return nil, stateError(l, errors.New("a number of 1 or more expected"))
+			}
+			c.MonsterFloors = n
 		case "床の道具":
 			lo, hi, err := parseSpan(l)
 			if err != nil {
@@ -451,4 +470,15 @@ func (g *Game) floorItems(rng *rand.Rand, c FloorCounts) (int, int) {
 		return between(rng, co.MinFloorItem, co.MaxFloorItem), min(islandItems, co.MaxFloorItem)
 	}
 	return between(rng, c.MinItem, c.MaxItem), islandItems
+}
+
+// monsterFloor is the floor whose monsters the floor of g has (the
+// monster tables): its own, or deeper for a course of 敵の階, the last of
+// the dungeon at most.
+func (g *Game) monsterFloor() int {
+	c := g.Dungeon.course
+	if c == nil || c.MonsterFloors <= 1 {
+		return g.Depth
+	}
+	return min(g.Depth*c.MonsterFloors, c.dungeonFloors)
 }

@@ -414,7 +414,7 @@ func (g *Game) populate(rng *rand.Rand, rooms []int, start int) {
 	c := d.counts(g.Depth)
 	for range between(rng, c.MinMonster, c.MaxMonster) {
 		pos := g.spot(rng, rooms)
-		m := g.deepen(newMonster(d.Monster(pick(rng, d.MonsterRows, g.Depth))))
+		m := g.deepen(newMonster(d.Monster(pick(rng, d.MonsterRows, g.monsterFloor()))))
 		m.Pos = pos
 		// Some of them doze (a third, or as monsters.txt 眠り says),
 		// but never in the player's room.
@@ -1251,7 +1251,7 @@ func (g *Game) linger() {
 		spawn = max(spawn/2, 1)
 	}
 	if g.FloorTurns%spawn == 0 && len(g.Monsters) < most && !g.Frozen {
-		def := d.Monster(pick(g.rng, d.MonsterRows, g.Depth))
+		def := d.Monster(pick(g.rng, d.MonsterRows, g.monsterFloor()))
 		if a, ok := mimicOf(def); ok {
 			g.spawnHidden(def, a)
 		} else {
@@ -1273,7 +1273,7 @@ func (g *Game) linger() {
 			}
 		}
 		// A monster ranks above the floor's.
-		rank := d.Monster(pick(g.rng, d.MonsterRows, g.Depth)).Rank + r.StrongerBy
+		rank := d.Monster(pick(g.rng, d.MonsterRows, g.monsterFloor())).Rank + r.StrongerBy
 		kinds := d.ofRank(min(rank, maxRank))
 		if m := g.spawn(kinds[g.rng.IntN(len(kinds))]); m != nil {
 			m.Hunter = true

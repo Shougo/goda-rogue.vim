@@ -952,5 +952,5 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 満腹のときに食べると、最大満腹度が %d 上がる。	\sEaten full, the max fullness goes up by %d.
 縛りなし	No challenge
 10F まで。武器と盾がランダムに支給され、合成の壺を持って始まる。	To 10F. A weapon and a shield drawn at random, and a pot of synthesis to start with.
-5F まで。武器と盾がランダムに支給され、合成の壺を持って始まる。	To 5F. A weapon and a shield drawn at random, and a pot of synthesis to start with.
+5F まで。武器と盾がランダムに支給され、合成の壺を持って始まる。敵は 10F までと同じだけ強くなる。	To 5F. A weapon and a shield drawn at random, and a pot of synthesis to start with. The monsters grow as strong as by 10F.
 10階で終わる短いダンジョン。道具はすべて識別済みで、呪いはない。コースでは装備がランダムに支給され、合成の壺を持って始まる。	A short dungeon of 10 floors. Every item is identified, and none is cursed. Its courses give a weapon and a shield at random, and a pot of synthesis.

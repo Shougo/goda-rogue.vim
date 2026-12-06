@@ -92,7 +92,7 @@ func (g *Game) stockHouse(rng *rand.Rand, i int, traps bool) {
 		if !g.free(p) || chebyshev(p, g.Player) <= 2 {
 			continue
 		}
-		m := g.deepen(newMonster(d.Monster(pick(rng, g.houseRows(), g.Depth))))
+		m := g.deepen(newMonster(d.Monster(pick(rng, g.houseRows(), g.monsterFloor()))))
 		m.Pos, m.Dozing, m.House = p, true, true
 		g.Monsters = append(g.Monsters, m)
 	}
