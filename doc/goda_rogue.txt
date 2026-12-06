@@ -1063,12 +1063,12 @@ The built-in dungeons:
 		stronger with more kinds not identified: either way should
 		do.  Not balanced yet.
 	gogo	ゴーゴー洞窟: 10 floors, based on the cave: its 30 floors
-		in 10 (its items and traps of the floor 3n-1 on the nth,
-		its monsters about 6 floors ahead: of the floors 3n+4 to
-		3n+7), a level for half the EXP, every item
+		in 10 (its items and traps of the floors 3n-2 to 3n on the
+		nth, its monsters about 6 floors ahead: of the floors 3n+4
+		to 3n+7), a level for half the EXP, every item
 		known and none cursed.  Its courses (5F, 10F) start with a
 		weapon and a shield drawn and a pot of 合成; 5F with the
-		monsters of the 10 floors (敵の階 2), at level 5.  Not
+		monsters of the 10 floors (敵の階 2), at level 6.  Not
 		balanced yet.
 
 	header.txt		The name (名前), the description (説明) and
@@ -1083,7 +1083,16 @@ The built-in dungeons:
 				replaces the base's whole file.  Optional:
 				調整中, what is left to tune of a dungeon not
 				balanced yet: the menu shows 調整中 by its
-				name.
+				name.  Optional with a base: 縮尺 N, its
+				floors as N of the base's each: the tables
+				of the base (開始, 終了) are read so, its nth
+				floor of the base's N(n-1)+1 to Nn (their
+				weights added up; floors.txt as the middle
+				one), and 敵の先行 L, the monsters of
+				monster_table.txt L floors of the base's
+				ahead (a half: half of each).  The tables of
+				its own are read as they are.  ゴーゴー洞窟
+				is the cave so: 縮尺 3, 敵の先行 6.5.
 	rules.txt		The rules: the player at the start (最大HP,
 				ちから) and how many items it carries
 				(持ち物の数), HP regeneration, fullness,

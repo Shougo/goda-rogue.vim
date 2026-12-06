@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"math"
 	"math/rand/v2"
 	"os"
 	"path"
@@ -768,6 +769,9 @@ type loader struct {
 	// rules are the lines of rules.txt by key, for the checks of the
 	// files read after it.
 	rules map[string]line
+	// scale and lead are header.txt 縮尺 and 敵の先行 (scaled.go).
+	scale int
+	lead  float64
 }
 
 func (l *loader) errorf(file string, line int, format string, args ...any) {
@@ -852,6 +856,9 @@ func (l *loader) table(file string, required ...string) []row {
 			r.cols[c] = ln.fields[i]
 		}
 		rows = append(rows, r)
+	}
+	if l.scale > 1 && slices.Contains(head.fields, "開始") && slices.Contains(head.fields, "終了") && !l.own(file) {
+		rows = l.scaled(file, head.fields, rows)
 	}
 	return rows
 }
@@ -940,7 +947,7 @@ func (l *loader) load() {
 // loadHeader reads the header: the name, the description and the floors.
 func (l *loader) loadHeader() {
 	d := l.d
-	h := l.keys("header.txt", []string{"名前", "説明", "階数", headerBase, "調整中"})
+	h := l.keys("header.txt", []string{"名前", "説明", "階数", headerBase, "調整中", "縮尺", "敵の先行"})
 	if ln, ok := h["名前"]; ok {
 		d.Name = ln.fields[1]
 	} else {
@@ -955,6 +962,19 @@ func (l *loader) loadHeader() {
 	}
 	if ln, ok := h[headerBase]; ok {
 		d.Base = ln.fields[1]
+	}
+	if _, ok := h["縮尺"]; ok {
+		if d.Base == "" {
+			l.errorf("header.txt", h["縮尺"].n, "縮尺: only a dungeon of a 元")
+		}
+		l.scale = l.keyInt("header.txt", h, "縮尺", 1)
+	}
+	if ln, ok := h["敵の先行"]; ok {
+		f, err := strconv.ParseFloat(ln.fields[1], 64)
+		if err != nil || f < 0 || f*2 != math.Trunc(f*2) || l.scale <= 1 {
+			l.errorf("header.txt", ln.n, "敵の先行: want a number of floors (a half at most) with 縮尺, not %q", ln.fields[1])
+		}
+		l.lead = f
 	}
 }
 

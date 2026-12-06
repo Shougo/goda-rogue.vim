@@ -1,7 +1,0 @@
-# The cave's shop_table.txt over 10 floors: the nth floor as the cave's floor
-# 3n-1 (as floors.txt). Made of the cave's; to make again when it changes.
-開始	終了	ID	頻度
-1	10	yorozu	6
-1	10	kusa	2
-2	10	bugu	2
-4	10	ude	1

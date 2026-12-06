@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"fmt"
+	"maps"
 	"math/rand/v2"
 	"path/filepath"
 	"slices"
@@ -616,6 +617,54 @@ func TestCourseMonsterFloors(t *testing.T) {
 	for _, bad := range []string{"敵の階\t0", "敵の階\tx"} {
 		if _, err := ParseCourse(d, "x", "コース\tx\n"+bad+"\n"); err == nil {
 			t.Errorf("%q taken", bad)
+		}
+	}
+}
+
+// TestScaled: ゴーゴー洞窟 (縮尺 3, 敵の先行 6.5) reads the cave's
+// tables 3 floors a floor: its floors as the cave's 3n-1, its items of
+// the cave's 3n-2 to 3n, its monsters of the cave's 3n+4 to 3n+7 (30 at
+// most); none of its own.
+func TestScaled(t *testing.T) {
+	cv := cave()
+	d, err := LoadBuiltin("gogo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds := func(d *Dungeon, floors ...int) map[string]bool {
+		m := map[string]bool{}
+		for _, f := range floors {
+			defs, _ := d.FloorKinds(f)
+			for _, def := range defs {
+				m[def.ID] = true
+			}
+		}
+		return m
+	}
+	items := func(d *Dungeon, floors ...int) map[string]bool {
+		m := map[string]bool{}
+		for _, f := range floors {
+			for _, r := range d.ItemTable("床").Items {
+				if on(f, r.First, r.Last) {
+					m[r.ID] = true
+				}
+			}
+		}
+		return m
+	}
+	for n := 1; n <= d.Floors; n++ {
+		var fs []int
+		for f := 3*n + 4; f <= 3*n+7; f++ {
+			fs = append(fs, min(f, cv.Floors))
+		}
+		if got, want := kinds(d, n), kinds(cv, fs...); !maps.Equal(got, want) {
+			t.Errorf("%dF: monsters %v, want %v", n, got, want)
+		}
+		if got, want := items(d, n), items(cv, 3*n-2, 3*n-1, 3*n); !maps.Equal(got, want) {
+			t.Errorf("%dF: items %v, want %v", n, got, want)
+		}
+		if got, want := d.counts(n), cv.counts(3*n-1); got.MinMonster != want.MinMonster || got.MaxItem != want.MaxItem || got.House != want.House {
+			t.Errorf("%dF: %+v, want %+v", n, got, want)
 		}
 	}
 }

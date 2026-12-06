@@ -295,6 +295,12 @@ func TestDungeonErrors(t *testing.T) {
 		{"cracking grass", func(m fstest.MapFS) {
 			m["items.txt"].Data = append(m["items.txt"].Data, "x\t草\tx\t草\t0\t-\t5\t-\t-\t0\t0\n"...)
 		}, `ひび: only bracelets`},
+		{"scale with no base", func(m fstest.MapFS) {
+			m["header.txt"].Data = append(m["header.txt"].Data, "縮尺\t3\n"...)
+		}, `縮尺: only a dungeon of a 元`},
+		{"lead with no scale", func(m fstest.MapFS) {
+			m["header.txt"].Data = append(m["header.txt"].Data, "敵の先行\t2\n"...)
+		}, `敵の先行: want a number`},
 		{"missing file", func(m fstest.MapFS) {
 			delete(m, "growth.txt")
 		}, `growth.txt`},
