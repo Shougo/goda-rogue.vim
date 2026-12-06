@@ -482,6 +482,26 @@ function! s:actions() abort
   setlocal foldcolumn=0
   call goda_rogue#do('redraw')
   call s:check('items and map', [len(s:item_lines()) > 0, len(s:map_lines()) > 0], [1, 1])
+  if has('nvim')
+    " A window taller than the screen (the map no taller than the
+    " floor): the windows stay over the map, not over the status line
+    " (Muse's play at 200x55). (Vim in Ex mode keeps the size.)
+    let [lines, columns] = [&lines, &columns]
+    set lines=55 columns=200
+    call goda_rogue#do('redraw')
+    let status_row = s:status_line() - 1
+    let below = []
+    for winid in filter(nvim_list_wins(), {_, w -> nvim_win_get_config(w).relative !=# ''})
+      let c = nvim_win_get_config(winid)
+      " (Its bottom border, from 0: an anchor at the south is under it.)
+      let last = c.anchor[0] ==# 'S' ? float2nr(c.row) - 1 : float2nr(c.row) + c.height + 1
+      call add(below, last >= status_row)
+    endfor
+    call s:check('windows over the map', below, [0, 0])
+    let &lines = lines
+    let &columns = columns
+    call goda_rogue#do('redraw')
+  endif
   call goda_rogue#do('map')
   let game = bufnr('%')
   enew

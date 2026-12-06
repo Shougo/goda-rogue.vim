@@ -1155,9 +1155,13 @@ let s:under_map = 4
 function! s:draw_float(name, lines, title, highlights, bottom, right) abort
   let winid = get(s:floats, a:name, -1)
   let info = getwininfo(win_getid())[0]
-  " (The rows of the top and the bottom of the map, from 0.)
+  " (The rows of the top and the bottom of the map, from 0: of the lines
+  " of the screen, which may end before the window does, the map being
+  " no taller than the floor; under them, the windows covered the status
+  " line, Muse's play at 200x55.)
   let top = s:over_map
-  let bottom = max([info.height - s:under_map, top + 1])
+  let shown = min([info.height, line('$')])
+  let bottom = max([shown - s:under_map, top + 1])
   " It stays over the map, its border included: in a window made smaller
   " (a memo opened under the game, issue #4), it would cover the windows
   " around. The lines that do not fit end in "…"; with no room, none.
