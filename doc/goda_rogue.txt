@@ -203,6 +203,10 @@ more after (an おにぎり 3 more, a 大きなおにぎり 4).  A grass drunk r
 5, whatever it does.  Starving, the player restores no HP and loses a point
 every turn, until it eats or dies.
 
+Walking or waiting restores HP: the max HP in 150 turns (全回復ターン),
+but 1 HP every 2 turns at least (回復ターン), and 2 a turn at most; twice
+as fast with a bracelet of regeneration.  Other actions do not.
+
 Every action that takes a turn (moving, attacking, waiting, a step of a
 dash) is followed by the turn of the monsters.  Slow monsters act every
 other turn, fast ones twice a turn.  Half of the monsters doze on a new

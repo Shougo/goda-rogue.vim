@@ -136,9 +136,14 @@ const defaultGoldThrow = 10
 
 // Rules are the rules of a run.
 type Rules struct {
-	PlayerHP       int
-	Strength       int
-	RegenTurns     int
+	PlayerHP   int
+	Strength   int
+	RegenTurns int
+	// FullRegen is how many turns of rest bring HP from 0 to the max
+	// (rules.txt 全回復ターン, optional: defaultFullRegen; 0: 1 HP every
+	// RegenTurns only), at least 1 HP every RegenTurns, regenCap a turn
+	// at most (Shougo 2026-12-06: the max HP grows, and so did the rest).
+	FullRegen      int
 	SpawnTurns     int
 	MaxMonsters    int
 	WindTurns      [3]int
@@ -994,7 +999,7 @@ func (l *loader) loadHeader() {
 func (l *loader) loadRules() {
 	d := l.d
 	known := []string{
-		"最大HP", "ちから", "回復ターン", "湧きターン", "最大モンスター数",
+		"最大HP", "ちから", "回復ターン", "全回復ターン", "湧きターン", "最大モンスター数",
 		"風1", "風2", "風3", "防御K", "主の命中", "敵の命中", "成長", "最初の仲間", "強敵ランク差",
 		"持ち物の数", "ひびの段階", "腕輪の傷みやすさ", "神器", "満腹度", "腹減りターン", "見つけた罠", "デバッグ",
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
@@ -1014,6 +1019,7 @@ func (l *loader) loadRules() {
 	r.PlayerHP = l.keyInt("rules.txt", rk, "最大HP", 1)
 	r.Strength = l.keyInt("rules.txt", rk, "ちから", 0)
 	r.RegenTurns = l.keyInt("rules.txt", rk, "回復ターン", 1)
+	r.FullRegen = l.optInt(rk, "全回復ターン", 0, defaultFullRegen)
 	r.SpawnTurns = l.keyInt("rules.txt", rk, "湧きターン", 1)
 	r.MaxMonsters = l.keyInt("rules.txt", rk, "最大モンスター数", 1)
 	for i := range r.WindTurns {

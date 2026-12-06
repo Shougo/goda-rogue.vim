@@ -561,9 +561,11 @@ func TestMonsterChases(t *testing.T) {
 func TestMonsterAttacks(t *testing.T) {
 	g, r := roomGame(t, 4, 3)
 	g.HP, g.MaxHP = 9999, 9999
+	// (No regeneration: what the blows take shows.)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.RegenTurns, r.FullRegen = 1<<20, 0 })
 	place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
 	wait(t, g, 20)
-	if g.HP >= 9999-20/g.Dungeon.Rules.RegenTurns {
+	if g.HP >= 9999 {
 		t.Errorf("HP %d: the monster next to the player never hit it", g.HP)
 	}
 }
@@ -1193,5 +1195,25 @@ func TestBareStatus(t *testing.T) {
 	s = g.Render(Size{Width: 200, Height: 40})
 	if strings.Contains(strings.Join(s.Lines, "\n"), "なし）") || len(s.Highlights[hlBare]) != 0 {
 		t.Errorf("equipped: %v", s.Highlights[hlBare])
+	}
+}
+
+// TestRegenerate: resting restores the max HP in FullRegen turns, 1 HP
+// every RegenTurns at least, regenCap a turn at most (Shougo 2026-12-06).
+func TestRegenerate(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.RegenTurns, r.FullRegen = 2, 150 })
+	for _, c := range []struct{ max, turns, want int }{
+		{15, 10, 5},   // 1 every 2 turns at least
+		{225, 10, 15}, // 225 in 150 turns: 1.5 a turn
+		{900, 10, 20}, // 2 a turn at most
+	} {
+		g.MaxHP, g.HP, g.regen = c.max, 1, 0
+		for range c.turns {
+			g.regenerate()
+		}
+		if got := g.HP - 1; got != c.want {
+			t.Errorf("max %d: %d in %d turns, want %d", c.max, got, c.turns, c.want)
+		}
 	}
 }

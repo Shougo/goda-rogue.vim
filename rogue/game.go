@@ -52,7 +52,8 @@ type Game struct {
 	// Strength is the strength of the player now, MaxStrength what it
 	// comes back to (poison lowers the first).
 	Strength, MaxStrength int
-	// regen counts the turns toward the next HP restored.
+	// regen counts toward the next HP restored, in thousandths of one
+	// (regenerate).
 	regen int
 	// Fullness is how full the player is, up to the rule; hunger counts
 	// the turns toward the next point of it lost.
@@ -1204,23 +1205,39 @@ func (g *Game) wearOff(turns *int, ended string) {
 	}
 }
 
-// regenerate is the HP of the player coming back on a turn of rest: a HP
-// every RegenTurns turns, twice as fast with a bracelet of regeneration;
+// regenerate is the HP of the player coming back on a turn of rest: the
+// max HP in FullRegen turns, but 1 HP every RegenTurns turns at least, and
+// regenCap a turn at most; twice as fast with a bracelet of regeneration;
 // none with the HP full or hungry.
 func (g *Game) regenerate() {
 	if g.HP >= g.MaxHP || g.Fullness <= 0 {
 		return
 	}
-	g.regen++
+	r := g.Dungeon.Rules
+	// (In thousandths of an HP.)
+	step := regenUnit / r.RegenTurns
+	if r.FullRegen > 0 {
+		step = min(max(step, g.MaxHP*regenUnit/r.FullRegen), regenCap*regenUnit)
+	}
 	if g.wears(EffectRegen) {
-		g.regen++
+		step *= 2
 		g.use(EffectRegen)
 	}
-	if g.regen >= g.Dungeon.Rules.RegenTurns {
-		g.regen = 0
-		g.HP++
+	g.regen += step
+	if n := g.regen / regenUnit; n > 0 {
+		g.regen -= n * regenUnit
+		g.HP = min(g.HP+n, g.MaxHP)
 	}
 }
+
+// The regeneration of the player (regenerate): regenUnit is an HP in its
+// count, regenCap the most HP a turn, defaultFullRegen the turns of rest
+// from 0 to the max HP without rules.txt 全回復ターン.
+const (
+	regenUnit        = 1000
+	regenCap         = 2
+	defaultFullRegen = 150
+)
 
 // tick is a turn passing: HP and fullness, the monsters, the floor.
 func (g *Game) tick(rest bool) {

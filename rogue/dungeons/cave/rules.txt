@@ -2,8 +2,11 @@
 # The player at the start.
 最大HP	15
 ちから	8
-# Walking or waiting this many turns restores 1 HP.
+# Walking or waiting this many turns restores 1 HP at least; and the
+# max HP in 全回復ターン turns (Shougo 2026-12-06: the rest grew with the
+# max HP, as in Torneko), 2 HP a turn at most.
 回復ターン	2
+全回復ターン	150
 # The max fullness, and how many turns make the player 1 hungrier.
 # Whether a trap the player has found goes off when stepped on: 安全
 # (never), or 発動 (as any trap).
