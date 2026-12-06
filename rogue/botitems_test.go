@@ -12,6 +12,9 @@ func planned(t *testing.T, id string) string {
 	t.Helper()
 	g, r := roomGame(t, 8, 3)
 	b := NewBot(BotCareful, 1)
+	// (What the reckoning picks: the look-ahead, at the hopeless moments,
+	// tries others on copies.)
+	b.LookAhead = false
 	g.Player = Point{r.X + 1, r.Y + 1}
 	g.Facing = "right"
 	g.HP, g.MaxHP = 80, 80

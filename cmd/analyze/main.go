@@ -34,7 +34,7 @@ func main() {
 	actions := flag.Int("actions", 50000, "the most actions of a run")
 	jobs := flag.Int("j", runtime.NumCPU(), "the runs played at once")
 	tsv := flag.Bool("tsv", false, "print one line a run, tab-separated, instead of the summary")
-	look := flag.Bool("look", false, "the bots look ahead at the hopeless moments (Bot.LookAhead)")
+	look := flag.Bool("look", true, "the bots look ahead at the hopeless moments (Bot.LookAhead; -look=false to measure without)")
 	trace := flag.Int("trace", -1, "a run: print each choice of the first of the bots in run N (of -seed), instead of the summary")
 	blows := flag.Bool("blows", false, "print, for each floor, the player on arriving and the blows to kill its monsters and to be killed by them, instead of the summary")
 	compare := flag.String("compare", "", "a replay file: print where the first of the bots would have done another kind of thing than its player, instead of playing")

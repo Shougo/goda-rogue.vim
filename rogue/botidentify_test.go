@@ -95,6 +95,8 @@ func TestBotUnsureLast(t *testing.T) {
 	}
 	g.Inventory = []*Item{grass}
 	b.plan = nil
+	// (By the reckoning; the look-ahead tries none it is unsure of.)
+	b.LookAhead = false
 	if a, _ := b.Next(g); a != "inventory" || b.plan[0].item != grass {
 		t.Errorf("the unknown grass alone: %s %+v", a, b.plan)
 	}

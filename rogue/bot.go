@@ -36,9 +36,10 @@ func (s BotStyle) String() string {
 // balance of dungeons (cmd/analyze), not to play well.
 type Bot struct {
 	Style BotStyle
-	// LookAhead turns the look-ahead on (lookahead.go; off by default:
-	// a first step, to measure); rollout says it plays one: it does not
-	// look ahead itself.
+	// LookAhead turns the look-ahead on (lookahead.go; on by default
+	// since 2026-12-07, Shougo: with the reckonings mended that day, the
+	// careful bot cleared the cave 86% of the time with it, 82% without);
+	// rollout says it plays one: it does not look ahead itself.
 	LookAhead, rollout bool
 	// Trace, if set, gets a line on each of its choices: the rule that
 	// gave the action, and the answers to a danger it weighed (analyze
@@ -188,7 +189,7 @@ type botStep struct {
 
 // NewBot returns a bot of style, with its randomness from seed.
 func NewBot(style BotStyle, seed uint64) *Bot {
-	return &Bot{Style: style, rng: rand.New(rand.NewPCG(seed, 0x60da)), risks: map[riskKey]bool{}, worst: map[worstKey]int{},
+	return &Bot{Style: style, LookAhead: true, rng: rand.New(rand.NewPCG(seed, 0x60da)), risks: map[riskKey]bool{}, worst: map[worstKey]int{},
 		floorDangers: map[floorDangerKey]float64{}, leasts: map[*Item]*Item{},
 		kinds: map[*ItemDef]kindCount{}}
 }

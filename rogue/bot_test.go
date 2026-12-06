@@ -149,8 +149,10 @@ func TestBotDanger(t *testing.T) {
 		t.Fatalf("%s %+v", a, b.plan)
 	}
 
-	// Against the wall, the dragon would not fly: no staff.
+	// Against the wall, the dragon would not fly: no staff (by the
+	// reckoning: the look-ahead may try it, hopeless as it is).
 	b.plan = nil
+	b.LookAhead = false
 	// A row with rock on the right of the room (not a doorway).
 	y := r.Y + 1
 	for g.Level.At(Point{r.X + r.W, y}).Walkable() {
