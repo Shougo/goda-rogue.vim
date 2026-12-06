@@ -504,6 +504,21 @@ function! s:actions() abort
       call add(below, last >= status_row)
     endfor
     call s:check('windows over the map', below, [0, 0])
+    " A menu of 13 lines, in the game window made shorter by another:
+    " over the map, above the status line (Muse's play, the window 26
+    " lines high: in the middle of the screen, it covered the turns).
+    let sid = getscriptinfo(#{name: 'autoload/goda_rogue.vim'})[0].sid
+    let game_win = win_getid()
+    botright 26new
+    call win_execute(game_win, 'resize 26')
+    call win_execute(game_win, "call goda_rogue#do('redraw')")
+    let [row, _] = call(printf('<SNR>%d_over_map_place', sid), [13, 30])
+    let status_row = getwininfo(game_win)[0].winrow - 1
+          \ + index(getbufline(winbufnr(game_win), 1, '$'),
+          \   getbufline(winbufnr(game_win), 1, '$')->filter({_, l -> l =~# '^攻撃'})[0]) + 1
+    call s:check('menu over the map', [row > 1, row + 13 + 1 < status_row], [1, 1])
+    close
+    call win_gotoid(game_win)
     let &lines = lines
     let &columns = columns
     call goda_rogue#do('redraw')

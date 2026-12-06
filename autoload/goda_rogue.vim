@@ -970,21 +970,54 @@ function! s:place_menu() abort
   let w = max([min([s:menu_win.width, &columns - 4]), 1])
   let h = max([min([s:menu_win.height, &lines - 5]), 1])
   let row = s:prompt_row(h)
+  " (The screen column of its left border, from 1; 0 for the middle.)
+  let col = 0
+  if row == 0
+    let [row, col] = s:over_map_place(h, w)
+  endif
   if has('nvim')
     if !nvim_win_is_valid(win)
       return
     endif
     call nvim_win_set_config(win, #{relative: 'editor',
           \ row: row > 0 ? row - 1 : max([(&lines - h) / 2 - 1, 0]),
-          \ col: max([(&columns - w) / 2, 0]), width: w, height: h})
+          \ col: col > 0 ? col - 1 : max([(&columns - w) / 2, 0]),
+          \ width: w, height: h})
   else
     if empty(popup_getpos(win))
       return
     endif
-    call popup_move(win, extend(#{minwidth: w, maxheight: h},
-          \ s:popup_place(row, w + 2)))
+    let place = s:popup_place(row, w + 2)
+    if col > 0
+      let place.col = col
+    endif
+    call popup_move(win, extend(#{minwidth: w, maxheight: h}, place))
   endif
   redraw
+endfunction
+
+" The place of a window of the menus {h} lines and {w} cells inside its
+" border, over the map of the game shown, in its middle: the screen row
+" and column of its top left corner, the border's (from 1); [0, 0] when
+" it does not fit there, or no game is shown. Not in the middle of the
+" screen: in a game window made shorter by others (the log, a memo), the
+" status line under the map came up into it (Muse's play: the 13 items
+" over the turns, with the window 38 lines high or less).
+function! s:over_map_place(h, w) abort
+  let winid = get(win_findbuf(bufnr('goda-rogue://game')), 0, -1)
+  if winid < 0
+    return [0, 0]
+  endif
+  let info = getwininfo(winid)[0]
+  " (The rows of the map, as s:draw_float.)
+  let shown = min([info.height, line('$', winid)])
+  let first = info.winrow + s:over_map
+  let rows = shown - s:under_map - s:over_map
+  if a:h + 2 > rows || a:w + 2 > info.width
+    return [0, 0]
+  endif
+  return [first + (rows - a:h - 2) / 2,
+        \ info.wincol + (info.width - a:w - 2) / 2]
 endfunction
 
 " Redraw, and empty the command line: a question answered stayed on it,
