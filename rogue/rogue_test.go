@@ -65,8 +65,10 @@ func TestSeed(t *testing.T) {
 	if !slices.Equal(a.Level.Tiles, b.Level.Tiles) || a.Player != b.Player || a.Stairs != b.Stairs {
 		t.Fatal("the same seed made different first floors")
 	}
-	// (Walking, it must not die: the floor the dead would see.)
+	// (Walking, it must not die: the floor the dead would see; nor fall
+	// to another floor through a trap.)
 	a.Invincible = true
+	a.Traps = nil
 	for range 30 {
 		for _, d := range []string{"right", "down", "left", "up"} {
 			if err := a.Do("move", []string{d}); err != nil {
