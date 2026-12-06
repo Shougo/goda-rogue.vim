@@ -63,7 +63,8 @@ plugin, and Vim talks to it through goda.vim.
 
 This is version 0.2.0 (|goda_rogue#version()|): はじまりの洞窟 (30 floors),
 ゴーゴー洞窟 (10 floors) and ゴーゴー果て (20 floors) are balanced,
-奈落の洞窟, 果ての洞窟 and 物忘れの迷宮 are not yet (調整中 in the menu).
+奈落の洞窟, 果ての洞窟, 物忘れの迷宮 and ゴーゴー果て・極 are not yet
+(調整中 in the menu).
 The player moves around and attacks, and the enemies wander, chase and
 attack the player.  Going down the stairs of the last floor clears the
 dungeon.  Items can be picked up and dropped, and a weapon, a shield and up
@@ -1118,6 +1119,9 @@ The built-in dungeons:
 		the pots of 合成 more likely (weights.txt), the monsters
 		of rank 2 stronger (strengths.txt), for the skilled.
 		Its courses (10F, 20F) start as those of ゴーゴー洞窟.
+	gogofar5 ゴーゴー果て・極 (the name a draft): 20 floors, based
+		on "gogofar": 果て's 99 floors in 20 (縮尺 5), with
+		ゴーゴー果て's rules, and its course of 20F.
 
 	header.txt		The name (名前), the description (説明) and
 				the number of floors (階数): key<TAB>value.

@@ -1,0 +1,8 @@
+# 20 floors, with a weapon and a shield drawn, worn, and a pot of 合成
+# (Shougo 2026-12-06).
+コース	20F
+説明	20F まで。武器と盾がランダムに支給され、合成の壺を持って始まる。
+突破	20
+持ち物	gousei 識別
+支給	最初	武具	1	装備 種類=武器
+支給	最初	武具	1	装備 種類=盾

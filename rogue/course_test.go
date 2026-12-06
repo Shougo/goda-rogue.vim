@@ -798,3 +798,19 @@ func TestGogoNoIdentifying(t *testing.T) {
 		}
 	}
 }
+
+// TestGogoFar5: ゴーゴー果て・極 is 果て's 99 floors in 20, with ゴーゴー
+// 果て's rules (元 gogofar), and a course of 20F (Shougo 2026-12-06).
+func TestGogoFar5(t *testing.T) {
+	d, err := LoadBuiltin("gogofar5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	gf, _ := LoadBuiltin("gogofar")
+	if d.Floors != 20 || d.Scale != 5 || !d.Rules.AllKnown || d.Tuning == "" || len(d.Courses) != 1 {
+		t.Errorf("floors %d, scale %d, known %v, tuning %q, courses %d", d.Floors, d.Scale, d.Rules.AllKnown, d.Tuning, len(d.Courses))
+	}
+	if d.Monster("kuma2").HP != gf.Monster("kuma2").HP {
+		t.Error("not ゴーゴー果て's strengths")
+	}
+}
