@@ -76,6 +76,7 @@ function s:goda_rogue_settings() abort
   nnoremap <buffer> W <Cmd>call goda_rogue#memo('all')<CR>
   nnoremap <buffer> m <Cmd>call goda_rogue#do('map')<CR>
   nnoremap <buffer> I <Cmd>call goda_rogue#do('items')<CR>
+  nnoremap <buffer> v <Cmd>call goda_rogue#do('messages')<CR>
   nnoremap <buffer> M <Cmd>call goda_rogue#do('log')<CR>
   nnoremap <buffer> S <Cmd>call goda_rogue#suspend()<CR>
   " A bot plays the run on; again (or any key), the player again.
