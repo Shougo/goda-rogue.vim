@@ -2,6 +2,8 @@
 # pots of identifying, the items being known here (extra_rules.txt): one
 # picked up let the player down. Food half as likely: too much for 10
 # floors.
+# (The scrolls of おはらい half as likely: with no curses here, they
+# have little use, Shougo 2026-12-06.)
 表	対象	倍率
 床	shikibetsu	0
 床	shikibetsutsubo	0
@@ -10,3 +12,6 @@
 変化	shikibetsu	0
 床	食料	1/2
 必ず	shikibetsu	0
+床	oharai	1/2
+よろず	oharai	1/2
+変化	oharai	1/2

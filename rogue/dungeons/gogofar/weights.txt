@@ -8,6 +8,8 @@
 # 20 floors). No scrolls nor pots of
 # identifying, nor bracelets of 未知, the items being known here (Shougo
 # 2026-12-06: one picked up let the player down).
+# (The scrolls of おはらい half as likely: with no curses here, they
+# have little use, Shougo 2026-12-06.)
 表	対象	倍率
 床	ten	2
 床	chi	2
@@ -26,3 +28,5 @@
 よろず	inkeshi	2
 床	食料	1/2
 必ず	shikibetsu	0
+床	oharai	1/2
+よろず	oharai	1/2
