@@ -19,8 +19,62 @@ func (b *Bot) staffAnswers(g *Game, ms []*Monster, it *Item, def *ItemDef, cost 
 		if dir, chance, ok := b.leapAway(g); ok {
 			return []botAnswer{{cost, chance, it, commandWave, nil, nil, false, dir}}
 		}
+	case EffectSwap:
+		if dir, chance, ok := b.swapAway(g); ok {
+			return []botAnswer{{cost, chance, it, commandWave, nil, nil, false, dir}}
+		}
 	}
 	return nil
+}
+
+// swapAway returns the way to wave a staff of 入れ替え that leaves the
+// player the least chance of dying, with that chance: out of a crowd, in
+// the place of an enemy away from it (Shougo 2026-12-07: the bots did not
+// use the staff). From there, to the stairs in sight as fleeDeath
+// reckons, else fighting those that come. Not at an enemy next to the
+// player, nor one the bolt does not swap (a mirror, one magic does not
+// touch), nor from rock.
+func (b *Bot) swapAway(g *Game) (string, float64, bool) {
+	if g.Stuck > 0 || !g.Level.At(g.Player).Walkable() {
+		return "", 0, false
+	}
+	deciding := b.deciding
+	b.deciding = false
+	defer func() { b.deciding = deciding }()
+	best, least := "", 0.0
+	for _, name := range clockwise {
+		d := Directions[name]
+		var hit *Monster
+		for p := g.Player; g.clearFrom(p, d); {
+			p = p.Add(d)
+			if !g.Level.At(p).Open() {
+				break
+			}
+			if m := g.MonsterAt(p); m != nil {
+				hit = m
+				break
+			}
+		}
+		if hit == nil || chebyshev(hit.Pos, g.Player) < 2 || hit.Ally || magicProof(hit) || sendsBack(hit, reflectStaffs) {
+			continue
+		}
+		h := g.Clone()
+		hm := h.MonsterAt(hit.Pos)
+		h.Player, hm.Pos = hit.Pos, g.Player
+		ms := b.threats(h)
+		chance := fightDeath(h, ms, h.HP, 1)
+		if b.seesStairs(h) {
+			if h.Player == h.Stairs {
+				chance = 0
+			} else if step, dist, ok := b.route(h, func(p Point) bool { return b.stairs(h, p) }); ok {
+				chance = min(chance, fleeDeath(h, ms, h.HP, dist, step))
+			}
+		}
+		if best == "" || chance < least {
+			best, least = name, chance
+		}
+	}
+	return best, least, best != ""
 }
 
 // wallOff returns an enemy of ms coming two tiles away along a corridor,

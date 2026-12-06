@@ -96,3 +96,35 @@ func TestBotWallNotOnlyWay(t *testing.T) {
 		t.Error("not walled off, the stairs on its side")
 	}
 }
+
+// TestBotSwapAway: held by a bear in a corner, the stairs across the room
+// past a rat, the bot waves its staff of 入れ替え at the rat: out of the
+// bear's reach, on to the stairs (Shougo 2026-12-07).
+func TestBotSwapAway(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X, r.Y + 1}
+	g.Stairs = Point{r.X + r.W - 1, r.Y + 1}
+	g.markSeen(g.Stairs)
+	place(g, kind("kuma1"), Point{r.X, r.Y})
+	place(g, kind("nezumi1"), Point{r.X + 5, r.Y + 1})
+	b := NewBot(BotCareful, 1)
+	b.deciding = true
+	dir, chance, ok := b.swapAway(g)
+	if !ok || dir != "right" || chance >= fightDeath(g, b.threats(g), g.HP, 1) {
+		t.Errorf("swap %q %.2f %v, want right", dir, chance, ok)
+	}
+	// In danger, it does.
+	staff := carry(g, "bashogae", 0)
+	staff.Charges = 3
+	g.HP = 4
+	b = NewBot(BotCareful, 1)
+	if a, args := b.Next(g); b.rule != "危険に答える" || !(a == "turn" && args[0] == "right" || a == "inventory" && b.plan[0].item == staff) {
+		t.Errorf("in danger: %s %+v (%s)", a, b.plan, b.rule)
+	}
+	// Not at one next to the player.
+	g.Monsters = g.Monsters[:1]
+	place(g, kind("nezumi1"), Point{r.X + 1, r.Y + 1})
+	if dir, _, ok := b.swapAway(g); ok {
+		t.Errorf("swap %q with one next to it", dir)
+	}
+}
