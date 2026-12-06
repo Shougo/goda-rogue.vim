@@ -195,7 +195,7 @@ func TestSmallStomachBracelet(t *testing.T) {
 		t.Errorf("fullness %d, want 75", g.Fullness)
 	}
 	g.fill(50)
-	if g.Fullness != 75 || g.fullnessLabel() != "75%（最大 75%）" {
+	if g.Fullness != 75 || g.fullnessLabel() != "75/75%" {
 		t.Errorf("fullness %d, %q", g.Fullness, g.fullnessLabel())
 	}
 }

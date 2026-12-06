@@ -155,7 +155,7 @@ func TestHunger(t *testing.T) {
 	if g.Fullness != r.Fullness {
 		t.Fatalf("fullness %d at the start", g.Fullness)
 	}
-	if !strings.Contains(g.topLine(map[string][]Span{}), "  満腹 100%  ") {
+	if !strings.Contains(g.topLine(map[string][]Span{}), "  満腹 100/100%  ") {
 		t.Errorf("top line %q", g.topLine(map[string][]Span{}))
 	}
 	wait(t, g, r.HungerTurns*5)
@@ -268,11 +268,11 @@ func TestHungerShown(t *testing.T) {
 	}
 	g.Fullness = 0
 	line := g.topLine(hl)
-	if len(hl[hlHungry]) != 1 || !strings.Contains(line, "満腹 0%（空腹！）") {
+	if len(hl[hlHungry]) != 1 || !strings.Contains(line, "満腹 0/100%（空腹！）") {
 		t.Fatalf("%q, %v", line, hl[hlHungry])
 	}
 	sp := hl[hlHungry][0]
-	if got := line[sp.Col-1 : sp.End-1]; got != "満腹 0%（空腹！）" {
+	if got := line[sp.Col-1 : sp.End-1]; got != "満腹 0/100%（空腹！）" {
 		t.Errorf("the span covers %q", got)
 	}
 	n := 0

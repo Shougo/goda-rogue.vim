@@ -24,7 +24,7 @@ func TestHungryGhost(t *testing.T) {
 	}
 	g.Fullness = rule
 	a.Values[1], a.Values[2] = 0, 20
-	if !g.starve(m, a) || g.MaxFullness != rule-20 || g.Fullness != rule-20 || !strings.Contains(g.fullnessLabel(), "（最大 80%）") {
+	if !g.starve(m, a) || g.MaxFullness != rule-20 || g.Fullness != rule-20 || g.fullnessLabel() != "80/80%" {
 		t.Fatalf("max: fullness %d/%d, status %q", g.Fullness, g.MaxFullness, g.fullnessLabel())
 	}
 	for range 10 {
@@ -64,17 +64,17 @@ func TestHungryGhost(t *testing.T) {
 	}
 }
 
-// TestFullnessLabelRaised: a max fullness raised (food eaten full) shows
-// too (Shougo 2026-12-06), and none when it is the rule's.
+// TestFullnessLabelRaised: the fullness shows with its max, as HP, raised
+// (food eaten full) too (Shougo 2026-12-06).
 func TestFullnessLabelRaised(t *testing.T) {
 	g, _ := roomGame(t, 4, 3)
 	rule := g.Dungeon.Rules.Fullness
 	g.MaxFullness, g.Fullness = rule, rule
-	if l := g.fullnessLabel(); l != "100%" {
+	if l := g.fullnessLabel(); l != "100/100%" {
 		t.Errorf("the rule's: %q", l)
 	}
 	g.MaxFullness = rule + 3
-	if l := g.fullnessLabel(); l != "100%（最大 103%）" {
+	if l := g.fullnessLabel(); l != "100/103%" {
 		t.Errorf("raised: %q", l)
 	}
 }
