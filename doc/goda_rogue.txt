@@ -61,11 +61,11 @@ like rogue: the map is drawn with full-width characters, enemies are kanji,
 and their rank is their color.  The game is Go, in a binary built from this
 plugin, and Vim talks to it through goda.vim.
 
-This is version 0.2.0 (|goda_rogue#version()|): はじまりの洞窟 (30 floors) is
-balanced, 奈落の洞窟, 果ての洞窟, 物忘れの迷宮 and ゴーゴー洞窟 are not yet
-(調整中 in the menu).  The
-player moves around and attacks, and the enemies wander, chase and attack the
-player.  Going down the stairs of the last floor clears the dungeon.  Items
+This is version 0.2.0 (|goda_rogue#version()|): はじまりの洞窟 (30 floors)
+and ゴーゴー洞窟 (10 floors) are balanced, 奈落の洞窟, 果ての洞窟 and
+物忘れの迷宮 are not yet (調整中 in the menu).  The player moves around and
+attacks, and the enemies wander, chase and attack the player.  Going down the
+stairs of the last floor clears the dungeon.  Items
 can be picked up and dropped, and a weapon, a shield and up to two bracelets
 equipped (weapons add to the attack, shields make the defense, a bracelet has
 its effect while it is worn; two worn crack twice as fast).  Grasses are
@@ -1068,8 +1068,7 @@ The built-in dungeons:
 		to 3n+7), a level for half the EXP, every item
 		known and none cursed.  Its courses (5F, 10F) start with a
 		weapon and a shield drawn and a pot of 合成; 5F with the
-		monsters of the 10 floors (敵の階 2), at level 6.  Not
-		balanced yet.
+		monsters of the 10 floors (敵の階 2), at level 6.
 
 	header.txt		The name (名前), the description (説明) and
 				the number of floors (階数): key<TAB>value.

@@ -7,10 +7,8 @@
 # Its courses (courses/) give gear drawn and a pot of 合成, to 5F or 10F.
 # The files not here are the cave's (元).
 名前	ゴーゴー洞窟
-説明	10階で終わる短いダンジョン。道具はすべて識別済みで、呪いはない。コースでは装備がランダムに支給され、合成の壺を持って始まる。
+説明	10階の短いダンジョン。道具はすべて識別済みで呪いはなく、敵は早い階から強い。コースを選ぶと、ランダムな武器と盾、合成の壺を持って始まる。
 階数	10
 元	cave
 縮尺	3
 敵の先行	6.5
-# Not balanced yet: shown in the menu and the description.
-調整中	バランスはまだ合わせていない。
