@@ -709,7 +709,8 @@ func (b *Bot) answers(g *Game, near, ms []*Monster) []botAnswer {
 		}
 		seen[it.Def] = true
 		kinds := b.mayBe(g, it)
-		if len(kinds) == 0 {
+		// (Playing a copy ahead, not the items it is unsure of: lookahead.go.)
+		if len(kinds) == 0 || b.rollout && len(kinds) > 1 {
 			continue
 		}
 		first := len(answers)

@@ -13,11 +13,15 @@ import (
 // the answer that lives on best. The copies know what the player does
 // not (the kinds not identified, monsters not seen): the bot does not
 // try the items it is unsure of, but the monsters it does not see still
-// act in the copies as they would. A first step, to measure.
+// act in the copies as they would. In the copies, the bot does not
+// weigh the items it is unsure of either (Bot.answers): the answers tried
+// leave them out, and weighing every kind they may be was a good part of
+// the time (2026-12-07). A first step, to measure.
 
 const (
-	// lookTries is how many copies an answer is tried on.
-	lookTries = 6
+	// lookTries is how many copies an answer is tried on (6 played the
+	// same, slower: 2026-12-07).
+	lookTries = 4
 	// lookTurns is how many turns a copy is played on.
 	lookTurns = 20
 	// lookAnswers is how many answers are tried at most, the cheapest.
