@@ -546,7 +546,9 @@ attack                                                     *goda-rogue-attack*
 		Attack the tile the player faces.  It costs a turn, even
 		when nothing is there, but allies are not attacked, and a
 		calm shopkeeper is talked to (no turn).  There is
-		no attack around a corner of a wall.  A swing at nothing
+		no attack around a corner of a wall: the turn goes, and
+		the message says the corner is in the way.  A swing at
+		nothing
 		checks the tile: it finds a trap there, or shows the tile
 		as safe (|goda-rogue-traps|).
 

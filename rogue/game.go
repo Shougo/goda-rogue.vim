@@ -942,9 +942,16 @@ func (g *Game) attack() bool {
 		return true
 	}
 	// No attack around a corner of rock (but with a bracelet of 壁抜け).
-	if m == nil || !g.clearFrom(g.Player, d) && !g.wears(EffectWalls) {
+	if m != nil && !g.clearFrom(g.Player, d) && !g.wears(EffectWalls) {
+		// (Said so, not as a blow at the air: a player struck at an enemy
+		// round a corner time and again, thinking it missed, Muse
+		// 2026-12-06.)
+		g.say("壁の角にはばまれた。")
+		return true
+	}
+	if m == nil {
 		g.say("空振りした。")
-		if m == nil && g.clearFrom(g.Player, d) {
+		if g.clearFrom(g.Player, d) {
 			g.check(g.Player.Add(d))
 		}
 		return true

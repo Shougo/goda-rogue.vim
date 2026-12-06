@@ -117,6 +117,7 @@ Bot から交代した。	You took over from the bot.
 周りに敵はいない。	There is no enemy around.
 仲間は攻撃しない。	You do not attack your ally.
 空振りした。	You swung at the air.
+壁の角にはばまれた。	The corner of the wall was in the way.
 %sは壁の中にいて、攻撃が届かない。	%s is in the wall: your attack does not reach it.
 壁の中で%dのダメージ。	The wall deals you %d damage.
 壁の中で力尽きた	crushed in a wall

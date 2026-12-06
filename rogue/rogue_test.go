@@ -1050,3 +1050,25 @@ func TestStatusDrops(t *testing.T) {
 		}
 	}
 }
+
+// TestAttackRoundCorner: a blow at an enemy round a corner of rock takes
+// the turn and says the corner is in the way, not that it swung at the
+// air (Muse 2026-12-06 took it for misses).
+func TestAttackRoundCorner(t *testing.T) {
+	g, r := roomGame(t, 4, 3)
+	door := Point{r.X - 1, r.Y + 1}
+	g.Level.set(door, TileCorridor)
+	g.Player = door
+	m := place(g, kind("nezumi1"), Point{r.X, r.Y})
+	m.Asleep = 99
+	hp := m.HP
+	if err := g.Do("turn", []string{"upright"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.Do("attack", nil); err != nil {
+		t.Fatal(err)
+	}
+	if g.Turn != 1 || m.HP != hp || g.Message != "壁の角にはばまれた。" {
+		t.Errorf("turn %d, HP %d to %d, %q", g.Turn, hp, m.HP, g.Message)
+	}
+}
