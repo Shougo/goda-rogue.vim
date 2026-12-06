@@ -222,3 +222,22 @@ func TestHasteCounted(t *testing.T) {
 		t.Errorf("hasted %d after", g.Hasted)
 	}
 }
+
+// TestSlowCounted: slowed, the player kills its enemies later: its chance
+// of dying is higher (Shougo 2026-12-07).
+func TestSlowCounted(t *testing.T) {
+	g, r := roomGame(t, 9, 5)
+	g.Player = Point{r.X + 4, r.Y + 2}
+	ms := []*Monster{place(g, kind("oni1"), Point{r.X + 5, r.Y + 2}), place(g, kind("oni1"), Point{r.X + 3, r.Y + 2})}
+	g.MaxHP = 200
+	var base float64
+	for g.HP = 5; g.HP < 200; g.HP++ {
+		if base = fightDeath(g, ms, g.HP, 1); base < 0.6 {
+			break
+		}
+	}
+	g.Slowed = slowTurns
+	if c := fightDeath(g, ms, g.HP, 1); c <= base {
+		t.Errorf("slowed: %v, %v not", c, base)
+	}
+}
