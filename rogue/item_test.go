@@ -322,13 +322,35 @@ func TestBracelets(t *testing.T) {
 
 func TestSensingBracelets(t *testing.T) {
 	g, r := roomGame(t, 4, 3)
-	// A tile the player has not seen, outside the room.
+	reach := g.Dungeon.Item("kehai").Strength
+	// spot is a walkable tile from where far is not seen, within the
+	// reach of 気配察知 (near) or not (and not next to it).
+	spot := func(far Point, near bool) (Point, bool) {
+		start := g.Player
+		defer func() { g.Player = start }()
+		for i := range g.Level.Tiles {
+			p := Point{i % g.Level.W, i / g.Level.W}
+			if d := chebyshev(p, far); g.Level.At(p).Walkable() && d > 1 && (d <= reach) == near {
+				if g.Player = p; !g.Visible(far) {
+					return p, true
+				}
+			}
+		}
+		return Point{}, false
+	}
+	// A tile the player has not seen, outside the room, with tiles near
+	// it and away from it where it is not seen (the floors change with
+	// the data).
 	far := Point{-1, -1}
 	for i, seen := range g.Seen {
 		p := Point{i % g.Level.W, i / g.Level.W}
 		if !seen && g.Level.At(p).Walkable() && g.Level.RoomAt(p) != g.Level.RoomAt(Point{r.X, r.Y}) {
-			far = p
-			break
+			_, near := spot(p, true)
+			_, away := spot(p, false)
+			if near && away {
+				far = p
+				break
+			}
 		}
 	}
 	if far.X < 0 {
@@ -342,19 +364,14 @@ func TestSensingBracelets(t *testing.T) {
 	}
 	command(t, g, carry(g, "kehai", 0), commandEquip)
 	// It shows the monsters within its reach (10 tiles) only.
-	reach := g.equipped(CategoryBracelet).Def.Strength
 	at := func(near bool) {
 		t.Helper()
-		for i := range g.Level.Tiles {
-			p := Point{i % g.Level.W, i / g.Level.W}
-			if d := chebyshev(p, far); g.Level.At(p).Walkable() && d > 1 && (d <= reach) == near {
-				// (Not seen from there: sensed only.)
-				if g.Player = p; !g.Visible(far) {
-					return
-				}
-			}
+		// (Not seen from there: sensed only.)
+		p, ok := spot(far, near)
+		if !ok {
+			t.Fatalf("no tile near %v", near)
 		}
-		t.Fatalf("no tile near %v", near)
+		g.Player = p
 	}
 	at(false)
 	if glyph() != glyphUnknown {

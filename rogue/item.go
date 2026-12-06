@@ -170,6 +170,11 @@ func (g *Game) describe(it *Item) string {
 			s += "[?]"
 		}
 	}
+	if g.identified[it.Def.ID] && g.isMaterial(it.Def) {
+		// A material shows the seal it gives in mixed synthesis
+		// (Shougo 2026-12-06: which items could was not told).
+		s += "〈" + it.Def.Seal + "〉"
+	}
 	if it.Cracks > 0 {
 		s += fmt.Sprintf(" [ひび%d]", it.Cracks)
 	}

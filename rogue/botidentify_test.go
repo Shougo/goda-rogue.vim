@@ -405,6 +405,11 @@ func TestBotBuys(t *testing.T) {
 		before := len(g.Inventory)
 		bought := 0
 		for range 200 {
+			// (Gone down, as a bot with no gold may: it bought
+			// nothing here, and may find gold below.)
+			if g.Depth != 1 {
+				break
+			}
 			a, args := b.Next(g)
 			if err := g.Do(a, args); err != nil {
 				t.Fatal(err)

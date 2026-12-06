@@ -142,7 +142,7 @@ func TestBlowAway(t *testing.T) {
 	if !strings.Contains(g.Message, "何も起こらなかった。") || g.Turn != turn+1 || !slices.Contains(g.Inventory, empty) {
 		t.Errorf("message %q, turn %d", g.Message, g.Turn)
 	}
-	if g.Label(empty) != "杖 吹き飛ばしの杖[0]" {
+	if g.Label(empty) != "杖 吹き飛ばしの杖[0]〈飛〉" {
 		t.Errorf("label %q", g.Label(empty))
 	}
 }

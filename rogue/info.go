@@ -367,6 +367,12 @@ func (g *Game) info(it *Item) []string {
 	return append(lines, g.shopInfo(it)...)
 }
 
+// isMaterial says whether def is a material of mixed synthesis (異種合成):
+// no weapon nor shield, with a seal for one.
+func (g *Game) isMaterial(def *ItemDef) bool {
+	return len(g.materialInfo(def)) > 0
+}
+
 // materialInfo says what seal def gives, as a material merged into a
 // weapon or a shield (異種合成; none for others).
 func (g *Game) materialInfo(def *ItemDef) []string {
