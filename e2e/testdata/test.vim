@@ -507,7 +507,8 @@ function! s:actions() abort
     " A menu of 13 lines, in the game window made shorter by another:
     " over the map, above the status line (Muse's play, the window 26
     " lines high: in the middle of the screen, it covered the turns).
-    let sid = getscriptinfo(#{name: 'autoload/goda_rogue.vim'})[0].sid
+    " (A pattern: the path has \ on Windows.)
+    let sid = getscriptinfo(#{name: 'autoload[/\\]goda_rogue\.vim$'})[0].sid
     let game_win = win_getid()
     botright 26new
     call win_execute(game_win, 'resize 26')
