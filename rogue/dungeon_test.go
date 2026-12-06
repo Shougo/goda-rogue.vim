@@ -83,7 +83,8 @@ func TestBaseDungeon(t *testing.T) {
 }
 
 // Monsters of rank 3 and above come by themselves only in dungeons of 50
-// floors or more (in the others, by a rank-up).
+// floors or more, a scaled one by the floors of its base (in the others,
+// by a rank-up).
 func TestDeepRanks(t *testing.T) {
 	deep := false
 	for _, id := range BuiltinDungeons() {
@@ -95,10 +96,11 @@ func TestDeepRanks(t *testing.T) {
 		for _, r := range d.MonsterRows {
 			top = max(top, d.Monster(r.ID).Rank)
 		}
-		if d.Floors < 50 && top > 2 {
-			t.Errorf("%s (%d floors): rank %d in its table", id, d.Floors, top)
+		floors := d.Floors * d.Scale
+		if floors < 50 && top > 2 {
+			t.Errorf("%s (%d floors): rank %d in its table", id, floors, top)
 		}
-		if d.Floors >= 50 && top > 2 {
+		if floors >= 50 && top > 2 {
 			deep = true
 		}
 	}

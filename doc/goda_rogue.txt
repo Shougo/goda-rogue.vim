@@ -61,14 +61,15 @@ like rogue: the map is drawn with full-width characters, enemies are kanji,
 and their rank is their color.  The game is Go, in a binary built from this
 plugin, and Vim talks to it through goda.vim.
 
-This is version 0.2.0 (|goda_rogue#version()|): はじまりの洞窟 (30 floors)
-and ゴーゴー洞窟 (10 floors) are balanced, 奈落の洞窟, 果ての洞窟 and
-物忘れの迷宮 are not yet (調整中 in the menu).  The player moves around and
-attacks, and the enemies wander, chase and attack the player.  Going down the
-stairs of the last floor clears the dungeon.  Items
-can be picked up and dropped, and a weapon, a shield and up to two bracelets
-equipped (weapons add to the attack, shields make the defense, a bracelet has
-its effect while it is worn; two worn crack twice as fast).  Grasses are
+This is version 0.2.0 (|goda_rogue#version()|): はじまりの洞窟 (30 floors),
+ゴーゴー洞窟 (10 floors) and ゴーゴー果て (20 floors) are balanced,
+奈落の洞窟, 果ての洞窟 and 物忘れの迷宮 are not yet (調整中 in the menu).
+The player moves around and attacks, and the enemies wander, chase and
+attack the player.  Going down the stairs of the last floor clears the
+dungeon.  Items can be picked up and dropped, and a weapon, a shield and up
+to two bracelets equipped (weapons add to the attack, shields make the
+defense, a bracelet has its effect while it is worn; two worn crack twice as
+fast).  Grasses are
 drunk, scrolls read, staffs waved (a magic bolt to the front) and food eaten,
 arrows shot, and any item thrown.  Pots hold items: a pot of keeping to take
 them out again, a pot of synthesis merges them (a weapon or a shield gets the
@@ -1069,6 +1070,11 @@ The built-in dungeons:
 		known and none cursed.  Its courses (5F, 10F) start with a
 		weapon and a shield drawn and a pot of 合成; 5F with the
 		monsters of the 10 floors (敵の階 2), at level 6.
+	gogofar	ゴーゴー果て: 20 floors, based on "far": its first 60
+		floors in 20 (縮尺 3), monsters of the four ranks, a level
+		for a third of the EXP, every item known and none cursed,
+		for the skilled.  Its courses (10F, 20F) start as those of
+		ゴーゴー洞窟.
 
 	header.txt		The name (名前), the description (説明) and
 				the number of floors (階数): key<TAB>value.

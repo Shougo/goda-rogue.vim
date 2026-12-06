@@ -15,7 +15,7 @@ import (
 // its floors, a row of each of the other's of its weight times how many
 // of those floors it is on (their weights added up); floors.txt, the row
 // of the middle one (N(n-1)+(N+1)/2); guaranteed_items.txt, the floors
-// its own fall in. The monsters may come ahead (敵の先行 L): the floors of
+// its own fall in (none past its last). The monsters may come ahead (敵の先行 L): the floors of
 // monster_table.txt L further (a half: half of each), the last of the
 // other at most. The tables of its own directory are read as they are.
 // The other's changes come in, and its hash with them.
@@ -97,6 +97,10 @@ func (l *loader) scaled(file string, head []string, rows []row) []row {
 			a, b, ok := span(r)
 			if !ok {
 				out = append(out, r)
+				continue
+			}
+			// (Those of the floors past its last: none.)
+			if (a+k-1)/k > floors {
 				continue
 			}
 			c := with(r, 0, 0)

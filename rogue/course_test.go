@@ -683,3 +683,47 @@ func TestEXPRate(t *testing.T) {
 		}
 	}
 }
+
+// TestGogoFar: ゴーゴー果て is 果て's first 60 floors in 20, every item
+// known and none cursed; its courses go to 10F and 20F, with a weapon
+// and a shield worn and a pot of 合成; the monsters of its last floor
+// are 果て's of 58F-60F.
+func TestGogoFar(t *testing.T) {
+	far, err := LoadBuiltin("far")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := LoadBuiltin("gogofar")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Floors != 20 || !d.Rules.AllKnown || d.Rules.CurseGear != 0 {
+		t.Fatalf("%d floors, rules %+v", d.Floors, d.Rules)
+	}
+	want := map[string]bool{}
+	for f := 58; f <= 60; f++ {
+		defs, _ := far.FloorKinds(f)
+		for _, def := range defs {
+			want[def.ID] = true
+		}
+	}
+	got := map[string]bool{}
+	defs, _ := d.FloorKinds(20)
+	for _, def := range defs {
+		got[def.ID] = true
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("20F: %v, want %v", got, want)
+	}
+	for _, id := range []string{"10f", "20f"} {
+		c := d.Course(id)
+		if c == nil {
+			t.Fatalf("no course %s", id)
+		}
+		g := NewGame(d.WithCourse(c), "f")
+		if g.equipped(CategoryWeapon) == nil || g.equipped(CategoryShield) == nil ||
+			!slices.ContainsFunc(g.Inventory, func(it *Item) bool { return it.Def.ID == "gousei" }) {
+			t.Errorf("%s: %v", id, g.Inventory)
+		}
+	}
+}

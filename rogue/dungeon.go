@@ -87,7 +87,10 @@ type Dungeon struct {
 	Tuning string
 	// Base is the dungeon it is based on (header.txt 元; "" for none):
 	// the files it does not have are the base's.
-	Base        string
+	Base string
+	// Scale is header.txt 縮尺 (scaled.go): how many floors of its base a
+	// floor is (1 without it).
+	Scale       int
 	Rules       Rules
 	Monsters    []*MonsterDef
 	MonsterRows []FloorRow
@@ -973,6 +976,7 @@ func (l *loader) loadHeader() {
 		}
 		l.scale = l.keyInt("header.txt", h, "縮尺", 1)
 	}
+	d.Scale = max(l.scale, 1)
 	if ln, ok := h["敵の先行"]; ok {
 		f, err := strconv.ParseFloat(ln.fields[1], 64)
 		if err != nil || f < 0 || f*2 != math.Trunc(f*2) || l.scale <= 1 {

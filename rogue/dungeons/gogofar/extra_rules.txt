@@ -1,0 +1,10 @@
+# The rules that differ from the cave's (rules.txt): every item known and
+# none cursed (Shougo 2026-12-06), and a level for a third of 果て's EXP
+# (20 floors give fewer kills than its 60). Not 果て's correction by
+# depth: with it, the bots cleared none.
+道具の識別	済み
+武具の呪い	0
+腕輪の呪い	0
+道具の呪い	0
+食料の呪い	0
+経験値の倍率	1/3
