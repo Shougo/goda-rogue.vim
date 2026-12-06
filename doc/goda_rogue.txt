@@ -494,11 +494,13 @@ goda_rogue#retry_floor([{who}])
 		bot ({who} "careful", the default, or "reckless"), which
 		plays it by itself as |goda_rogue#bot_play()|, or by the
 		player ("human").  No handing over: neither the bot nor the
-		player takes the run from the other.  Through the floor
+		player takes the run from the other (|goda_rogue#bot_play()|
+		says so).  Through the floor
 		(its stairs, a pit), the run is over: "nF をやりなおして突破
 		した".  Its replay (|goda_rogue#last_replay()|) starts with
 		the actions of the run to the arrival, as that of
-		|goda_rogue#continue()|, and its record shows [続き]; the
+		|goda_rogue#continue()|, and its record shows [続き] ([Bot]
+		too, a bot playing it, not for the run's); the
 		replay of the run lost is kept, as before a new run.
 
                                                        *goda_rogue#continue()*

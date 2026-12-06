@@ -50,7 +50,9 @@ func RetryFloor(rp *Replay, d *Dungeon, depth int) (*Game, *Replay, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	g.Retry = depth
+	// (The run's: who plays the floor again marks it, Muse's play:
+	// the player's showed [Bot], of the bot that lost it.)
+	g.Retry, g.Botted = depth, false
 	g.sayf("%dF をやりなおす（%dターン）。", depth, g.Turn)
 	return g, from, nil
 }

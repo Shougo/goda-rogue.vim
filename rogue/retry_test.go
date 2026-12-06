@@ -44,6 +44,14 @@ func TestRetryFloor(t *testing.T) {
 	if err := p.drive("careful"); err == nil {
 		t.Error("handed over")
 	}
+	// The key of handing over: a note, not an error (it waited for
+	// Enter, the bot playing on behind it).
+	if s := request(t, p, "bot_play", "careful", 300, size); s["notice"] != "やりなおしの階では交代できない。" || p.driver != nil {
+		t.Errorf("notice %v, driver %v", s["notice"], p.driver != nil)
+	}
+	if g.Botted {
+		t.Error("botted")
+	}
 	// (Down by the debug floor: through the floor as the stairs.)
 	request(t, p, "do", "debug", []any{"floor", "4"}, size)
 	if !g.Cleared || g.Over != "3F をやりなおして突破した" {

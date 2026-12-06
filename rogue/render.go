@@ -110,6 +110,8 @@ type Screen struct {
 	Course  string `json:"course,omitempty"`
 	Seed    string `json:"seed,omitempty"`
 	Bot     string `json:"bot,omitempty"`
+	// Notice is a note for the Vim script to echo (not an error).
+	Notice string `json:"notice,omitempty"`
 	// Under is how many lines are under the map: the status line, folded
 	// to the width, and the messages.
 	Under int `json:"under"`

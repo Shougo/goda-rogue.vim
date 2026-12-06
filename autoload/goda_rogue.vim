@@ -559,6 +559,10 @@ function! goda_rogue#bot_play(style = 'careful') abort
     return
   endtry
   call s:draw(screen)
+  if get(screen, 'notice', '') !=# ''
+    redraw
+    echo '[goda-rogue] ' . screen.notice
+  endif
 endfunction
 
 " Watch a bot play a new run in the current window, as a replay is watched:

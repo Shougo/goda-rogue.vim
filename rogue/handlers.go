@@ -530,6 +530,13 @@ func (p *Plugin) handleBotPlay(ctx context.Context, h sdk.Host, params []any) (a
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.retryLocked && p.game != nil {
+		// A note, not an error: an error waited for Enter, the bot
+		// playing on behind it (Muse's play, 2026-12-07).
+		s := p.driveScreen(size)
+		s.Notice = tr("やりなおしの階では交代できない。")
+		return sdk.Generic(s)
+	}
 	if p.driver != nil {
 		style = ""
 	}
