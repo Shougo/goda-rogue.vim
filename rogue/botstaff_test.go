@@ -128,3 +128,42 @@ func TestBotSwapAway(t *testing.T) {
 		t.Errorf("swap %q with one next to it", dir)
 	}
 }
+
+// TestBotTunnelAway: four bears next to it against the wall, the bot digs
+// into the wall with its staff of トンネル, to fight them one at a time
+// (Shougo 2026-12-07).
+func TestBotTunnelAway(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	g.Player = Point{r.X + 3, r.Y}
+	a := place(g, kind("kuma1"), Point{r.X + 2, r.Y})
+	c := place(g, kind("kuma1"), Point{r.X + 4, r.Y})
+	ms := []*Monster{a, c, place(g, kind("kuma1"), Point{r.X + 2, r.Y + 1}), place(g, kind("kuma1"), Point{r.X + 4, r.Y + 1})}
+	b := NewBot(BotCareful, 1)
+	dir, chance, ok := b.tunnelAway(g, ms, 5)
+	if !ok || dir != "up" || chance >= fightDeath(g, ms, g.HP, 0) {
+		t.Errorf("tunnel %q %.2f %v (fighting: %.2f)", dir, chance, ok, fightDeath(g, ms, g.HP, 0))
+	}
+	if g.Level.At(Point{r.X + 3, r.Y - 1}) != TileRock {
+		t.Error("dug the floor itself")
+	}
+	// One alone: no need.
+	if _, _, ok := b.tunnelAway(g, ms[:1], 5); ok {
+		t.Error("for one")
+	}
+	// In danger, it digs, and steps in.
+	staff := carry(g, "tonneru", 0)
+	staff.Charges = 3
+	g.MaxHP = 300
+	for g.HP = 1; g.HP < g.MaxHP && fightDeath(g, ms, g.HP, 0) > 0.5; g.HP++ {
+	}
+	for range 6 {
+		action, args := b.Next(g)
+		if err := g.Do(action, args); err != nil {
+			t.Fatal(err)
+		}
+		if g.Player.Y < r.Y {
+			return
+		}
+	}
+	t.Errorf("not in a tunnel: %v, %v", g.Player, g.Level.At(Point{r.X + 3, r.Y - 1}))
+}

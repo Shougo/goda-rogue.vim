@@ -1,10 +1,14 @@
 package rogue
 
-import "slices"
+import (
+	"math"
+	"slices"
+)
 
 // The answers to a danger of the staffs that send no bolt at a monster
 // (staff2.go): a wall in a corridor between the player and one coming,
-// and a leap away, closer to the stairs.
+// a leap away, closer to the stairs, a tunnel to fight in one at a time;
+// and a swap away, with one far from the crowd.
 
 // staffAnswers returns the answers of the staff it, known to be of the
 // kind def, to the enemies ms.
@@ -23,8 +27,76 @@ func (b *Bot) staffAnswers(g *Game, ms []*Monster, it *Item, def *ItemDef, cost 
 		if dir, chance, ok := b.swapAway(g); ok {
 			return []botAnswer{{cost, chance, it, commandWave, nil, nil, false, dir}}
 		}
+	case EffectTunnel:
+		if dir, chance, ok := b.tunnelAway(g, ms, def.Strength); ok {
+			return []botAnswer{{cost, chance, it, commandWave, nil, nil, false, dir}}
+		}
 	}
 	return nil
+}
+
+// tunnelAway returns the way to wave a staff of トンネル (n tiles) that
+// leaves the player the least chance of dying, with that chance: into the
+// wall next to it, a tunnel to step into, where the enemies ms come at it
+// one at a time (Shougo 2026-12-07: the bots did not use the staff; a
+// player of Shiren digs into the wall for that). The enemies next to it
+// hit it while it digs and steps in; then it fights them one by one
+// (oneByOneDeath). Up, down, left or right only (the bolt does not go
+// aslant).
+func (b *Bot) tunnelAway(g *Game, ms []*Monster, n int) (string, float64, bool) {
+	if g.Stuck > 0 || len(ms) < 2 || n <= 0 {
+		return "", 0, false
+	}
+	best, least := "", 0.0
+	for _, name := range []string{"up", "down", "left", "right"} {
+		d := Directions[name]
+		p := g.Player.Add(d)
+		if g.Level.At(p) != TileRock || g.MonsterAt(p) != nil || p.X <= 0 || p.Y <= 0 || p.X >= g.Level.W-1 || p.Y >= g.Level.H-1 ||
+			g.Shop != nil && g.Shop.Area.Around(p) || g.Level.Hidden[p] != nil {
+			continue
+		}
+		h := g.Clone()
+		h.Facing = name
+		h.tunnel(n)
+		if h.Level.At(p) != TileCorridor {
+			continue
+		}
+		h.Player = p
+		// One at a time there: next to it, at most one of them.
+		near := 0
+		for _, m := range b.threats(h) {
+			if chebyshev(m.Pos, p) == 1 && m.strikes(h, p.Sub(m.Pos)) {
+				near++
+			}
+		}
+		if near > 1 {
+			continue
+		}
+		// The turn of digging, and that of stepping in: those next to it
+		// hit it; then one by one, from the third turn.
+		var foes []foe
+		for _, m := range ms {
+			if arrival(g, m) == 0 {
+				foes = append(foes, foe{hitDamages(g, m), 1, 2, m, 0})
+			}
+		}
+		// (Reckoned where the player stands: in the tunnel, they come to
+		// its mouth, in reach, one after another.)
+		held := heldShare(g, ms)
+		sum := 2.0
+		order := slices.Clone(ms)
+		slices.SortStableFunc(order, func(a, c *Monster) int { return cmpFloat(killTurns(g, a), killTurns(g, c)) })
+		for _, m := range order {
+			first := int(math.Ceil(sum)) + 1
+			sum += killTurns(g, m) * held
+			foes = append(foes, killedFoe(g, m, first, sum))
+		}
+		chance := deathDP(g, g.HP, foes)
+		if best == "" || chance < least {
+			best, least = name, chance
+		}
+	}
+	return best, least, best != ""
 }
 
 // swapAway returns the way to wave a staff of 入れ替え that leaves the

@@ -860,9 +860,11 @@ func (b *Bot) stepBack(g *Game, ms []*Monster) (string, bool) {
 				ways++
 			}
 		}
+		// (Not one aslant past a corner: it cannot strike there, the
+		// mouth of a tunnel dug, Shougo 2026-12-07.)
 		near := 0
 		for _, m := range ms {
-			if chebyshev(m.Pos, p) == 1 {
+			if chebyshev(m.Pos, p) == 1 && g.clearFrom(m.Pos, p.Sub(m.Pos)) {
 				near++
 			}
 		}
