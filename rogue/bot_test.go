@@ -1596,3 +1596,36 @@ func TestDeathCache(t *testing.T) {
 		t.Errorf("%d chances kept on the next turn, want 1", n)
 	}
 }
+
+// TestBotHands: with Hands, the bot records its fights with a danger and
+// the items that would have helped, and plays the same.
+func TestBotHands(t *testing.T) {
+	d := cave()
+	for n := range 3 {
+		seed := fmt.Sprint("hands", n)
+		plain, err := PlayBot(d, seed, NewBot(BotCareful, uint64(n)), 50000)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b := NewBot(BotCareful, uint64(n))
+		b.Hands = true
+		r, err := PlayBot(d, seed, b, 50000)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Turns != plain.Turns || r.Depth != plain.Depth || r.Over != plain.Over {
+			t.Fatalf("%s: played %d turns to %dF, %d to %dF without Hands", seed, r.Turns, r.Depth, plain.Turns, plain.Depth)
+		}
+		for _, f := range r.Hands {
+			for id, best := range f.Best {
+				if d.Item(id) == nil || best < 0 || best > 1 {
+					t.Errorf("%s: %q %v", seed, id, best)
+				}
+			}
+			if len(f.Best) > 0 {
+				return
+			}
+		}
+	}
+	t.Fatal("no fight with a danger in 3 runs")
+}

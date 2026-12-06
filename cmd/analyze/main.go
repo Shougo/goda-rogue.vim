@@ -37,6 +37,7 @@ func main() {
 	tsv := flag.Bool("tsv", false, "print one line a run, tab-separated, instead of the summary")
 	look := flag.Bool("look", true, "the bots look ahead at the hopeless moments (Bot.LookAhead; -look=false to measure without)")
 	trace := flag.Int("trace", -1, "a run: print each choice of the first of the bots in run N (of -seed), instead of the summary")
+	hands := flag.Bool("hands", false, "print, for each item a bot may use in a fight, the fights with a danger it would have answered had the bot held it known, and the deaths it would have saved (Bot.Hands), instead of the summary")
 	blows := flag.Bool("blows", false, "print, for each floor, the player on arriving and the blows to kill its monsters and to be killed by them, instead of the summary")
 	compare := flag.String("compare", "", "a replay file: print where the first of the bots would have done another kind of thing than its player, instead of playing")
 	gear := flag.String("gear", "", "the upgrade of the weapon and the shield worn, at least, by floor: floor:upgrade pairs separated by commas, in between by a straight line from 0 at 1F (Bot.GearAt); \"25:3,50:8,99:20\" is what a player merges (2026-11-29)")
@@ -114,13 +115,17 @@ func main() {
 		fmt.Println("bot\tseed\tdepth\tcause\tover\tturns\tlevel\tkills\tdamage\tunfair\tfight_risk\trisk")
 	}
 	for _, s := range styles {
-		rs, err := play(d, s, *seed, *runs, *actions, *jobs, func(b *rogue.Bot) { b.LookAhead, b.GearAt, b.Unknown = *look, gearAt, *unknown })
+		rs, err := play(d, s, *seed, *runs, *actions, *jobs, func(b *rogue.Bot) { b.LookAhead, b.GearAt, b.Unknown, b.Hands = *look, gearAt, *unknown, *hands })
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "analyze:", err)
 			os.Exit(1)
 		}
 		if *blows {
 			printBlows(os.Stdout, d, s, rs)
+			continue
+		}
+		if *hands {
+			printHands(os.Stdout, d, s, rs)
 			continue
 		}
 		if *tsv {
@@ -539,5 +544,76 @@ func printBlows(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotR
 		}
 		fmt.Fprintf(w, "%d\t%.0f\t%.1f\t%.0f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%s\t%.1f\n",
 			f, n, level, maxHP, atk, def, kill/sum, die/sum, cost/sum, worst, worstCost)
+	}
+}
+
+// printHands prints, for each item a bot may use in a fight, of the
+// fights with a danger of the runs rs: those it would have answered (left
+// a chance of dying below what the bot accepts) had the bot held it
+// known, the deaths it would have saved so, how much it lowered the
+// chance of dying (a mean over the fights), and how often the bot held it (known or not) at the
+// fights it died in. The items that answer the most deaths first.
+func printHands(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotRun) {
+	type row struct {
+		def                 *rogue.ItemDef
+		enough, saved, held int
+		lowered             float64
+	}
+	rows := map[string]*row{}
+	var fights, deaths int
+	for _, r := range rs {
+		for _, f := range r.Hands {
+			fights++
+			if f.Died {
+				deaths++
+			}
+			for id, best := range f.Best {
+				x := rows[id]
+				if x == nil {
+					x = &row{def: d.Item(id)}
+					rows[id] = x
+				}
+				x.lowered += max(f.Fight-best, 0)
+				ok := best < f.Risk
+				if ok {
+					x.enough++
+				}
+				if f.Died {
+					if ok {
+						x.saved++
+					}
+					if f.Held[id] {
+						x.held++
+					}
+				}
+			}
+		}
+	}
+	list := make([]*row, 0, len(rows))
+	for _, x := range rows {
+		if x.def != nil {
+			list = append(list, x)
+		}
+	}
+	sort.Slice(list, func(i, j int) bool {
+		a, b := list[i], list[j]
+		if a.saved != b.saved {
+			return a.saved > b.saved
+		}
+		if a.enough != b.enough {
+			return a.enough > b.enough
+		}
+		return a.def.ID < b.def.ID
+	})
+	fmt.Fprintf(w, "== %s, bot %s, %d runs: %d fights with a danger, %d of them deaths\n", d.Name, s, len(rs), fights, deaths)
+	fmt.Fprintln(w, "item\tcategory\tanswered (of fights)\tsaved (of deaths)\tlowered (mean)\theld at deaths")
+	pct := func(n, of int) string {
+		if of == 0 {
+			return "-"
+		}
+		return fmt.Sprintf("%d (%.0f%%)", n, 100*float64(n)/float64(of))
+	}
+	for _, x := range list {
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%.2f\t%s\n", x.def.Name, x.def.Category, pct(x.enough, fights), pct(x.saved, deaths), x.lowered/float64(max(fights, 1)), pct(x.held, deaths))
 	}
 }

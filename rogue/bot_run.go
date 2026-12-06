@@ -42,6 +42,8 @@ type BotRun struct {
 	// none: a death by surprise); FightRisk at the first choice of that
 	// fight.
 	Risk, FightRisk float64
+	// Hands are the fights with a danger, with Bot.Hands (bot_hands.go).
+	Hands []HandFight
 }
 
 // BotFloor is a floor of a bot's run: on arriving (the turn, HP, level,
@@ -96,6 +98,11 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	r.Cleared, r.Over, r.Depth, r.Turns, r.Level = g.Cleared, g.Over, g.Depth, g.Turn, g.PlayerLevel
 	r.Cause = cause(g)
 	r.Risk, r.FightRisk = b.lastRisk, b.fightRisk
+	r.Hands = b.hands
+	// The run ended in its last fight if killed a few turns after.
+	if n := len(r.Hands); n > 0 && r.Cause == "monster" && g.Turn-r.Hands[n-1].last <= 3 {
+		r.Hands[n-1].Died = true
+	}
 	r.Left = map[Category]int{}
 	for _, it := range g.Inventory {
 		if !it.ForSale {

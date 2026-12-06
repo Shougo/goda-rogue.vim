@@ -675,6 +675,7 @@ func (b *Bot) danger(g *Game) (string, []string) {
 		return "stairs", nil
 	}
 	answers := b.answers(g, near, ms)
+	b.weighHands(g, near, ms, fight)
 	if g.Confused > 0 || g.Blind > 0 {
 		// Confused, a step goes anywhere; blind, it may meet what it
 		// does not see: items only.

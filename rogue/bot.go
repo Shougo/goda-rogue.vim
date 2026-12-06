@@ -51,6 +51,10 @@ type Bot struct {
 	// merge far less than a player: they do not learn what pots are by
 	// trying them.
 	GearAt func(depth int) int
+	// Hands, if set, records the fights with a danger and what each item
+	// would have left in them (bot_hands.go, analyze -hands).
+	Hands bool
+	hands []HandFight
 	// Unknown, if set, plays with a bracelet of 未知力 worn from the first
 	// floor, and does not identify (no scroll of identification, no item
 	// tried to learn it): the way of fighting with what is not

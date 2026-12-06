@@ -1,0 +1,92 @@
+package rogue
+
+import "slices"
+
+// The items as a hand of cards (Shougo 2026-12-07): picking items up and
+// letting them go is building a deck, and an item is worth carrying as
+// it would have won the fights. With Bot.Hands, each time the bot answers
+// a danger, it weighs every item of the dungeon it may use in a fight as
+// if it held one, known: the least chance of dying its answers leave.
+// analyze -hands sums them by item: the fights each would have answered
+// (below the chance of dying the bot accepts), and the deaths it would
+// have saved. It only measures: the bot plays the same.
+
+// HandFight is a fight with a danger the bot answered: its moments on
+// consecutive turns of a floor.
+type HandFight struct {
+	Depth int
+	// Fight is the chance of dying fighting on at its first moment, Risk
+	// the chance the bot accepts.
+	Fight, Risk float64
+	// Died says the run ended in it, killed.
+	Died bool
+	// Best is, by item ID, the least chance of dying the answers of the
+	// item left at a moment of the fight, had the bot held it known; only
+	// the items that left less than fighting on.
+	Best map[string]float64
+	// Held are the IDs of the items the bot held at its first moment
+	// (known or not).
+	Held map[string]bool
+	// last is the turn of its last moment.
+	last int
+}
+
+// handCategories are the categories of the items a bot uses against a
+// danger (Bot.itemAnswers).
+var handCategories = []Category{CategoryGrass, CategoryScroll, CategoryStaff, CategoryFood}
+
+// weighHands records, with Bot.Hands, the moment of a danger (fight, the
+// chance of dying fighting on) in the fights of the run, and what each
+// item would have left.
+func (b *Bot) weighHands(g *Game, near, ms []*Monster, fight float64) {
+	if !b.Hands || b.rollout {
+		return
+	}
+	n := len(b.hands)
+	if n == 0 || b.hands[n-1].Depth != g.Depth || g.Turn > b.hands[n-1].last+1 {
+		held := map[string]bool{}
+		for _, it := range g.Inventory {
+			if !it.ForSale {
+				held[it.Def.ID] = true
+			}
+		}
+		b.hands = append(b.hands, HandFight{Depth: g.Depth, Fight: fight, Risk: b.risk(), Best: map[string]float64{}, Held: held})
+		n++
+	}
+	f := &b.hands[n-1]
+	f.last = g.Turn
+	for _, def := range g.Dungeon.Items {
+		if !slices.Contains(handCategories, def.Category) {
+			continue
+		}
+		// Only where it helps: it leaves less than fighting on.
+		chance, ok := b.handChance(g, near, ms, def)
+		if !ok || chance >= fight-minLower {
+			continue
+		}
+		if best, seen := f.Best[def.ID]; !seen || chance < best {
+			f.Best[def.ID] = chance
+		}
+	}
+}
+
+// handChance is the least chance of dying the answers of an item of def,
+// held and known, leave; false for none.
+func (b *Bot) handChance(g *Game, near, ms []*Monster, def *ItemDef) (float64, bool) {
+	it := &Item{Def: def, Known: true, Charges: max(def.Charges[1], 1)}
+	// Known: a grass may be thrown too (itemAnswers asks it).
+	known := g.identified[def.ID]
+	g.identified[def.ID] = true
+	answers := b.itemAnswers(g, near, ms, it, []*ItemDef{def})
+	if !known {
+		delete(g.identified, def.ID)
+	}
+	if len(answers) == 0 {
+		return 0, false
+	}
+	best := answers[0].chance
+	for _, a := range answers[1:] {
+		best = min(best, a.chance)
+	}
+	return best, true
+}
