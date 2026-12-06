@@ -120,6 +120,32 @@ func isMaterial(it *Item) bool {
 	return !it.curseKnown() && (!it.Known || it.Upgrade > 0 || it.Def.Seal != "" || len(it.Seals) > 0)
 }
 
+// canMerge says whether the bot carries a pot of synthesis it knows
+// (keptPot), to merge with: the slots for seals free are worth something
+// then only (gearWorth, keptBase).
+func canMerge(g *Game) bool {
+	return slices.ContainsFunc(g.Inventory, func(it *Item) bool {
+		return it.Def.Category == CategoryPot && it.Def.Effect == EffectSynthesis && g.identified[it.Def.ID] && !it.ForSale
+	})
+}
+
+// keptBase says whether the bots keep it, a weapon or a shield weaker
+// than the one worn, as a base to merge into later (Shougo 2026-12-06):
+// with more slots for seals than the one worn, not known to be cursed,
+// with a pot of synthesis to merge with (canMerge), and the one of most
+// slots of its category carried (one is kept; on the floor: more than
+// those carried). Once worth more (gearWorth), the
+// bot puts it on, and the one it wore, its seals, merges into it.
+func keptBase(g *Game, it *Item) bool {
+	worn := g.equipped(it.Def.Category)
+	if worn == nil || !canMerge(g) || it.curseKnown() || it.slots() <= worn.slots() {
+		return false
+	}
+	return !slices.ContainsFunc(g.Inventory, func(o *Item) bool {
+		return o != it && !o.Equipped && !o.ForSale && o.Def.Category == it.Def.Category && !o.curseKnown() && o.slots() >= it.slots()
+	})
+}
+
 // keptMaterial says whether the bots keep it, a weapon or a shield weaker
 // than the one worn, as a material: one of the materialsKept best of its
 // category carried (on the floor: better than the worst of them).

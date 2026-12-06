@@ -157,6 +157,10 @@ func (b *Bot) worth(g *Game, it *Item, extra bool) float64 {
 	switch it.Def.Category {
 	case CategoryWeapon, CategoryShield:
 		if worn := g.equipped(it.Def.Category); worn != nil && gearWorth(g, it) <= gearWorth(g, worn) {
+			if !isMaterial(it) && keptBase(g, it) {
+				// (A base of +0: as a material of +0, and its slots more.)
+				return materialWorth(it) + 50*float64(it.slots()-worn.slots())
+			}
 			return materialWorth(it)
 		}
 		return math.Inf(1)
@@ -398,9 +402,10 @@ func useless(g *Game, it *Item) bool {
 		if worn == nil || worn == it || gearWorth(g, it) > gearWorth(g, worn) {
 			return false
 		}
-		// Weaker than the one worn: kept as a material to merge, a few
-		// (botsynth.go), as a player does.
-		return !keptMaterial(g, it)
+		// Weaker than the one worn: kept as a material to merge, a few,
+		// or as a base to merge into, one (botsynth.go), as a player
+		// does.
+		return !keptMaterial(g, it) && !keptBase(g, it)
 	case CategoryBracelet:
 		// One bracelet of regeneration (known) to heal, and one other
 		// to wear the rest of the time.

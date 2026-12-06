@@ -225,7 +225,7 @@ func TestUseless(t *testing.T) {
 	b := NewBot(BotCareful, 1)
 	sword := carry(g, "katana", 0)
 	sword.Equipped = true
-	weak := carry(g, "bokutou", 0)
+	weak := carry(g, "tetsuken", 0)
 	strong := carry(g, "katana", 2)
 	if !useless(g, weak) || useless(g, strong) || useless(g, sword) {
 		t.Errorf("useless: weak %v, strong %v, equipped %v", useless(g, weak), useless(g, strong), useless(g, sword))
@@ -1159,7 +1159,8 @@ func TestGearWorth(t *testing.T) {
 		t.Errorf("worth: plain %.1f, 必中の剣 %.1f, with 2 seals 会 %.1f", gearWorth(g, plain), gearWorth(g, sure), gearWorth(g, sealed))
 	}
 	plain.Equipped = true
-	if useless(g, sure) || !useless(g, carry(g, "bokutou", 0)) {
+	// (Another of +0, of no more slots: neither a material nor a base.)
+	if useless(g, sure) || !useless(g, carry(g, "tetsuken", 0)) {
 		t.Error("useless: wrong weapon")
 	}
 }
@@ -1483,4 +1484,39 @@ func TestBotBreaksHidden(t *testing.T) {
 		}
 	}
 	t.Errorf("not broken: %s", b.rule)
+}
+
+// TestKeptBase: a weapon weaker than the one worn, of more slots, is kept
+// as a base to merge into, one (Shougo 2026-12-06: the bots left the
+// weapons of +0 of a dungeon where all is known); worth more for its
+// slots free, it is put on.
+func TestKeptBase(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	sword := carry(g, "katana", 0)
+	sword.Equipped = true
+	sword.Seals = []string{"攻", "攻", "攻", "攻"}
+	base := putAtFoot(g, "bokutou")
+	base.Pos = Point{r.X + 3, r.Y}
+	base.Known = true
+	// No pot of synthesis: no base.
+	if wanted(g, base.Pos) {
+		t.Fatal("a base wanted without a pot")
+	}
+	pot := carry(g, "gousei", 0)
+	g.identified[pot.Def.ID] = true
+	base.Pos = Point{r.X + 3, r.Y}
+	base.Known = true
+	if !wanted(g, base.Pos) {
+		t.Fatal("a base of 5 slots left")
+	}
+	if useless(g, carry(g, "bokutou", 0)) {
+		t.Error("the base carried: useless")
+	}
+	if wanted(g, base.Pos) {
+		t.Error("a second base of as many slots wanted")
+	}
+	// Its slots free count; the sword, its seals, still worth more.
+	if gearWorth(g, base) != 3+5*slotWorth || gearWorth(g, sword) <= gearWorth(g, base) {
+		t.Errorf("base %v, sword %v", gearWorth(g, base), gearWorth(g, sword))
+	}
 }

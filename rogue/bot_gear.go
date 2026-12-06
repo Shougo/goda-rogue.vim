@@ -285,10 +285,18 @@ func hungerRate(g *Game) int {
 }
 
 // gearWorth is what a weapon or a shield is worth to the bots: its
-// strength as far as known, and its ability born with and its seals, as
-// so much strength each (abilityWorth).
+// strength as far as known, its ability born with and its seals, as so
+// much strength each (abilityWorth), and, with a pot of synthesis to
+// merge with (canMerge), its slots for seals free, as slotWorth each
+// (Shougo 2026-12-06: the bots left a weapon of many slots for one a
+// little stronger; a player keeps the one to merge into. Without a pot,
+// the cave's bots wore the weaker for its slots, and cleared 78% of the
+// time, not 87%).
 func gearWorth(g *Game, it *Item) float64 {
 	w := float64(strength(it))
+	if canMerge(g) {
+		w += slotWorth * float64(max(it.slots()-len(it.Seals), 0))
+	}
 	if s := g.Dungeon.SealOn(it.Def.Seal, it.Def.Category); s != nil {
 		w += abilityWorth(s.Effect, s.Strength)
 	}
@@ -299,6 +307,11 @@ func gearWorth(g *Game, it *Item) float64 {
 	}
 	return w
 }
+
+// slotWorth is how much strength a slot for seals free is worth to the
+// bots: a seal to come, half that of the seal of attack of a weapon (+2,
+// abilityWorth), as not sure to come.
+const slotWorth = 1.0
 
 // abilityWorth is how much strength an ability of the effect e and the
 // strength n is worth to the bots, roughly: 25% of critical blows as 3,
