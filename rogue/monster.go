@@ -131,6 +131,16 @@ func newMonster(def *MonsterDef) *Monster {
 // the same seed and actions must give the same run).
 var around = []Point{{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}}
 
+// aroundOffsets are the directions of around as offsets of an index on a
+// level w tiles wide.
+func aroundOffsets(w int) [8]int {
+	var o [8]int
+	for k, d := range around {
+		o[k] = d.Y*w + d.X
+	}
+	return o
+}
+
 // clearFrom says whether nothing is in the way from p by d: a diagonal is
 // not around a corner of rock. The rule is the same for every creature.
 func (g *Game) clearFrom(p, d Point) bool {
@@ -531,16 +541,19 @@ func (g *Game) workOutDistances(to Point, swim bool) []int {
 	// queue of the search, kept for the next search (it is asked at every
 	// step of the player).
 	queue := append(g.distQueue[:0], start)
+	steps, offsets := l.steps(), aroundOffsets(l.W)
 	for n := 0; n < len(queue); n++ {
 		pi := queue[n]
-		p := Point{pi % l.W, pi / l.W}
-		for _, d := range around {
-			q := p.Add(d)
-			qi, ok := g.index(q)
-			if !ok || dist[qi] >= 0 {
+		m := steps[pi]
+		for k := range around {
+			if m&(1<<k) == 0 {
 				continue
 			}
-			if t := l.Tiles[qi]; !(t.Walkable() || swim && t == TileWater) || !g.clearFrom(p, d) {
+			qi := pi + offsets[k]
+			if dist[qi] >= 0 {
+				continue
+			}
+			if t := l.Tiles[qi]; !(t.Walkable() || swim && t == TileWater) {
 				continue
 			}
 			dist[qi] = dist[pi] + 1

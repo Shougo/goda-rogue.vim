@@ -114,6 +114,9 @@ type Level struct {
 	// version counts the changes of its tiles (set), for what is worked
 	// out from them (Game.distances).
 	version int
+	// stepMasks are steps, for the version stepsVersion-1 (0: none yet).
+	stepMasks    []uint8
+	stepsVersion int
 	// roomOf is the room of each tile, for RoomAt (+1: 0 for none), made
 	// for the rooms at roomsAt (their first and how many): it is made
 	// anew, never changed, when Rooms is another (a big room, a clone).
@@ -135,6 +138,33 @@ func (l *Level) At(p Point) Tile {
 func (l *Level) set(p Point, t Tile) {
 	l.Tiles[p.Y*l.W+p.X] = t
 	l.version++
+}
+
+// steps returns, by index, the directions a step from each tile may take
+// by the tiles (bits in the order of around): onto a tile of the floor,
+// not around a corner of rock (Game.clearFrom), whatever is on it; kept
+// while the tiles stay the same (the searches of the ways, at each turn).
+func (l *Level) steps() []uint8 {
+	if l.stepsVersion == l.version+1 {
+		return l.stepMasks
+	}
+	// (A new slice: a clone of the level may share the old one.)
+	masks := make([]uint8, len(l.Tiles))
+	for i := range masks {
+		p := Point{i % l.W, i / l.W}
+		for k, d := range around {
+			q := p.Add(d)
+			if q.X < 0 || q.Y < 0 || q.X >= l.W || q.Y >= l.H {
+				continue
+			}
+			if d.X != 0 && d.Y != 0 && !(l.At(p.Add(Point{d.X, 0})).Open() && l.At(p.Add(Point{0, d.Y})).Open()) {
+				continue
+			}
+			masks[i] |= 1 << k
+		}
+	}
+	l.stepMasks, l.stepsVersion = masks, l.version+1
+	return masks
 }
 
 // RoomAt returns the index of the room (not a dummy) whose interior holds

@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 )
 
@@ -17,5 +18,22 @@ func BenchmarkPlayBot(b *testing.B) {
 			}
 		}
 		n++
+	}
+}
+
+// TestLevelSteps: the steps of a tile follow its neighbors (a diagonal
+// not round a corner of rock), worked out again when a tile changes.
+func TestLevelSteps(t *testing.T) {
+	g, r := roomGame(t, 4, 3)
+	l := g.Level
+	p := Point{r.X + 1, r.Y + 1}
+	i, _ := g.index(p)
+	diag := 1 << slices.Index(around, Point{1, 1})
+	if l.steps()[i]&uint8(diag) == 0 {
+		t.Fatal("no step down-right in the room")
+	}
+	l.set(Point{p.X + 1, p.Y}, TileRock)
+	if l.steps()[i]&uint8(diag) != 0 {
+		t.Error("a step round a corner of rock")
 	}
 }

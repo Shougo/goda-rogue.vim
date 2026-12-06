@@ -513,7 +513,9 @@ func addLine(lines map[Point]bool, p Point) map[Point]bool {
 // botWays are the ways from the player to every tile the bot can walk
 // to: the tiles in the order a search from the player reaches them
 // (nearest first), and the tile each is reached from, by index (-1: not
-// reached).
+// reached). The search goes on only as far as asked (reach): a goal near
+// the player is found without searching the whole floor; the order is
+// the same.
 type botWays struct {
 	order, from []int
 	// blocked says, by index, whether the search may not step onto a tile
@@ -522,6 +524,16 @@ type botWays struct {
 	blocked []int8
 	start   int
 	done    bool
+	// next is the index in order of the next tile to search from; the
+	// search is over when it reaches its end.
+	next  int
+	b     *Bot
+	g     *Game
+	avoid map[Point]bool
+	// steps and offsets are those of the level (Level.steps,
+	// aroundOffsets).
+	steps   []uint8
+	offsets [8]int
 }
 
 // ways returns the ways from the player, not through the tiles avoid.
@@ -549,7 +561,9 @@ func (b *Bot) ways(g *Game, avoid map[Point]bool) *botWays {
 	}
 	w.blocked = w.blocked[:len(l.Tiles)]
 	clear(w.blocked)
-	w.order, w.done = w.order[:0], true
+	w.order, w.done, w.next = w.order[:0], true, 0
+	w.b, w.g, w.avoid = b, g, avoid
+	w.steps, w.offsets = l.steps(), aroundOffsets(l.W)
 	start, ok := g.index(g.Player)
 	if !ok {
 		return w
@@ -557,29 +571,58 @@ func (b *Bot) ways(g *Game, avoid map[Point]bool) *botWays {
 	w.start = start
 	w.from[start] = start
 	w.order = append(w.order, start)
-	for n := 0; n < len(w.order); n++ {
-		pi := w.order[n]
-		p := Point{pi % l.W, pi / l.W}
-		for _, d := range straightFirst {
-			q := p.Add(d)
-			qi, ok := g.index(q)
-			if !ok || w.from[qi] >= 0 {
-				continue
-			}
-			if w.blocked[qi] == 0 {
-				w.blocked[qi] = 1
-				if (len(avoid) > 0 && avoid[q]) || !b.passable(g, q) {
-					w.blocked[qi] = 2
-				}
-			}
-			if w.blocked[qi] == 2 || !g.clearFrom(p, d) {
-				continue
-			}
-			w.from[qi] = pi
-			w.order = append(w.order, qi)
-		}
-	}
 	return w
+}
+
+// reach searches on until the order has more than n tiles, or the search
+// is over: whether it has.
+func (w *botWays) reach(n int) bool {
+	for len(w.order) <= n && w.next < len(w.order) {
+		w.searchFrom(w.order[w.next])
+		w.next++
+	}
+	return len(w.order) > n
+}
+
+// searchFrom adds the tiles next to the tile pi the search reaches.
+func (w *botWays) searchFrom(pi int) {
+	g, l := w.g, w.g.Level
+	m := w.steps[pi]
+	for _, k := range straightFirstAround {
+		if m&(1<<k) == 0 {
+			continue
+		}
+		qi := pi + w.offsets[k]
+		if w.from[qi] >= 0 {
+			continue
+		}
+		if w.blocked[qi] == 0 {
+			w.blocked[qi] = 1
+			q := Point{qi % l.W, qi / l.W}
+			if (len(w.avoid) > 0 && w.avoid[q]) || !w.b.passable(g, q) {
+				w.blocked[qi] = 2
+			}
+		}
+		if w.blocked[qi] == 2 {
+			continue
+		}
+		w.from[qi] = pi
+		w.order = append(w.order, qi)
+	}
+}
+
+// straightFirstAround are straightFirst, as indexes of around.
+var straightFirstAround = func() []int {
+	var ks []int
+	for _, d := range straightFirst {
+		ks = append(ks, slices.Index(around, d))
+	}
+	return ks
+}()
+
+// all searches the whole floor (for what is not reached).
+func (w *botWays) all() {
+	w.reach(len(w.from))
 }
 
 // straightFirst are the directions of the search of the ways: the four
@@ -592,7 +635,8 @@ var straightFirst = []Point{{0, -1}, {1, 0}, {0, 1}, {-1, 0}, {1, -1}, {1, 1}, {
 func (b *Bot) routeAvoiding(g *Game, goal func(Point) bool, avoid map[Point]bool) (Point, int, bool) {
 	l := g.Level
 	w := b.ways(g, avoid)
-	for _, i := range w.order {
+	for k := 0; w.reach(k); k++ {
+		i := w.order[k]
 		if !goal(Point{i % l.W, i / l.W}) {
 			continue
 		}
@@ -770,6 +814,7 @@ func (b *Bot) throughWalls(g *Game) (string, []string) {
 	}
 	b.digOn = nil
 	w := b.ways(g, nil)
+	w.all()
 	cut := func(p Point) bool {
 		i, ok := g.index(p)
 		return ok && l.At(p).Walkable() && w.from[i] < 0 && b.passable(g, p) && (p == g.Stairs || b.unexplored(g, p))
