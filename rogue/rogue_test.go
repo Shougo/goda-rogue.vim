@@ -1136,3 +1136,31 @@ func TestMessageList(t *testing.T) {
 		t.Errorf("hidden: %+v", s.Messages)
 	}
 }
+
+// TestAlignStep: a monster with staffs that sees the player off its lines
+// steps onto one, to wave at it (Shougo 2026-12-06), not next to it.
+func TestAlignStep(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	g.Player = Point{r.X, r.Y}
+	m := place(g, kind("mahou1"), Point{r.X + 4, r.Y + 2})
+	m.Dozing, m.Asleep = false, 0
+	if _, _, ok := g.lineTo(m.Pos, g.Player, 10); ok {
+		t.Fatal("on a line already")
+	}
+	g.head(m)
+	if _, _, ok := g.lineTo(m.Pos, g.Player, 10); !ok || chebyshev(m.Pos, g.Player) < 2 {
+		t.Errorf("at %v, the player at %v", m.Pos, g.Player)
+	}
+}
+
+// TestStepStraight: of the steps as short to the player, a monster takes
+// the one nearest as the crow flies (Shougo 2026-12-06: it went aside).
+func TestStepStraight(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	g.Player = Point{r.X, r.Y + 2}
+	m := place(g, kind("nezumi1"), Point{r.X + 5, r.Y + 2})
+	g.stepToward(m, g.Player)
+	if m.Pos != (Point{r.X + 4, r.Y + 2}) {
+		t.Errorf("at %v: want straight ahead", m.Pos)
+	}
+}

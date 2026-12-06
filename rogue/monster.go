@@ -361,6 +361,9 @@ func (g *Game) head(m *Monster) {
 		// Wander: head to a tile of a random room.
 		m.target, m.hasTarget = g.wanderTarget(), true
 	}
+	if m.target == g.Player && g.alignStep(m) {
+		return
+	}
 	if !g.stepToward(m, m.target) && !g.sees(m.Pos, g.Player) {
 		// Stuck: go somewhere else next time.
 		m.hasTarget = false
@@ -454,8 +457,44 @@ func (g *Game) wanderTarget() Point {
 	return Point{r.X + g.rng.IntN(r.W), r.Y + g.rng.IntN(r.H)}
 }
 
+// alignStep is m, a monster with staffs (AbilityMagic) that sees the
+// player off its lines, stepping onto one of them within its reach, to
+// wave at the player next turn (Shougo 2026-12-06: it only came nearer):
+// the step nearest the player, not next to it. It says whether it moved.
+func (g *Game) alignStep(m *Monster) bool {
+	a, ok := m.ability(AbilityMagic)
+	if !ok || m.still() || !g.sees(m.Pos, g.Player) {
+		return false
+	}
+	if _, _, ok := g.lineTo(m.Pos, g.Player, a.Values[0]); ok {
+		return false
+	}
+	dist := g.distances(g.Player, m.swims())
+	best, bestDist := Point{}, -1
+	for _, d := range around {
+		p := m.Pos.Add(d)
+		i, ok := g.index(p)
+		if !ok || dist[i] < 0 || g.occupied(p) || !g.clearFrom(m.Pos, d) || !g.passable(m, p) {
+			continue
+		}
+		if _, _, ok := g.lineTo(p, g.Player, a.Values[0]); !ok || !g.sees(p, g.Player) {
+			continue
+		}
+		if bestDist < 0 || dist[i] < bestDist {
+			best, bestDist = p, dist[i]
+		}
+	}
+	if bestDist < 0 {
+		return false
+	}
+	m.Pos = best
+	return true
+}
+
 // stepToward moves m one step along a shortest way to to, around other
-// creatures; it says whether it moved.
+// creatures; it says whether it moved. Of the steps as short, it takes
+// the one nearest to as the crow flies (Shougo 2026-12-06: the first of
+// them went aside, and looked astray).
 func (g *Game) stepToward(m *Monster, to Point) bool {
 	if m.still() {
 		return false
@@ -475,7 +514,7 @@ func (g *Game) stepToward(m *Monster, to Point) bool {
 		if !ok || dist[i] < 0 || dist[i] >= dist[here] || g.occupied(p) || !g.clearFrom(m.Pos, d) || !g.passable(m, p) {
 			continue
 		}
-		if bestDist < 0 || dist[i] < bestDist {
+		if bestDist < 0 || dist[i] < bestDist || dist[i] == bestDist && crow(p, to) < crow(best, to) {
 			best, bestDist = p, dist[i]
 		}
 	}
@@ -484,6 +523,12 @@ func (g *Game) stepToward(m *Monster, to Point) bool {
 	}
 	m.Pos = best
 	return true
+}
+
+// crow is the square of the distance from a to b as the crow flies.
+func crow(a, b Point) int {
+	v := b.Sub(a)
+	return v.X*v.X + v.Y*v.Y
 }
 
 // distances returns the number of steps from every tile to to (-1 where it
