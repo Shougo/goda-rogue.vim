@@ -20,6 +20,11 @@ func (b *Bot) breakHidden(g *Game) (string, []string) {
 		}
 		return "", false
 	}
+	// None seen to break: no way to look for (the walk to one is the
+	// costly part, asked every turn the rules come this far).
+	if !b.hiddenSeen(g) {
+		return "", nil
+	}
 	if name, ok := hit(g.Player); ok {
 		if g.Facing != name {
 			return "turn", []string{name}
@@ -30,4 +35,15 @@ func (b *Bot) breakHidden(g *Game) (string, []string) {
 		_, ok := hit(q)
 		return ok && g.Level.At(q).Walkable() && g.MonsterAt(q) == nil
 	})
+}
+
+// hiddenSeen says whether the player has seen a pillar or a sparkling
+// wall not yet broken, out of a shop.
+func (b *Bot) hiddenSeen(g *Game) bool {
+	for p, h := range g.Level.Hidden {
+		if h != nil && g.Level.At(p) == TileRock && g.IsSeen(p) && !g.inShop(p) {
+			return true
+		}
+	}
+	return false
 }

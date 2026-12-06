@@ -20,6 +20,7 @@ func (g *Game) Clone() *Game {
 	lv.Made = maps.Clone(g.Level.Made)
 	c.Level = &lv
 	c.distCache = distCache{}
+	c.deaths = deathCache{}
 	c.sights = nil
 
 	c.Items = cl.itemList(g.Items)

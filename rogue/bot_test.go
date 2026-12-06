@@ -1562,3 +1562,37 @@ func TestBotReadsLost(t *testing.T) {
 		t.Errorf("%s %+v", a, b.plan)
 	}
 }
+
+// TestDeathCache: the chances of dying kept on a turn are those worked
+// out, told apart by the HP, the blows and the turns of the foes, and
+// forgotten on the next turn.
+func TestDeathCache(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	m := &Monster{Speed: SpeedNormal}
+	hits := []float64{0.1, 0, 0, 0.6, 0.3}
+	cases := [][]foe{
+		{{hits, 1, 3, m, 0}},
+		{{hits, 1, 4, m, 0}},
+		{{hits, 1, 3, m, 0.5}},
+		{{[]float64{0.1, 0, 0, 0.3, 0.6}, 1, 3, m, 0}},
+		{{hits, 1, 3, m, 0}, {hits, 2, 3, m, 0}},
+	}
+	for _, hp := range []int{5, 9} {
+		for i, foes := range cases {
+			want := workOutDeath(g, hp, foes)
+			for range 2 {
+				if got := deathDP(g, hp, foes); got != want {
+					t.Errorf("hp %d, case %d: %v, want %v", hp, i, got, want)
+				}
+			}
+		}
+	}
+	if n := len(g.deaths.chances); n != 2*len(cases) {
+		t.Errorf("%d chances kept, want %d", n, 2*len(cases))
+	}
+	g.Turn++
+	deathDP(g, 5, cases[0])
+	if n := len(g.deaths.chances); n != 1 {
+		t.Errorf("%d chances kept on the next turn, want 1", n)
+	}
+}

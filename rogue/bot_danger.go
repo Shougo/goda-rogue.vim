@@ -4,6 +4,7 @@ package rogue
 // fall, by fighting, fleeing or waiting, and what it uses then.
 
 import (
+	"encoding/binary"
 	"math"
 	"slices"
 	"strings"
@@ -447,23 +448,98 @@ func deathDP(g *Game, hp int, foes []foe) float64 {
 	if hp <= 0 {
 		return 1
 	}
+	key := g.deaths.key(g.Turn, hp, foes)
+	if d, ok := g.deaths.chances[key]; ok {
+		return d
+	}
+	d := workOutDeath(g, hp, foes)
+	g.deaths.chances[key] = d
+	return d
+}
+
+// deathCache keeps the chances of dying (deathDP) worked out on a turn:
+// the bots ask the same again and again as they weigh their answers (two
+// of three, 2026-12-07). The chance depends on the turn, the HP and the
+// foes only (their blows, turns and speed), all in the key.
+type deathCache struct {
+	turn    int
+	chances map[string]float64
+	buf     []byte
+}
+
+// key is the key of the chance of dying with hp to foes on the turn,
+// the chances of another turn forgotten.
+func (c *deathCache) key(turn, hp int, foes []foe) string {
+	if c.chances == nil || c.turn != turn {
+		c.turn = turn
+		c.chances = map[string]float64{}
+	}
+	b := binary.AppendVarint(c.buf[:0], int64(hp))
+	for _, f := range foes {
+		b = binary.AppendVarint(b, int64(len(f.hits)))
+		for _, q := range f.hits {
+			b = binary.LittleEndian.AppendUint64(b, math.Float64bits(q))
+		}
+		b = binary.AppendVarint(b, int64(f.first))
+		b = binary.AppendVarint(b, int64(f.last))
+		b = binary.LittleEndian.AppendUint64(b, math.Float64bits(f.tail))
+		b = binary.AppendVarint(b, int64(f.m.Speed))
+	}
+	c.buf = b
+	return string(b)
+}
+
+// workOutDeath is deathDP, worked out.
+func workOutDeath(g *Game, hp int, foes []foe) float64 {
 	// alive[h] is the chance of having h HP left (and being alive).
 	alive := make([]float64, hp+1)
 	alive[hp] = 1
 	next := make([]float64, hp+1)
 	dead := 0.0
+	// The blows of each foe, as it attacks up to its last turn and on the
+	// turn after (the tail), only the damages that may be dealt.
+	body := make([][]blowChance, len(foes))
+	tail := make([][]blowChance, len(foes))
+	for i, f := range foes {
+		body[i] = blowChances(f.hits)
+		if f.tail > 0 {
+			h, _ := f.hitsAt(f.last + 1)
+			tail[i] = blowChances(h)
+		}
+	}
 	for t, end := 1, fightEnd(foes); t <= end; t++ {
-		for _, f := range foes {
-			hits, ok := f.hitsAt(t)
-			if !ok {
+		for i, f := range foes {
+			if _, ok := f.hitsAt(t); !ok {
 				continue
 			}
+			bs := body[i]
+			if t == f.last+1 {
+				bs = tail[i]
+			}
 			for range f.m.Speed.attacks(g.Turn + t) {
-				alive, next = strike(alive, next, hits, &dead), alive
+				alive, next = strike(alive, next, bs, &dead), alive
 			}
 		}
 	}
 	return dead
+}
+
+// blowChance is a damage a blow deals and its chance.
+type blowChance struct {
+	d int
+	q float64
+}
+
+// blowChances is hits (the chance of each damage) without the damages
+// that are never dealt, in order.
+func blowChances(hits []float64) []blowChance {
+	var bs []blowChance
+	for d, q := range hits {
+		if q != 0 {
+			bs = append(bs, blowChance{d, q})
+		}
+	}
+	return bs
 }
 
 // fightEnd is the last turn any of foes may attack.
@@ -496,10 +572,11 @@ func (f foe) hitsAt(t int) ([]float64, bool) {
 	return f.hits, true
 }
 
-// strike is the chances of the HP left after a blow of the damage hits
-// (by its chance), from those of alive, into next (cleared first); the
-// chance of dying of it is added to dead.
-func strike(alive, next, hits []float64, dead *float64) []float64 {
+// strike is the chances of the HP left after a blow of the damages bs
+// (by their chances), from those of alive, into next (cleared first); the
+// chance of dying of it is added to dead. (The damages never dealt add
+// nothing: left out, the sums are the same to the bit.)
+func strike(alive, next []float64, bs []blowChance, dead *float64) []float64 {
 	clear(next)
 	// (Added to in the same order as to *dead, kept in a variable.)
 	sum := *dead
@@ -507,11 +584,11 @@ func strike(alive, next, hits []float64, dead *float64) []float64 {
 		if p == 0 {
 			continue
 		}
-		for d, q := range hits {
-			if h-d <= 0 {
-				sum += p * q
+		for _, b := range bs {
+			if h-b.d <= 0 {
+				sum += p * b.q
 			} else {
-				next[h-d] += p * q
+				next[h-b.d] += p * b.q
 			}
 		}
 	}
