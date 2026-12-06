@@ -87,6 +87,12 @@ type Monster struct {
 	// Revived says whether it got up once (AbilityRevive); Fused that it
 	// will explode at its next action (AbilityExplode).
 	Revived, Fused bool
+	// Prayed says whether a prayer ranked it up (AbilityCheer): once a
+	// monster (Shougo 2026-12-07).
+	Prayed bool
+	// prayedOn is the floor an ally prayed for the player on, and prayers
+	// how many times there (AbilityCheer).
+	prayedOn, prayers int
 	// regen counts the turns toward the next HP of an ally (alliesRegen).
 	regen int
 	// breathWait is the actions it waits before it breathes again
@@ -380,6 +386,9 @@ func (g *Game) actAlly(m *Monster) bool {
 			g.hitMonster(m, f)
 			return true
 		}
+	}
+	if g.pray(m) {
+		return false
 	}
 	switch m.order() {
 	case OrderWait:

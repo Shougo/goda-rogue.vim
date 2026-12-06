@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -27,6 +28,19 @@ func TestParseAbilities(t *testing.T) {
 				t.Fatalf("got %v, want %v", as, want)
 			}
 		}
+	}
+	// 鼓舞 may leave out its last two numbers (0).
+	if as, err := parseAbilities("鼓舞:15"); err != nil || len(as) != 1 || !slices.Equal(as[0].Values, []int{15, 0, 0}) {
+		t.Errorf("鼓舞:15: %v, %v", as, err)
+	}
+	if _, err := parseAbilities("鼓舞:15:15"); err != nil {
+		t.Errorf("鼓舞:15:15: %v", err)
+	}
+	if _, err := parseAbilities("鼓舞:15:15:1:1"); err == nil {
+		t.Error("鼓舞 with four numbers: no error")
+	}
+	if _, err := parseAbilities("怒り:33"); err == nil {
+		t.Error("怒り with one number: no error")
 	}
 	for _, s := range []string{"", "-"} {
 		if as, err := parseAbilities(s); err != nil || as != nil {

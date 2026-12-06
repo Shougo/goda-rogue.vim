@@ -121,7 +121,7 @@ func TestMonsterHouse(t *testing.T) {
 }
 
 func TestBigRoomHouse(t *testing.T) {
-	g := specialGame(t, "bighouse", func(c *FloorCounts) { c.BigRoom, c.House = 100, 100 })
+	g := specialGame(t, "bighouse", func(c *FloorCounts) { c.BigRoom, c.House, c.BigHouse = 100, 100, 100 })
 	if g.House != 0 || !slices.Contains(g.Log, "モンスターハウスだ！") {
 		t.Fatalf("house %d, log %q", g.House, g.Log)
 	}

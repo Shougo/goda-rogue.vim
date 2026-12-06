@@ -382,7 +382,7 @@ func TestBotStepBack(t *testing.T) {
 // TestBotChecksHouse: in a monster house whose monsters sleep, the bot
 // swings at a tile not known safe before stepping on it.
 func TestBotChecksHouse(t *testing.T) {
-	g := specialGame(t, "bighouse", func(c *FloorCounts) { c.BigRoom, c.House = 100, 100 })
+	g := specialGame(t, "bighouse", func(c *FloorCounts) { c.BigRoom, c.House, c.BigHouse = 100, 100, 100 })
 	b := NewBot(BotCareful, 1)
 	var p Point
 	found := false

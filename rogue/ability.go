@@ -98,7 +98,11 @@ const (
 	// another hurt monster it sees by so many HP (support.go).
 	AbilityHeal AbilityName = "回復"
 	// AbilityCheer: by a chance (a percent) of its actions, it ranks up
-	// another monster of the floors it sees (support.go).
+	// another monster of the floors it sees, once each (support.go). As
+	// an ally, it prays for the player instead: the player gains a share
+	// (a percent) of the EXP from its level to the next, so many times a
+	// floor (Shougo 2026-12-07; the two numbers may be left out, 0: an
+	// ally does not pray).
 	AbilityCheer AbilityName = "鼓舞"
 	// AbilityRevive: defeated the first time, it gets up again with a
 	// share (a percent) of its max HP (undead.go).
@@ -291,6 +295,10 @@ type abilityDef struct {
 	text int
 }
 
+// abilityLeast is, for the abilities whose last numbers may be left out
+// (0 then), how many must be given.
+var abilityLeast = map[AbilityName]int{AbilityCheer: 1}
+
 var abilityDefs = map[AbilityName]abilityDef{
 	AbilityAnger:      {[]string{"HP %", "attack %"}, []int{1, 100}, []int{99, 1000}, 0},
 	AbilityCritical:   {[]string{"chance %", "damage %"}, []int{1, 100}, []int{100, 1000}, 0},
@@ -307,7 +315,7 @@ var abilityDefs = map[AbilityName]abilityDef{
 	AbilityHold:       {[]string{"chance %", "turns"}, []int{1, 1}, []int{100, 20}, 0},
 	AbilityBurn:       {nil, nil, nil, 0},
 	AbilityHeal:       {[]string{"chance %", "HP"}, []int{1, 1}, []int{100, 999}, 0},
-	AbilityCheer:      {[]string{"chance %"}, []int{1}, []int{100}, 0},
+	AbilityCheer:      {[]string{"chance %", "EXP %", "a floor"}, []int{1, 0, 0}, []int{100, 100, 99}, 0},
 	AbilityPack:       {[]string{"more"}, []int{1}, []int{8}, 0},
 	AbilityFlee:       {nil, nil, nil, 0},
 	AbilityLong:       {nil, nil, nil, 0},
@@ -386,8 +394,8 @@ func parseAbilities(s string) ([]Ability, error) {
 			return nil, fmt.Errorf("the ability %s twice", name)
 		}
 		seen[name] = true
-		if len(parts)-1 != len(def.values) {
-			return nil, fmt.Errorf("%s: want %d numbers (%s), not %d", name, len(def.values), strings.Join(def.values, ", "), len(parts)-1)
+		if n := len(parts) - 1; n > len(def.values) || n < len(def.values) && (abilityLeast[name] == 0 || n < abilityLeast[name]) {
+			return nil, fmt.Errorf("%s: want %d numbers (%s), not %d", name, len(def.values), strings.Join(def.values, ", "), n)
 		}
 		a := Ability{Name: name}
 		for i, v := range parts[1:] {
@@ -409,6 +417,9 @@ func parseAbilities(s string) ([]Ability, error) {
 				return nil, fmt.Errorf("%s: %s wants %d to %d, not %q", name, def.values[i], def.mins[i], def.maxs[i], v)
 			}
 			a.Values = append(a.Values, n)
+		}
+		for len(a.Values) < len(def.values) {
+			a.Values = append(a.Values, 0)
 		}
 		as = append(as, a)
 	}

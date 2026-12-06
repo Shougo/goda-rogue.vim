@@ -80,8 +80,11 @@
 #   燃える  what is thrown or shot at it burns, with no effect: only
 #              blows hurt it
 #   回復:C:N  C% of its actions heal another hurt monster it sees by N HP
-#   鼓舞:C  C% of its actions rank up another monster of the floors it
-#              sees (not one that cheers)
+#   鼓舞:C[:E:N]  C% of its actions rank up another monster of the
+#              floors it sees (not one that cheers), once each; an ally
+#              prays for the player instead, N times a floor: the player
+#              gains E% of the EXP from its level to the next (E and N
+#              left out, 0: an ally does not pray)
 #   復活:P  defeated the first time, it gets up again with P% of its
 #              max HP (and gives nothing yet)
 #   爆発:H:D  hurt down to H% of its max HP or below, it explodes at its
@@ -351,10 +354,10 @@ sou1	僧	小僧	1	8	2	1	4	通常	-	-	回復:50:10	-	道具:2	-
 sou2	僧	僧	2	20	5	3	12	通常	-	-	回復:50:25	-	道具:3	-
 sou3	僧	高僧	3	32	7	4	36	通常	-	-	回復:50:40	-	道具:4	-
 sou4	僧	大僧正	4	48	10	6	108	通常	-	-	回復:50:60	-	道具:6	-
-miko1	巫	巫女	1	14	4	2	6	通常	-	-	鼓舞:15	-	道具:4	-
-miko2	巫	神巫	2	30	7	5	18	通常	-	-	鼓舞:15	-	道具:6	-
-miko3	巫	大巫女	3	48	10	7	54	通常	-	-	鼓舞:15	-	道具:9	-
-miko4	巫	斎王	4	72	14	10	162	通常	-	-	鼓舞:15	-	道具:12	-
+miko1	巫	巫女	1	14	4	2	6	通常	-	-	鼓舞:15:15:1	-	道具:4	-
+miko2	巫	神巫	2	30	7	5	18	通常	-	-	鼓舞:15:15:1	-	道具:6	-
+miko3	巫	大巫女	3	48	10	7	54	通常	-	-	鼓舞:15:15:1	-	道具:9	-
+miko4	巫	斎王	4	72	14	10	162	通常	-	-	鼓舞:15:15:1	-	道具:12	-
 shikabane1	屍	屍	1	10	4	2	3	鈍足	-	-	復活:50	-	道具:3	-
 shikabane2	屍	腐屍	2	25	8	5	10	鈍足	-	-	復活:50	-	道具:4	-
 shikabane3	屍	屍鬼	3	40	12	7	30	鈍足	-	-	復活:100	-	道具:6	-

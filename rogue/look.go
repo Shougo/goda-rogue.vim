@@ -309,7 +309,10 @@ func (g *Game) abilityText(a Ability) string {
 	case AbilityHeal:
 		return trf("%d%%で、見えている傷ついた仲間のHPを%d回復する", v[0], v[1])
 	case AbilityCheer:
-		return trf("%d%%で、見えている仲間のランクを上げる。祈る者どうしは上げない", v[0])
+		if v[1] > 0 && v[2] > 0 {
+			return trf("%d%%で、見えている仲間のランクを上げる（同じ相手は一度だけ。祈る者どうしは上げない）。仲間になると、主のために祈る：次のレベルまでの経験値の%d%%を、1フロアに%d回まで", v[0], v[1], v[2])
+		}
+		return trf("%d%%で、見えている仲間のランクを上げる（同じ相手は一度だけ。祈る者どうしは上げない）", v[0])
 	case AbilityPack:
 		return trf("%d匹の仲間と群れで現れる", v[0])
 	case AbilityFlee:

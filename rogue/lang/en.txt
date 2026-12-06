@@ -808,7 +808,9 @@ HPが%d%%以下になると怒り、攻撃が%d%%になる	At %d%% HP or less, g
 、	,\s
 殴ると%d%%で分裂する	Splits at %d%% when hit
 %d%%で、見えている傷ついた仲間のHPを%d回復する	At %d%%, heals %d HP of a hurt ally in sight
-%d%%で、見えている仲間のランクを上げる。祈る者どうしは上げない	At %d%%, raises the rank of an ally in sight (not of another praying one)
+%d%%で、見えている仲間のランクを上げる（同じ相手は一度だけ。祈る者どうしは上げない）	At %d%%, raises the rank of an ally in sight (once each; not of another praying one)
+%d%%で、見えている仲間のランクを上げる（同じ相手は一度だけ。祈る者どうしは上げない）。仲間になると、主のために祈る：次のレベルまでの経験値の%d%%を、1フロアに%d回まで	At %d%%, raises the rank of an ally in sight (once each; not of another praying one). As your ally, prays for you: %d%% of the EXP to your next level, up to %d times a floor
+%sの祈りで主は経験値を%d得た。	By the prayer of %s, you gained %d EXP.
 %d匹の仲間と群れで現れる	Comes in a pack, with %d more
 プレイヤーから逃げる。追い詰められると戦う。他のモンスターに狩られる（倒したモンスターはランクが上がる）	Flees from the player, fighting when cornered. Other monsters hunt it (raising their rank)
 %d%%で足元に罠を仕掛ける。倒すとそこに罠が残る	Sets a trap at its feet at %d%%. Defeated, the trap stays

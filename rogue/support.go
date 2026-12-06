@@ -17,10 +17,11 @@ func (g *Game) support(m *Monster) bool {
 	if a, ok := m.ability(AbilityCheer); ok && g.rng.IntN(100) < a.Values[0] {
 		if f := g.helped(m, func(f *Monster) bool {
 			_, cheers := f.ability(AbilityCheer)
-			return f.Def.Kind == "" && !cheers && g.Dungeon.nextRank(f.Def) != nil
+			return f.Def.Kind == "" && !cheers && !f.Prayed && g.Dungeon.nextRank(f.Def) != nil
 		}); f != nil {
 			name := f.Name
 			g.rankUp(f)
+			f.Prayed = true
 			if g.sees(g.Player, m.Pos) || g.sees(g.Player, f.Pos) {
 				g.sayf("%sの祈りで%sは%sになった！", m.Name, name, f.Name)
 			}
@@ -28,6 +29,40 @@ func (g *Game) support(m *Monster) bool {
 		}
 	}
 	return false
+}
+
+// pray is the ally m praying for the player, by its ability (AbilityCheer),
+// in the place of its action: the player, in its sight, gains a share of
+// the EXP from its level to the next, so many times a floor. It says
+// whether it did.
+func (g *Game) pray(m *Monster) bool {
+	a, ok := m.ability(AbilityCheer)
+	if !ok || a.Values[1] == 0 || !g.sees(m.Pos, g.Player) {
+		return false
+	}
+	if m.prayedOn != g.Depth {
+		m.prayedOn, m.prayers = g.Depth, 0
+	}
+	exp := g.prayerEXP(a.Values[1])
+	if m.prayers >= a.Values[2] || exp == 0 || g.rng.IntN(100) >= a.Values[0] {
+		return false
+	}
+	m.prayers++
+	g.EXP += exp
+	g.sayf("%sの祈りで主は経験値を%d得た。", m.Name, exp)
+	g.levelUps()
+	return true
+}
+
+// prayerEXP is share percent of the EXP from the player's level to the
+// next, at least 1; 0 at the top level.
+func (g *Game) prayerEXP(share int) int {
+	growth := g.Dungeon.Growth[g.Dungeon.Rules.Growth]
+	if g.PlayerLevel-1 >= len(growth) {
+		return 0
+	}
+	step := growth[g.PlayerLevel-1].EXP - g.levelEXP(g.PlayerLevel)
+	return max(step*share/100, 1)
 }
 
 // helped returns the first other enemy that m sees and that ok accepts;

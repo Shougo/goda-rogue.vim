@@ -39,3 +39,62 @@ func TestSupport(t *testing.T) {
 		t.Errorf("%s, %q", f.Def.ID, g.Message)
 	}
 }
+
+// TestPrayOnce: a prayer ranks a monster up once only.
+func TestPrayOnce(t *testing.T) {
+	g, r := roomGame(t, 10, 4)
+	g.Dungeon, _ = LoadBuiltin("far")
+	m := place(g, kind("miko1"), Point{r.X + 6, r.Y})
+	f := place(g, kind("nezumi1"), Point{r.X + 8, r.Y})
+	for range 200 {
+		g.support(m)
+	}
+	if f.Def.ID != "nezumi2" || !f.Prayed {
+		t.Errorf("%s (prayed %v), want nezumi2 ranked up once", f.Def.ID, f.Prayed)
+	}
+}
+
+// TestPrayForPlayer: a shrine maiden as an ally prays for the player:
+// a share of the EXP from its level to the next, so many times a floor,
+// and again on the next floor.
+func TestPrayForPlayer(t *testing.T) {
+	g, r := roomGame(t, 10, 4)
+	g.Dungeon, _ = LoadBuiltin("far")
+	m := place(g, kind("miko1"), Point{r.X + 2, r.Y})
+	m.Ally = true
+	a, _ := m.ability(AbilityCheer)
+	if a.Values[1] != 15 || a.Values[2] != 1 {
+		t.Fatalf("鼓舞 %v, want 15%% once a floor", a.Values)
+	}
+	growth := g.Dungeon.Growth[g.Dungeon.Rules.Growth]
+	g.PlayerLevel, g.EXP = 3, g.levelEXP(3)
+	want := g.EXP + (growth[2].EXP-growth[1].EXP)*15/100
+	n := 0
+	for range 200 {
+		if g.pray(m) {
+			n++
+		}
+	}
+	if n != 1 || g.EXP != want || !strings.Contains(g.Message, "巫女の祈りで主は経験値を") {
+		t.Errorf("%d prayers, EXP %d (want 1, %d), %q", n, g.EXP, want, g.Message)
+	}
+	g.Depth++
+	for range 200 {
+		if g.pray(m) {
+			break
+		}
+	}
+	if m.prayers != 1 || g.EXP <= want {
+		t.Errorf("no prayer on the next floor: EXP %d", g.EXP)
+	}
+	// An enemy shrine maiden does not pray for the player.
+	e := place(g, kind("miko1"), Point{r.X + 4, r.Y})
+	g.Depth++
+	exp := g.EXP
+	for range 200 {
+		g.support(e)
+	}
+	if g.EXP != exp {
+		t.Errorf("an enemy gave EXP: %d to %d", exp, g.EXP)
+	}
+}

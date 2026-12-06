@@ -71,8 +71,11 @@
 #   燃える  what is thrown or shot at it burns, with no effect: only
 #              blows hurt it
 #   回復:C:N  C% of its actions heal another hurt monster it sees by N HP
-#   鼓舞:C  C% of its actions rank up another monster of the floors it
-#              sees (not one that cheers)
+#   鼓舞:C[:E:N]  C% of its actions rank up another monster of the
+#              floors it sees (not one that cheers), once each; an ally
+#              prays for the player instead, N times a floor: the player
+#              gains E% of the EXP from its level to the next (E and N
+#              left out, 0: an ally does not pray)
 #   復活:P  defeated the first time, it gets up again with P% of its
 #              max HP (and gives nothing yet)
 #   爆発:H:D  hurt down to H% of its max HP or below, it explodes at its
