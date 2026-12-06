@@ -256,7 +256,7 @@ func TestPoisonBlow(t *testing.T) {
 }
 
 // TestRelic: a relic is stronger than its kind, shows it in its name and
-// costs more; a gold one has seals in more slots.
+// costs more; a gold one has seals in more slots, and room for more.
 func TestRelic(t *testing.T) {
 	g, _ := roomGame(t, 6, 5)
 	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.Relic = 1 })
@@ -279,8 +279,10 @@ func TestRelic(t *testing.T) {
 	if blue.Strength() != blue.Def.Strength+blue.RelicBonus+blue.Upgrade {
 		t.Errorf("strength %d", blue.Strength())
 	}
-	if gold.slots() <= gold.Def.Slots || len(gold.Seals) == 0 {
-		t.Errorf("gold slots %d, seals %v", gold.slots(), gold.Seals)
+	// Its seals take no room from the slots of its kind: one or two are
+	// empty more (Shougo 2026-12-06).
+	if free := gold.slots() - len(gold.Seals) - gold.Def.Slots; len(gold.Seals) == 0 || free < 1 || free > 2 {
+		t.Errorf("gold slots %d (of the kind %d), seals %v", gold.slots(), gold.Def.Slots, gold.Seals)
 	}
 	// (The upgrade changes the price too.)
 	blue.Cursed, blue.Blessed, blue.Upgrade = false, false, 0
