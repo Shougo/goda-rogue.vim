@@ -128,3 +128,27 @@ func TestSuck(t *testing.T) {
 		t.Errorf("rank 2 sucked: belly %v", m.belly)
 	}
 }
+
+// TestSwallowRankDown: a monster of synthesis ranked down (衰えの杖)
+// keeps what it merged, and drops it all when defeated (Shougo
+// 2026-12-06 asked).
+func TestSwallowRankDown(t *testing.T) {
+	g, m := synthGame(t, "gou2")
+	sword := carry(g, "katana", 1)
+	grass := carry(g, "chikarakusa", 0)
+	other := carry(g, "yakusou", 0)
+	command(t, g, sword, commandThrow)
+	command(t, g, grass, commandThrow)
+	command(t, g, other, commandThrow)
+	staff := carry(g, "fukou", 0)
+	staff.Charges = 3
+	g.identified["fukou"] = true
+	command(t, g, staff, commandWave)
+	if m.Def.ID != "gou1" || len(m.belly) != 2 || m.room() != 0 {
+		t.Fatalf("%s: belly %v, room %d", m.Def.ID, m.belly, m.room())
+	}
+	g.kill(m, nil, true, true)
+	if !slices.Contains(g.Items, sword) || !slices.Contains(g.Items, other) || !slices.Equal(sword.Seals, []string{"力"}) {
+		t.Errorf("items %v, seals %v", g.Items, sword.Seals)
+	}
+}
