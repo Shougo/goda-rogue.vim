@@ -775,9 +775,17 @@ func (b *Bot) hopelessHeal(g *Game, answers []botAnswer, pick *botAnswer) *botAn
 	return best
 }
 
+// minLower is how much an answer must lower the chance of dying fighting
+// on, for pickAnswer to take it when none brings it under the risk: less
+// is a rounding of the sums (Shougo 2026-12-06: with death sure either
+// way, the bot drank a grass of sleep, 1e-15 "better"). A gamble that
+// helps a little (an unknown grass, at 2 HP) is still taken.
+const minLower = 1e-9
+
 // pickAnswer picks of answers (the unsure ones too with unsure) the
 // cheapest that brings the chance of dying under the risk the bot takes,
-// else the one that lowers it most under fight; nil if none.
+// else the one that lowers it most under fight (by minLower at least);
+// nil if none.
 func (b *Bot) pickAnswer(answers []botAnswer, fight float64, unsure bool) *botAnswer {
 	var pick *botAnswer
 	for i, a := range answers {
@@ -789,7 +797,7 @@ func (b *Bot) pickAnswer(answers []botAnswer, fight float64, unsure bool) *botAn
 		return pick
 	}
 	for i, a := range answers {
-		if (unsure || !a.unsure) && a.chance < fight && (pick == nil || a.chance < pick.chance) {
+		if (unsure || !a.unsure) && a.chance < fight-minLower && (pick == nil || a.chance < pick.chance) {
 			pick = &answers[i]
 		}
 	}

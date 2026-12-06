@@ -1520,3 +1520,18 @@ func TestKeptBase(t *testing.T) {
 		t.Errorf("base %v, sword %v", gearWorth(g, base), gearWorth(g, sword))
 	}
 }
+
+// TestPickAnswerRounding: with death sure fighting on, an answer as sure
+// but for a rounding is not taken (Shougo 2026-12-06: the bot drank a
+// grass of sleep among its enemies); one that helps is.
+func TestPickAnswerRounding(t *testing.T) {
+	b := NewBot(BotCareful, 1)
+	answers := []botAnswer{{cost: 57, chance: 1 - 1e-15}}
+	if p := b.pickAnswer(answers, 1, false); p != nil {
+		t.Errorf("picked %+v", *p)
+	}
+	answers = append(answers, botAnswer{cost: 90, chance: 0.6})
+	if p := b.pickAnswer(answers, 1, false); p == nil || p.chance != 0.6 {
+		t.Errorf("picked %v", p)
+	}
+}
