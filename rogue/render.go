@@ -586,7 +586,8 @@ func (g *Game) glyph(p Point) (string, string) {
 }
 
 // monsterGroup is the highlight group of the glyph of m: by its rank, an
-// ally's, a shopkeeper's.
+// ally's, a shopkeeper's; an enemy asleep dim, one in another state
+// undercurled (Shougo 2026-12-06: they did not show).
 func monsterGroup(m *Monster) string {
 	switch {
 	case m.Ally:
@@ -598,8 +599,22 @@ func monsterGroup(m *Monster) string {
 	case m.Over > 0:
 		return hlOver
 	}
-	return hlRank + string(rune('0'+m.Rank))
+	rank := hlRank + string(rune('0'+m.Rank))
+	switch {
+	case m.Dozing || m.Asleep > 0:
+		return rank + hlAsleep
+	case len(m.States.names("", true)) > 0:
+		return rank + hlState
+	}
+	return rank
 }
+
+// The suffixes of the groups of the ranks for an enemy asleep and one in
+// another state (monsterGroup).
+const (
+	hlAsleep = "Asleep"
+	hlState  = "State"
+)
 
 // itemShown says whether an item on p, a tile seen, shows: blind, only
 // next to the player. The floor is remembered, what lies on it not

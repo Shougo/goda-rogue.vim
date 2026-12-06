@@ -32,7 +32,7 @@ func TestLook(t *testing.T) {
 		t.Fatalf("prompt %+v", p)
 	}
 	// Their glyphs colored as on the map (Shougo 2026-12-06).
-	if g := p.Groups; !slices.Equal(g, []string{hlRank + "2", "", hlRank + "1"}) {
+	if g := p.Groups; !slices.Equal(g, []string{hlRank + "2", "", hlRank + "1" + hlAsleep}) {
 		t.Errorf("groups %q", g)
 	}
 	if err := g.Do("choose", []string{"2"}); err != nil {

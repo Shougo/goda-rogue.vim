@@ -22,6 +22,8 @@ type hlPalette struct {
 	// The HP bar: backgrounds.
 	hp, hpLow, hpEmpty hlColor
 	ranks              [4]hlColor
+	// asleep are the colors of the ranks for an enemy asleep: dimmer.
+	asleep [4]hlColor
 }
 
 // palettes are the colors for a dark and a light background.
@@ -36,6 +38,8 @@ var palettes = map[string]hlPalette{
 		hpEmpty: hlColor{"238", "#444444"},
 		ranks: [4]hlColor{{"77", "#5fd75f"}, {"69", "#5f87ff"},
 			{"170", "#d75fd7"}, {"203", "#ff5f5f"}},
+		asleep: [4]hlColor{{"28", "#008700"}, {"25", "#005faf"},
+			{"90", "#870087"}, {"124", "#af0000"}},
 	},
 	"light": {
 		wall: hlColor{"30", "#008787"}, floor: hlColor{"250", "#bcbcbc"},
@@ -47,6 +51,8 @@ var palettes = map[string]hlPalette{
 		hpEmpty: hlColor{"252", "#d0d0d0"},
 		ranks: [4]hlColor{{"28", "#008700"}, {"25", "#005faf"},
 			{"90", "#870087"}, {"160", "#d70000"}},
+		asleep: [4]hlColor{{"114", "#87d787"}, {"111", "#87afff"},
+			{"176", "#d787d7"}, {"210", "#ff8787"}},
 	},
 }
 
@@ -95,6 +101,8 @@ func highlightCommands(background string) []string {
 	for i, rc := range c.ranks {
 		n := fmt.Sprint(i + 1)
 		define(hlRank+n, rc, "", "fg")
+		define(hlRank+n+hlAsleep, c.asleep[i], "", "fg")
+		define(hlRank+n+hlState, rc, "undercurl", "fg")
 		define(hlAlly+n, rc, "underline", "fg")
 		define(hlKeeper+n, rc, "reverse", "fg")
 	}

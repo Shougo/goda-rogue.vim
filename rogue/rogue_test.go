@@ -1217,3 +1217,26 @@ func TestRegenerate(t *testing.T) {
 		}
 	}
 }
+
+// TestMonsterGroups: an enemy asleep is dim, one in another state
+// undercurled, by its rank (Shougo 2026-12-06); both groups are defined.
+func TestMonsterGroups(t *testing.T) {
+	m := newMonster(kind("nezumi2"))
+	if g := monsterGroup(m); g != hlRank+"2" {
+		t.Errorf("awake: %s", g)
+	}
+	m.Dozing = true
+	if g := monsterGroup(m); g != hlRank+"2"+hlAsleep {
+		t.Errorf("asleep: %s", g)
+	}
+	m.Dozing, m.Confused = false, 5
+	if g := monsterGroup(m); g != hlRank+"2"+hlState {
+		t.Errorf("confused: %s", g)
+	}
+	all := strings.Join(highlightCommands("dark"), "\n")
+	for _, g := range []string{hlRank + "1" + hlAsleep, hlRank + "4" + hlState} {
+		if !strings.Contains(all, " "+g+" ") {
+			t.Errorf("%s not defined", g)
+		}
+	}
+}

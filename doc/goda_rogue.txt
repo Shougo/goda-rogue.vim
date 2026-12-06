@@ -877,6 +877,12 @@ GodaRogueBare		The attack or the defense of the status line with
 GodaRogueRank1		Enemies of rank 1 to 4: green, blue, purple, red.
 ...
 GodaRogueRank4
+GodaRogueRank1Asleep	Enemies asleep: the color of their rank, dimmer.
+...
+GodaRogueRank4Asleep
+GodaRogueRank1State	Enemies in another state (confused, slowed, sealed,
+...			blind, bound...): the color of their rank,
+GodaRogueRank4State	undercurled.
 GodaRogueRankOver	Enemies beyond rank 4 (a rank 4 that ranked up
 			again: 熊王2, 熊王3, ...): red, reversed and bold.
 GodaRogueAlly1		Allies: the color of their rank, underlined.
