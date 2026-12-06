@@ -729,8 +729,8 @@ func TestGogoFar(t *testing.T) {
 }
 
 // TestGogoFarGear: ゴーゴー果て makes more gear upgraded and none down
-// (修正値), and the scrolls of upgrade twice as likely as in 果て
-// (weights.txt).
+// (修正値), the scrolls of upgrade twice and the pots of 合成 three times
+// as likely as in 果て (weights.txt).
 func TestGogoFarGear(t *testing.T) {
 	far, _ := LoadBuiltin("far")
 	d, err := LoadBuiltin("gogofar")
@@ -740,17 +740,18 @@ func TestGogoFarGear(t *testing.T) {
 	if slices.ContainsFunc(d.Rules.Upgrades, func(u upgradeWeight) bool { return u.value < 0 && u.weight > 0 }) {
 		t.Errorf("upgrades %v", d.Rules.Upgrades)
 	}
-	weight := func(d *Dungeon, id string) int {
+	// (Of 10F: of 果て's 28F-30F.)
+	weight := func(d *Dungeon, id string, floor int) int {
 		for _, r := range d.ItemTable("床").Items {
-			if r.ID == id {
+			if r.ID == id && on(floor, r.First, r.Last) {
 				return r.Weight
 			}
 		}
 		return 0
 	}
-	for _, id := range []string{"ten", "chi"} {
+	for id, rate := range map[string]int{"ten": 2, "chi": 2, "gousei": 3} {
 		// (果て's rows, read 3 floors a floor: the sum of 3.)
-		if got, base := weight(d, id), weight(far, id); got != base*3*2 {
+		if got, base := weight(d, id, 10), weight(far, id, 29); got != base*3*rate {
 			t.Errorf("%s: %d, 果て %d", id, got, base)
 		}
 	}

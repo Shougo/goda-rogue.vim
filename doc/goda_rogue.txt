@@ -1073,8 +1073,9 @@ The built-in dungeons:
 	gogofar	ゴーゴー果て: 20 floors, based on "far": its first 60
 		floors in 20 (縮尺 3), monsters of the four ranks, a level
 		for a third of the EXP, every item known and none cursed,
-		more gear upgraded (修正値) and the scrolls of upgrade
-		twice as likely (weights.txt), for the skilled.  Its
+		more gear upgraded (修正値), the scrolls of upgrade and
+		the pots of 合成 more likely (weights.txt), for the
+		skilled.  Its
 		courses (10F, 20F) start as those of ゴーゴー洞窟.
 
 	header.txt		The name (名前), the description (説明) and
