@@ -294,8 +294,9 @@ func (g *Game) info(it *Item) []string {
 		} else {
 			lines = append(lines, trf("%s %d+?（修正値は装備するか識別すると分かる）", what, def.Strength))
 		}
-		lines = append(lines, trf("印 %d/%d", len(it.Seals), it.slots()),
-			thrown)
+		lines = append(lines, trf("印 %d/%d", len(it.Seals), it.slots()))
+		lines = append(lines, g.kindInfo(def)...)
+		lines = append(lines, thrown)
 		if it.curseKnown() {
 			lines = append(lines, tr("呪われている（装備すると外せない）"))
 		}
@@ -365,6 +366,38 @@ func (g *Game) info(it *Item) []string {
 	}
 	lines = append(lines, g.materialInfo(def)...)
 	return append(lines, g.shopInfo(it)...)
+}
+
+// standardSlots are the slots for seals of most weapons and shields.
+const standardSlots = 3
+
+// kindInfo tells what the kind def of weapon or shield is for, beside the
+// others (Shougo 2026-12-06: one with no ability, 万能の盾, told nothing):
+// its strength among those of the dungeon, and its slots.
+func (g *Game) kindInfo(def *ItemDef) []string {
+	n, rank := 0, 1
+	for _, o := range g.Dungeon.Items {
+		if o.Category == def.Category {
+			n++
+			if o.Strength > def.Strength {
+				rank++
+			}
+		}
+	}
+	what := phrase("攻撃力")
+	if def.Category == CategoryShield {
+		what = phrase("防御力")
+	}
+	lines := []string{trf("%sは%s %d 種のうち %d 番目に高い。", what, string(def.Category), n, rank)}
+	switch {
+	case def.Slots > standardSlots:
+		lines = append(lines, trf("印の枠が多い（%d。ふつうは %d）：合成の土台に向く。", def.Slots, standardSlots))
+	case def.Slots < standardSlots:
+		lines = append(lines, trf("印の枠が少ない（%d。ふつうは %d）。", def.Slots, standardSlots))
+	case def.Seal == "":
+		lines = append(lines, trf("素の能力はなく、印の枠はふつう（%d）。", def.Slots))
+	}
+	return lines
 }
 
 // isMaterial says whether def is a material of mixed synthesis (異種合成):

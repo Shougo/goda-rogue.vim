@@ -16,6 +16,8 @@ func TestInfo(t *testing.T) {
 		"木刀+2【会】（武器）",
 		"攻撃力 5（基本 3、修正値 +2）",
 		"印 1/2",
+		"攻撃力は武器 39 種のうち 37 番目に高い。",
+		"印の枠が少ない（2。ふつうは 3）。",
 		"投げて当てると、攻撃力を矢の攻撃力として敵を傷つけ、なくなる。",
 		"【会】会心の印：12% の確率で会心の一撃（2 倍のダメージ）。",
 	}
@@ -73,5 +75,24 @@ func TestMixedSynthesisTold(t *testing.T) {
 	}
 	if !strings.Contains(effectText(g.Dungeon.Item("gousei")), "異種合成は合成する敵だけ") {
 		t.Error("the pot of synthesis")
+	}
+}
+
+// TestKindInfo: a weapon or a shield tells its strength among its kinds
+// and its slots, one with no ability too (Shougo 2026-12-06: 万能の盾).
+func TestKindInfo(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	for id, want := range map[string]string{
+		"bannou":    "印の枠が多い（7。ふつうは 3）：合成の土台に向く。",
+		"tetsutate": "素の能力はなく、印の枠はふつう（3）。",
+		"ootate":    "印の枠が少ない（2。ふつうは 3）。",
+	} {
+		lines := g.info(carry(g, id, 0))
+		if !slices.Contains(lines, want) || !strings.Contains(strings.Join(lines, "\n"), "防御力は盾") {
+			t.Errorf("%s: %q", id, lines)
+		}
+	}
+	if lines := g.info(carry(g, "mikiri", 0)); slices.ContainsFunc(lines, func(l string) bool { return strings.Contains(l, "ふつう") }) {
+		t.Errorf("one with an ability and the usual slots: %q", lines)
 	}
 }

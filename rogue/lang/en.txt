@@ -730,6 +730,10 @@ HP が満タンのとき、受けるダメージを %d%% 減らす。	At full HP
 %s %d（基本 %d、修正値 %+d）	%s %d (base %d, upgrade %+d)
 %s %d+?（修正値は装備するか識別すると分かる）	%s %d+? (equip or identify it to know the upgrade)
 印 %d/%d	Seals %d/%d
+%sは%s %d 種のうち %d 番目に高い。	Its %[1]s is number %[4]d of the %[3]d kinds of %[2]s.
+印の枠が多い（%d。ふつうは %d）：合成の土台に向く。	Many slots for seals (%d; most have %d): a good base for synthesis.
+印の枠が少ない（%d。ふつうは %d）。	Few slots for seals (%d; most have %d).
+素の能力はなく、印の枠はふつう（%d）。	No innate ability, and the usual slots for seals (%d).
 呪われている（装備すると外せない）	Cursed (you cannot take it off once worn)
 　別の%sに合成すると【%s】：%s	　Merged into another %s: [%s] %s
 　別の%sに合成しても、印にはならない。	　Merged into another %s, it gives no seal.

@@ -616,7 +616,8 @@ inventory                                               *goda-rogue-inventory*
 		until it is identified; asked on the command line, or by
 		g:goda_rogue#prompt_func with "input"; an empty name takes it
 		away; no turn), 説明 (what it is and does: the attack of a
-		weapon, its seals, the effect of a grass; no turn).  The items
+		weapon, how it ranks among the weapons, its slots and
+		seals, the effect of a grass; no turn).  The items
 		are sorted by kind, each with the glyph of its kind as an
 		icon; a pot shows the icons of what is in it
 		(保存の壺[1]【草草巻】).  The item under the player comes
