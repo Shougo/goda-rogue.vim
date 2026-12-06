@@ -1116,15 +1116,20 @@ The built-in dungeons:
 		in 10 (its items and traps of the floors 3n-2 to 3n on the
 		nth, its monsters about 6 floors ahead: of the floors 3n+4
 		to 3n+7), a level for half the EXP, every item
-		known and none cursed.  Its courses (5F, 10F) start with a
+		known and none cursed, and none of no use when known
+		(the scrolls and the pots of identifying, the seed of
+		胃縮小, the staffs of 加速, 回復, 透明 and 怒り, ...),
+		the healing items and the staffs half as many again
+		(weights.txt).  Its courses (5F, 10F) start with a
 		weapon and a shield drawn and a pot of 合成; 5F with the
 		monsters of the 10 floors (敵の階 2), at level 6.
 	gogofar	ゴーゴー果て: 20 floors, based on "far": its first 60
 		floors in 20 (縮尺 3), monsters of the four ranks, a level
-		for a third of the EXP, every item known and none cursed,
-		more gear upgraded (修正値), the scrolls of upgrade and
-		the pots of 合成 more likely (weights.txt), the monsters
-		of rank 2 stronger (strengths.txt), for the skilled.
+		for a third of the EXP, every item known and none cursed
+		(and its items as ゴーゴー洞窟's), more gear upgraded
+		(修正値), the scrolls of upgrade and the pots of 合成
+		more likely (weights.txt), the monsters of rank 2
+		stronger (strengths.txt), for the skilled.
 		Its courses (10F, 20F) start as those of ゴーゴー洞窟.
 	gogofar5 ゴーゴー果て・極 (the name a draft): 20 floors, based
 		on "gogofar": 果て's 99 floors in 20 (縮尺 5), with

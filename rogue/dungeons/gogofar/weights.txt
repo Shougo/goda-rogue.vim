@@ -30,3 +30,40 @@
 必ず	shikibetsu	0
 床	oharai	1/2
 よろず	oharai	1/2
+# The items of no use when known (Shougo 2026-12-06: the dungeon knows
+# them all, and they only weigh the floors down): out of every table.
+床	ishukushoutane	0
+床	kasokuzue	0
+床	kaifukuzue	0
+床	toumeizue	0
+床	ikarizue	0
+床	tekikasoku	0
+床	hiroezu	0
+床	kuchinashi	0
+床	mamonoyobi	0
+床	tsuukon	0
+床	jakkatsubo	0
+よろず	ishukushoutane	0
+よろず	kasokuzue	0
+よろず	kaifukuzue	0
+よろず	toumeizue	0
+よろず	ikarizue	0
+よろず	tekikasoku	0
+よろず	hiroezu	0
+よろず	kuchinashi	0
+よろず	mamonoyobi	0
+よろず	tsuukon	0
+よろず	jakkatsubo	0
+腕輪	mamonoyobi	0
+腕輪	tsuukon	0
+草	ishukushoutane	0
+# The healing items and the staffs, half as many again (Shougo
+# 2026-12-06: too few against the monsters).
+床	杖	3/2
+よろず	杖	3/2
+床	yakusou	3/2
+床	otogiri	3/2
+床	kaifukutsubo	3/2
+よろず	yakusou	3/2
+よろず	otogiri	3/2
+よろず	kaifukutsubo	3/2
