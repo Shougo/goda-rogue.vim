@@ -177,3 +177,26 @@ func TestBotSanctuary(t *testing.T) {
 		t.Errorf("got %s after %d turns", a, sanctuaryWait)
 	}
 }
+
+// TestAffectedCounted: the staff of かなしばり, the blinding and 毒草 at an
+// enemy lower the chance of dying (Shougo 2026-12-07: the bots did not
+// count them).
+func TestAffectedCounted(t *testing.T) {
+	g, r := roomGame(t, 9, 5)
+	g.Player = Point{r.X + 4, r.Y + 2}
+	m := place(g, kind("oni1"), Point{r.X + 5, r.Y + 2})
+	m2 := place(g, kind("oni1"), Point{r.X + 3, r.Y + 2})
+	ms := []*Monster{m, m2}
+	g.MaxHP = 200
+	var base float64
+	for g.HP = 5; g.HP < 200; g.HP++ {
+		if base = fightDeath(g, ms, g.HP, 1); base < 0.6 {
+			break
+		}
+	}
+	for _, e := range []MagicEffect{MagicBind, MagicBlind, MagicPoison} {
+		if c := fightDeath(g, affected(g, ms, m, e), g.HP, 1); c >= base {
+			t.Errorf("%s: %v, %v without", e, c, base)
+		}
+	}
+}

@@ -74,8 +74,20 @@ func affected(g *Game, ms []*Monster, m *Monster, e MagicEffect) []*Monster {
 		}
 	case MagicRage:
 		c.Attack = c.Attack * 3 / 2
-	case MagicWhiff:
+	case MagicWhiff, MagicBind:
+		// (Bound: until the player hits it, its turn to be killed:
+		// fightDeath. Shougo 2026-12-07: the bots did not count the
+		// staff of かなしばり.)
 		c.States.take(e, false)
+	case MagicBlind:
+		// Blind, it wanders as one confused does, hitting what it meets.
+		c.Confused = max(c.Confused, blindTurns)
+	case MagicPoison:
+		// Its attack halved, slowed (Game.magicAt).
+		c.Attack = max(c.Attack/2, 1)
+		if c.Speed == SpeedNormal {
+			c.Speed = SpeedSlow
+		}
 	case MagicLevelUp:
 		if next := g.Dungeon.nextRank(c.Def); next != nil {
 			c.Def, c.MaxHP, c.Attack, c.Defense, c.Speed = next, next.HP, next.Attack, next.Defense, next.Speed
