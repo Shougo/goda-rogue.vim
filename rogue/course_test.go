@@ -154,13 +154,16 @@ func TestCourseKept(t *testing.T) {
 	}
 }
 
-// TestMenuCourses: a dungeon with courses offers them, and the one chosen
-// starts with the course; one with none does not.
+// TestMenuCourses: a dungeon with courses is played on one of them
+// (Shougo 2026-12-06): with one, 冒険に出る starts it, and a challenge is
+// asked on it; with more, the course is asked first. One with none
+// starts as it is.
 func TestMenuCourses(t *testing.T) {
 	m := &menu{opts: MenuOptions{Options: map[string]any{}}}
 	plain := cave()
-	if r := m.dungeonMenu(menuDungeon{"cave", plain, nil}); slices.Contains(r.Prompt.Choices, "コースを選んで冒険に出る") {
-		t.Errorf("courses offered without any: %q", r.Prompt.Choices)
+	m.dungeonMenu(menuDungeon{"cave", plain, nil})
+	if r, err := m.answer(0, "", true); err != nil || r.Call != menuStart || r.Options["course"] != nil {
+		t.Errorf("without courses: %+v, %v", r, err)
 	}
 	d := *plain
 	c, err := ParseCourse(&d, "mid", testCourse)
@@ -168,37 +171,36 @@ func TestMenuCourses(t *testing.T) {
 		t.Fatal(err)
 	}
 	d.Courses = []*Course{c}
-	r := m.dungeonMenu(menuDungeon{"cave", &d, nil})
-	i := slices.Index(r.Prompt.Choices, "コースを選んで冒険に出る")
-	if i < 0 {
+	e := menuDungeon{"cave", &d, nil}
+	want := []string{"冒険に出る", "縛りを選んで冒険に出る", "説明を見る", "Bot の冒険を見る", "戻る"}
+	if r := m.dungeonMenu(e); !slices.Equal(r.Prompt.Choices, want) {
 		t.Fatalf("%q", r.Prompt.Choices)
 	}
-	r, err = m.answer(i, "", true)
-	if err != nil || len(r.Prompt.Choices) != 2 || !strings.Contains(r.Prompt.Choices[0], "中層（11〜20F）") || r.Prompt.Choices[1] != "戻る" {
-		t.Fatalf("%+v, %v", r.Prompt, err)
+	// One course: the run on it.
+	if r, err := m.answer(0, "", true); err != nil || r.Call != menuStart || r.Options["course"] != "mid" || r.Options["dungeon"] != "cave" {
+		t.Errorf("%+v, %v", r, err)
 	}
-	// Then a challenge, none first (Shougo 2026-12-06).
-	r, err = m.answer(0, "", true)
+	// A challenge on it, none first; cancelled, back to the dungeon.
+	m.dungeonMenu(e)
+	r, err := m.answer(1, "", true)
 	if err != nil || r.Prompt == nil || r.Prompt.Choices[0] != "縛りなし" || len(r.Prompt.Choices) != len(d.Challenges)+2 ||
 		!strings.Contains(r.Prompt.Title, "中層") {
 		t.Fatalf("%+v, %v", r.Prompt, err)
 	}
-	r, err = m.answer(0, "", true)
-	if err != nil || r.Call != menuStart || r.Options["course"] != "mid" || r.Options["dungeon"] != "cave" || r.Options["challenge"] != nil {
-		t.Errorf("%+v, %v", r, err)
-	}
-	// A challenge with the course.
 	j := slices.IndexFunc(d.Challenges, func(c *Challenge) bool { return c.Ask == "" })
-	m.courses(menuDungeon{"cave", &d, nil})
-	m.answer(0, "", true)
 	r, err = m.answer(j+1, "", true)
 	if err != nil || r.Call != menuStart || r.Options["course"] != "mid" || r.Options["challenge"] != d.Challenges[j].ID {
 		t.Errorf("%+v, %v", r, err)
 	}
+	m.dungeonMenu(e)
+	m.answer(1, "", true)
+	if r, _ = m.answer(-1, "", false); r.Prompt == nil || !slices.Equal(r.Prompt.Choices, want) {
+		t.Errorf("%+v", r.Prompt)
+	}
 	// One that asks a number: the number, and then the run.
 	k := slices.IndexFunc(d.Challenges, func(c *Challenge) bool { return c.Ask != "" })
-	m.courses(menuDungeon{"cave", &d, nil})
-	m.answer(0, "", true)
+	m.dungeonMenu(e)
+	m.answer(1, "", true)
 	if r, _ = m.answer(k+1, "", true); r.Prompt == nil || !r.Prompt.Input {
 		t.Fatalf("%+v", r)
 	}
@@ -206,9 +208,28 @@ func TestMenuCourses(t *testing.T) {
 	if err != nil || r.Call != menuStart || r.Options["course"] != "mid" || r.Options["challenge_number"] != 3 {
 		t.Errorf("%+v, %v", r, err)
 	}
-	// Cancelled, back to the courses.
-	m.courses(menuDungeon{"cave", &d, nil})
-	m.answer(0, "", true)
+
+	// Two courses: which, first.
+	c2, err := ParseCourse(&d, "low", strings.Replace(testCourse, "中層", "下層", 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.Courses = []*Course{c, c2}
+	m.dungeonMenu(e)
+	r, err = m.answer(0, "", true)
+	if err != nil || len(r.Prompt.Choices) != 3 || !strings.Contains(r.Prompt.Choices[0], "中層（11〜20F）") || r.Prompt.Choices[2] != "戻る" {
+		t.Fatalf("%+v, %v", r.Prompt, err)
+	}
+	if r, err = m.answer(1, "", true); err != nil || r.Call != menuStart || r.Options["course"] != "low" || r.Options["challenge"] != nil {
+		t.Errorf("%+v, %v", r, err)
+	}
+	// With a challenge: the course, then the challenge; cancelled, back
+	// to the courses.
+	m.dungeonMenu(e)
+	m.answer(1, "", true)
+	if r, _ = m.answer(0, "", true); r.Prompt == nil || r.Prompt.Choices[0] != "縛りなし" {
+		t.Fatalf("%+v", r.Prompt)
+	}
 	if r, _ = m.answer(-1, "", false); r.Prompt == nil || !strings.Contains(r.Prompt.Title, "コース") {
 		t.Errorf("%+v", r.Prompt)
 	}

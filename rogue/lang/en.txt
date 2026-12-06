@@ -950,7 +950,6 @@ goda_rogue#start() で再開できる。	goda_rogue#start() resumes it.
 装備している武器・盾・腕輪がすべて外れる（呪われていても外れる）。	The weapon, the shield and the bracelets equipped come off (cursed or not).
 Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 %d マス以内の階段の場所が分かる。	You know where the stairs within %d tiles are.
-コースを選んで冒険に出る	Start on a course
 %sのコース	The courses of %s
 31F から 50F。31F に着いたくらいの装備で始める。	From 31F to 50F, with the gear of a player who has reached 31F.
 奈落の洞窟を 30F で突破にする。深い階の手前まで。	Clear 奈落の洞窟 at 30F, before the deep floors.

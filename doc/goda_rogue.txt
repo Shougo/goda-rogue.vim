@@ -317,11 +317,8 @@ goda_rogue#start([{options}])
 				selection UI (|goda-rogue-prompts|),
 				and then what to do with it: 冒険に出る
 				(play it), 縛りを選んで冒険に出る (play it
-				with a challenge, |goda-rogue-challenges|),
-				コースを選んで冒険に出る (play a course of
-				it, |goda-rogue-courses|, then with a
-				challenge or 縛りなし; only if it has
-				some), 説明を見る (its description),
+				with a challenge, |goda-rogue-challenges|,
+				or 縛りなし), 説明を見る (its description),
 				Bot の冒険を見る (watch a bot play it,
 				|goda_rogue#watch_bot()|) or 戻る (back
 				to the dungeons).  The menus after
@@ -982,8 +979,8 @@ added is not seen: build it yourself then.  The same seed makes other floors
 once the files change.
 
                                                        *goda-rogue-challenges*
-A challenge (縛り) is chosen before a run (縛りを選んで冒険に出る, or after a
-course, コースを選んで冒険に出る), and cannot be broken: what the game can
+A challenge (縛り) is chosen before a run (縛りを選んで冒険に出る), and
+cannot be broken: what the game can
 refuse, it refuses (no turn passes); what it cannot, ends the run as a failure
 (縛りを破った).  Only the player's own doings count.  The challenges of a
 dungeon are its challenges.txt (ID, 名前, 縛り, 説明), or the common ones
@@ -999,13 +996,16 @@ records are those of that number.  The challenges.txt in
                                                           *goda-rogue-courses*
 A course (コース) is a way to play a dungeon: from a floor to a floor, the
 player as it says from the start.  The 30F of a dungeon of 50 floors, or its
-31F to 50F with the gear of a player there.  A course is a file of the
-directory "courses" of its dungeon (its name the ID of the course, without
-".txt"; not those of the dungeon it is based on): its name (コース), its
-description (説明, optional), its first floor (階, 1 by default), its last one
-(突破, the last of the dungeon by default), and the lines of the player of a
-state file (|goda_rogue#dump_state()|): レベル, 経験値, HP, ちから, 満腹度,
-お金, 識別, 持ち物 and 状態: >
+31F to 50F with the gear of a player there.  A dungeon with courses is
+played on one of them: 冒険に出る of the menu (|goda_rogue#start()|) asks
+which, if it has more than one, and a challenge is asked on it.
+
+A course is a file of the directory "courses" of its dungeon (its name the
+ID of the course, without ".txt"; not those of the dungeon it is based on):
+its name (コース), its description (説明, optional), its first floor (階, 1
+by default), its last one (突破, the last of the dungeon by default), and the
+lines of the player of a state file (|goda_rogue#dump_state()|): レベル,
+経験値, HP, ちから, 満腹度, お金, 識別, 持ち物 and 状態: >
 	コース	深層の入口
 	説明	31F から。合成した装備で。
 	階	31
