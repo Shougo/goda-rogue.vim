@@ -971,3 +971,4 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 フロアの敵と道具が引き寄せられた！	The monsters and the items of the floor were drawn!
 どの武器を強化する？	Which weapon to upgrade?
 どの盾を強化する？	Which shield to upgrade?
+%sはサビを吹きかけたが、サビよけの印が守った。	%s breathed rust, but the rust-proof seal kept it off.

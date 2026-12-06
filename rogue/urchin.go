@@ -303,7 +303,8 @@ const (
 // (Shougo, 2026-11-25): it never attacks; by its chance it rusts what the
 // player has equipped by its rust (the weapon or the shield, both, or one
 // or, half of the time, a seal of one taken away), and otherwise watches.
-// A seal of サビよけ goes first, always: it is taken away instead. One
+// A seal of サビよけ goes first, always: it is taken away instead (by a
+// rust that takes seals; a weaker one, it wards it off and stays). One
 // born with it (no seal) cannot be taken away: the ability fails. With
 // nothing equipped, it fails. A blessing takes the rust (and is gone).
 // It always acts.
@@ -326,7 +327,7 @@ func (g *Game) rustBy(m *Monster, a Ability) bool {
 		return true
 	}
 	g.event("rusted %s", m.Def.ID)
-	if g.rustWarded(m, its) {
+	if g.rustWarded(m, its, a) {
 		return true
 	}
 	g.sayf("%sはサビを吹きかけた！", m.Name)
@@ -344,10 +345,12 @@ func (g *Game) rustBy(m *Monster, a Ability) bool {
 	return true
 }
 
-// rustWarded says whether a seal of サビよけ wards the rust of m off its,
-// the gear worn: born with it, nothing rusts; else the first such seal
-// is taken away instead.
-func (g *Game) rustWarded(m *Monster, its []*Item) bool {
+// rustWarded says whether a seal of サビよけ wards the rust of m (its
+// ability a) off its, the gear worn: born with it, nothing rusts; else
+// the first such seal is taken away instead, by a rust that takes seals
+// (rustOrSeal); a weaker one, it wards it off and stays (Shougo
+// 2026-12-06: 大錆虫 took it).
+func (g *Game) rustWarded(m *Monster, its []*Item, a Ability) bool {
 	for _, it := range its {
 		if s := g.Dungeon.SealOn(it.Def.Seal, it.Def.Category); s != nil && s.Effect == SealNoRust {
 			g.sayf("%sはサビを吹きかけたが、%sはサビない。", m.Name, g.Name(it))
@@ -357,6 +360,10 @@ func (g *Game) rustWarded(m *Monster, its []*Item) bool {
 	for _, it := range its {
 		for i, glyph := range it.Seals {
 			if s := g.Dungeon.SealOn(glyph, it.Def.Category); s != nil && s.Effect == SealNoRust {
+				if a.Values[2] != rustOrSeal {
+					g.sayf("%sはサビを吹きかけたが、サビよけの印が守った。", m.Name)
+					return true
+				}
 				g.sayf("%sはサビを吹きかけた！", m.Name)
 				g.eraseSeal(it, i)
 				return true

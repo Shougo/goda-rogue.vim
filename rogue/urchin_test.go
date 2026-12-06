@@ -140,7 +140,7 @@ func TestRuin(t *testing.T) {
 
 // TestRustBy: a rust bug never attacks; it rusts the weapon or the
 // shield, both at rank 2, or takes a seal away at ranks 3 and 4, a seal of
-// サビよけ first; one born with サビよけ makes it fail, a blessing takes
+// サビよけ first (below, the seal wards it off); one born with サビよけ makes it fail, a blessing takes
 // the rust.
 func TestRustBy(t *testing.T) {
 	g, _ := sealGame(t, nil, nil)
@@ -161,8 +161,13 @@ func TestRustBy(t *testing.T) {
 		t.Error("not watching")
 	}
 	a.Values[0] = 100
-	// A seal of サビよけ is taken away instead.
+	// A seal of サビよけ wards a weak rust off, and stays (Shougo
+	// 2026-12-06); one that takes seals takes it away instead.
 	board.Seals = []string{"防", "錆"}
+	if g.rustBy(m, a); !slices.Equal(board.Seals, []string{"防", "錆"}) || sword.Upgrade+board.Upgrade != 0 {
+		t.Errorf("warded: seals %v, upgrades %d %d", board.Seals, sword.Upgrade, board.Upgrade)
+	}
+	a.Values[2] = rustOrSeal
 	if g.rustBy(m, a); !slices.Equal(board.Seals, []string{"防"}) || sword.Upgrade+board.Upgrade != 0 {
 		t.Errorf("seals %v, upgrades %d %d", board.Seals, sword.Upgrade, board.Upgrade)
 	}

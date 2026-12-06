@@ -130,7 +130,8 @@
 #              rust what the player has equipped by N (H 0: the weapon or
 #              the shield, 1: both, 2: one, or half of the time a seal of
 #              one taken away), the others watch; a seal of サビよけ is
-#              taken away first, one born with it makes it fail
+#              taken away first (with H 2; else it wards the rust off and
+#              stays), one born with it makes it fail
 #   毒:C:N    C% of its blows that hit take N of the strength of the player
 #              away (not under 1); 予防 and 毒よけ ward it off
 #   吸収:C:N   C% of its blows that hit drain N HP instead, defense aside,

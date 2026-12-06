@@ -90,7 +90,8 @@ puts its seal on the weapon or the shield (異種合成).  A scroll of
 印増大 adds a slot for seals (10 at most), one of 印消し takes a seal
 chosen away.  A scroll of サビよけ puts the seal of サビよけ (錆) on a
 weapon or a shield chosen.  With 錆 the weapon and the shield never rust,
-but a monster of rust takes the seal away instead.
+but a monster of rust that takes seals (ranks 3 and 4) takes it away
+instead.
 
 A scroll that asks for an item (識別, おはらい, 印増大, 印消し, おにぎり,
 壺増大, 吸い出し, 祝福, サビよけ) offers every item carried (識別, the one
@@ -1413,8 +1414,10 @@ The built-in dungeons:
 				             1: both, 2: one, or half of the
 				             time a seal of one taken away),
 				             the others watch; a seal of
-				             サビよけ is taken away first, one
-				             born with it makes it fail
+				             サビよけ is taken away first
+				             (with H 2; else it wards the
+				             rust off and stays), one born
+				             with it makes it fail
 				  状態:C:S:W:T  C% of its actions bring a
 				             state to the player for T turns
 				             (W 0: blind, sees only next to
