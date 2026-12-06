@@ -1153,6 +1153,19 @@ func TestAlignStep(t *testing.T) {
 	}
 }
 
+// TestAlignStepArcher: an archer steps onto a line too (Shougo
+// 2026-12-06).
+func TestAlignStepArcher(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	g.Player = Point{r.X, r.Y}
+	m := place(g, kind("shashu1"), Point{r.X + 4, r.Y + 2})
+	m.Dozing, m.Asleep = false, 0
+	g.head(m)
+	if _, _, ok := g.lineTo(m.Pos, g.Player, 10); !ok {
+		t.Errorf("at %v, the player at %v", m.Pos, g.Player)
+	}
+}
+
 // TestStepStraight: of the steps as short to the player, a monster takes
 // the one nearest as the crow flies (Shougo 2026-12-06: it went aside).
 func TestStepStraight(t *testing.T) {

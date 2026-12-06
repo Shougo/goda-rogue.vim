@@ -457,16 +457,35 @@ func (g *Game) wanderTarget() Point {
 	return Point{r.X + g.rng.IntN(r.W), r.Y + g.rng.IntN(r.H)}
 }
 
-// alignStep is m, a monster with staffs (AbilityMagic) that sees the
-// player off its lines, stepping onto one of them within its reach, to
-// wave at the player next turn (Shougo 2026-12-06: it only came nearer):
-// the step nearest the player, not next to it. It says whether it moved.
+// castReach is how far m reaches the player along its lines from afar:
+// staffs (AbilityMagic), arrows (AbilityShoot), throwing (AbilityThrow),
+// a breath that wants a line (its reach 0); the most of them, if any.
+func castReach(m *Monster) (int, bool) {
+	reach, ok := 0, false
+	for _, name := range []AbilityName{AbilityMagic, AbilityShoot, AbilityThrow} {
+		if a, has := m.ability(name); has {
+			reach, ok = max(reach, a.Values[0]), true
+		}
+	}
+	for _, name := range []AbilityName{AbilityBreath, AbilityFrost, AbilityVenom} {
+		if a, has := m.ability(name); has && a.Values[0] == 0 {
+			reach, ok = max(reach, maxReach), true
+		}
+	}
+	return reach, ok
+}
+
+// alignStep is m, a monster that reaches the player along its lines
+// (castReach: staffs, arrows, a breath) and sees it off them, stepping
+// onto one of them within its reach, to wave, shoot or breathe next turn
+// (Shougo 2026-12-06: it only came nearer): the step nearest the player,
+// not next to it. It says whether it moved.
 func (g *Game) alignStep(m *Monster) bool {
-	a, ok := m.ability(AbilityMagic)
+	reach, ok := castReach(m)
 	if !ok || m.still() || !g.sees(m.Pos, g.Player) {
 		return false
 	}
-	if _, _, ok := g.lineTo(m.Pos, g.Player, a.Values[0]); ok {
+	if _, _, ok := g.lineTo(m.Pos, g.Player, reach); ok {
 		return false
 	}
 	dist := g.distances(g.Player, m.swims())
@@ -477,7 +496,7 @@ func (g *Game) alignStep(m *Monster) bool {
 		if !ok || dist[i] < 0 || g.occupied(p) || !g.clearFrom(m.Pos, d) || !g.passable(m, p) {
 			continue
 		}
-		if _, _, ok := g.lineTo(p, g.Player, a.Values[0]); !ok || !g.sees(p, g.Player) {
+		if _, _, ok := g.lineTo(p, g.Player, reach); !ok || !g.sees(p, g.Player) {
 			continue
 		}
 		if bestDist < 0 || dist[i] < bestDist {
