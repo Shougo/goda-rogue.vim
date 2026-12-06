@@ -727,3 +727,31 @@ func TestGogoFar(t *testing.T) {
 		}
 	}
 }
+
+// TestGogoFarGear: ゴーゴー果て makes more gear upgraded and none down
+// (修正値), and the scrolls of upgrade twice as likely as in 果て
+// (weights.txt).
+func TestGogoFarGear(t *testing.T) {
+	far, _ := LoadBuiltin("far")
+	d, err := LoadBuiltin("gogofar")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.ContainsFunc(d.Rules.Upgrades, func(u upgradeWeight) bool { return u.value < 0 && u.weight > 0 }) {
+		t.Errorf("upgrades %v", d.Rules.Upgrades)
+	}
+	weight := func(d *Dungeon, id string) int {
+		for _, r := range d.ItemTable("床").Items {
+			if r.ID == id {
+				return r.Weight
+			}
+		}
+		return 0
+	}
+	for _, id := range []string{"ten", "chi"} {
+		// (果て's rows, read 3 floors a floor: the sum of 3.)
+		if got, base := weight(d, id), weight(far, id); got != base*3*2 {
+			t.Errorf("%s: %d, 果て %d", id, got, base)
+		}
+	}
+}

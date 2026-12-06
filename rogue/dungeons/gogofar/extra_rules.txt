@@ -8,3 +8,7 @@
 道具の呪い	0
 食料の呪い	0
 経験値の倍率	1/3
+# More gear upgraded, none down (Shougo 2026-12-06, after Muse's play: the
+# upgrade values of the gear found set how far the player goes; the
+# default 0:14 1:3 2:1 3:1 -1:1).
+修正値	0:10 1:5 2:3 3:2 -1:0
