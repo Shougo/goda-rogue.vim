@@ -661,8 +661,9 @@ back                                                         *goda-rogue-back*
 		any other action drops the prompt.
 
 look                                                         *goda-rogue-look*
-		Choose one of the monsters, items and found traps the
-		player sees, the nearest first, with where it is ("右5
+		Choose one of the monsters, items, found traps, pillars
+		and sparkling walls the player sees (their glyphs colored
+		as on the map), the nearest first, with where it is ("右5
 		上2"), to read about it: the rank and the speed of a
 		monster, its HP, attack, defense and EXP (of an ally: its
 		EXP and the EXP to its next level), whether it is asleep,

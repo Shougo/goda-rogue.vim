@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -173,5 +174,26 @@ func TestBlindMap(t *testing.T) {
 	g.look()
 	if g.IsSeen(Point{r.X + 4, r.Y + 2}) {
 		t.Error("blind, the room seen whole")
+	}
+}
+
+// TestLookHidden: a pillar seen is in the list of what is seen, and
+// looking at it tells what it is (Shougo 2026-12-06).
+func TestLookHidden(t *testing.T) {
+	g, r := roomGame(t, 7, 5)
+	p := Point{r.X + 3, r.Y + 2}
+	g.Level.set(p, TileRock)
+	g.Level.hide(p, HiddenPillar)
+	g.look()
+	if err := g.Do("look", nil); err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(g.Prompt.Choices, func(c string) bool { return strings.HasPrefix(c, "柱 柱") })
+	if i < 0 || g.Prompt.Groups[i] != hlPillar {
+		t.Fatalf("%q", g.Prompt.Choices)
+	}
+	g.Do("choose", []string{fmt.Sprint(i)})
+	if !strings.Contains(g.Message, "柱：攻撃すると壊れて") {
+		t.Errorf("%q", g.Message)
 	}
 }

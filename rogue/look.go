@@ -1,12 +1,17 @@
 package rogue
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 )
 
 // promptLook asks which of what the player sees to look at.
 const promptLook = "look"
+
+// hiddenNames are the names of what hides things in rock (hidden.go), as
+// the player reads them.
+var hiddenNames = map[HiddenKind]string{HiddenPillar: phrase("柱"), HiddenSparkle: phrase("キラキラ壁")}
 
 // speedNames are the speeds as the player reads them.
 var speedNames = map[Speed]string{SpeedSlow: phrase("鈍足"), SpeedNormal: phrase("通常"), SpeedDouble: phrase("倍速"), SpeedMoveDouble: phrase("移動倍速")}
@@ -19,6 +24,8 @@ type sight struct {
 	trap    *Trap
 	// stairs: the stairs (or what looks like them, a decoy).
 	stairs bool
+	// hidden: a pillar or a sparkling wall (hidden.go).
+	hidden *Hidden
 }
 
 // lookAround asks which of the monsters and items the player sees to look
@@ -39,6 +46,20 @@ func (g *Game) lookAround() {
 		if t.Found && g.IsSeen(t.Pos) && g.MonsterAt(t.Pos) == nil {
 			sights = append(sights, sight{pos: t.Pos, trap: t})
 		}
+	}
+	// The pillars and the sparkling walls seen (Shougo 2026-12-06: what
+	// they were did not show).
+	// (In the order of the tiles: a map has none, and the choices must
+	// stay the same for a replay.)
+	var hidden []Point
+	for p := range g.Level.Hidden {
+		if g.Level.At(p) == TileRock && g.IsSeen(p) {
+			hidden = append(hidden, p)
+		}
+	}
+	slices.SortFunc(hidden, func(a, b Point) int { return cmp.Or(a.Y-b.Y, a.X-b.X) })
+	for _, p := range hidden {
+		sights = append(sights, sight{pos: p, hidden: g.Level.Hidden[p]})
 	}
 	// The stairs seen, where they show (Muse's play, Shougo 2026-12-05:
 	// where they are from the player, to plan the way).
@@ -72,6 +93,12 @@ func (g *Game) lookAround() {
 			name, group = glyphTrap+" "+s.trap.Def.Name, hlTrap
 		case s.stairs:
 			name, group = glyphStairs+" "+tr("階段"), hlStairs
+		case s.hidden != nil:
+			glyph, hl := glyphPillar, hlPillar
+			if s.hidden.Kind == HiddenSparkle {
+				glyph, hl = glyphSparkle, hlSparkle
+			}
+			name, group = glyph+" "+tr(hiddenNames[s.hidden.Kind]), hl
 		default:
 			name = g.Label(s.item)
 		}
@@ -119,6 +146,10 @@ func (g *Game) lookAt(n int) {
 	}
 	if s.stairs {
 		g.say("階段がある。")
+		return
+	}
+	if h := s.hidden; h != nil {
+		g.sayf("%s：攻撃すると壊れて、中に隠れた道具か罠か魔物が出てくる（トンネルの杖や、掘る力のある武器でも壊れる）。", tr(hiddenNames[h.Kind]))
 		return
 	}
 	m := s.monster

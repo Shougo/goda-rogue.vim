@@ -975,3 +975,6 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 （武器なし）	\s(no weapon)
 （盾なし）	\s(no shield)
 20階の短いダンジョン。果ての洞窟の 99 階までを縮めたもので、深い階の魔物まで出る最上級者向け。道具はすべて識別済みで呪いはない。コースを選ぶと、ランダムな武器と盾、合成の壺を持って始まる。	A short dungeon of 20 floors: the 99 floors of the far cave shrunk, with the monsters of its depths, for the most skilled. Every item is known, and none is cursed. A course starts with a weapon and a shield drawn and a pot of synthesis.
+柱	pillar
+キラキラ壁	sparkling wall
+%s：攻撃すると壊れて、中に隠れた道具か罠か魔物が出てくる（トンネルの杖や、掘る力のある武器でも壊れる）。	%s: a blow breaks it, and the item, the trap or the monster hidden in it comes out (a staff of tunnels, or a weapon that digs, breaks it too).
