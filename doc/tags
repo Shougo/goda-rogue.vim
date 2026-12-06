@@ -10,6 +10,7 @@ g:goda_rogue#prompt_func	goda_rogue.txt	/*g:goda_rogue#prompt_func*
 g:goda_rogue#replay_interval	goda_rogue.txt	/*g:goda_rogue#replay_interval*
 goda-rogue-actions	goda_rogue.txt	/*goda-rogue-actions*
 goda-rogue-attack	goda_rogue.txt	/*goda-rogue-attack*
+goda-rogue-back	goda_rogue.txt	/*goda-rogue-back*
 goda-rogue-cancel	goda_rogue.txt	/*goda-rogue-cancel*
 goda-rogue-catalog	goda_rogue.txt	/*goda-rogue-catalog*
 goda-rogue-challenges	goda_rogue.txt	/*goda-rogue-challenges*

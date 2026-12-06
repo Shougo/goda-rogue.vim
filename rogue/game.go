@@ -616,7 +616,7 @@ func (g *Game) Do(action string, args []string) error {
 	}
 	// Any other action drops the choice the game was waiting for.
 	switch action {
-	case "redraw", "log", "map", "items", "choose", "cancel":
+	case "redraw", "log", "map", "items", "choose", "cancel", "back":
 	default:
 		g.Prompt = nil
 	}
@@ -662,6 +662,17 @@ var actions = map[string]func(g *Game, action string, args []string) error{
 	"choose": (*Game).doChoose,
 	"cancel": func(g *Game, _ string, _ []string) error {
 		g.Prompt, g.blanking, g.debugInput = nil, nil, ""
+		return nil
+	},
+	// Back to the prompt this one was opened from (the inventory, what
+	// to do with an item), or closed as by cancel (Shougo 2026-12-06:
+	// no choice went out of the items). No turn.
+	"back": func(g *Game, _ string, _ []string) error {
+		var back *Prompt
+		if g.Prompt != nil {
+			back = g.Prompt.back
+		}
+		g.Prompt, g.blanking, g.debugInput = back, nil, ""
 		return nil
 	},
 	"pickup": func(g *Game, _ string, _ []string) error {
@@ -793,14 +804,33 @@ func (g *Game) doChoose(_ string, args []string) error {
 		return fmt.Errorf("choose: a choice expected")
 	}
 	g.beginAction()
+	p := g.Prompt
 	turn, err := g.choose(args[0])
 	if err != nil {
 		return err
+	}
+	if q := g.Prompt; !turn && q != nil && q != p && p != nil && opensBack(p.kind) {
+		// (Not when a turn passed: what was chosen from may be gone.)
+		q.back, q.Cancel = p, cancelBack
 	}
 	if turn {
 		g.endTurn(false)
 	}
 	return nil
+}
+
+// cancelBack is the Cancel of a prompt with one to go back to.
+const cancelBack = "back"
+
+// opensBack says whether a prompt of the kind is gone back to from the
+// prompts opened by its choices: the inventory, what to do with an item
+// (carried or under the player), what is in a pot.
+func opensBack(kind string) bool {
+	switch kind {
+	case promptInventory, promptItem, promptFoot, promptPot:
+		return true
+	}
+	return false
 }
 
 // doMove steps the player in the direction of args (at random,

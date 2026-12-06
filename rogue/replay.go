@@ -121,7 +121,7 @@ func recorded(action string) bool {
 // not the list, could not answer, and the run could not be resumed;
 // Muse's play, 2026-12-05).
 func (g *Game) Records(action string) bool {
-	if (action == "choose" || action == "cancel") && g.Prompt != nil && g.Prompt.unrecorded {
+	if (action == "choose" || action == "cancel" || action == "back") && g.Prompt != nil && g.Prompt.unrecorded {
 		return false
 	}
 	return recorded(action)
@@ -397,7 +397,7 @@ func (g *Game) replayAction(a ReplayAction) error {
 	if a.Action == replaySuspend {
 		return nil
 	}
-	if (a.Action == "choose" || a.Action == "cancel") && g.Prompt == nil {
+	if (a.Action == "choose" || a.Action == "cancel" || a.Action == "back") && g.Prompt == nil {
 		// The answer to a list not in the replay (Game.Records): the
 		// replays made before it was left out have it, and nothing to
 		// answer.

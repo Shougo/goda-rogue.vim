@@ -82,7 +82,7 @@ func (p *Plugin) overAction(action string, args []string, s *Screen) bool {
 			p.asking = false
 			return false
 		}
-	case "cancel":
+	case "cancel", "back":
 		p.asking = false
 	case "choose":
 		if !p.asking || len(args) != 1 {

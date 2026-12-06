@@ -1072,3 +1072,40 @@ func TestAttackRoundCorner(t *testing.T) {
 		t.Errorf("turn %d, HP %d to %d, %q", g.Turn, hp, m.HP, g.Message)
 	}
 }
+
+// TestBackToInventory: no choice in what to do with an item goes back to
+// the inventory, and there closes it, with no turn (Shougo 2026-12-06);
+// cancel closes it at once.
+func TestBackToInventory(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	carry(g, "bokutou", 0)
+	for _, a := range []string{"inventory", "choose"} {
+		args := []string(nil)
+		if a == "choose" {
+			args = []string{"0"}
+		}
+		if err := g.Do(a, args); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if g.Prompt == nil || g.Prompt.kind != promptItem || g.Prompt.Cancel != cancelBack {
+		t.Fatalf("item prompt %+v", g.Prompt)
+	}
+	if err := g.Do("back", nil); err != nil {
+		t.Fatal(err)
+	}
+	if g.Prompt == nil || g.Prompt.kind != promptInventory || g.Prompt.Cancel != "" {
+		t.Fatalf("back %+v", g.Prompt)
+	}
+	if err := g.Do("back", nil); err != nil {
+		t.Fatal(err)
+	}
+	if g.Prompt != nil || g.Turn != 0 {
+		t.Fatalf("back again: %+v, turn %d", g.Prompt, g.Turn)
+	}
+	g.Do("inventory", nil)
+	g.Do("choose", []string{"0"})
+	if g.Do("cancel", nil); g.Prompt != nil {
+		t.Errorf("cancel %+v", g.Prompt)
+	}
+}

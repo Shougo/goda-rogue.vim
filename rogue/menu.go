@@ -130,7 +130,7 @@ func suspendedTitle(last LastRun) string {
 // menu after them (Shougo 2026-12-06).
 const (
 	menuQuit = "quit"
-	menuBack = "back"
+	menuBack = cancelBack
 )
 
 // ask shows a prompt of choices, whose choice (from 0; -1 for none) goes

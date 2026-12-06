@@ -637,10 +637,14 @@ inventory                                               *goda-rogue-inventory*
 
 choose {index}                                             *goda-rogue-choose*
 cancel                                                     *goda-rogue-cancel*
+back                                                         *goda-rogue-back*
 		Answer the prompt the game asks for: the choice {index},
 		from 0, or none.  A prompt that takes several takes their
-		indexes separated by commas ("0,2,3").  The selection UI
-		does it; any other action drops the prompt.
+		indexes separated by commas ("0,2,3").  With no choice,
+		back goes back to the prompt it was opened from (the
+		inventory, what to do with an item, what is in a pot),
+		and cancel closes it.  The selection UI does it (back);
+		any other action drops the prompt.
 
 look                                                         *goda-rogue-look*
 		Choose one of the monsters, items and found traps the
@@ -804,9 +808,9 @@ g:goda_rogue#prompt_func
 		A function to show the prompts with instead of the
 		editor's selection UI (|goda-rogue-prompts|): it gets the
 		prompt (a |Dictionary| with "title" and "choices", and
-		"multi" true when several may be chosen, "cancel" for a
-		menu before a run: "quit" when no choice leaves the
-		menus, "back" when it goes back a menu) and a function
+		"multi" true when several may be chosen, "cancel":
+		"quit" when no choice leaves the menus before a run,
+		"back" when it goes back a menu or a prompt) and a function
 		to call with the choice, from 1 (0 to cancel), or with a
 		|List| of choices when "multi" is true.  A prompt for a
 		text (a name) has "input" true, "default" (the text to
@@ -919,9 +923,10 @@ the numbered list in a floating window and the number typed on the
 command line (not vim.ui.select(), even replaced by a plugin).  Set
 |g:goda_rogue#prompt_func| to show it another way.
 
-No choice (<Esc>, or q or nothing typed) closes the prompt.  In the
-menus before a run, it leaves them at the list of dungeons, and goes back
-a menu after it (the command line says which).
+No choice (<Esc>, or q or nothing typed) closes the prompt, or goes back
+to the one it was opened from: what to do with an item goes back to the
+inventory.  In the menus before a run, it leaves them at the list of
+dungeons, and goes back a menu after it (the command line says which).
 
 Some prompts take several choices at once (the items to put in a pot):
 the list is shown in a popup (a floating window in Neovim), and their

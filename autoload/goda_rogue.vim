@@ -786,7 +786,7 @@ endfunction
 " Prompts: the choices the game asks for (which item, what to do with it).
 " They are shown with the editor's selection UI, or by
 " g:goda_rogue#prompt_func; the answer goes back as the action "choose" (the
-" index from 0) or "cancel".
+" index from 0) or "back" (to the prompt it was opened from, if any).
 
 " The popup of the prompt (Vim).
 let s:prompt = -1
@@ -823,7 +823,7 @@ function! s:ask(prompt) abort
     return
   endif
   call s:select(a:prompt.title, a:prompt.choices,
-        \ {idx -> goda_rogue#_answer(winid, idx)})
+        \ {idx -> goda_rogue#_answer(winid, idx)}, get(a:prompt, 'cancel', ''))
 endfunction
 
 " Ask for a text ({prompt}.input: a name), starting with {prompt}.default,
@@ -1072,7 +1072,7 @@ function! goda_rogue#_answer(winid, idx) abort
   let cmd = !empty(idx)
         \ ? printf('call goda_rogue#do("choose", "%s")',
         \   join(map(copy(idx), 'v:val - 1'), ','))
-        \ : 'call goda_rogue#do("cancel")'
+        \ : 'call goda_rogue#do("back")'
   call win_execute(a:winid, cmd)
 endfunction
 
