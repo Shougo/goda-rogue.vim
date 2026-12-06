@@ -175,3 +175,19 @@ func TestBlessedSynthesis(t *testing.T) {
 		}
 	}
 }
+
+// TestMixedSynthesisCurse: a material merged into a weapon by a monster
+// (異種合成) gives it its curse or blessing too (Shougo 2026-12-06).
+func TestMixedSynthesisCurse(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	sword, grass := carry(g, "bokutou", 0), carry(g, "chikarakusa", 0)
+	grass.Blessed = true
+	if !g.merge(sword, grass, true) || !sword.Blessed || sword.Cursed {
+		t.Errorf("blessed: cursed %v, blessed %v", sword.Cursed, sword.Blessed)
+	}
+	grass = carry(g, "chikarakusa", 0)
+	grass.Cursed = true
+	if !g.merge(sword, grass, true) || sword.Blessed || sword.Cursed {
+		t.Errorf("a curse on a blessing: cursed %v, blessed %v", sword.Cursed, sword.Blessed)
+	}
+}

@@ -143,8 +143,7 @@ func (g *Game) merge(base, it *Item, mixed bool) bool {
 		// A curse and a blessing come along with the rest (Shougo
 		// 2026-12-06: the blessing too), but one of either takes the
 		// other's: none is left then.
-		cursed, blessed := base.Cursed || it.Cursed, base.Blessed || it.Blessed
-		base.Cursed, base.Blessed = cursed && !blessed, blessed && !cursed
+		mergeCurse(base, it)
 		g.sayf("%sと%sが合成された！", g.Name(base), g.Name(it))
 		g.synthesized()
 		return true
@@ -153,6 +152,8 @@ func (g *Game) merge(base, it *Item, mixed bool) bool {
 		// (Merged even with no room: the material is used up, as the
 		// player chose to put it in.)
 		g.addSeal(base, it.Def.Seal)
+		// (The material's curse or blessing too, Shougo 2026-12-06.)
+		mergeCurse(base, it)
 		g.learn(it)
 		g.sayf("%sと%sが合成された！", g.Name(base), g.Name(it))
 		g.synthesized()
@@ -163,6 +164,14 @@ func (g *Game) merge(base, it *Item, mixed bool) bool {
 		return true
 	}
 	return false
+}
+
+// mergeCurse gives base, merged with it, the curse and the blessing of
+// either (Shougo 2026-12-06: the blessing too), but one of either takes
+// the other's: none is left then.
+func mergeCurse(base, it *Item) {
+	cursed, blessed := base.Cursed || it.Cursed, base.Blessed || it.Blessed
+	base.Cursed, base.Blessed = cursed && !blessed, blessed && !cursed
 }
 
 // addSeal adds the seal glyph to base, if it has room (the same seal

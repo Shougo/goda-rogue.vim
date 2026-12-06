@@ -297,7 +297,9 @@ func (g *Game) abilityText(a Ability) string {
 	case AbilityBurn:
 		return tr("投げたものや矢は燃やされて効かない。殴るしかない")
 	case AbilitySynthesis:
-		s := trf("投げた道具を%d個まで飲み込んで合成し、倒すと落とす", v[0])
+		// (What a monster only does, as in Shiren: Shougo 2026-12-06,
+		// nothing told it.)
+		s := trf("投げた道具を%d個まで飲み込んで合成し、倒すと落とす。先に飲んだ武器か盾に、後で飲んだ草などの印も付く（異種合成）", v[0])
 		if v[1] > 0 {
 			s += trf("。隣にいると%d%%で、持っている武器か盾を吸い込む（装備中のものも）", v[1])
 		}

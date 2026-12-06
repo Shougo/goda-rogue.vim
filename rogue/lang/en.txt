@@ -596,7 +596,7 @@ HP が %d 回復する。HP が満タンなら最大 HP が上がる。	You reco
 罠がすべて見え、歩いて罠を踏まない。敵は罠を踏むようになる。	You see all the traps and do not step on them walking. Enemies step on traps.
 道具を入れられるが、中の道具は使えず、割らないと取り出せない。	Holds items, but they cannot be used, nor taken out without breaking it.
 入れた道具は消える（入れるたびに容量が 1 つ減る）。割れると、その場所に落とし穴ができる。	What you put in vanishes (its room goes down by 1 each time). Broken, it leaves a pit there.
-武器と盾は、先に入れた同じ種類のものに印と修正値が合成される。同じ腕輪を入れるとひびが直る。中のものは出せない。装備中のものは外してから入れる。	A weapon or a shield is merged with the first one of its kind in it: its seals and upgrades. The same bracelet mends the crack. Nothing comes out. Take off what you wear before putting it in.
+武器と盾は、先に入れた同じ種類のものに印と修正値が合成される（呪いと祝福も移り、両方あれば打ち消し合う）。同じ腕輪を入れるとひびが直る。草などの印は付かない（異種合成は合成する敵だけ）。中のものは出せない。装備中のものは外してから入れる。	A weapon or a shield is merged with the first one of its kind in it: its seals and upgrades (and its curse or blessing; a curse and a blessing take each other away). The same bracelet mends the crack. No seal of a grass or the like comes along (mixed synthesis is a monster's only). Nothing comes out. Take off what you wear before putting it in.
 道具を入れると HP が全部回復する。入れた道具はなくなり、壺の容量も 1 つ減る。	Putting an item in brings all your HP back. The item is gone, and the pot holds one less.
 入れた道具が識別される（修正値や回数、呪いも分かる）。取り出せる。	What you put in is identified (upgrades, charges and curses too). It can be taken out.
 入れた道具が祝福される（呪われた物は呪いが解ける）。取り出せる。	What you put in is blessed (a cursed one is uncursed). It can be taken out.
@@ -747,7 +747,7 @@ HP が満タンのとき、受けるダメージを %d%% 減らす。	At full HP
 祝福されている（一度使ってもなくならない。悪い効果を一度防ぐ）	Blessed (not used up once; keeps a bad effect away once)
 祝福されている（振っても回数が減らない。悪い効果を一度防ぐ）	Blessed (waving it does not use a charge; keeps a bad effect away once)
 祝福されている（悪い効果を一度防ぐ）	Blessed (keeps a bad effect away once)
-%sに異種合成すると【%s】%s：%s	Merged into a %s: [%s] %s: %s
+%sに異種合成すると【%s】%s：%s（合成する敵に%sを飲ませてから、これを飲ませる）	Merged into a %s: [%s] %s: %s (feed a monster of synthesis the %[5]s, then this)
 %s%s	%s %s
 %s（%s）	%s (%s)
 投げて当てると、攻撃力を矢の攻撃力として敵を傷つけ、なくなる。	Thrown, it hits with its attack as the attack of an arrow, and is gone.
@@ -817,7 +817,7 @@ HPが%d%%以下になると怒り、攻撃が%d%%になる	At %d%% HP or less, g
 HPが%d%%以下になると、次の行動で爆発する。周りのHPを%d%%減らし、周りの道具を燃やす	At %d%% HP or less, explodes on its next action: those around lose %d%% of their HP, and the items around burn
 その場から動かない	Does not move from its place
 投げたものや矢は燃やされて効かない。殴るしかない	Burns what is thrown and arrows: only hitting works
-投げた道具を%d個まで飲み込んで合成し、倒すと落とす	Swallows up to %d thrown items, merging them, and drops them when defeated
+投げた道具を%d個まで飲み込んで合成し、倒すと落とす。先に飲んだ武器か盾に、後で飲んだ草などの印も付く（異種合成）	Swallows up to %d thrown items, merging them, and drops them when defeated. The seal of a grass or the like swallowed later goes on a weapon or a shield swallowed first (mixed synthesis)
 。隣にいると%d%%で、持っている武器か盾を吸い込む（装備中のものも）	. Next to you, at %d%%, sucks in a weapon or a shield you carry (worn too)
 隣にいると%d%%でお金を盗み、ワープして逃げる（倒すと盗んだものを落とす）	Next to you, at %d%%, steals money and warps away (drops what it stole when defeated)
 隣にいるとお金を盗み、ワープして逃げる（倒すと盗んだものを落とす）	Next to you, steals money and warps away (drops what it stole when defeated)

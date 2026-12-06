@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -58,5 +59,19 @@ func TestInfo(t *testing.T) {
 	grass := carry(g, "yakusou", 0)
 	if got := g.info(grass); len(got) != 2 || got[1] != "正体はまだ分からない。使うか識別すると分かる。" {
 		t.Errorf("unidentified: %q", got)
+	}
+}
+
+// TestMixedSynthesisTold: a material says how it is merged (by a monster
+// of synthesis), and the monster and the pot of synthesis say what they
+// merge (Shougo 2026-12-06: nothing told mixed synthesis).
+func TestMixedSynthesisTold(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	grass := carry(g, "chikarakusa", 0)
+	if text := strings.Join(g.info(grass), "\n"); !strings.Contains(text, "武器に異種合成すると【力】") || !strings.Contains(text, "合成する敵に武器を飲ませてから") {
+		t.Errorf("material: %s", text)
+	}
+	if !strings.Contains(effectText(g.Dungeon.Item("gousei")), "異種合成は合成する敵だけ") {
+		t.Error("the pot of synthesis")
 	}
 }

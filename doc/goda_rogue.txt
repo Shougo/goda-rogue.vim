@@ -1599,8 +1599,10 @@ The built-in dungeons:
 				成, by a monster;
 				a pot of synthesis merges items of a kind
 				only), it gives its seal for weapons or for
-				shields, and is used up.  ひび is how easily a
-				bracelet cracks, a percent (0 for never).
+				shields, and its curse or blessing, and is
+				used up (its description says so).  ひび
+				is how easily a bracelet cracks, a percent
+				(0 for never).
 				Leaving a floor where a bracelet had its
 				effect (worn or not by then: the moment it
 				shows, and tells what the bracelet is), it
