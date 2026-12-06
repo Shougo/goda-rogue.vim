@@ -107,7 +107,7 @@ var effectTexts = map[Effect]string{
 	EffectPotUp:          phrase("選んだ壺の容量が 1 つ増える。"),
 	EffectSuck:           phrase("選んだ壺の中身がすべて足元の周りに出てくる（どの壺でも）。"),
 	EffectBless:          phrase("選んだ持ち物 1 つを祝福する。呪われた物は、呪いが解ける。"),
-	EffectGatherFoes:     phrase("フロアの敵（店主を除く）を自分の周りに集める。"),
+	EffectGatherFoes:     phrase("フロアの敵（店主を除く）と道具を自分の周りに集める。"),
 	EffectTrouble:        phrase("HP が全回復し、困っていることを 1 つ（当てはまる中からランダムに）解決する：敵 2 体以上に囲まれている（隣の敵をかなしばり）、満腹度が半分以下（満腹にする）、呪われた物を装備している（装備をすべて解呪）、悪い状態（治す）、ちからが下がっている（最大まで戻す）。"),
 	EffectPowerUp:        phrase("%d ターンの間、攻撃で与えるダメージが 1.5 倍になる。"),
 	EffectPrevent:        phrase("悪い状態（混乱、鈍足、睡眠、口封じ、目つぶし、弱り）が治り、そのフロアにいる間は防ぐ。"),

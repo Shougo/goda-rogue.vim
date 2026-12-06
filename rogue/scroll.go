@@ -91,6 +91,17 @@ func (g *Game) seer() {
 // of a shop) come to the tiles around the player, nearest first; those
 // with no room left stay where they are.
 func (g *Game) gather() {
+	if g.gatherItems() == 0 {
+		g.say("何も起こらなかった。")
+		return
+	}
+	g.say("フロアの道具が引き寄せられた。")
+}
+
+// gatherItems brings the items of the floor (not goods, nor one stuck)
+// to the nearest free tiles around the player, the nearest first, and
+// says how many came.
+func (g *Game) gatherItems() int {
 	var its []*Item
 	for _, it := range g.Items {
 		if !it.ForSale && !it.Stuck && chebyshev(it.Pos, g.Player) > 0 {
@@ -111,11 +122,7 @@ func (g *Game) gather() {
 		it.Pos = p
 		moved++
 	}
-	if moved == 0 {
-		g.say("何も起こらなかった。")
-		return
-	}
-	g.say("フロアの道具が引き寄せられた。")
+	return moved
 }
 
 // freeFloor returns the nearest tile to p on which an item may lie: the
@@ -300,7 +307,9 @@ func (g *Game) hasNoRust(it *Item) bool {
 // gatherFoes is the scroll of 引き寄せ (Shougo, 2026-11-27): the enemies of
 // the floor (not a shopkeeper, angry or not) come to the tiles around the
 // player, the nearest first, each where it can stand; those with no room
-// left stay. Asleep, they stay asleep.
+// left stay. Asleep, they stay asleep. The items of the floor come too, as
+// by the scroll of 道具寄せ (Shougo 2026-12-06: else a scroll of harm
+// only).
 func (g *Game) gatherFoes() {
 	var ms []*Monster
 	for _, m := range g.Monsters {
@@ -316,11 +325,17 @@ func (g *Game) gatherFoes() {
 			moved++
 		}
 	}
-	if moved == 0 {
+	items := g.gatherItems()
+	switch {
+	case moved > 0 && items > 0:
+		g.say("フロアの敵と道具が引き寄せられた！")
+	case moved > 0:
+		g.say("フロアの敵が引き寄せられた！")
+	case items > 0:
+		g.say("フロアの道具が引き寄せられた。")
+	default:
 		g.say("何も起こらなかった。")
-		return
 	}
-	g.say("フロアの敵が引き寄せられた！")
 }
 
 // nearFor returns the nearest tile to p (not p) where m can stand, with

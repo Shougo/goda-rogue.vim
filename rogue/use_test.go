@@ -375,3 +375,18 @@ func TestSwapFromRock(t *testing.T) {
 		t.Errorf("monster %v, player %v", m.Pos, g.Player)
 	}
 }
+
+// TestGatherFoesItems: the scroll of 引き寄せ brings the enemies and the
+// items of the floor around the player (Shougo 2026-12-06).
+func TestGatherFoesItems(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	m := place(g, kind("nezumi1"), Point{r.X + 5, r.Y + 2})
+	m.Asleep = 99
+	it := &Item{Def: g.Dungeon.Item("yakusou"), Glyph: "草", Pos: Point{r.X + 4, r.Y + 2}}
+	g.Items = append(g.Items, it)
+	g.identified["hikiyose"] = true
+	command(t, g, carry(g, "hikiyose", 0), commandRead)
+	if chebyshev(m.Pos, g.Player) > 1 || chebyshev(it.Pos, g.Player) > 1 || !strings.Contains(g.Message, "敵と道具") {
+		t.Errorf("monster %v, item %v, player %v, %q", m.Pos, it.Pos, g.Player, g.Message)
+	}
+}

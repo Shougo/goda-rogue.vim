@@ -635,7 +635,7 @@ HP が %d 回復する。HP が満タンなら最大 HP が上がる。	You reco
 選んだ壺の容量が 1 つ増える。	A pot you choose holds one more.
 選んだ壺の中身がすべて足元の周りに出てくる（どの壺でも）。	Everything in a pot you choose comes out around you (any pot).
 選んだ持ち物 1 つを祝福する。呪われた物は、呪いが解ける。	Blesses an item you choose. A cursed one is uncursed.
-フロアの敵（店主を除く）を自分の周りに集める。	Gathers the monsters of the floor (but shopkeepers) around you.
+フロアの敵（店主を除く）と道具を自分の周りに集める。	Gathers the monsters of the floor (but shopkeepers) and its items around you.
 HP が全回復し、困っていることを 1 つ（当てはまる中からランダムに）解決する：敵 2 体以上に囲まれている（隣の敵をかなしばり）、満腹度が半分以下（満腹にする）、呪われた物を装備している（装備をすべて解呪）、悪い状態（治す）、ちからが下がっている（最大まで戻す）。	All your HP comes back, and one of your troubles (at random, of those you have) is solved: two or more enemies around (those next to you are bound), half full or less (you get full), wearing a cursed item (all you wear is uncursed), a bad state (cured), lowered strength (back to its max).
 %d ターンの間、攻撃で与えるダメージが 1.5 倍になる。	For %d turns, your attacks do 1.5 times the damage.
 悪い状態（混乱、鈍足、睡眠、口封じ、目つぶし、弱り）が治り、そのフロアにいる間は防ぐ。	Cures bad states (confusion, slowness, sleep, sealed mouth, blindness, weakness), and keeps them away while you are on the floor.
@@ -968,3 +968,4 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 魔法弾の当たった敵を目の前まで、道具を足元まで引き寄せる（手前のほう）。	pulls the enemy its magic bolt hits to before you, or an item to your feet (the nearer one).
 %sを引き寄せた。	Pulled %s.
 %sとは入れ替われなかった。	Could not change places with %s.
+フロアの敵と道具が引き寄せられた！	The monsters and the items of the floor were drawn!

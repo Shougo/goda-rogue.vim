@@ -116,8 +116,8 @@
 #     メッキ    a weapon or a shield chosen (with room, no サビよけ yet)
 #               gets the seal of サビよけ (錆); a bracelet chosen, its
 #               cracks go
-#     引き寄せ  brings the enemies of the floor (not a shopkeeper) around
-#               the player; a staff's bolt pulls the first on its way,
+#     引き寄せ  brings the enemies of the floor (not a shopkeeper) and its
+#               items (as 道具寄せ) around the player; a staff's bolt pulls the first on its way,
 #               an enemy to before the player, an item to its feet
 #     救い  the HP back in full, and one of the troubles at random
 #               solved (surrounded: those next bound; hungry: full;
