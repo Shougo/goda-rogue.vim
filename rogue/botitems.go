@@ -253,7 +253,14 @@ func waveDeath(g *Game, ms []*Monster, m *Monster, def *ItemDef) float64 {
 		}
 	default:
 		if e := MagicEffect(def.Effect); castable(CategoryStaff, e) && e != MagicBlow {
-			return fightDeath(g, affected(g, ms, m, e), g.HP, 1)
+			hp := g.HP
+			if e == MagicDrain {
+				// The player takes what it drains (Game.magicAt; Shougo
+				// 2026-12-07: the bots died with the staff, the one most
+				// held, as if it only hurt).
+				hp = min(g.HP+min(drainHP, m.HP), g.MaxHP)
+			}
+			return fightDeath(g, affected(g, ms, m, e), hp, 1)
 		}
 	}
 	return fightDeath(g, ms, g.HP, 1)

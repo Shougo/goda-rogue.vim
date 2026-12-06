@@ -244,3 +244,20 @@ func TestSlowCounted(t *testing.T) {
 		t.Errorf("slowed: %v, %v not", c, base)
 	}
 }
+
+// TestDrainHeals: the staff of 吸収 heals the player by what it drains:
+// the bots count it (Shougo 2026-12-07).
+func TestDrainHeals(t *testing.T) {
+	g, r := roomGame(t, 9, 5)
+	g.Player = Point{r.X + 4, r.Y + 2}
+	m := place(g, kind("oni1"), Point{r.X + 5, r.Y + 2})
+	m.HP, m.MaxHP = 999, 999
+	ms := []*Monster{m, place(g, kind("oni1"), Point{r.X + 3, r.Y + 2})}
+	g.MaxHP = 300
+	for g.HP = 5; g.HP < 300 && fightDeath(g, affected(g, ms, m, MagicDrain), g.HP, 1) >= 0.6; g.HP++ {
+	}
+	hurt := fightDeath(g, affected(g, ms, m, MagicDrain), g.HP, 1)
+	if c := waveDeath(g, ms, m, g.Dungeon.Item("kyuushuuzue")); c >= hurt {
+		t.Errorf("吸収: %v, %v without the HP taken", c, hurt)
+	}
+}
