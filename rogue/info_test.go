@@ -96,3 +96,20 @@ func TestKindInfo(t *testing.T) {
 		t.Errorf("one with an ability and the usual slots: %q", lines)
 	}
 }
+
+// TestStaffOfHealText: the staff of 回復 tells its magic, not the bracelet
+// of 回復's regeneration (Shougo 2026-12-06); the staffs of their own
+// texts keep them.
+func TestStaffOfHealText(t *testing.T) {
+	d := cave()
+	for id, want := range map[string]string{
+		"kaifukuzue":  "HP を 100 回復する",
+		"kaifuku":     "HP の回復が 2 倍速く",
+		"fukitobashi": "10 マス吹き飛ばす",
+		"hikiyosezue": "目の前まで",
+	} {
+		if got := effectText(d.Item(id)); !strings.Contains(got, want) {
+			t.Errorf("%s: %q", id, got)
+		}
+	}
+}

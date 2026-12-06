@@ -1,6 +1,9 @@
 package rogue
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // commandInfo shows what an item is and does; it costs no turn.
 const commandInfo = "説明"
@@ -224,6 +227,14 @@ var usePrefixes = map[Category]string{
 // effectText says what the effect of def does.
 func effectText(def *ItemDef) string {
 	t, ok := effectTexts[def.Effect]
+	// An effect of another category of the same name is not its own: a
+	// magic, then (Shougo 2026-12-06: the staff of 回復 told the bracelet
+	// of 回復's, regeneration). Not the staff of 引き寄せ: its own below.
+	if ok && !slices.Contains(effects[def.Category], def.Effect) && def.Effect != EffectGatherFoes {
+		if _, magic := magicTexts[MagicEffect(def.Effect)]; magic && castable(def.Category, MagicEffect(def.Effect)) {
+			ok = false
+		}
+	}
 	if !ok {
 		if m, ok := magicTexts[MagicEffect(def.Effect)]; ok && castable(def.Category, MagicEffect(def.Effect)) {
 			return trf(m, magicTargets[def.Category])
