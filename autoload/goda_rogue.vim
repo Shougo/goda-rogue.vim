@@ -1119,10 +1119,12 @@ function! s:highlight_buffer(bufnr, highlights) abort
   endfor
 endfunction
 
-" Show the mini-map and the items of {screen} in corners of the current
-" window (the game's) away from the player (the cursor), to cover as little
-" around it as possible: on the side away from it, the mini-map in the corner
-" away from it, the items in the other one (or in that one, alone).
+" Show the mini-map, the items and the messages of {screen} in corners of
+" the current window (the game's) away from the player (the cursor), to
+" cover as little around it as possible: on the side away from it, the
+" mini-map in the corner away from it, the items in the other one (or in
+" that one, alone), the messages in one left free there, else on the
+" side of the player, away from it up or down.
 function! s:draw_floats(screen) abort
   let info = getwininfo(win_getid())[0]
   let right = wincol() <= info.width / 2
@@ -1139,6 +1141,17 @@ function! s:draw_floats(screen) abort
           \ has_key(a:screen, 'minimap') ? !bottom : bottom, right)
   else
     call s:close_float('items')
+  endif
+  " The last messages (Shougo 2026-12-06): in a corner of the side away
+  " from the player left free, else on its side, away from it up or down.
+  if has_key(a:screen, 'messages')
+    let msgs = a:screen.messages
+    let taken = has_key(a:screen, 'minimap') + has_key(a:screen, 'items')
+    let [b, r] = taken == 0 ? [bottom, right]
+          \ : taken == 1 ? [!bottom, right] : [bottom, !right]
+    call s:draw_float('messages', msgs.lines, ' ' . msgs.title . ' ', {}, b, r)
+  else
+    call s:close_float('messages')
   endif
 endfunction
 

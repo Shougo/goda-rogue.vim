@@ -280,6 +280,7 @@ resumes tells where these examples are.
 	  nnoremap <buffer> W <Cmd>call goda_rogue#memo('all')<CR>
 	  nnoremap <buffer> m <Cmd>call goda_rogue#do('map')<CR>
 	  nnoremap <buffer> I <Cmd>call goda_rogue#do('items')<CR>
+	  nnoremap <buffer> v <Cmd>call goda_rogue#do('messages')<CR>
 	  nnoremap <buffer> M <Cmd>call goda_rogue#do('log')<CR>
 	  nnoremap <buffer> S <Cmd>call goda_rogue#suspend()<CR>
 	  " A bot plays the run on; again (or any key), the player again.
@@ -422,8 +423,9 @@ goda_rogue#replay([{file}])
 		game buffer: it plays by itself, an action every
 		|g:goda_rogue#replay_interval| milliseconds, with how far it
 		is under the screen.  The actions of the game do nothing
-		meanwhile, but "map", "items", "log" and "redraw": the
-		mini-map and the items carried can be kept in sight.
+		meanwhile, but "map", "items", "messages", "log" and
+		"redraw": the mini-map, the items carried and the last
+		messages can be kept in sight.
 
                                                     *goda_rogue#compare_bot()*
 goda_rogue#compare_bot([{file} [, {style}]])
@@ -686,6 +688,11 @@ map                                                           *goda-rogue-map*
 items                                                       *goda-rogue-items*
 		Show or hide the items carried (|goda-rogue-item-list|), to
 		keep them in sight.  It costs no turn.
+
+messages                                                 *goda-rogue-messages*
+		Show or hide the last messages (|goda-rogue-message-list|),
+		to keep more of them in sight than the three under the map.
+		It costs no turn.
 
 log                                                           *goda-rogue-log*
 		Show all the messages in the buffer "goda-rogue://log", in a
@@ -1803,6 +1810,16 @@ last, marked [足元], and the found trap there.
 It goes to the side of the game window away from the player: in the corner
 away from it, or in the other one with the mini-map shown.  It is hidden
 while the game buffer is not shown.
+
+==============================================================================
+MESSAGE LIST                                         *goda-rogue-message-list*
+
+The last ten messages, the last at the bottom, in a popup window (Vim) or a
+floating window (Neovim) beside the game: shown or hidden by the action
+"messages", and kept up to date as the game goes.  All of them are in the
+log (|goda-rogue-log|).  It goes to a corner of the side away from the
+player left free by the mini-map and the items, else to the corner of the
+player's side away from it, up or down.
 
 ==============================================================================
 REPLAYS                                                   *goda-rogue-replays*

@@ -33,6 +33,8 @@ goda-rogue-items	goda_rogue.txt	/*goda-rogue-items*
 goda-rogue-log	goda_rogue.txt	/*goda-rogue-log*
 goda-rogue-look	goda_rogue.txt	/*goda-rogue-look*
 goda-rogue-map	goda_rogue.txt	/*goda-rogue-map*
+goda-rogue-message-list	goda_rogue.txt	/*goda-rogue-message-list*
+goda-rogue-messages	goda_rogue.txt	/*goda-rogue-messages*
 goda-rogue-mini-map	goda_rogue.txt	/*goda-rogue-mini-map*
 goda-rogue-monsters	goda_rogue.txt	/*goda-rogue-monsters*
 goda-rogue-move	goda_rogue.txt	/*goda-rogue-move*

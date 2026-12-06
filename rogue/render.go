@@ -88,6 +88,8 @@ type Screen struct {
 	Cursor     [2]int            `json:"cursor"`
 	Minimap    *Minimap          `json:"minimap,omitempty"`
 	Items      *ItemList         `json:"items,omitempty"`
+	// With the last messages shown, Messages (the title, and the lines).
+	Messages *ItemList `json:"messages,omitempty"`
 	// Log is all the messages, for the "log" action.
 	Log []string `json:"log,omitempty"`
 	// Serial numbers the screens of what is watched or driven (clock.go),
@@ -154,6 +156,9 @@ func (g *Game) Render(size Size) Screen {
 	}
 	if g.ShowItems {
 		s.Items = g.itemList()
+	}
+	if g.ShowMessages {
+		s.Messages = g.messageList()
 	}
 	s.Prompt = g.Prompt.shown()
 	return s
@@ -338,6 +343,25 @@ func (g *Game) messages(s *Screen) {
 			s.Highlights[hlOldMessage] = append(s.Highlights[hlOldMessage], Span{len(s.Lines), 1, len(msg) + 1})
 		}
 	}
+}
+
+// shownMessages is how many of the last messages the window of the
+// messages shows.
+const shownMessages = 10
+
+// messageList is the window of the last messages, the last one at the
+// bottom (those under the map too).
+func (g *Game) messageList() *ItemList {
+	l := &ItemList{Title: tr("メッセージ")}
+	for _, m := range g.Log[max(len(g.Log)-shownMessages, 0):] {
+		if m != "" {
+			l.Lines = append(l.Lines, m)
+		}
+	}
+	if len(l.Lines) == 0 {
+		l.Lines = []string{tr("メッセージはない")}
+	}
+	return l
 }
 
 // topLine returns the top line: what matters all the time (the floor, the

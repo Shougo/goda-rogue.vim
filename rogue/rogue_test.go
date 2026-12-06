@@ -1109,3 +1109,26 @@ func TestBackToInventory(t *testing.T) {
 		t.Errorf("cancel %+v", g.Prompt)
 	}
 }
+
+// TestMessageList: the action "messages" shows the last messages in a
+// window, the last at the bottom, with no turn (Shougo 2026-12-06).
+func TestMessageList(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	for i := range 15 {
+		g.sayf("m%d", i)
+	}
+	if err := g.Do("messages", nil); err != nil {
+		t.Fatal(err)
+	}
+	s := g.Render(Size{Width: 80, Height: 30})
+	if s.Messages == nil || len(s.Messages.Lines) != shownMessages || s.Messages.Lines[shownMessages-1] != "m14" || g.Turn != 0 {
+		t.Fatalf("%+v, turn %d", s.Messages, g.Turn)
+	}
+	if g.Records("messages") {
+		t.Error("recorded")
+	}
+	g.Do("messages", nil)
+	if s := g.Render(Size{Width: 80, Height: 30}); s.Messages != nil {
+		t.Errorf("hidden: %+v", s.Messages)
+	}
+}

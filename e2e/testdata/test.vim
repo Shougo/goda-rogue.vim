@@ -517,6 +517,16 @@ function! s:actions() abort
   call goda_rogue#do('items')
   call s:check('items closed', s:item_lines(), [])
 
+  " The last messages: a window too, toggled (Shougo 2026-12-06).
+  let status = s:status()
+  call goda_rogue#do('messages')
+  call s:check('messages cost no turn', s:status(), status)
+  let msgs = s:floats('^ メッセージ $')
+  call s:check('messages window', len(msgs), 1)
+  call s:check('messages lines', len(get(msgs, 0, #{lines: []}).lines) > 0, 1)
+  call goda_rogue#do('messages')
+  call s:check('messages closed', len(s:floats('^ メッセージ $')), 0)
+
   " An error is printed, not thrown, and the screen stays.
   let before = getline(1, '$')
   call goda_rogue#do('fly')

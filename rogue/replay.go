@@ -109,7 +109,7 @@ const (
 
 func recorded(action string) bool {
 	switch action {
-	case "redraw", "log", "map", "items", "catalog", "monsters":
+	case "redraw", "log", "map", "items", "messages", "catalog", "monsters":
 		return false
 	}
 	return true

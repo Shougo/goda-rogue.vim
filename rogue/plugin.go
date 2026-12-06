@@ -76,7 +76,7 @@ const (
 // script, which starts the next run. It says whether it took the action.
 func (p *Plugin) overAction(action string, args []string, s *Screen) bool {
 	switch action {
-	case "redraw", "log", "map", "items":
+	case "redraw", "log", "map", "items", "messages":
 		// Keep asking over a redraw.
 		if !p.asking || action != "redraw" {
 			p.asking = false

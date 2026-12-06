@@ -963,3 +963,5 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 10階の短いダンジョン。道具はすべて識別済みで呪いはなく、敵は早い階から強い。コースを選ぶと、ランダムな武器と盾、合成の壺を持って始まる。	A short dungeon of 10 floors. Every item is identified and none is cursed, and the monsters are strong from the first floors. Its courses start with a weapon and a shield at random and a pot of synthesis.
 20階の短いダンジョン。果ての洞窟の 60 階までを縮めたもので、4 つのランクの魔物が出る上級者向け。道具はすべて識別済みで呪いはない。コースを選ぶと、ランダムな武器と盾、合成の壺を持って始まる。	A short dungeon of 20 floors, for the skilled: the first 60 floors of 果ての洞窟, with monsters of the four ranks. Every item is identified and none is cursed. Its courses start with a weapon and a shield at random and a pot of synthesis.
 20F まで。武器と盾がランダムに支給され、合成の壺を持って始まる。	To 20F. A weapon and a shield drawn at random, and a pot of synthesis to start with.
+メッセージ	Messages
+メッセージはない	no messages
