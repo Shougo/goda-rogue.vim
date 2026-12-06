@@ -756,3 +756,36 @@ func TestGogoFarGear(t *testing.T) {
 		}
 	}
 }
+
+// TestGogoNoIdentifying: the GoGo dungeons, whose items are known, have
+// no scrolls nor pots of identifying, nor bracelets of 未知 (Shougo
+// 2026-12-06), which their bases have.
+func TestGogoNoIdentifying(t *testing.T) {
+	for _, id := range []string{"cave", "far", "gogo", "gogofar"} {
+		d, err := LoadBuiltin(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gogo := strings.HasPrefix(id, "gogo")
+		for _, table := range []string{"床", "よろず", "変化", "腕輪"} {
+			tb := d.ItemTable(table)
+			if tb == nil {
+				continue
+			}
+			for _, r := range tb.Items {
+				if (r.ID == "shikibetsu" || r.ID == "shikibetsutsubo" || r.ID == "michi") && r.Weight > 0 == gogo {
+					t.Errorf("%s %s: %s %d", id, table, r.ID, r.Weight)
+				}
+			}
+		}
+		if !gogo && !d.Rules.AllKnown {
+			found := false
+			for _, r := range d.ItemTable("床").Items {
+				found = found || r.ID == "shikibetsu"
+			}
+			if !found {
+				t.Errorf("%s: no scroll of identifying", id)
+			}
+		}
+	}
+}

@@ -1,0 +1,9 @@
+# The weights of 洞窟's tables changed (Shougo 2026-12-06): no scrolls nor
+# pots of identifying, the items being known here (extra_rules.txt): one
+# picked up let the player down.
+表	対象	倍率
+床	shikibetsu	0
+床	shikibetsutsubo	0
+よろず	shikibetsu	0
+よろず	shikibetsutsubo	0
+変化	shikibetsu	0
