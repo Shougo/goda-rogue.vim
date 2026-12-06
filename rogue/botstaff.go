@@ -102,10 +102,11 @@ func (b *Bot) tunnelAway(g *Game, ms []*Monster, n int) (string, float64, bool) 
 // swapAway returns the way to wave a staff of 入れ替え that leaves the
 // player the least chance of dying, with that chance: out of a crowd, in
 // the place of an enemy away from it (Shougo 2026-12-07: the bots did not
-// use the staff). From there, to the stairs in sight as fleeDeath
-// reckons, else fighting those that come. Not at an enemy next to the
-// player, nor one the bolt does not swap (a mirror, one magic does not
-// touch), nor from rock.
+// use the staff), or past one in the way to the stairs. From there, to
+// the stairs in sight as fleeDeath reckons, else fighting those that come
+// (not after one next to the player: it is still next to it). Not at one
+// the bolt does not swap (a mirror, one magic does not touch), nor from
+// rock.
 func (b *Bot) swapAway(g *Game) (string, float64, bool) {
 	if g.Stuck > 0 || !g.Level.At(g.Player).Walkable() {
 		return "", 0, false
@@ -127,7 +128,14 @@ func (b *Bot) swapAway(g *Game) (string, float64, bool) {
 				break
 			}
 		}
-		if hit == nil || chebyshev(hit.Pos, g.Player) < 2 || hit.Ally || magicProof(hit) || sendsBack(hit, reflectStaffs) {
+		if hit == nil || hit.Ally || magicProof(hit) || sendsBack(hit, reflectStaffs) {
+			continue
+		}
+		// One next to the player: only past it, to the stairs in sight
+		// on its other side (Shougo 2026-12-07: one in the way in a
+		// corridor); it follows.
+		next := chebyshev(hit.Pos, g.Player) < 2
+		if next && !b.seesStairs(g) {
 			continue
 		}
 		h := g.Clone()
@@ -135,6 +143,9 @@ func (b *Bot) swapAway(g *Game) (string, float64, bool) {
 		h.Player, hm.Pos = hit.Pos, g.Player
 		ms := b.threats(h)
 		chance := fightDeath(h, ms, h.HP, 1)
+		if next {
+			chance = 1
+		}
 		if b.seesStairs(h) {
 			if h.Player == h.Stairs {
 				chance = 0

@@ -121,12 +121,38 @@ func TestBotSwapAway(t *testing.T) {
 	if a, args := b.Next(g); b.rule != "危険に答える" || !(a == "turn" && args[0] == "right" || a == "inventory" && b.plan[0].item == staff) {
 		t.Errorf("in danger: %s %+v (%s)", a, b.plan, b.rule)
 	}
-	// Not at one next to the player.
+	// Not at one next to the player, the stairs not in sight past it.
 	g.Monsters = g.Monsters[:1]
 	place(g, kind("nezumi1"), Point{r.X + 1, r.Y + 1})
+	g.Stairs = Point{-1, -1}
 	if dir, _, ok := b.swapAway(g); ok {
 		t.Errorf("swap %q with one next to it", dir)
 	}
+}
+
+// TestBotSwapPast: a bear in the way to the stairs in a corridor, the bot
+// waves its staff of 入れ替え at it, to get past it (Shougo 2026-12-07).
+func TestBotSwapPast(t *testing.T) {
+	g, r := roomGame(t, 10, 1)
+	g.Player = Point{r.X, r.Y}
+	g.Stairs = Point{r.X + r.W - 1, r.Y}
+	g.markSeen(g.Stairs)
+	bear := place(g, kind("kuma2"), Point{r.X + 1, r.Y})
+	staff := carry(g, "bashogae", 0)
+	staff.Charges = 3
+	b := NewBot(BotCareful, 1)
+	for g.HP = 1; g.HP < g.MaxHP && fightDeath(g, []*Monster{bear}, g.HP, 0) > 0.5; g.HP++ {
+	}
+	for range 6 {
+		a, args := b.Next(g)
+		if err := g.Do(a, args); err != nil {
+			t.Fatal(err)
+		}
+		if g.Player.X > bear.Pos.X {
+			return
+		}
+	}
+	t.Errorf("not past the bear: %v, the bear %v (%s)", g.Player, bear.Pos, b.rule)
 }
 
 // TestBotTunnelAway: four bears next to it against the wall, the bot digs
