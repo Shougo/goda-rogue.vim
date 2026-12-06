@@ -338,3 +338,18 @@ func TestBigMine(t *testing.T) {
 		t.Errorf("monster HP %d, want 10", m.HP)
 	}
 }
+
+// TestUnseenSpring: a monster the player does not see setting a trap off
+// leaves it unknown (Shougo 2026-12-06: a trap never seen showed); seen,
+// it is found.
+func TestUnseenSpring(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	m := place(g, kind("nezumi1"), Point{r.X + 3, r.Y + 1})
+	tr := trap(g, "otoshiana", m.Pos)
+	tr.Found = false
+	g.Blind = 10
+	g.monsterSprings(m, tr)
+	if tr.Found {
+		t.Error("found unseen")
+	}
+}

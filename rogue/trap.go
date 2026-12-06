@@ -357,7 +357,11 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 			g.sayf(format, args...)
 		}
 	}
-	t.Found = true
+	// (Found only when seen: Shougo 2026-12-06, a trap the player never
+	// saw showed.)
+	if g.Visible(t.Pos) {
+		t.Found = true
+	}
 	say("%sは%sを踏んだ！", m.Name, t.Def.Name)
 	n := t.Def.Strength
 	switch t.Def.Effect {
