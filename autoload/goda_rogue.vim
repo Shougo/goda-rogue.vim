@@ -722,16 +722,17 @@ function! goda_rogue#do(action, ...) abort
 endfunction
 
 " Play again the floor the run over was lost on, or that of the replay
-" being watched, from the arrival there: by a bot ({who} "careful", the
-" default, or "reckless"), which plays it by itself as goda_rogue#bot_play()
-" does, or by the player ("human").  No handing over; through the floor,
-" the run is over.  Its replay goes on from that of the run.
-function! goda_rogue#retry_floor(who = 'careful') abort
+" being watched, from the arrival there, or {before} turns before its end
+" (the turn watched): by a bot ({who} "careful", the default, or
+" "reckless"), which plays it by itself as goda_rogue#bot_play() does, or
+" by the player ("human").  No handing over; through the floor, the run is
+" over.  Its replay goes on from that of the run.
+function! goda_rogue#retry_floor(who = 'careful', before = 0) abort
   if &filetype !=# 'goda-rogue'
     return
   endif
   try
-    let screen = s:request('retry_floor', #{bot: a:who,
+    let screen = s:request('retry_floor', #{bot: a:who, before: a:before,
           \ interval: get(g:, 'goda_rogue#replay_interval', 300),
           \ keep: get(g:, 'goda_rogue#kept_replays', 50)}, s:size())
   catch

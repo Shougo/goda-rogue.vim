@@ -487,10 +487,12 @@ goda_rogue#bot_play([{style}])
 		"human"), and the record of the run shows [Bot].
 
                                                     *goda_rogue#retry_floor()*
-goda_rogue#retry_floor([{who}])
+goda_rogue#retry_floor([{who} [, {before}]])
 		Play again the floor the run over was lost on, or that of
 		the replay being watched (as far as it is watched), from the
-		arrival there, to see whether it was lost for sure: by a
+		arrival there, or {before} turns before the end (the turn
+		watched; the last action done by then, not before the
+		arrival), to see whether it was lost for sure: by a
 		bot ({who} "careful", the default, or "reckless"), which
 		plays it by itself as |goda_rogue#bot_play()|, or by the
 		player ("human").  No handing over: neither the bot nor the

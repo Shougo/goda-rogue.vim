@@ -96,3 +96,35 @@ func TestRetryWatched(t *testing.T) {
 		t.Errorf("depth %d, retry %d, watching %v, turn %d", g.Depth, g.Retry, p.watching != nil, g.Turn)
 	}
 }
+
+// TestRetryBefore: a floor played again a few turns before the end of the
+// run, not before the arrival there (Shougo 2026-12-07).
+func TestRetryBefore(t *testing.T) {
+	p := New()
+	dir := t.TempDir()
+	t.Cleanup(p.stop)
+	path := filepath.Join(dir, "last.replay")
+	size := map[string]any{"width": 80, "height": 24}
+	start := func() {
+		request(t, p, "start", map[string]any{"dungeon": "cave", "seed": "retry", "replay": path, "debug": true}, size)
+		request(t, p, "do", "debug", []any{"invincible"}, size)
+		request(t, p, "do", "debug", []any{"floor", "2"}, size)
+		for range 8 {
+			request(t, p, "do", "wait", []any{}, size)
+		}
+		p.game.Invincible = false
+		p.game.end(false, "テストで倒れた")
+	}
+	start()
+	end := p.game.Turn
+	request(t, p, "retry_floor", map[string]any{"bot": "human", "before": 3, "replay": path}, size)
+	if g := p.game; g.Turn != end-3 || g.Depth != 2 || g.Over != "" {
+		t.Errorf("turn %d (end %d), depth %d, over %q", g.Turn, end, g.Depth, g.Over)
+	}
+	// Before the arrival: at the arrival.
+	start()
+	request(t, p, "retry_floor", map[string]any{"bot": "human", "before": 100, "replay": path}, size)
+	if g := p.game; g.Turn != 0 || g.Depth != 2 {
+		t.Errorf("turn %d, depth %d", g.Turn, g.Depth)
+	}
+}

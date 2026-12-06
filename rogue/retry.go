@@ -15,38 +15,47 @@ import (
 // the floor, the run is over (Game.Retry). Its replay goes on from the
 // replay of the run, the actions to the arrival.
 
-// arrivalActions returns how many of the actions of rp the run took to
-// arrive on the floor depth, by playing it in d.
-func arrivalActions(rp *Replay, d *Dungeon, depth int) (int, error) {
+// retryActions returns how many of the actions of rp the run took to
+// arrive on the floor depth, by playing it in d; with from > 0, those
+// done by the turn from too, if it is later (Shougo 2026-12-07: a few
+// turns before the run was lost).
+func retryActions(rp *Replay, d *Dungeon, depth, from int) (int, error) {
 	g, err := rp.NewReplayGame(d)
 	if err != nil {
 		return 0, err
 	}
-	if g.Depth == depth {
-		return 0, nil
-	}
+	n, arrived := 0, g.Depth == depth
 	for i, a := range rp.Actions {
+		if arrived && (from <= 0 || g.Turn > from) {
+			break
+		}
 		if err := g.replayAction(a); err != nil {
 			return 0, err
 		}
-		if g.Depth == depth {
-			return i + 1, nil
+		switch {
+		case !arrived && g.Depth == depth:
+			arrived, n = true, i+1
+		case arrived && g.Depth == depth && g.Turn <= from && g.Over == "":
+			n = i + 1
 		}
 	}
-	return 0, fmt.Errorf("the run never arrived on %dF", depth)
+	if !arrived {
+		return 0, fmt.Errorf("the run never arrived on %dF", depth)
+	}
+	return n, nil
 }
 
-// RetryFloor returns the run of rp at its arrival on the floor depth,
-// replayed in d, to play the floor again, and the replay of its actions
-// to there, as Continue.
-func RetryFloor(rp *Replay, d *Dungeon, depth int) (*Game, *Replay, error) {
-	n, err := arrivalActions(rp, d, depth)
+// RetryFloor returns the run of rp at its arrival on the floor depth, or
+// by the turn from if later (0: the arrival), replayed in d, to play the
+// floor again, and the replay of its actions to there, as Continue.
+func RetryFloor(rp *Replay, d *Dungeon, depth, from int) (*Game, *Replay, error) {
+	n, err := retryActions(rp, d, depth, from)
 	if err != nil {
 		return nil, nil, err
 	}
 	to := *rp
 	to.Actions = rp.Actions[:n]
-	g, from, err := Continue(&to, d, 0)
+	g, rest, err := Continue(&to, d, 0)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -54,7 +63,7 @@ func RetryFloor(rp *Replay, d *Dungeon, depth int) (*Game, *Replay, error) {
 	// the player's showed [Bot], of the bot that lost it.)
 	g.Retry, g.Botted = depth, false
 	g.sayf("%dF をやりなおす（%dターン）。", depth, g.Turn)
-	return g, from, nil
+	return g, rest, nil
 }
 
 // RetryOptions are the options of a floor played again.
@@ -63,6 +72,10 @@ type RetryOptions struct {
 	// on by itself an action every Interval milliseconds) or "human".
 	Bot      string `json:"bot"`
 	Interval int    `json:"interval"`
+	// Before is how many turns before the end of the run (or the turn of
+	// the replay watched) it starts; 0, or before the arrival on the
+	// floor: at the arrival.
+	Before int `json:"before"`
 	// Replay and Keep are as in StartOptions.
 	Replay string `json:"replay"`
 	Keep   int    `json:"keep"`
@@ -102,7 +115,11 @@ func (p *Plugin) handleRetryFloor(ctx context.Context, h sdk.Host, params []any)
 	if err != nil {
 		return nil, fmt.Errorf("dungeon %q: %w", rp.Dungeon, err)
 	}
-	g, from, err := RetryFloor(rp, d, depth)
+	from := 0
+	if opts.Before > 0 {
+		from = max(p.game.Turn-opts.Before, 0)
+	}
+	g, fromRp, err := RetryFloor(rp, d, depth, from)
 	if err != nil {
 		return nil, fmt.Errorf("retry_floor: %w", err)
 	}
@@ -111,7 +128,7 @@ func (p *Plugin) handleRetryFloor(ctx context.Context, h sdk.Host, params []any)
 	if err := keepReplay(opts.Replay, opts.Keep); err != nil {
 		return nil, fmt.Errorf("keep the last replay: %w", err)
 	}
-	rec, err := newRecorder(opts.Replay, g, from)
+	rec, err := newRecorder(opts.Replay, g, fromRp)
 	if err != nil {
 		return nil, fmt.Errorf("replay: %w", err)
 	}
