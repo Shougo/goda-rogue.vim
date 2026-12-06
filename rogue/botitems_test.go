@@ -29,8 +29,8 @@ func planned(t *testing.T, id string) string {
 
 // TestBotUsesItems: in danger, the bots throw the grasses of sleep and
 // of confusion (and of fire), drink the grass of warping (of 無敵),
-// read the scrolls of the room (パワーアップ, 同士討ち), and wave the
-// staffs that weaken; not what does not help.
+// drink 韋駄天草, read the scrolls of the room (パワーアップ, 同士討ち),
+// and wave the staffs that weaken; not what does not help.
 func TestBotUsesItems(t *testing.T) {
 	for id, want := range map[string]string{
 		"suimin":     commandThrow,
@@ -40,9 +40,10 @@ func TestBotUsesItems(t *testing.T) {
 		"konranmaki": commandRead,
 		"fukou":      commandWave,
 		"donsoku":    commandWave,
-		"subayasa":   "",
-		"bashogae":   "",
-		"akari":      "",
+		// (Hasted, it strikes twice a turn: Shougo 2026-12-07.)
+		"subayasa": commandDrink,
+		"bashogae": "",
+		"akari":    "",
 		// (2026-12-02: the bots died with these carried, known.)
 		"mutekisou": commandDrink,
 		"kaensou":   commandThrow,
@@ -198,5 +199,26 @@ func TestAffectedCounted(t *testing.T) {
 		if c := fightDeath(g, affected(g, ms, m, e), g.HP, 1); c >= base {
 			t.Errorf("%s: %v, %v without", e, c, base)
 		}
+	}
+}
+
+// TestHasteCounted: hasted, the player kills its enemies sooner: drinking
+// 韋駄天草 lowers the chance of dying (Shougo 2026-12-07).
+func TestHasteCounted(t *testing.T) {
+	g, r := roomGame(t, 9, 5)
+	g.Player = Point{r.X + 4, r.Y + 2}
+	ms := []*Monster{place(g, kind("oni1"), Point{r.X + 5, r.Y + 2}), place(g, kind("oni1"), Point{r.X + 3, r.Y + 2})}
+	g.MaxHP = 200
+	var base float64
+	for g.HP = 5; g.HP < 200; g.HP++ {
+		if base = fightDeath(g, ms, g.HP, 1); base < 0.6 {
+			break
+		}
+	}
+	if c := drinkDeath(g, ms, g.Dungeon.Item("subayasa")); c >= base {
+		t.Errorf("韋駄天草: %v, %v without", c, base)
+	}
+	if g.Hasted != 0 {
+		t.Errorf("hasted %d after", g.Hasted)
 	}
 }

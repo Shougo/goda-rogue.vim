@@ -268,6 +268,18 @@ func fightDeath(g *Game, ms []*Monster, hp, delay int) float64 {
 	foes := make([]foe, len(ms))
 	t := float64(delay)
 	held := heldShare(g, ms)
+	// Hasted, the player acts twice a turn of the monsters' while it lasts
+	// (its actions: Game.endTurn).
+	haste := float64(g.Hasted)
+	turns := func(actions float64) float64 {
+		if actions <= haste {
+			haste -= actions
+			return actions / 2
+		}
+		n := haste/2 + actions - haste
+		haste = 0
+		return n
+	}
 	for i, m := range ms {
 		a := arrival(g, m)
 		first := a + 1
@@ -282,7 +294,7 @@ func fightDeath(g *Game, ms []*Monster, hp, delay int) float64 {
 		if m.Bound > 0 {
 			first = max(first, min(int(start), delay+m.Bound)+1)
 		}
-		t = start + killTurns(g, m)*held
+		t = start + turns(killTurns(g, m)*held)
 		foes[i] = killedFoe(g, m, first, t)
 		// From afar, it attacks before it comes (botfar.go).
 		if f, ok := farFoe(g, m, 0); ok {

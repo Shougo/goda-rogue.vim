@@ -122,6 +122,9 @@ func drinkDeath(g *Game, ms []*Monster, def *ItemDef) float64 {
 		return warpDeath(g, ms)
 	case MagicSleep:
 		return fightDeath(g, ms, g.HP, 1+sleepTurns)
+	case MagicHaste:
+		// (Shougo 2026-12-07: the bots did not count 韋駄天草.)
+		return asIf(&g.Hasted, max(g.Hasted, hasteTurns), func() float64 { return fightDeath(g, ms, g.HP, 1) })
 	}
 	return fightDeath(g, ms, g.HP, 1)
 }
