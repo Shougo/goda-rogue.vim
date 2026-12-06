@@ -146,9 +146,10 @@ func TestBigRoomHouse(t *testing.T) {
 }
 
 // TestBigHouse: the monster house of a big room holds several times what
-// that of a room does: monsters, items and traps.
+// that of a room does: monsters (more than a room's most), items and
+// traps.
 func TestBigHouse(t *testing.T) {
-	g := specialGame(t, "bighouse", func(c *FloorCounts) { c.House, c.BigRoom = 100, 100 })
+	g := specialGame(t, "bighouse", func(c *FloorCounts) { c.House, c.BigRoom, c.BigHouse = 100, 100, 100 })
 	if g.House < 0 || len(g.Level.Rooms) != 1 {
 		t.Fatalf("house %d, %d rooms", g.House, len(g.Level.Rooms))
 	}
@@ -158,7 +159,23 @@ func TestBigHouse(t *testing.T) {
 			house++
 		}
 	}
-	if house < 10 || house > houseMonsters || len(g.Items) < 24 || len(g.Traps) < 12 {
+	if house <= houseMonsters || house > bigHouseMonsters || len(g.Items) < 24 || len(g.Traps) < 12 {
 		t.Errorf("%d monsters of the house, %d items, %d traps", house, len(g.Items), len(g.Traps))
+	}
+}
+
+// TestBotLeavesBigHouse: on a floor of one big room that is a monster
+// house, the careful bot makes for the stairs it sees (Shougo 2026-12-07).
+func TestBotLeavesBigHouse(t *testing.T) {
+	g := specialGame(t, "bighouse", func(c *FloorCounts) { c.House, c.BigRoom, c.BigHouse = 100, 100, 100 })
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	for _, m := range g.Monsters {
+		m.Dozing = true
+	}
+	b := NewBot(BotCareful, 1)
+	if a, _ := b.Next(g); b.rule != "大部屋ハウスから降りる" {
+		t.Errorf("%s: %s", a, b.rule)
 	}
 }

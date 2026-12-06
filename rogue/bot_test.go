@@ -468,9 +468,18 @@ func TestBotRestsInRoom(t *testing.T) {
 	if a, _ := b.rest(g); a != "move" {
 		t.Fatalf("in a corridor: %s", a)
 	}
-	g.Player = Point{g.Level.Rooms[0].X + 1, g.Level.Rooms[0].Y + 1}
+	// (A plain tile of a room: not water, nor by a shop.)
+	for _, r := range g.Level.Rooms {
+		for y := r.Y + 1; y < r.Y+r.H-1; y++ {
+			for x := r.X + 1; x < r.X+r.W-1; x++ {
+				if p := (Point{x, y}); g.Level.At(p) == TileRoom && !g.inShop(p) && !b.keepersNear(g)[p] {
+					g.Player = p
+				}
+			}
+		}
+	}
 	if a, _ := b.rest(g); a != "wait" {
-		t.Fatalf("in a room: %s", a)
+		t.Fatalf("in a room at %v: %s", g.Player, a)
 	}
 }
 

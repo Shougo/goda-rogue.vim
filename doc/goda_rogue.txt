@@ -1772,8 +1772,11 @@ The built-in dungeons:
 				(as a scroll of light does), 暗い only around
 				it; and the chances (percent, optional) of a
 				floor of one big room (大部屋), of a maze
-				(迷路), of a monster house (モンスターハウス),
-				of a shop (店), and of waterways in the
+				(迷路), of a monster house (モンスターハウス;
+				on a floor of one big room 大部屋ハウス, as
+				モンスターハウス without it: a big room's has
+				up to 24 monsters), of a shop (店), and of
+				waterways in the
 				rooms (水路: a pond, or an island of three
 				items and a trap of warp in a ring of water);
 				the traps a monster house adds in its room

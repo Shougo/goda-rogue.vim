@@ -389,6 +389,11 @@ func GenerateBigRoom() *Level {
 	return l
 }
 
+// big says whether the floor is one big room (GenerateBigRoom).
+func (l *Level) big() bool {
+	return len(l.Rooms) == 1 && !l.Maze && l.Rooms[0].W == MapWidth-6 && l.Rooms[0].H == MapHeight-6
+}
+
 // mazeRooms is how many small rooms a maze has, where things are put.
 const mazeRooms = 4
 

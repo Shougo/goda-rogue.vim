@@ -436,7 +436,13 @@ func (g *Game) populate(rng *rand.Rand, rooms []int, start int) {
 		g.Items = append(g.Items, g.newItem(rng, p))
 	}
 	g.islandWarp(isles[min(len(isles), island):])
-	if c.House > 0 && rng.IntN(100) < c.House {
+	house := c.House
+	if g.Level.big() {
+		// (Shougo 2026-12-07: a big room was thought a monster house
+		// always; as Shiren's, it is one more often.)
+		house = c.BigHouse
+	}
+	if house > 0 && rng.IntN(100) < house {
 		g.fillHouse(rng, rooms, start)
 	}
 	if c.Shop > 0 && rng.IntN(100) < c.Shop {

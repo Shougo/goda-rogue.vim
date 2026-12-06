@@ -64,7 +64,7 @@ func (g *Game) newItemOf(rng *rand.Rand, def *ItemDef, pos Point) *Item {
 // asleep, items, and more traps (as in Shiren: a danger, and a help to a
 // player who knows it). It is not the room where the player starts,
 // unless it is the only one (a big room). The bigger the room, the more
-// of each, up to a most: a big room holds some 20 monsters, 35 items and
+// of each, up to a most: a big room holds some 30 monsters, 35 items and
 // 20 traps with those of the floor.
 func (g *Game) fillHouse(rng *rand.Rand, rooms []int, start int) {
 	var candidates []int
@@ -87,7 +87,11 @@ func (g *Game) stockHouse(rng *rand.Rand, i int, traps bool) {
 	r := g.Level.Rooms[i]
 	area := r.W * r.H
 	d := g.Dungeon
-	for range min(max(area/5, 5), houseMonsters) {
+	most := houseMonsters
+	if g.Level.big() {
+		most = bigHouseMonsters
+	}
+	for range min(max(area/5, 5), most) {
 		p := g.randomTile(rng, i)
 		if !g.free(p) || chebyshev(p, g.Player) <= 2 {
 			continue
@@ -121,14 +125,16 @@ func (g *Game) stockHouse(rng *rand.Rand, i int, traps bool) {
 	}
 }
 
-// The most a monster house adds to its room: monsters and items; and its
-// traps, those of a room for every houseTrapArea tiles, houseTrapTimes
-// times at most.
+// The most a monster house adds to its room: monsters (in a big room
+// more: 14 over its 1800 tiles were too few to look a monster house,
+// Shougo 2026-12-07) and items; and its traps, those of a room for every
+// houseTrapArea tiles, houseTrapTimes times at most.
 const (
-	houseMonsters  = 14
-	houseItems     = 30
-	houseTrapArea  = 100
-	houseTrapTimes = 3
+	houseMonsters    = 14
+	bigHouseMonsters = 24
+	houseItems       = 30
+	houseTrapArea    = 100
+	houseTrapTimes   = 3
 )
 
 // enterHouse tells the player it is in the monster house, the first time.

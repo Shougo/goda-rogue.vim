@@ -597,8 +597,9 @@ type FloorCounts struct {
 	// in its room (ハウスの罠, optional: none).
 	MinHouseTrap, MaxHouseTrap int
 	// BigRoom and Maze are the chances (percent) of a floor of one big
-	// room, of a maze; House the chance of a monster house.
-	BigRoom, Maze, House int
+	// room, of a maze; House the chance of a monster house, BigHouse that
+	// on a floor of one big room (大部屋ハウス, optional: as House).
+	BigRoom, Maze, House, BigHouse int
 	// Shop is the chance (percent) of a shop.
 	Shop int
 	// Water is the chance (percent) of waterways in the rooms (a pond, an
@@ -1591,6 +1592,10 @@ func (l *loader) loadFloors() {
 			return n
 		}
 		c.BigRoom, c.Maze, c.House = percent("大部屋"), percent("迷路"), percent("モンスターハウス")
+		c.BigHouse = c.House
+		if _, ok := row.cols["大部屋ハウス"]; ok {
+			c.BigHouse = percent("大部屋ハウス")
+		}
 		c.Shop, c.Water = percent("店"), percent("水路")
 		c.Pillars, c.WholeWater = percent("柱"), percent("水路全体")
 		if v, ok := row.cols["キラキラ壁"]; ok && v != "-" {

@@ -183,6 +183,42 @@ func (b *Bot) stairs(g *Game, p Point) bool {
 	return g.stairsAt(p) && g.IsSeen(p)
 }
 
+// leaveBigHouse heads for the stairs it sees, and goes down, on a floor of
+// one big room that is a monster house: its monsters wake about the
+// player one by one, the stairs in sight; a player leaves before they
+// surround it (Shougo 2026-12-07: they took the careful bot's runs of the
+// cave from 88% to 78%). The careful bot only; a danger answered first.
+func (b *Bot) leaveBigHouse(g *Game) (string, []string) {
+	if b.Style != BotCareful || g.House < 0 || !g.Level.big() || !b.seesStairs(g) {
+		return "", nil
+	}
+	action, args := b.toStairs(g)
+	if action != "move" {
+		return action, args
+	}
+	// A monster in the way (asleep, say: the bot tried the step on and
+	// on): round it, a step no farther from the stairs; else at it.
+	step := g.Player.Add(Directions[args[0]])
+	m := g.MonsterAt(step)
+	if m == nil || m.Ally {
+		return action, args
+	}
+	best, far := "", chebyshev(g.Player, g.Stairs)
+	for _, name := range clockwise {
+		q := g.Player.Add(Directions[name])
+		if d := chebyshev(q, g.Stairs); d <= far && g.Level.At(q).Walkable() && !g.occupied(q) && g.clearFrom(g.Player, Directions[name]) && g.foundTrapAt(q) == nil {
+			best, far = name, d
+		}
+	}
+	if best != "" {
+		return "move", []string{best}
+	}
+	if g.Facing != args[0] {
+		return "turn", args
+	}
+	return "attack", nil
+}
+
 // seesStairs says whether the bot has seen stairs, or what looks like
 // them.
 func (b *Bot) seesStairs(g *Game) bool {

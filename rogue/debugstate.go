@@ -485,6 +485,9 @@ func (g *Game) stateItem(fields []string, p Point) (*Item, error) {
 	def := g.Dungeon.Item(fields[0])
 	it := g.newItemOf(g.rng, def, p)
 	it.Cursed, it.Blessed, it.Upgrade, it.Mimic = false, false, 0, nil
+	// (Nor a relic rolled: its seals and slots came back where the
+	// state had none, with the floors of 2026-12-07.)
+	it.Relic, it.RelicBonus, it.MoreSlots, it.Seals = 0, 0, 0, nil
 	for _, a := range fields[1:] {
 		k, v, _ := strings.Cut(a, "=")
 		num := func() (int, error) { return strconv.Atoi(v) }
