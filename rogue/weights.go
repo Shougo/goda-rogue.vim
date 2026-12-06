@@ -38,18 +38,7 @@ func (l *loader) loadWeights(d *Dungeon) {
 			l.errorf(row.file, row.n, "倍率: want N, N/M or a decimal, not %q", row.cols["倍率"])
 			continue
 		}
-		times := func(w int) int {
-			if w <= 0 {
-				return w
-			}
-			r := new(big.Rat).Mul(rate, new(big.Rat).SetInt64(int64(w)))
-			// (Rounded half up.)
-			n := new(big.Int).Quo(new(big.Int).Add(new(big.Int).Mul(r.Num(), big.NewInt(2)), r.Denom()), new(big.Int).Mul(r.Denom(), big.NewInt(2)))
-			if rate.Sign() > 0 {
-				return max(int(n.Int64()), 1)
-			}
-			return 0
-		}
+		times := func(w int) int { return rateTimes(rate, w) }
 		target, found := row.cols["対象"], false
 		if row.cols["表"] == guaranteedTable {
 			// The guaranteed items: left out only (Shougo 2026-12-06: a

@@ -1115,9 +1115,9 @@ The built-in dungeons:
 		floors in 20 (縮尺 3), monsters of the four ranks, a level
 		for a third of the EXP, every item known and none cursed,
 		more gear upgraded (修正値), the scrolls of upgrade and
-		the pots of 合成 more likely (weights.txt), for the
-		skilled.  Its
-		courses (10F, 20F) start as those of ゴーゴー洞窟.
+		the pots of 合成 more likely (weights.txt), the monsters
+		of rank 2 stronger (strengths.txt), for the skilled.
+		Its courses (10F, 20F) start as those of ゴーゴー洞窟.
 
 	header.txt		The name (名前), the description (説明) and
 				the number of floors (階数): key<TAB>value.
@@ -1687,6 +1687,13 @@ The built-in dungeons:
 				its tables: >
 					床	巻物	2
 					敵	ランク4	1/2
+<	strengths.txt		The numbers of the monsters changed by
+				rates (optional), a table: 対象 (a monster
+				or ランクN), HP, 攻撃, 防御 (rates as in
+				weights.txt; - for none).  For a dungeon
+				with a base, without copying its
+				monsters.txt: >
+					ランク2	13/10	13/10	-
 <	guaranteed_items.txt	Items that surely appear (optional), a
 				table: each row puts the item (ID) on one
 				floor of 開始 to 終了, the seed decides

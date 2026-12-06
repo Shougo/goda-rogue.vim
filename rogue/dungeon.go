@@ -943,6 +943,7 @@ func (l *loader) load() {
 	l.loadRules()
 	l.loadGrowth()
 	l.loadMonsters()
+	l.loadStrengths(l.d)
 	l.loadSeals()
 	l.loadItems()
 	l.loadFakeNames()
