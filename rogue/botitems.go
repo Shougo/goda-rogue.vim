@@ -107,17 +107,23 @@ func drinkDeath(g *Game, ms []*Monster, def *ItemDef) float64 {
 			return fightDeath(g, ms, g.HP+growth[g.PlayerLevel-1].HP, 1)
 		}
 	case MagicWarp:
-		var foes []foe
-		for _, m := range ms {
-			if arrival(g, m) == 0 {
-				foes = append(foes, foe{hitDamages(g, m), 1, 1, m, 0})
-			}
-		}
-		return deathDP(g, g.HP, foes)
+		return warpDeath(g, ms)
 	case MagicSleep:
 		return fightDeath(g, ms, g.HP, 1+sleepTurns)
 	}
 	return fightDeath(g, ms, g.HP, 1)
+}
+
+// warpDeath is the chance of dying of a warp away from ms: the turn of
+// it, the hits of those next to the player only.
+func warpDeath(g *Game, ms []*Monster) float64 {
+	var foes []foe
+	for _, m := range ms {
+		if arrival(g, m) == 0 {
+			foes = append(foes, foe{hitDamages(g, m), 1, 1, m, 0})
+		}
+	}
+	return deathDP(g, g.HP, foes)
 }
 
 // throwDeath is the chance after throwing a grass of the kind def at m,
@@ -163,6 +169,11 @@ func readDeath(g *Game, ms []*Monster, def *ItemDef) float64 {
 		}), g.HP, 1)
 	}
 	switch def.Effect {
+	case EffectLost:
+		// A warp anywhere on the floor (Shougo 2026-12-07: the bot,
+		// sure to die, did not read it among the monsters of a
+		// monster house).
+		return warpDeath(g, ms)
 	case EffectPowerUp:
 		return asIf(&g.PowerUp, max(g.PowerUp, def.Strength), func() float64 { return fightDeath(g, ms, g.HP, 1) })
 	case EffectBind:

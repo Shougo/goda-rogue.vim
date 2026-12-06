@@ -1535,3 +1535,19 @@ func TestPickAnswerRounding(t *testing.T) {
 		t.Errorf("picked %v", p)
 	}
 }
+
+// TestBotReadsLost: sure to die fighting, the bot reads its scroll of 迷子
+// to warp away (Shougo 2026-12-07: it did not count the warp).
+func TestBotReadsLost(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	b := NewBot(BotCareful, 1)
+	g.Player = Point{r.X + 1, r.Y + 1}
+	m := place(g, kind("nezumi2"), Point{r.X + 2, r.Y + 1})
+	m.HP, m.MaxHP, m.Attack = 999, 999, 99
+	g.Inventory = nil
+	g.HP = 20
+	lost := carry(g, "maigo", 0)
+	if a, _ := b.Next(g); a != "inventory" || b.plan[0].item != lost {
+		t.Errorf("%s %+v", a, b.plan)
+	}
+}
