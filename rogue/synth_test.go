@@ -152,3 +152,21 @@ func TestSwallowRankDown(t *testing.T) {
 		t.Errorf("items %v, seals %v", g.Items, sword.Seals)
 	}
 }
+
+// TestSwallowSure: what is thrown at a monster of synthesis with room
+// never misses (Shougo 2026-12-06); full, it may.
+func TestSwallowSure(t *testing.T) {
+	g, m := synthGame(t, "gou2")
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.PlayerThrowRate = 0 })
+	sword := carry(g, "katana", 0)
+	command(t, g, sword, commandThrow)
+	if !slices.Equal(m.belly, []*Item{sword}) {
+		t.Fatalf("belly %v, %q", m.belly, g.Message)
+	}
+	m.swallowed = 9
+	grass := carry(g, "yakusou", 0)
+	command(t, g, grass, commandThrow)
+	if !strings.Contains(g.Message, "当たらなかった") {
+		t.Errorf("full: %q", g.Message)
+	}
+}
