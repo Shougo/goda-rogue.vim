@@ -3,6 +3,7 @@ package rogue
 import (
 	"errors"
 	"io/fs"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"slices"
@@ -297,6 +298,18 @@ func TestDungeonErrors(t *testing.T) {
 		{"cracking grass", func(m fstest.MapFS) {
 			m["items.txt"].Data = append(m["items.txt"].Data, "x\t草\tx\t草\t0\t-\t5\t-\t-\t0\t0\n"...)
 		}, `ひび: only bracelets`},
+		{"bad upgrades", func(m fstest.MapFS) {
+			m["rules.txt"].Data = append(m["rules.txt"].Data, "修正値\t0:14 x:1\n"...)
+		}, `修正値: want value:weight`},
+		{"weights of no table", func(m fstest.MapFS) {
+			m["weights.txt"] = &fstest.MapFile{Data: []byte("表\t対象\t倍率\nなし\t巻物\t2\n")}
+		}, `表: no item table "なし"`},
+		{"weights of nothing", func(m fstest.MapFS) {
+			m["weights.txt"] = &fstest.MapFile{Data: []byte("表\t対象\t倍率\n敵\tnobody\t2\n")}
+		}, `対象: "nobody" is not in 敵`},
+		{"bad rate", func(m fstest.MapFS) {
+			m["weights.txt"] = &fstest.MapFile{Data: []byte("表\t対象\t倍率\n床\t巻物\t-1\n")}
+		}, `倍率: want`},
 		{"bad EXP rate", func(m fstest.MapFS) {
 			m["rules.txt"].Data = append(m["rules.txt"].Data, "経験値の倍率\t1/0\n"...)
 		}, `経験値の倍率: want N or N/M`},
@@ -368,5 +381,58 @@ func TestLingering(t *testing.T) {
 	d.FloorRows[0].SpawnTurns, d.FloorRows[0].MaxMonsters = 7, 30
 	if turns, most := d.lingering(d.FloorRows[0].First); turns != 7 || most != 30 {
 		t.Errorf("floors: %d, %d", turns, most)
+	}
+}
+
+// TestWeights: weights.txt changes the weights of a kind, an item, a
+// monster and a rank by a rate; rules.txt 修正値 the upgrade values.
+func TestWeights(t *testing.T) {
+	m := copyFS(t)
+	m["weights.txt"] = &fstest.MapFile{Data: []byte("表\t対象\t倍率\n床\t巻物\t2\n床\tonigiri\t1/3\n敵\tnezumi1\t0.5\n敵\tランク2\t3\n")}
+	m["rules.txt"].Data = append(m["rules.txt"].Data, "修正値\t-1:0 0:1 3:1\n"...)
+	d, err := LoadDungeon(m, "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cv := cave()
+	weight := func(d *Dungeon, f func(*Dungeon) []int) []int { return f(d) }
+	cats := func(d *Dungeon) []int {
+		var ws []int
+		for _, r := range d.ItemTable("床").Categories {
+			if r.Category == CategoryScroll {
+				ws = append(ws, r.Weight)
+			}
+		}
+		return ws
+	}
+	got, base := weight(d, cats), weight(cv, cats)
+	for i := range base {
+		if got[i] != base[i]*2 {
+			t.Errorf("巻物: %v, base %v", got, base)
+			break
+		}
+	}
+	for i, r := range d.ItemTable("床").Items {
+		if b := cv.ItemTable("床").Items[i]; r.ID == "onigiri" && r.Weight != max((b.Weight+1)/3, 1) {
+			t.Errorf("onigiri: %d, base %d", r.Weight, b.Weight)
+		}
+	}
+	for i, r := range d.MonsterRows {
+		b, def := cv.MonsterRows[i], d.Monster(r.ID)
+		switch {
+		case r.ID == "nezumi1" && r.Weight != max((b.Weight+1)/2, 1):
+			t.Errorf("nezumi1: %d, base %d", r.Weight, b.Weight)
+		case def.Rank == 2 && r.Weight != b.Weight*3:
+			t.Errorf("%s: %d, base %d", r.ID, r.Weight, b.Weight)
+		}
+	}
+	if want := []upgradeWeight{{0, 1}, {3, 1}, {-1, 0}}; !slices.Equal(d.Rules.Upgrades, want) {
+		t.Errorf("upgrades %v", d.Rules.Upgrades)
+	}
+	rng := rand.New(rand.NewPCG(1, 2))
+	for range 100 {
+		if u := rollUpgrade(rng, d.Rules.Upgrades); u != 0 && u != 3 {
+			t.Fatalf("upgrade %d", u)
+		}
 	}
 }

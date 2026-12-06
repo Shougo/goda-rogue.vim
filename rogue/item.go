@@ -186,20 +186,29 @@ func (g *Game) describe(it *Item) string {
 }
 
 // rollUpgrade returns the upgrade value of a weapon or a shield found on
-// the floor (provisional, until it is data): mostly 0.
-func rollUpgrade(rng *rand.Rand) int {
-	switch n := rng.IntN(20); {
-	case n < 14:
-		return 0
-	case n < 17:
-		return 1
-	case n < 18:
-		return 2
-	case n < 19:
-		return 3
+// the floor, by the weights upgrades (rules.txt 修正値): mostly 0.
+func rollUpgrade(rng *rand.Rand, upgrades []upgradeWeight) int {
+	total := 0
+	for _, u := range upgrades {
+		total += u.weight
 	}
-	return -1
+	n := rng.IntN(total)
+	for _, u := range upgrades {
+		if n < u.weight {
+			return u.value
+		}
+		n -= u.weight
+	}
+	return 0
 }
+
+// upgradeWeight is how likely a weapon or a shield is made with the
+// upgrade value (rules.txt 修正値).
+type upgradeWeight struct{ value, weight int }
+
+// defaultUpgrades are the weights of the upgrade values without rules.txt
+// 修正値: +0 14, +1 3, +2 1, +3 1, -1 1 (of 20).
+var defaultUpgrades = []upgradeWeight{{0, 14}, {1, 3}, {2, 1}, {3, 1}, {-1, 1}}
 
 // Prompt is a choice the game asks the player for: the Vim script shows
 // it with the editor's selection UI, and answers with the "choose" action

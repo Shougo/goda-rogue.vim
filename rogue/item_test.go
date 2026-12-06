@@ -270,7 +270,7 @@ func TestUpgradeRoll(t *testing.T) {
 	rng := rand.New(rand.NewPCG(3, 4))
 	seen := map[int]bool{}
 	for range 1000 {
-		seen[rollUpgrade(rng)] = true
+		seen[rollUpgrade(rng, defaultUpgrades)] = true
 	}
 	for _, n := range []int{-1, 0, 1, 2, 3} {
 		if !seen[n] {

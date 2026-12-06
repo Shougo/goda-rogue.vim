@@ -171,6 +171,10 @@ type Rules struct {
 	// MaxAllies is how many allies the player has at most (rules.txt
 	// 仲間の上限, 3 without it).
 	MaxAllies int
+	// Upgrades are the weights of the upgrade values of the weapons and
+	// shields made (rules.txt 修正値, Shougo 2026-12-06: by dungeon;
+	// defaultUpgrades without it).
+	Upgrades []upgradeWeight
 	// EXPRate is N/M of rules.txt 経験値の倍率 (Shougo 2026-12-06: for
 	// ゴーゴー洞窟, the cave's growth for half the EXP): the EXP of each
 	// level of the growth tables times it (1/1 without it).
@@ -996,7 +1000,7 @@ func (l *loader) loadRules() {
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
 		"超過攻撃", "超過防御", "特殊モンスターハウス", "特殊モンスターハウス（巻物）",
 		"深さ補正開始", "深さ補正", "深さ補正の間隔", "深さ補正の対象",
-		"隠れた道具", "隠れた罠", "階で物忘れ", "道具の識別", "草の満腹度", "経験値の倍率",
+		"隠れた道具", "隠れた罠", "階で物忘れ", "道具の識別", "草の満腹度", "経験値の倍率", "修正値",
 	}
 	rk := l.keys("rules.txt", known)
 	// extra_rules.txt (optional) overrides keys of rules.txt: a dungeon on
@@ -1080,6 +1084,10 @@ func (l *loader) loadRules() {
 	r.Debug = l.keyFlag(rk, "デバッグ", "可", "不可", false)
 	r.AllKnown = l.keyFlag(rk, "道具の識別", "済み", "未識別", false)
 	r.GrassFullness = l.optInt(rk, "草の満腹度", 0, defaultGrassFullness)
+	r.Upgrades = defaultUpgrades
+	if ln, ok := rk["修正値"]; ok {
+		r.Upgrades = l.upgrades(ln)
+	}
 	r.EXPRate = [2]int{1, 1}
 	if ln, ok := rk["経験値の倍率"]; ok {
 		a, b, frac := strings.Cut(ln.fields[1], "/")
@@ -1452,6 +1460,7 @@ func (l *loader) loadTables() {
 	// Shopkeepers and guards are not monsters of the floors.
 	d.MonsterRows = l.appearance("monster_table.txt", func(id string) bool { m := d.Monster(id); return m != nil && m.Kind == "" })
 	l.loadItemTables(d)
+	l.loadWeights(d)
 	l.loadHouses(d)
 	l.checkDrops(d)
 	if _, err := fs.Stat(l.fsys, "guaranteed_items.txt"); err == nil {
@@ -1885,4 +1894,38 @@ func (l *loader) checkDrops(d *Dungeon) {
 			l.errorf(m.Drop.file, m.Drop.line, "落とし物: no item %q (want 道具, お金, なし, a kind of items or the ID of an item)", m.Drop.What)
 		}
 	}
+}
+
+// upgrades reads rules.txt 修正値: value:weight, by spaces, as
+// "0:14 1:3 2:1 3:1 -1:1" (the default); those of 0 and up first, then
+// those below (the order of the draws).
+func (l *loader) upgrades(ln line) []upgradeWeight {
+	var us []upgradeWeight
+	for _, f := range strings.Fields(strings.Join(ln.fields[1:], " ")) {
+		v, w, ok := strings.Cut(f, ":")
+		n, err1 := strconv.Atoi(v)
+		m, err2 := strconv.Atoi(w)
+		if !ok || err1 != nil || err2 != nil || m < 0 || slices.ContainsFunc(us, func(u upgradeWeight) bool { return u.value == n }) {
+			l.errorf("rules.txt", ln.n, "修正値: want value:weight by spaces, as 0:14 1:3 -1:1, not %q", f)
+			return defaultUpgrades
+		}
+		us = append(us, upgradeWeight{n, m})
+	}
+	slices.SortStableFunc(us, func(a, b upgradeWeight) int {
+		if (a.value >= 0) != (b.value >= 0) {
+			if a.value >= 0 {
+				return -1
+			}
+			return 1
+		}
+		if a.value >= 0 {
+			return a.value - b.value
+		}
+		return b.value - a.value
+	})
+	if !slices.ContainsFunc(us, func(u upgradeWeight) bool { return u.weight > 0 }) {
+		l.errorf("rules.txt", ln.n, "修正値: no weight")
+		return defaultUpgrades
+	}
+	return us
 }

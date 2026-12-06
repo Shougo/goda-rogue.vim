@@ -43,7 +43,7 @@ func (g *Game) newItemOf(rng *rand.Rand, def *ItemDef, pos Point) *Item {
 		lo, hi := goldPile(g.Depth)
 		it.Amount = between(rng, lo, hi)
 	case it.upgradable():
-		it.Upgrade = rollUpgrade(rng)
+		it.Upgrade = rollUpgrade(rng, g.Dungeon.Rules.Upgrades)
 		g.rollRelic(rng, it)
 	case def.Category == CategoryPot:
 		it.Charges = between(rng, def.Charges[0], def.Charges[1])
