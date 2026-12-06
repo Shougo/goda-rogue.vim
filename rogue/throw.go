@@ -137,6 +137,10 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 		attack := playerAttack(g.PlayerLevel, g.CurrentStrength())/2 + it.Strength()
 		g.hurt(m, damage(g.rng, attack, m.Defense, r))
 		return true
+	case CategoryStaff:
+		if g.staffHits(it, m) {
+			return true
+		}
 	case CategoryGrass:
 		if it.Cursed {
 			// No effect: it hurts a little, as any other item.
@@ -258,4 +262,40 @@ func (g *Game) land(it *Item, p Point) {
 func (g *Game) dodges(m *Monster) bool {
 	a, ok := m.ability(AbilityDodge)
 	return ok && g.rng.IntN(100) < a.Values[0]
+}
+
+// staffHits is the staff it thrown hitting m: it does to m what its bolt
+// does, with charges or none, and is used up (as in Shiren: Shougo
+// 2026-12-07). A staff whose bolt does nothing to a monster (トンネル,
+// 壁作り, 導き) does not: false, and it hurts m a little, as any other
+// item; nor a cursed one. A monster that magic does not touch takes nothing, the staff used
+// up still.
+func (g *Game) staffHits(it *Item, m *Monster) bool {
+	e := it.Def.Effect
+	if it.Cursed {
+		// (A cursed item thrown does not have its effect.)
+		return false
+	}
+	if e != EffectSwap && e != EffectLeapTo && e != EffectRecruit && !castable(CategoryStaff, MagicEffect(e)) {
+		return false
+	}
+	g.sayf("%sが%sに当たった。", g.Name(it), m.Name)
+	g.identify(it)
+	if magicProof(m) {
+		g.sayf("%sには魔法が効かない！", m.Name)
+		return true
+	}
+	switch e {
+	case EffectSwap:
+		g.swapWith(m)
+	case EffectLeapTo:
+		// To the tile before m, the way it flew.
+		g.leapTo()
+	case EffectRecruit:
+		g.recruitMonster(m)
+	default:
+		g.provoke(m)
+		g.magicOn(m, MagicEffect(e), Directions[g.Facing])
+	}
+	return true
 }

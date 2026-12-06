@@ -103,6 +103,12 @@ func (g *Game) recruit() {
 	if m == nil || g.reflects(m, reflectStaffs) {
 		return
 	}
+	g.recruitMonster(m)
+}
+
+// recruitMonster makes m an ally, if it can be (the staff of 仲間, waved
+// or thrown).
+func (g *Game) recruitMonster(m *Monster) {
 	switch {
 	case m.Ally:
 		g.sayf("%sはもう仲間だ。", m.Name)

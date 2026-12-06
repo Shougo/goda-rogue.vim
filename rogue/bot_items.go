@@ -439,8 +439,16 @@ func useless(g *Game, it *Item) bool {
 		// (botsynth.go) are kept; the others when they hold something.
 		return len(it.Contents) == 0 && !keptPot(g, it)
 	case CategoryStaff:
-		// Waved empty.
-		return it.Known && it.Charges <= 0
+		// Waved empty: kept to throw (game: staffHits), but a kind
+		// known to do nothing thrown.
+		return it.Known && it.Charges <= 0 && g.identified[it.Def.ID] && !throwable(it.Def)
 	}
 	return false
+}
+
+// throwable says whether a staff of def does something thrown at a
+// monster (game: staffHits).
+func throwable(def *ItemDef) bool {
+	e := def.Effect
+	return e == EffectSwap || e == EffectLeapTo || e == EffectRecruit || castable(CategoryStaff, MagicEffect(e))
 }

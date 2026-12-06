@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -280,5 +281,70 @@ func TestShooterBracelet(t *testing.T) {
 	}
 	if !g.identified["shageki"] || !b.used {
 		t.Errorf("identified %v, used %v", g.identified["shageki"], b.used)
+	}
+}
+
+// TestThrowStaff: a staff thrown at a monster does to it what its bolt
+// does, with no charges left, and is gone; one whose bolt does nothing
+// to a monster (トンネル) hurts it a little and falls; so does a cursed
+// one.
+func TestThrowStaff(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.HP, g.MaxHP = 9999, 9999
+	g.Facing = "right"
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.PlayerThrowRate = 100 })
+	g.Player = Point{r.X, r.Y + 1}
+	m := place(g, kind("nezumi1"), Point{r.X + 3, r.Y + 1})
+	m.HP, m.MaxHP = 999, 999
+
+	s := carry(g, "suiminzue", 0)
+	s.Charges, s.Known = 0, true
+	command(t, g, s, commandThrow)
+	if m.Asleep == 0 || slices.Contains(g.Inventory, s) || slices.Contains(g.Items, s) {
+		t.Errorf("asleep %d, the staff carried %v, lying %v: %q", m.Asleep, slices.Contains(g.Inventory, s), slices.Contains(g.Items, s), g.Message)
+	}
+	if !g.identified["suiminzue"] {
+		t.Error("the staff thrown is not known")
+	}
+
+	m.Asleep, m.Dozing = 0, false
+	tu := carry(g, "tonneru", 0)
+	command(t, g, tu, commandThrow)
+	if m.HP == 999 || !slices.Contains(g.Items, tu) {
+		t.Errorf("トンネル: HP %d, lying %v: %q", m.HP, slices.Contains(g.Items, tu), g.Message)
+	}
+
+	cursed := carry(g, "suiminzue", 0)
+	cursed.Cursed = true
+	command(t, g, cursed, commandThrow)
+	if m.Asleep != 0 || !slices.Contains(g.Items, cursed) {
+		t.Errorf("cursed: asleep %d, lying %v", m.Asleep, slices.Contains(g.Items, cursed))
+	}
+
+	// 入れ替え: the player and the monster change places.
+	from, at := g.Player, m.Pos
+	sw := carry(g, "bashogae", 0)
+	command(t, g, sw, commandThrow)
+	if g.Player != at || m.Pos != from {
+		t.Errorf("入れ替え: player %v, monster %v (want %v, %v): %q", g.Player, m.Pos, at, from, g.Message)
+	}
+}
+
+// TestStaffThrowDeath: the bots reckon an empty staff of sleep thrown at
+// the enemy next to the player as a help by the chance it hits; a staff
+// of トンネル as nothing.
+func TestStaffThrowDeath(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.HP, g.MaxHP = 20, 20
+	m := place(g, kind("nezumi4"), Point{r.X + 2, r.Y + 1})
+	g.Player = Point{r.X + 1, r.Y + 1}
+	ms := []*Monster{m}
+	miss := fightDeath(g, ms, g.HP, 1)
+	sleep := staffThrowDeath(g, ms, m, g.Dungeon.Item("suiminzue"))
+	if sleep >= miss {
+		t.Errorf("sleep thrown %v, fighting %v", sleep, miss)
+	}
+	if got := staffThrowDeath(g, ms, m, g.Dungeon.Item("tonneru")); got != miss {
+		t.Errorf("トンネル thrown %v, want %v", got, miss)
 	}
 }

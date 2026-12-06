@@ -761,7 +761,15 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 		}
 	case CategoryStaff:
 		if it.Known && it.Charges == 0 {
-			return nil
+			// Thrown, an empty staff does what its bolt does, if it
+			// hits (game: staffHits).
+			target, chance := b.best(throwAt(near), func(m *Monster) float64 {
+				return meanOf(kinds, func(def *ItemDef) float64 { return staffThrowDeath(g, ms, m, def) })
+			})
+			if target == nil {
+				return nil
+			}
+			return []botAnswer{{cost, chance, it, commandThrow, target, nil, false, ""}}
 		}
 		var answers []botAnswer
 		// At the enemy next to it on which it helps most, for what the
@@ -778,6 +786,18 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 		return answers
 	}
 	return nil
+}
+
+// throwAt are the monsters of near an item is thrown at: not one that
+// sends it back.
+func throwAt(near []*Monster) []*Monster {
+	var at []*Monster
+	for _, m := range near {
+		if !sendsBack(m, reflectAll) {
+			at = append(at, m)
+		}
+	}
+	return at
 }
 
 // staffAt are the monsters of near a staff is waved at: not a mirror (it

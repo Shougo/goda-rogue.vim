@@ -371,6 +371,12 @@ func (g *Game) swapPlaces() {
 		// (Sent back, it changes the player with itself.)
 		return
 	}
+	g.swapWith(m)
+}
+
+// swapWith makes the player and m change places (the staff of 入れ替え,
+// waved or thrown).
+func (g *Game) swapWith(m *Monster) {
 	m.Dozing = false
 	g.provoke(m)
 	if t := g.Level.At(g.Player); !t.Walkable() && !(t == TileWater && m.swims()) {

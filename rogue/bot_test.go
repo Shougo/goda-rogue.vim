@@ -616,10 +616,12 @@ func TestBotTrade(t *testing.T) {
 		t.Fatalf("food on the floor %v, fullness %d, %d carried", slices.Contains(g.Items, food), g.Fullness, len(g.Inventory))
 	}
 
-	// Full: it swaps an empty staff for it, before any grass.
+	// Full: it swaps an empty staff for it, before any grass (one known
+	// to do nothing thrown: an empty staff of a bolt is thrown still).
 	g, b, food = setup()
 	staff := g.Inventory[len(g.Inventory)-1]
-	*staff = Item{Def: g.Dungeon.Item("fukitobashi"), Glyph: "杖", Known: true}
+	*staff = Item{Def: g.Dungeon.Item("tonneru"), Glyph: "杖", Known: true}
+	g.identified["tonneru"] = true
 	g.sortInventory()
 	for range 3 {
 		step(g, b)

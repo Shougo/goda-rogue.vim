@@ -160,6 +160,19 @@ func throwDeath(g *Game, ms []*Monster, m *Monster, def *ItemDef) float64 {
 	return hit*fightDeath(g, affected(g, ms, m, e), g.HP, 1) + (1-hit)*miss
 }
 
+// staffThrowDeath is the chance after throwing a staff of the kind def at
+// m next to the player: if it hits, what its bolt does (waveDeath); a
+// staff whose bolt does nothing to a monster only hurts it a little.
+func staffThrowDeath(g *Game, ms []*Monster, m *Monster, def *ItemDef) float64 {
+	miss := fightDeath(g, ms, g.HP, 1)
+	e := def.Effect
+	if magicProof(m) || m.room() > 0 || e != EffectSwap && e != EffectLeapTo && e != EffectRecruit && !castable(CategoryStaff, MagicEffect(e)) {
+		return miss
+	}
+	hit := throwHit(g)
+	return hit*waveDeath(g, ms, m, def) + (1-hit)*miss
+}
+
 // feedDeath is the chance after throwing food at m next to the player:
 // a hungry ghost hit is gone (feed); another takes a blow of 1 or 2.
 func feedDeath(g *Game, ms []*Monster, m *Monster) float64 {

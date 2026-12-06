@@ -76,7 +76,9 @@ arrows shot, and any item thrown.  Pots hold items: a pot of keeping to take
 them out again, a pot of synthesis merges them (a weapon or a shield gets the
 seals and the upgrade value of another of its kind put in after it; a bracelet
 is mended by the same bracelet).  A thrown pot breaks, and what was in it
-falls around.
+falls around.  A staff thrown at a monster does to it what its bolt does,
+with charges or none, and is gone (the staffs of トンネル, 壁作り and 導き
+only hurt it a little, as any other item).
 
 Weapons and shields can have seals (印), one kanji each, shown in the
 inventory (鉄の剣+2【会必】): they work while the weapon or the shield is
