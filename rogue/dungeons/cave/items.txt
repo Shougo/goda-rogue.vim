@@ -92,8 +92,8 @@
 #     あかり    lights the floor: its map, items and monsters
 #     干上がり    the waterways of the floor dry up into floor
 #     識別      identifies an item (nothing to identify yet)
-#     武器強化  raises the upgrade value of the equipped weapon by 強さ
-#     盾強化    raises the upgrade value of the equipped shield by 強さ
+#     武器強化  raises the upgrade value of a weapon chosen by 強さ
+#     盾強化    raises the upgrade value of a shield chosen by 強さ
 #               (both take the curse of what they upgrade away)
 #     おはらい  takes the curses of everything carried away
 #     印増大    adds a slot for seals to a weapon or a shield chosen

@@ -17,6 +17,10 @@ const (
 	promptSuck    = "suck"
 	promptBless   = "bless"
 	promptPlate   = "plate"
+	// The scrolls of 武器強化 and 盾強化 (Shougo 2026-12-06: the one
+	// equipped only, before).
+	promptUpWeapon = "up weapon"
+	promptUpShield = "up shield"
 )
 
 // slash is the scroll of 斬撃: n damage to each enemy around, from the
@@ -184,6 +188,8 @@ var choosers = map[string]chooser{
 	// (Any that can be cursed: not cursed, it says so.)
 	promptUncurse:   {phrase("どれの呪いを解く？"), func(g *Game, it *Item) bool { return it.cursable() }, (*Game).uncurseOne},
 	promptEraseItem: {phrase("どれの印を消す？"), func(g *Game, it *Item) bool { return it.upgradable() && len(it.Seals) > 0 }, nil},
+	promptUpWeapon:  {phrase("どの武器を強化する？"), func(g *Game, it *Item) bool { return it.Def.Category == CategoryWeapon }, nil},
+	promptUpShield:  {phrase("どの盾を強化する？"), func(g *Game, it *Item) bool { return it.Def.Category == CategoryShield }, nil},
 }
 
 // ask asks for an item carried, for the scroll that chooses of kind; it
@@ -217,6 +223,11 @@ func (g *Game) chosen(p *Prompt, it *Item) {
 	}
 	if p.kind == promptEraseItem {
 		g.askSeal(it, p.scroll)
+		return
+	}
+	if p.kind == promptUpWeapon || p.kind == promptUpShield {
+		g.upgradeItem(it, p.upgrade, p.lucky)
+		g.used(p)
 		return
 	}
 	c.apply(g, it)

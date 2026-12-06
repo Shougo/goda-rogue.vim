@@ -1,6 +1,8 @@
 package rogue
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -11,7 +13,23 @@ func used(t *testing.T, g *Game, id string) *Item {
 	it := carry(g, id, 0)
 	it.Charges = 3
 	command(t, g, it, useCommands[it.Def.Category])
+	chooseEquipped(t, g)
 	return it
+}
+
+// chooseEquipped answers the prompt of a scroll of upgrade (it asks
+// which, Shougo 2026-12-06) with the weapon or the shield equipped.
+func chooseEquipped(t *testing.T, g *Game) {
+	t.Helper()
+	p := g.Prompt
+	if p == nil || p.kind != promptUpWeapon && p.kind != promptUpShield {
+		return
+	}
+	ok := choosers[p.kind].valid
+	i := slices.IndexFunc(p.targets, func(it *Item) bool { return it.Equipped && ok(g, it) })
+	if err := g.Do("choose", []string{fmt.Sprint(i)}); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // TestGrasses: the new grasses on who drinks them.
@@ -135,5 +153,29 @@ func TestStaffs(t *testing.T) {
 func TestCastable(t *testing.T) {
 	if !castable(CategoryStaff, MagicSeal) || castable(CategoryGrass, MagicBlow) || castable(CategoryPot, MagicSleep) || castable(CategoryGrass, "石化") {
 		t.Error("castable")
+	}
+}
+
+// TestUpgradeChosen: a scroll of upgrade asks which weapon (or shield)
+// it upgrades, one not equipped too (Shougo 2026-12-06); another kind
+// chosen, nothing happens.
+func TestUpgradeChosen(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	worn, other := carry(g, "bokutou", 0), carry(g, "katana", 0)
+	worn.Equipped = true
+	g.identified["ten"] = true
+	command(t, g, carry(g, "ten", 0), commandRead)
+	if g.Prompt == nil || g.Prompt.Title != "どの武器を強化する？" {
+		t.Fatalf("prompt %+v", g.Prompt)
+	}
+	g.Do("choose", []string{fmt.Sprint(slices.Index(g.Prompt.targets, other))})
+	if other.Upgrade != 1 || worn.Upgrade != 0 {
+		t.Errorf("the other %+d, the one worn %+d", other.Upgrade, worn.Upgrade)
+	}
+	shield := carry(g, "kitate", 0)
+	command(t, g, carry(g, "ten", 0), commandRead)
+	g.Do("choose", []string{fmt.Sprint(slices.Index(g.Prompt.targets, shield))})
+	if shield.Upgrade != 0 || !strings.Contains(g.Message, "何も起こらなかった。") {
+		t.Errorf("a shield: %+d, %q", shield.Upgrade, g.Message)
 	}
 }

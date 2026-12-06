@@ -254,6 +254,10 @@ type Prompt struct {
 	Groups []string `json:"groups,omitempty"`
 	// back is the prompt "back" goes back to (Shougo 2026-12-06).
 	back *Prompt
+	// upgrade is how much a scroll of upgrade that asks gives the one
+	// chosen, lucky whether it was lucky (lucky.go).
+	upgrade int
+	lucky   bool
 
 	// farThrow says that 投げる of an item prompt shows as 遠投
 	// (farThrows), the choice the same.
@@ -713,7 +717,7 @@ func (g *Game) choose(arg string) (bool, error) {
 		return false, nil
 	case promptInPot:
 		return g.doInPot(p.item, p.items[0], p.Choices[n]), nil
-	case promptOnigiri, promptPotUp, promptSuck, promptBless, promptPlate, promptSlot, promptUncurse, promptEraseItem:
+	case promptOnigiri, promptPotUp, promptSuck, promptBless, promptPlate, promptSlot, promptUncurse, promptEraseItem, promptUpWeapon, promptUpShield:
 		g.chosen(p, p.targets[n])
 		return false, nil
 	case promptIdentify:

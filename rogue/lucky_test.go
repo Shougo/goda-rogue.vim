@@ -21,10 +21,12 @@ func TestLucky(t *testing.T) {
 	sc := carry(g, "ten", 0)
 	sc.Blessed = true
 	command(t, g, sc, commandRead)
+	chooseEquipped(t, g)
 	if w.Upgrade != 4 || !strings.Contains(strings.Join(g.Log, ""), "ラッキー！") {
 		t.Fatalf("blessed: %+d, %q", w.Upgrade, g.Message)
 	}
 	command(t, g, sc, commandRead)
+	chooseEquipped(t, g)
 	if w.Upgrade != 5 {
 		t.Fatalf("the scroll again: %+d", w.Upgrade)
 	}
@@ -34,6 +36,7 @@ func TestLucky(t *testing.T) {
 	s.Equipped = true
 	for range 400 {
 		g.useItem(carry(g, "chi", 0))
+		chooseEquipped(t, g)
 	}
 	if n := (s.Upgrade - 400) / luckyUpgrade; n < 70 || n > 130 {
 		t.Errorf("lucky %d times of 400", n)

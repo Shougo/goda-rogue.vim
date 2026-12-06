@@ -555,8 +555,8 @@ HP が %d 回復する。HP が満タンなら最大 HP が上がる。	You reco
 持ち物 1 つの呪いを解く。ラッキーなら持ち物すべて。	Uncurses one of your items. Lucky: all of them.
 選んだ武器か盾の印の枠を 1 つ増やす（10 まで）。	Adds a seal slot to a weapon or a shield you choose (up to 10).
 選んだ印を 1 つ消す（素の能力は消えない）。	Erases a seal you choose (not an innate ability).
-装備している武器の修正値が %d 上がり、呪いが解ける。ラッキーならさらに 2 上がる。	The weapon you wear gets %d stronger and uncursed. Lucky: 2 more.
-装備している盾の修正値が %d 上がり、呪いが解ける。ラッキーならさらに 2 上がる。	The shield you wear gets %d stronger and uncursed. Lucky: 2 more.
+選んだ武器の修正値が %d 上がり、呪いが解ける。ラッキーならさらに 2 上がる。	The weapon you choose gets %d stronger and uncursed. Lucky: 2 more.
+選んだ盾の修正値が %d 上がり、呪いが解ける。ラッキーならさらに 2 上がる。	The shield you choose gets %d stronger and uncursed. Lucky: 2 more.
 持ち物を 1 つ識別する。ラッキーなら持ち物すべて。	Identifies one of your items. Lucky: all of them.
 魔法弾が当たった敵を 10 マス吹き飛ばす。	Blows the enemy the bolt hits 10 tiles away.
 満腹度が %d 回復する。	Your fullness recovers by %d.
@@ -969,3 +969,5 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 %sを引き寄せた。	Pulled %s.
 %sとは入れ替われなかった。	Could not change places with %s.
 フロアの敵と道具が引き寄せられた！	The monsters and the items of the floor were drawn!
+どの武器を強化する？	Which weapon to upgrade?
+どの盾を強化する？	Which shield to upgrade?

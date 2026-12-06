@@ -457,6 +457,10 @@ func (b *Bot) answer(g *Game) (string, []string) {
 	case promptBless:
 		// What it knows to be cursed, else the weapon equipped.
 		return pick((*Item).curseKnown, func(it *Item) bool { return it.Equipped && it.Def.Category == CategoryWeapon && !it.Blessed })
+	case promptUpWeapon, promptUpShield:
+		// The weapon or the shield equipped, else one of its kind.
+		ok := choosers[p.kind].valid
+		return pick(func(it *Item) bool { return it.Equipped && ok(g, it) }, func(it *Item) bool { return ok(g, it) })
 	case promptPotUp:
 		return pick(func(it *Item) bool { return it.Def.Category == CategoryPot })
 	case promptPlate:

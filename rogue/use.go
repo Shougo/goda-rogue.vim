@@ -78,7 +78,7 @@ const defaultGrassFullness = 5
 // (Shougo, 2026-11-27); with nothing to choose, or the choice cancelled,
 // it stays unknown.
 var choosingEffects = []Effect{EffectIdentify, EffectUncurse, EffectMoreSlots, EffectEraseSeal,
-	EffectOnigiri, EffectPotUp, EffectSuck, EffectBless, EffectPlate}
+	EffectOnigiri, EffectPotUp, EffectSuck, EffectBless, EffectPlate, EffectUpWeapon, EffectUpShield}
 
 // asks is the scroll it that asks for an item: whether it opened its
 // prompt (ok), which identifies it once chosen. Unknown, the prompt does
@@ -191,10 +191,15 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 		g.say("何も起こらなかった。")
 	case EffectFire:
 		g.breatheFire(n)
-	case EffectUpWeapon:
-		g.upgrade(CategoryWeapon, n+luckyUpgrade*boolInt(lucky), lucky)
-	case EffectUpShield:
-		g.upgrade(CategoryShield, n+luckyUpgrade*boolInt(lucky), lucky)
+	case EffectUpWeapon, EffectUpShield:
+		// The weapon or the shield chosen (Shougo 2026-12-06: the one
+		// equipped only, before).
+		kind := map[Effect]string{EffectUpWeapon: promptUpWeapon, EffectUpShield: promptUpShield}[it.Def.Effect]
+		if !g.asks(it, g.ask(kind)) {
+			g.say("何も起こらなかった。")
+			break
+		}
+		g.Prompt.upgrade, g.Prompt.lucky = n+luckyUpgrade*boolInt(lucky), lucky
 	case EffectSwap:
 		g.swapPlaces()
 	case EffectTunnel:
@@ -340,14 +345,10 @@ func (g *Game) enemiesAround() []*Monster {
 	return ms
 }
 
-// upgrade raises the upgrade value of the equipped weapon or shield by
-// n; lucky says that n is more than the scroll gives (lucky.go).
-func (g *Game) upgrade(c Category, n int, lucky bool) {
-	it := g.equipped(c)
-	if it == nil {
-		g.say("何も起こらなかった。")
-		return
-	}
+// upgradeItem raises the upgrade value of it, a weapon or a shield chosen
+// for a scroll of upgrade, by n; lucky says that n is more than the
+// scroll gives (lucky.go).
+func (g *Game) upgradeItem(it *Item, n int, lucky bool) {
 	if lucky {
 		g.say(sayLucky)
 	}
