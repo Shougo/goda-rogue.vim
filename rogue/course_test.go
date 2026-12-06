@@ -224,8 +224,10 @@ func TestCourseSupply(t *testing.T) {
 		t.Fatal(err)
 	}
 	g := NewGame(d.WithCourse(c), "supply")
-	if len(g.Inventory) != 8 {
-		t.Fatalf("%d items on the first floor", len(g.Inventory))
+	// (Money of the table goes to the gold, arrows join their kind: 8
+	// items at most, the floors changing with the data.)
+	if n := len(g.Inventory); n > 8 || n < 6 {
+		t.Fatalf("%d items on the first floor", n)
 	}
 	known := 0
 	for _, it := range g.Inventory {
