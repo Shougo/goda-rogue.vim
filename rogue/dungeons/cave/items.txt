@@ -237,7 +237,7 @@ sutemi	剣	捨て身の剣	武器	7	-	0	-	背	3	1500
 shiawaseken	剣	しあわせの剣	武器	5	-	0	-	幸	3	2000
 nitou	剣	二刀	武器	7	-	0	-	連	3	2000
 seichouken	剣	成長の剣	武器	3	-	0	-	成	3	2000
-ryuugoroshi	剣	竜殺しの剣	武器	7	-	0	-	屠	3	2500
+ryuugoroshi	剣	竜殺しの剣	武器	7	-	0	-	竜	3	2500
 chinkon	剣	鎮魂の鎌	武器	7	-	0	-	鎮	3	2000
 onikiri	剣	鬼切丸	武器	7	-	0	-	退	3	2000
 yoroikudaki	剣	鎧砕き	武器	7	-	0	-	砕	3	2000
