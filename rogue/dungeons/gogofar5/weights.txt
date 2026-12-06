@@ -1,0 +1,73 @@
+# ゴーゴー果て・極's own weights (Shougo 2026-12-06): those of ゴーゴー果て
+# (a copy: a file here takes the place of the base's, all of it; a
+# change there is to be made here too), with the healing items and the
+# staffs half as many again.
+# The weights of 果て's tables changed (Shougo 2026-12-06, with 修正値 of
+# extra_rules.txt: the gear grows by the scrolls too): the scrolls of
+# upgrade twice as likely among the scrolls, the pot of 合成 three times
+# as likely among the pots, twice in shops (the upgraded gear merged: in
+# 果て, merging with monsters is hard). The scrolls of 印増大 and 印消し
+# three times as likely, twice in shops (Shougo 2026-12-06: the seals
+# merged need room). Food half as likely (Shougo 2026-12-06: too much for
+# 20 floors). No scrolls nor pots of
+# identifying, nor bracelets of 未知, the items being known here (Shougo
+# 2026-12-06: one picked up let the player down).
+# (The scrolls of おはらい half as likely: with no curses here, they
+# have little use, Shougo 2026-12-06.)
+表	対象	倍率
+床	ten	2
+床	chi	2
+床	gousei	3
+よろず	gousei	2
+床	shikibetsu	0
+床	shikibetsutsubo	0
+よろず	shikibetsu	0
+よろず	shikibetsutsubo	0
+床	michi	0
+よろず	michi	0
+腕輪	michi	0
+床	inzoudai	3
+床	inkeshi	3
+よろず	inzoudai	2
+よろず	inkeshi	2
+床	食料	1/2
+必ず	shikibetsu	0
+床	oharai	1/2
+よろず	oharai	1/2
+# The items of no use when known (Shougo 2026-12-06: the dungeon knows
+# them all, and they only weigh the floors down): out of every table.
+床	ishukushoutane	0
+床	kasokuzue	0
+床	kaifukuzue	0
+床	toumeizue	0
+床	ikarizue	0
+床	tekikasoku	0
+床	hiroezu	0
+床	kuchinashi	0
+床	mamonoyobi	0
+床	tsuukon	0
+床	jakkatsubo	0
+よろず	ishukushoutane	0
+よろず	kasokuzue	0
+よろず	kaifukuzue	0
+よろず	toumeizue	0
+よろず	ikarizue	0
+よろず	tekikasoku	0
+よろず	hiroezu	0
+よろず	kuchinashi	0
+よろず	mamonoyobi	0
+よろず	tsuukon	0
+よろず	jakkatsubo	0
+腕輪	mamonoyobi	0
+腕輪	tsuukon	0
+草	ishukushoutane	0
+# The healing items and the staffs, half as many again (Shougo
+# 2026-12-06: too few against the monsters).
+床	杖	3/2
+よろず	杖	3/2
+床	yakusou	3/2
+床	otogiri	3/2
+床	kaifukutsubo	3/2
+よろず	yakusou	3/2
+よろず	otogiri	3/2
+よろず	kaifukutsubo	3/2
