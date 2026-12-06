@@ -285,6 +285,10 @@ func (p *Plugin) handleDo(ctx context.Context, h sdk.Host, params []any) (any, e
 		}
 		return sdk.Generic(screen)
 	}
+	if p.driver != nil && p.game.Records(action) && p.game.Retry > 0 {
+		// A floor played again by a bot is its own: no handing over.
+		return sdk.Generic(p.driveScreen(size))
+	}
 	if p.driver != nil && p.game.Records(action) {
 		// Any key of the player takes the run back.
 		if err := p.drive(""); err != nil {

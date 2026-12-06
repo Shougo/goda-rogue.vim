@@ -977,3 +977,8 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 柱	pillar
 キラキラ壁	sparkling wall
 %s：攻撃すると壊れて、中に隠れた道具か罠か魔物が出てくる（トンネルの杖や、掘る力のある武器でも壊れる）。	%s: a blow breaks it, and the item, the trap or the monster hidden in it comes out (a staff of tunnels, or a weapon that digs, breaks it too).
+%dF をやりなおして突破した	got through %dF, played again
+この階を Bot でやりなおす	Play this floor again, a bot playing
+この階を自分でやりなおす	Play this floor again yourself
+やりなおしの階では交代できない。	No handing over on a floor played again.
+%dF をやりなおす（%dターン）。	Playing %dF again (turn %d).

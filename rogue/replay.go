@@ -81,6 +81,8 @@ type Replay struct {
 	// CourseID and CourseText are the course of the dungeon the run
 	// plays, if any, as it was (course ID<TAB>its file quoted).
 	CourseID, CourseText string
+	// Retry is the floor the run plays again, if any (Game.Retry).
+	Retry int
 	// Events are those before the first action (the first floor).
 	Events  []string
 	Actions []ReplayAction
@@ -282,6 +284,12 @@ func (p *replayParser) headerField(key, value string) error {
 			return fmt.Errorf("continued: %w", err)
 		}
 		rp.Continued = c
+	case "retry":
+		n, err := strconv.Atoi(value)
+		if err != nil {
+			return fmt.Errorf("retry: %w", err)
+		}
+		rp.Retry = n
 	}
 	return nil
 }
@@ -366,6 +374,7 @@ func (rp *Replay) NewReplayGame(d *Dungeon) (*Game, error) {
 	}
 	g.DebugMode = rp.Debug
 	g.Continued = rp.Continued > 0
+	g.Retry = rp.Retry
 	if rp.Challenge != nil {
 		if err := g.takeChallenge(rp.Challenge); err != nil {
 			return nil, err
@@ -577,6 +586,9 @@ func newRecorder(path string, g *Game, from *Replay) (*Recorder, error) {
 	}
 	if from != nil {
 		fmt.Fprintf(&b, "continued\t%d\n", len(from.Actions))
+	}
+	if g.Retry > 0 {
+		fmt.Fprintf(&b, "retry\t%d\n", g.Retry)
 	}
 	b.WriteString("---\n")
 	if from != nil {

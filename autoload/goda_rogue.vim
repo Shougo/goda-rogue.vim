@@ -704,13 +704,38 @@ function! goda_rogue#do(action, ...) abort
   let next = get(screen, 'next', '')
   if next ==# 'retry'
     let options = #{dungeon: screen.dungeon}
-    if has_key(screen, 'seed')
-      let options.seed = screen.seed
-    endif
+    for key in ['course', 'seed']
+      if has_key(screen, key)
+        let options[key] = screen[key]
+      endif
+    endfor
     call goda_rogue#start(options)
   elseif next ==# 'dungeons'
     call goda_rogue#start()
+  elseif next ==# 'floor'
+    call goda_rogue#retry_floor(screen.bot)
   endif
+endfunction
+
+" Play again the floor the run over was lost on, or that of the replay
+" being watched, from the arrival there: by a bot ({who} "careful", the
+" default, or "reckless"), which plays it by itself as goda_rogue#bot_play()
+" does, or by the player ("human").  No handing over; through the floor,
+" the run is over.  Its replay goes on from that of the run.
+function! goda_rogue#retry_floor(who = 'careful') abort
+  if &filetype !=# 'goda-rogue'
+    return
+  endif
+  try
+    let screen = s:request('retry_floor', #{bot: a:who,
+          \ interval: get(g:, 'goda_rogue#replay_interval', 300),
+          \ keep: get(g:, 'goda_rogue#kept_replays', 50)}, s:size())
+  catch
+    call s:print_error(v:exception)
+    return
+  endtry
+  call delete(s:memo_path('run'))
+  call s:draw(screen)
 endfunction
 
 " An enemy came into sight: drop the keys typed ahead (a held key), and

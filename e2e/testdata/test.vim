@@ -804,8 +804,8 @@ function! s:records() abort
   call goda_rogue#do('wait')
   call s:check('over prompt', get(s:asked, 'title', '') =~# '^冒険は終わった（', 1)
   call s:check('over choices', get(s:asked, 'choices', []),
-        \ ['同じダンジョンに再挑戦する', '同じシードでもう一度', 'ダンジョンを選ぶ', '結果を見る'])
-  call s:answer(4)
+        \ ['同じダンジョンに再挑戦する', 'この階を Bot でやりなおす', '同じシードでもう一度', 'ダンジョンを選ぶ', '結果を見る'])
+  call s:answer(5)
   call s:check('the result stays', search('冒険の結果', 'nw') > 0, 1)
   call goda_rogue#do('wait')
   call s:answer(1)
@@ -826,9 +826,20 @@ function! s:records() abort
     call goda_rogue#do('wait')
   endfor
   call goda_rogue#do('wait')
-  call s:answer(2)
+  call s:answer(3)
   call s:check('again: the same seed', s:status() =~# 'シード again$', 1)
   call s:check('again: the same floor', getline(2, line('$') - 5), first)
+  " The floor lost played again, from the arrival there (by the player
+  " here: a bot plays on by itself).
+  for _ in range(3000)
+    if search('冒険の結果', 'nw') > 0
+      break
+    endif
+    call goda_rogue#do('wait')
+  endfor
+  call goda_rogue#retry_floor('human')
+  call s:check('retry floor', join(s:messages()) =~# 'F をやりなおす（', 1)
+  call s:check('retry floor: no result', search('冒険の結果', 'nw'), 0)
   unlet g:goda_rogue#prompt_func
   call goda_rogue#records()
   call s:check('records buffer', bufname('%'), 'goda-rogue://records')

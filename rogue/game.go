@@ -173,6 +173,10 @@ type Game struct {
 	// (Continue); Botted that a bot played some of it (the actions
 	// actionBot and actionHuman mark where). The records tell them.
 	Continued, Botted bool
+	// Retry is the floor the run plays again from its arrival there, the
+	// other playing it, a bot or the player (retry.go): through it (its
+	// stairs, a pit), the run is over.
+	Retry int
 	// Challenge is the challenge of the run (縛り), if any (challenge.go).
 	Challenge *Challenge
 	// Problem is the problem the run is, if any (problem.go).
@@ -279,6 +283,10 @@ func seedHash(d *Dungeon, seed string) uint64 {
 // descend makes the next floor. The allies next to the player or in its
 // room come along.
 func (g *Game) descend() {
+	if g.Retry > 0 && g.Depth >= g.Retry {
+		g.end(true, "%dF をやりなおして突破した", g.Depth)
+		return
+	}
 	if g.Problem != nil {
 		// (A pit: out of the problem.)
 		g.problemDescends(false)

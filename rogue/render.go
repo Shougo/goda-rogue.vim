@@ -103,9 +103,13 @@ type Screen struct {
 	// Next is what the Vim script does after this screen, the run over:
 	// "retry" starts a new run in Dungeon (with Seed, if it is given:
 	// the same floors), "dungeons" asks which dungeon.
+	// "floor" plays the floor lost again (retry.go), Bot by whom:
+	// "careful" (a bot), "human".
 	Next    string `json:"next,omitempty"`
 	Dungeon string `json:"dungeon,omitempty"`
+	Course  string `json:"course,omitempty"`
 	Seed    string `json:"seed,omitempty"`
+	Bot     string `json:"bot,omitempty"`
 	// Under is how many lines are under the map: the status line, folded
 	// to the width, and the messages.
 	Under int `json:"under"`

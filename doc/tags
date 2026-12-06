@@ -72,6 +72,7 @@ goda_rogue#replay()	goda_rogue.txt	/*goda_rogue#replay()*
 goda_rogue#replay_pause()	goda_rogue.txt	/*goda_rogue#replay_pause()*
 goda_rogue#replay_step()	goda_rogue.txt	/*goda_rogue#replay_step()*
 goda_rogue#retry()	goda_rogue.txt	/*goda_rogue#retry()*
+goda_rogue#retry_floor()	goda_rogue.txt	/*goda_rogue#retry_floor()*
 goda_rogue#save_replay()	goda_rogue.txt	/*goda_rogue#save_replay()*
 goda_rogue#start()	goda_rogue.txt	/*goda_rogue#start()*
 goda_rogue#suspend()	goda_rogue.txt	/*goda_rogue#suspend()*

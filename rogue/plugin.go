@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -45,8 +46,14 @@ type Plugin struct {
 	// asking says whether the game, over, is asking what to do next
 	// (overPrompt).
 	asking bool
-	// driver is the bot playing the player's run, if one does (drive).
-	driver *Bot
+	// driver is the bot playing the player's run, if one does (drive);
+	// botOver says that one played it to its end (the floor is the
+	// player's to play again: retry.go).
+	driver  *Bot
+	botOver bool
+	// retryLocked says that the run is a floor played again (retry.go),
+	// by whom it was given to: no handing over.
+	retryLocked bool
 	// menu is the menus before a run being shown, if any (menu.go).
 	menu *menu
 
@@ -62,14 +69,54 @@ type Plugin struct {
 	serial int
 }
 
-// The choices at the end of a run (overPrompt), and what the Vim script
-// does for them (Screen.Next).
-var overChoices = []string{phrase("同じダンジョンに再挑戦する"), phrase("同じシードでもう一度"), phrase("ダンジョンを選ぶ"), phrase("結果を見る")}
-
+// What the Vim script does next, the run over (Screen.Next).
 const (
 	nextRetry    = "retry"
 	nextDungeons = "dungeons"
+	nextFloor    = "floor"
 )
+
+// overChoice is a choice at the end of a run: what it says, and what it
+// sets of the screen for the Vim script (none: the result is seen).
+type overChoice struct {
+	label string
+	set   func(s *Screen)
+}
+
+// overChoices are the choices at the end of the run: a new run of the
+// same dungeon (its course too), the floor lost played again by the other
+// (a bot where the player played it, Shougo 2026-12-07), the same floors
+// again, another dungeon, the result.
+func (p *Plugin) overChoices() []overChoice {
+	g := p.game
+	retry := func(s *Screen) {
+		s.Next, s.Dungeon = nextRetry, g.Dungeon.ID
+		if c := g.Dungeon.course; c != nil {
+			s.Course = c.ID
+		}
+	}
+	choices := []overChoice{{phrase("同じダンジョンに再挑戦する"), retry}}
+	if !g.Cleared && g.Problem == nil && p.rec != nil {
+		label, style := phrase("この階を Bot でやりなおす"), "careful"
+		if p.botOver {
+			label, style = phrase("この階を自分でやりなおす"), ""
+		}
+		choices = append(choices, overChoice{label, func(s *Screen) {
+			s.Next, s.Bot = nextFloor, style
+			if style == "" {
+				s.Bot = "human"
+			}
+		}})
+	}
+	return append(choices,
+		overChoice{phrase("同じシードでもう一度"), func(s *Screen) {
+			// The same floors again, to play them another way.
+			retry(s)
+			s.Seed = g.Seed
+		}},
+		overChoice{phrase("ダンジョンを選ぶ"), func(s *Screen) { s.Next = nextDungeons }},
+		overChoice{phrase("結果を見る"), nil})
+}
 
 // overAction is an action on a run that is over: the keys that would act
 // in the dungeon ask what to do next, and the answer goes to the Vim
@@ -90,20 +137,19 @@ func (p *Plugin) overAction(action string, args []string, s *Screen) bool {
 			break
 		}
 		p.asking = false
-		switch args[0] {
-		case "0":
-			s.Next, s.Dungeon = nextRetry, p.game.Dungeon.ID
-		case "1":
-			// The same floors again, to play them another way.
-			s.Next, s.Dungeon, s.Seed = nextRetry, p.game.Dungeon.ID, p.game.Seed
-		case "2":
-			s.Next = nextDungeons
+		choices := p.overChoices()
+		if i, err := strconv.Atoi(args[0]); err == nil && i >= 0 && i < len(choices) && choices[i].set != nil {
+			choices[i].set(s)
 		}
 	default:
 		p.asking = true
 	}
 	if p.asking {
-		s.Prompt = &Prompt{Title: trf("冒険は終わった（%s）", p.game.OverText()), Choices: overChoices}
+		var labels []string
+		for _, c := range p.overChoices() {
+			labels = append(labels, tr(c.label))
+		}
+		s.Prompt = &Prompt{Title: trf("冒険は終わった（%s）", p.game.OverText()), Choices: labels}
 	}
 	return true
 }
@@ -366,7 +412,7 @@ func (p *Plugin) stop() {
 		p.rec.Close()
 		p.rec = nil
 	}
-	p.game, p.watching, p.asking, p.driver = nil, nil, false, nil
+	p.game, p.watching, p.asking, p.driver, p.botOver, p.retryLocked = nil, nil, false, nil, false, false
 	p.stopClock()
 }
 
@@ -377,6 +423,10 @@ func (p *Plugin) stop() {
 func (p *Plugin) drive(style string) error {
 	if p.game == nil || p.watching != nil {
 		return fmt.Errorf("drive: no run being played")
+	}
+	if p.retryLocked {
+		// (Shougo 2026-12-07: the floor is the one's who plays it again.)
+		return fmt.Errorf("drive: %s", tr("やりなおしの階では交代できない。"))
 	}
 	if style == "" {
 		if p.driver == nil {
@@ -390,6 +440,7 @@ func (p *Plugin) drive(style string) error {
 	if !ok {
 		return fmt.Errorf("drive: unknown style %q", style)
 	}
+
 	if p.game.Over != "" {
 		return fmt.Errorf("drive: the run is over")
 	}
@@ -437,7 +488,7 @@ func (p *Plugin) driveStep(n int) (bool, error) {
 			}
 		}
 		if p.game.Over != "" {
-			p.driver = nil
+			p.driver, p.botOver = nil, true
 			break
 		}
 		p.driver.steps++
@@ -609,6 +660,9 @@ func (p *Plugin) watchScreen(size Size) Screen {
 //	halt(): stop the clock (the player takes a run driven back).
 //	bot_play(style, ms, size): hand the run to a bot of the style, which
 //	plays on by itself, or take it back from it; returns the Screen.
+//	retry_floor(options, size): play again the floor of the run over, or
+//	of the replay watched, from the arrival there (RetryOptions); return
+//	the Screen.
 //	tr(text): text (Japanese) in the language of the messages.
 //	menu(options): start the menus before a run (MenuOptions), and
 //	return what to do (MenuReply).
@@ -633,6 +687,7 @@ func (p *Plugin) watchScreen(size Size) Screen {
 func (p *Plugin) Handlers() map[string]sdk.Handler {
 	return map[string]sdk.Handler{
 		"start":       p.handleStart,
+		"retry_floor": p.handleRetryFloor,
 		"problems":    p.handleProblems,
 		"problem":     p.handleProblem,
 		"save_replay": p.handleSaveReplay,

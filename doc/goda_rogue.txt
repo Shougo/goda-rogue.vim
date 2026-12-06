@@ -350,10 +350,14 @@ goda_rogue#start([{options}])
 		Once a run is over, its result stays on the screen.  An
 		action in the dungeon (a move, say) then asks what comes
 		next: 同じダンジョンに再挑戦する starts a new run in the same
-		dungeon, 同じシードでもう一度 one with the same seed too
-		(the same floors, to play them another way), ダンジョンを選ぶ
-		asks which dungeon, as goda_rogue#start() does, and 結果を見る
-		goes back to the result.
+		dungeon (and course, a new seed), この階を Bot でやりなおす
+		(a run lost; この階を自分でやりなおす for one a bot lost,
+		|goda_rogue#bot_play()|) plays the floor lost again by the
+		other (|goda_rogue#retry_floor()|), 同じシードでもう一度 a
+		new run with the same seed too (the same floors, to play
+		them another way), ダンジョンを選ぶ asks which dungeon, as
+		goda_rogue#start() does, and 結果を見る goes back to the
+		result.
 
                                                        *goda_rogue#dungeons()*
 goda_rogue#dungeons()
@@ -481,6 +485,21 @@ goda_rogue#bot_play([{style}])
 		(|goda_rogue#do()|), the player takes the run back.  The
 		replay marks where the bot played (the actions "bot" and
 		"human"), and the record of the run shows [Bot].
+
+                                                    *goda_rogue#retry_floor()*
+goda_rogue#retry_floor([{who}])
+		Play again the floor the run over was lost on, or that of
+		the replay being watched (as far as it is watched), from the
+		arrival there, to see whether it was lost for sure: by a
+		bot ({who} "careful", the default, or "reckless"), which
+		plays it by itself as |goda_rogue#bot_play()|, or by the
+		player ("human").  No handing over: neither the bot nor the
+		player takes the run from the other.  Through the floor
+		(its stairs, a pit), the run is over: "nF をやりなおして突破
+		した".  Its replay (|goda_rogue#last_replay()|) starts with
+		the actions of the run to the arrival, as that of
+		|goda_rogue#continue()|, and its record shows [続き]; the
+		replay of the run lost is kept, as before a new run.
 
                                                        *goda_rogue#continue()*
 goda_rogue#continue({file} [, {turn}])
