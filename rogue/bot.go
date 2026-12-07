@@ -411,7 +411,9 @@ func (b *Bot) breaksChallenge(g *Game) bool {
 	}
 	breaks := func(it *Item, c string) bool {
 		_, atMost := g.rule(ChallengeMaxHPAtMost)
-		return g.challengeForbids(it, c) || atMost && c == commandDrink && it.Def.Effect == EffectMaxHP
+		// (A grass that may be one of max HP, as the player knows it.)
+		return g.challengeForbids(it, c) || atMost && c == commandDrink &&
+			slices.ContainsFunc(b.mayBe(g, it), func(def *ItemDef) bool { return def.Effect == EffectMaxHP })
 	}
 	// (A plan of the item at its feet: the command only.)
 	if len(b.plan) > 0 && b.plan[0].item == nil && g.foot() != nil && breaks(g.foot(), b.plan[0].label) {

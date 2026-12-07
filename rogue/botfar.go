@@ -253,7 +253,12 @@ func (b *Bot) incenseAnswers(g *Game, ms []*Monster) []botAnswer {
 		g.Incense, g.IncenseTurns = e, incenseTurns
 		chance := fightDeath(g, ms, g.HP, 1)
 		g.Incense, g.IncenseTurns = was, turns
-		cost := float64(pot.Def.Price)/float64(max(pot.Charges, 1)) + low
+		// (The room left as the player knows it.)
+		charges := unknownCharges
+		if pot.Known {
+			charges = pot.Charges
+		}
+		cost := float64(pot.Def.Price)/float64(max(charges, 1)) + low
 		answers = append(answers, botAnswer{cost, chance, pot, commandPutIn, nil, fuel, false, ""})
 	}
 	return answers

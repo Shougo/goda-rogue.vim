@@ -221,8 +221,10 @@ func (b *Bot) leaveBigHouse(g *Game) (string, []string) {
 	// a step by one wakes it by its chance (Shougo 2026-12-07: the bot
 	// walked straight on, past them).
 	avoid := map[Point]bool{}
-	for _, m := range g.Monsters {
-		if m.hostile() && m.Dozing {
+	// (Those in sight: one out of sight, or invisible, the player does
+	// not know of.)
+	for _, m := range g.visibleEnemies() {
+		if m.Dozing {
 			avoid[m.Pos] = true
 			for _, d := range around {
 				avoid[m.Pos.Add(d)] = true

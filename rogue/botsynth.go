@@ -233,7 +233,9 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 			if it.ForSale || it.Equipped || it.Def.Category == CategoryPot || !useless(g, it) {
 				continue
 			}
-			if w := float64(price(it)); w < low {
+			// (By what the player knows of its price: its true price
+			// tells its kind, its upgrade value and its curse.)
+			if w := b.meanPrice(g, b.mayBe(g, it)); w < low {
 				fuel, low = it, w
 			}
 		}
