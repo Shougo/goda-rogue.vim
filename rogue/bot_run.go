@@ -173,6 +173,12 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 			fl := &r.Floors[len(r.Floors)-1]
 			fl.Left, fl.LeftFull, fl.Fullness = map[Category]int{}, full, fullness
 			for _, it := range items {
+				// (A nil at the end: an item taken off the floor in the
+				// action, slices.Delete clearing the slot it left; the
+				// others moved down, in this slice too.)
+				if it == nil {
+					continue
+				}
 				p := it.Pos
 				if p.X >= 0 && p.Y >= 0 && p.X < w && p.Y < h && seen[p.Y*w+p.X] && !it.ForSale && it.Def.Category != CategoryMoney {
 					fl.Left[it.Def.Category]++
