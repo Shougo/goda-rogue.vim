@@ -86,7 +86,8 @@ equipped, as many as it has room for, the same seal more than once too.
 Some are born with an ability (素の能力, 必中の剣[必]): not a seal, it
 takes no room, and works in full while the item is equipped.  Merged
 into another weapon or shield, it becomes a seal of that one, weaker
-(half or so).  A synthesis keeps the ability of the base.  Other items
+(half or so); one that does not (重装の盾〔重〕) is in other brackets.  A
+synthesis keeps the ability of the base.  Other items
 can be materials (睡眠草〈睡〉: the seal shown once the kind is known): a
 monster of synthesis that swallows a weapon or a shield, and then one,
 puts its seal on the weapon or the shield (異種合成).  A scroll of

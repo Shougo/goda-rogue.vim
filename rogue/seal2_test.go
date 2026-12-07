@@ -167,6 +167,10 @@ func TestSealFine(t *testing.T) {
 func TestSealNoSeal(t *testing.T) {
 	g, _, _ := gearGame(t, "nemuriken")
 	base, heavy := carry(g, "kitate", 0), carry(g, "juusou", 0)
+	// Shown in other brackets than one passed on.
+	if l, p := g.sealsLabel(heavy), g.sealsLabel(&Item{Def: g.Dungeon.Item("tsuruhashi")}); l != "〔重〕" || p != "[掘]" {
+		t.Errorf("labels %q, %q", l, p)
+	}
 	if !g.merge(base, heavy, false) {
 		t.Fatal("not merged")
 	}

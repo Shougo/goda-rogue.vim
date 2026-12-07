@@ -147,11 +147,17 @@ const growCap = 20
 // curve (claude/rogue-seal-stacking-2026-11-20.md).
 
 // sealsLabel shows the innate ability and the seals of it, if any:
-// "[必]【会会】".
-func sealsLabel(it *Item) string {
+// "[必]【会会】". An ability that a synthesis does not pass on (印の強さ
+// 0) is in other brackets, "〔重〕" (Shougo 2026-12-07: Muse merged a
+// pickaxe, when 掘 was such, for nothing).
+func (g *Game) sealsLabel(it *Item) string {
 	s := ""
 	if it.Def.Seal != "" && it.upgradable() {
-		s = "[" + it.Def.Seal + "]"
+		if sd := g.Dungeon.SealOn(it.Def.Seal, it.Def.Category); sd != nil && sd.AsSeal == 0 {
+			s = "〔" + it.Def.Seal + "〕"
+		} else {
+			s = "[" + it.Def.Seal + "]"
+		}
 	}
 	if len(it.Seals) > 0 {
 		s += "【" + strings.Join(it.Seals, "") + "】"

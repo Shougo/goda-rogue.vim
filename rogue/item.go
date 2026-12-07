@@ -164,7 +164,7 @@ func (g *Game) describe(it *Item) string {
 		case it.Known && it.Upgrade != 0:
 			s += fmt.Sprintf("%+d", it.Upgrade)
 		}
-		s += sealsLabel(it)
+		s += g.sealsLabel(it)
 		s += relicLabel(it)
 	case it.Def.Category == CategoryPot:
 		s += g.potLabel(it)

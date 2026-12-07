@@ -42,8 +42,8 @@ func TestSealScrolls(t *testing.T) {
 	if err := g.Do("choose", []string{"1"}); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(sword.Seals, []string{"攻", "攻"}) || sealsLabel(sword) != "[会]【攻攻】" {
-		t.Errorf("seals %v, %q", sword.Seals, sealsLabel(sword))
+	if !slices.Equal(sword.Seals, []string{"攻", "攻"}) || g.sealsLabel(sword) != "[会]【攻攻】" {
+		t.Errorf("seals %v, %q", sword.Seals, g.sealsLabel(sword))
 	}
 	// The ability born with is no seal: nothing to take away.
 	sword.Seals = nil
