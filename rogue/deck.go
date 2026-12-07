@@ -68,6 +68,7 @@ type DeckPool struct {
 type deckFight struct {
 	ok    map[string]bool
 	depth int
+	many  bool
 	// The player's, and what more would have answered it (0 for none).
 	hp, attack, defense             int
 	needHP, needAttack, needDefense int
@@ -80,7 +81,18 @@ type DeckHand struct {
 	Cards                         []DeckCard
 	Depth, MaxHP, Attack, Defense int
 	Gear                          bool
+	// Against is the fights it is scored on (AgainstAll, ...).
+	Against int
 }
+
+// What a hand is scored against (DeckHand.Against): the fights as they
+// come (the total), those against one or two enemies, those against many
+// (HandFight.Many).
+const (
+	AgainstAll = iota
+	AgainstOne
+	AgainstMany
+)
 
 // NewDeckPool returns the pool of the fights of runs played with
 // Bot.Hands.
@@ -95,7 +107,7 @@ func NewDeckPool(runs []BotRun) *DeckPool {
 					p.answers[id]++
 				}
 			}
-			p.fights = append(p.fights, deckFight{ok, f.Depth, f.HP, f.Attack, f.Defense, f.NeedHP, f.NeedAttack, f.NeedDefense})
+			p.fights = append(p.fights, deckFight{ok, f.Depth, f.Many(), f.HP, f.Attack, f.Defense, f.NeedHP, f.NeedAttack, f.NeedDefense})
 		}
 	}
 	return p
@@ -108,16 +120,24 @@ const (
 	deckLeast = 30
 )
 
-// near are the fights of floors near depth, the nearest giving enough.
-func (p *DeckPool) near(depth int) []deckFight {
+// near are the fights of floors near depth, of those against (Against),
+// the nearest giving enough.
+func (p *DeckPool) near(depth, against int) []deckFight {
+	of := func(f deckFight) bool { return against == AgainstAll || f.many == (against == AgainstMany) }
+	all := 0
+	for _, f := range p.fights {
+		if of(f) {
+			all++
+		}
+	}
 	for d := deckNear; ; d *= 2 {
 		var fs []deckFight
 		for _, f := range p.fights {
-			if f.depth >= depth-d && f.depth <= depth+d {
+			if f.depth >= depth-d && f.depth <= depth+d && of(f) {
 				fs = append(fs, f)
 			}
 		}
-		if len(fs) >= deckLeast || len(fs) == len(p.fights) {
+		if len(fs) >= deckLeast || len(fs) == all {
 			return fs
 		}
 	}
@@ -129,7 +149,10 @@ func (p *DeckPool) Score(hand DeckHand, n int, rng *rand.Rand) float64 {
 	if len(p.fights) == 0 || n == 0 {
 		return 0
 	}
-	fights := p.near(hand.Depth)
+	fights := p.near(hand.Depth, hand.Against)
+	if len(fights) == 0 {
+		return 0
+	}
 	total := 0
 	for range n {
 		total += p.play(hand, fights, rng)

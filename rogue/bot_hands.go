@@ -33,7 +33,13 @@ type HandFight struct {
 	// up to needCap): what the HP and the gear are worth, as cards.
 	HP, MaxHP, Attack, Defense int
 	// Cards are the hand at its first moment (deck.go).
-	Cards                           []DeckCard
+	Cards []DeckCard
+	// Foes are the most enemies it was against at a moment; House says
+	// one was of a monster house. Many: multiFoes or more, or a house
+	// (Shougo 2026-12-07: the cards for one enemy and for many are two
+	// kinds a deck needs both of).
+	Foes                            int
+	House                           bool
 	NeedHP, NeedAttack, NeedDefense int
 	// last is the turn of its last moment.
 	last int
@@ -64,6 +70,8 @@ func (b *Bot) weighHands(g *Game, near, ms []*Monster, fight float64) {
 	}
 	f := &b.hands[n-1]
 	f.last = g.Turn
+	f.Foes = max(f.Foes, len(ms))
+	f.House = f.House || slices.ContainsFunc(ms, func(m *Monster) bool { return m.House })
 	least := func(was, now int) int {
 		if now > 0 && (was == 0 || now < was) {
 			return now
@@ -137,3 +145,10 @@ func needed(enough func(n int) bool) int {
 
 // Turn is the turn of the last moment of f.
 func (f HandFight) Turn() int { return f.last }
+
+// multiFoes is how many enemies at once make a fight one against many.
+const multiFoes = 3
+
+// Many says whether f was a fight against many: multiFoes enemies or
+// more, or of a monster house.
+func (f HandFight) Many() bool { return f.House || f.Foes >= multiFoes }

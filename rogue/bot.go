@@ -55,6 +55,10 @@ type Bot struct {
 	// would have left in them (bot_hands.go, analyze -hands).
 	Hands bool
 	hands []HandFight
+	// bigHouseDid is what leaveBigHouse did last: "read" a scroll for the
+	// whole room, a "detour" round the monsters asleep (PlayBot counts
+	// them).
+	bigHouseDid string
 	// Unknown, if set, plays with a bracelet of 未知力 worn from the first
 	// floor, and does not identify (no scroll of identification, no item
 	// tried to learn it): the way of fighting with what is not

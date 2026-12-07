@@ -627,6 +627,7 @@ func printHands(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotR
 		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%.2f\t%s\n", x.def.Name, x.def.Category, pct(x.enough, fights), pct(x.saved, deaths), x.lowered/float64(max(fights, 1)), pct(x.held, deaths))
 	}
 	printDecks(w, d, rs)
+	printBigHouses(w, d, rs)
 }
 
 // printDecks prints how the score of the deck carried on arriving on a
@@ -748,11 +749,13 @@ func printNeeds(w io.Writer, rs []rogue.BotRun) {
 }
 
 // printJudgements prints the fights of rs scored at their first moment
-// (the hand and the HP then, rogue.FightHand): by bands of 10 floors, the
-// mean score of those the bot died in and of those it lived through; and
-// the deaths of the highest scores, the hand that should have won (Shougo
-// 2026-12-07: a high score and a death is a bad judgement), to look at
-// in their runs.
+// (the hand and the HP then, rogue.FightHand): by bands of 10 floors, of
+// the fights the bot died in and of those it lived through, how many were
+// against many enemies (HandFight.Many), and the mean scores against all,
+// against one or two and against many (Shougo 2026-12-07: a deck needs
+// both kinds of cards); and the deaths of the highest scores, the hand
+// that should have won (a high score and a death is a bad judgement), to
+// look at in their runs.
 func printJudgements(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
 	pool := rogue.NewDeckPool(rs)
 	rng := rand.New(rand.NewPCG(3, 4))
@@ -762,42 +765,64 @@ func printJudgements(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
 		score float64
 	}
 	var deaths []death
-	type band struct {
-		died, lived       int
-		diedSum, livedSum float64
+	// By band, died (0) or lived (1): fights, against many, and the sums
+	// of the scores against all, one, many.
+	type sums struct {
+		fights, many int
+		score        [3]float64
 	}
-	bands := map[int]*band{}
+	bands := map[int]*[2]sums{}
 	most := 0
 	for _, r := range rs {
 		for _, f := range r.Hands {
-			s := pool.Score(rogue.FightHand(f), 300, rng)
+			hand := rogue.FightHand(f)
+			var sc [3]float64
+			for i, against := range []int{rogue.AgainstAll, rogue.AgainstOne, rogue.AgainstMany} {
+				hand.Against = against
+				sc[i] = pool.Score(hand, 300, rng)
+			}
 			k := (f.Depth - 1) / 10
 			most = max(most, k)
 			b := bands[k]
 			if b == nil {
-				b = &band{}
+				b = &[2]sums{}
 				bands[k] = b
 			}
+			j := 1
 			if f.Died {
-				b.died++
-				b.diedSum += s
-				deaths = append(deaths, death{r.Seed, f, s})
-			} else {
-				b.lived++
-				b.livedSum += s
+				j = 0
+				deaths = append(deaths, death{r.Seed, f, sc[0]})
+			}
+			b[j].fights++
+			if f.Many() {
+				b[j].many++
+			}
+			for i := range sc {
+				b[j].score[i] += sc[i]
 			}
 		}
 	}
-	fmt.Fprintln(w, "\nfights by the score at their start\tdied in (mean)\tlived through (mean)")
+	fmt.Fprintln(w, "\nfights by the score at their start\tdied in: fights, against many\tscore all / one / many\tlived through: fights, against many\tscore all / one / many")
 	for k := 0; k <= most; k++ {
-		if b := bands[k]; b != nil {
-			fmt.Fprintf(w, "%d-%dF\t%.2f (%d)\t%.2f (%d)\n", 10*k+1, 10*k+10, b.diedSum/float64(max(b.died, 1)), b.died, b.livedSum/float64(max(b.lived, 1)), b.lived)
+		b := bands[k]
+		if b == nil {
+			continue
 		}
+		fmt.Fprintf(w, "%d-%dF", 10*k+1, 10*k+10)
+		for _, x := range b {
+			n := float64(max(x.fights, 1))
+			fmt.Fprintf(w, "\t%d, %.0f%%\t%.2f / %.2f / %.2f", x.fights, 100*float64(x.many)/n, x.score[0]/n, x.score[1]/n, x.score[2]/n)
+		}
+		fmt.Fprintln(w)
 	}
 	slices.SortFunc(deaths, func(a, b death) int { return cmp.Compare(b.score, a.score) })
-	fmt.Fprintln(w, "\ndeaths of the highest scores\tseed\tfloor\tHP\tchance of dying\thand")
+	fmt.Fprintln(w, "\ndeaths of the highest scores\tseed\tfloor\tHP\tchance of dying\tagainst\thand")
 	for _, x := range deaths[:min(len(deaths), 10)] {
-		fmt.Fprintf(w, "%.2f\t%s\t%dF\t%d/%d\t%.2f\t%s\n", x.score, x.seed, x.f.Depth, x.f.HP, x.f.MaxHP, x.f.Fight, handNames(d, x.f.Cards))
+		against := fmt.Sprintf("%d", x.f.Foes)
+		if x.f.House {
+			against += " (house)"
+		}
+		fmt.Fprintf(w, "%.2f\t%s\t%dF\t%d/%d\t%.2f\t%s\t%s\n", x.score, x.seed, x.f.Depth, x.f.HP, x.f.MaxHP, x.f.Fight, against, handNames(d, x.f.Cards))
 	}
 }
 
@@ -875,4 +900,74 @@ func judgeReplay(w io.Writer, path, seed string, n, jobs int) error {
 		fmt.Fprintf(w, "%dF\t%d\t%d/%d\t%.2f\t%.2f\t%s\t%s\t%s\n", f.Depth, f.Turn(), f.HP, f.MaxHP, f.Fight, s, rank, died, handNames(d, f.Cards))
 	}
 	return nil
+}
+
+// printBigHouses prints, of the runs rs, the floors of one big room that
+// is a monster house (BotFloor.BigHouse) and the deaths on them, by
+// whether the bot carried a scroll for the whole room on arriving (全滅,
+// sleep, confusion: known, or one of the kinds of one not identified) and
+// by what it did there (leaveBigHouse: read one, walked round the monsters
+// asleep): what answer A did (Shougo 2026-12-07).
+func printBigHouses(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
+	roomCard := func(c rogue.DeckCard) (known, maybe bool) {
+		for _, id := range c.Kinds {
+			def := d.Item(id)
+			if def == nil || def.Category != rogue.CategoryScroll {
+				continue
+			}
+			switch def.Effect {
+			case rogue.EffectWipe, rogue.Effect(rogue.MagicSleep), rogue.Effect(rogue.MagicConfuse):
+				if len(c.Kinds) == 1 {
+					return true, true
+				}
+				maybe = true
+			}
+		}
+		return false, maybe
+	}
+	type count struct{ floors, died int }
+	var byCard [3]count // known, maybe (not identified), none
+	var byDid [4]count  // read, detour only, both, neither
+	for _, r := range rs {
+		for _, f := range r.Floors {
+			if !f.BigHouse {
+				continue
+			}
+			died := !r.Cleared && r.Cause == "monster" && r.Depth == f.Depth
+			c := 2
+			for _, card := range f.Hand {
+				known, maybe := roomCard(card)
+				if known {
+					c = 0
+					break
+				}
+				if maybe {
+					c = 1
+				}
+			}
+			did := 3
+			switch {
+			case f.RoomReads > 0 && f.Detours > 0:
+				did = 2
+			case f.RoomReads > 0:
+				did = 0
+			case f.Detours > 0:
+				did = 1
+			}
+			for _, x := range []*count{&byCard[c], &byDid[did]} {
+				x.floors++
+				if died {
+					x.died++
+				}
+			}
+		}
+	}
+	rate := func(c count) string {
+		if c.floors == 0 {
+			return "-"
+		}
+		return fmt.Sprintf("%d of %d (%.0f%%)", c.died, c.floors, 100*float64(c.died)/float64(c.floors))
+	}
+	fmt.Fprintln(w, "\nbig monster houses: died on them\tby a scroll for the whole room: known\tnot identified\tnone\tby what it did: read one\twalked round only\tboth\tneither")
+	fmt.Fprintf(w, "floors\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", rate(byCard[0]), rate(byCard[1]), rate(byCard[2]), rate(byDid[0]), rate(byDid[1]), rate(byDid[2]), rate(byDid[3]))
 }

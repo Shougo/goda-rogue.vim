@@ -206,6 +206,7 @@ func (b *Bot) leaveBigHouse(g *Game) (string, []string) {
 	}
 	if awake >= bigHouseAwake {
 		if it := carried(g, func(it *Item) bool { return roomScroll(b, g, it) }); it != nil {
+			b.bigHouseDid = "read"
 			return b.take(g, &botAnswer{item: it, command: commandRead})
 		}
 	}
@@ -224,6 +225,10 @@ func (b *Bot) leaveBigHouse(g *Game) (string, []string) {
 	if !avoid[g.Player] {
 		if step, _, ok := b.routeAvoiding(g, func(p Point) bool { return b.stairs(g, p) }, avoid); ok && g.MonsterAt(step) == nil {
 			if name := directionName(step.Sub(g.Player)); name != "" {
+				if direct, args := b.toStairs(g); direct != "move" || len(args) != 1 || args[0] != name {
+					// (Another way than the straight one.)
+					b.bigHouseDid = "detour"
+				}
 				return "move", []string{name}
 			}
 		}
