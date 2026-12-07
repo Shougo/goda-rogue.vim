@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"fmt"
 	"math/rand/v2"
 	"slices"
 )
@@ -195,4 +196,70 @@ func (p *DeckPool) play(hand DeckHand, fights []deckFight, rng *rand.Rand) int {
 		}
 	}
 	return deckCap
+}
+
+// FightHand is the hand of the fight f at its first moment, to score:
+// the HP then, not the max (what the player has to spend).
+func FightHand(f HandFight) DeckHand {
+	return DeckHand{Cards: f.Cards, Depth: f.Depth, MaxHP: f.HP, Attack: f.Attack, Defense: f.Defense, Gear: true}
+}
+
+// JudgeReplay is the fights with a danger of the replay rp, played again
+// on d, as a careful bot would have reckoned them: each time the chance
+// of dying fighting on (the enemies the bot reckons) comes to what the
+// bot accepts or more, after none, a fight begins; it records the
+// player's hand then, and whether the run ended in it (Shougo
+// 2026-12-07: a high score and a death is a bad judgement).
+func JudgeReplay(rp *Replay, d *Dungeon) ([]HandFight, error) {
+	g, err := rp.NewReplayGame(d)
+	if err != nil {
+		return nil, err
+	}
+	b := NewBot(BotCareful, 0)
+	var fights []HandFight
+	in := false
+	for _, a := range rp.Actions {
+		if g.Over != "" {
+			break
+		}
+		if g.Prompt == nil {
+			ms := b.threats(g)
+			fight := fightDeath(g, ms, g.HP, 0)
+			switch {
+			case fight >= b.risk() && !in:
+				fights = append(fights, HandFight{Depth: g.Depth, Fight: fight, Risk: b.risk(), HP: g.HP, MaxHP: g.MaxHP,
+					Attack: g.Attack(), Defense: g.Defense(), Cards: b.handCards(g), last: g.Turn})
+				in = true
+			case fight >= b.risk():
+				fights[len(fights)-1].last = g.Turn
+			case len(ms) == 0:
+				in = false
+			}
+		}
+		if err := g.replayAction(a); err != nil {
+			return fights, err
+		}
+	}
+	if n := len(fights); n > 0 && g.Over != "" && !g.Cleared && cause(g) == "monster" && g.Turn-fights[n-1].last <= 3 {
+		fights[n-1].Died = true
+	}
+	return fights, nil
+}
+
+// ReplayDungeons are the dungeon of the replay rp (of the binary or the
+// user's), and the one its run is played on (its course, if any): the
+// first to play it again on, the second for bots to play.
+func ReplayDungeons(rp *Replay) (*Dungeon, *Dungeon, error) {
+	d, err := loadDungeon(rp.Dungeon)
+	if err != nil {
+		return nil, nil, err
+	}
+	if rp.CourseText == "" {
+		return d, d, nil
+	}
+	c, err := ParseCourse(d, rp.CourseID, rp.CourseText)
+	if err != nil {
+		return nil, nil, fmt.Errorf("course %s: %w", rp.CourseID, err)
+	}
+	return d, d.WithCourse(c), nil
 }

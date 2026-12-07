@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"fmt"
 	"math/rand/v2"
 	"testing"
 )
@@ -68,4 +69,49 @@ func TestDeckScore(t *testing.T) {
 	if s := p.Score(hand, 4000, rng); !near(s, 0.5) {
 		t.Errorf("with too little gear %v, want 0.5", s)
 	}
+}
+
+// TestJudgeReplay: the fights of a replay are those the careful bot
+// reckons, each with the hand at its start; the one a run ended in is
+// marked.
+func TestJudgeReplay(t *testing.T) {
+	for n := range 10 {
+		p, path := recordedGame(t, t.TempDir(), fmt.Sprint("judge", n))
+		b := NewBot(BotReckless, uint64(n))
+		for range 20000 {
+			if p.game.Over != "" {
+				break
+			}
+			action, args := b.Next(p.game)
+			if err := p.do(action, args); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if p.game.Over == "" || p.game.Cleared || cause(p.game) != "monster" {
+			continue
+		}
+		p.rec.Close()
+		p.rec = nil
+		rp, err := ReadReplay(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fights, err := JudgeReplay(rp, cave())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(fights) == 0 {
+			t.Fatalf("%d: no fight in a run killed by a monster", n)
+		}
+		for _, f := range fights {
+			if f.Fight < f.Risk || f.Depth < 1 {
+				t.Errorf("fight %+v", f)
+			}
+		}
+		if !fights[len(fights)-1].Died {
+			t.Logf("%d: the last fight not the death (%s)", n, p.game.Over)
+		}
+		return
+	}
+	t.Skip("no death by a monster in 10 runs")
 }

@@ -10,6 +10,7 @@
 package main
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"flag"
 	"fmt"
@@ -40,6 +41,7 @@ func main() {
 	trace := flag.Int("trace", -1, "a run: print each choice of the first of the bots in run N (of -seed), instead of the summary")
 	hands := flag.Bool("hands", false, "print, for each item a bot may use in a fight, the fights with a danger it would have answered had the bot held it known, and the deaths it would have saved (Bot.Hands), instead of the summary")
 	blows := flag.Bool("blows", false, "print, for each floor, the player on arriving and the blows to kill its monsters and to be killed by them, instead of the summary")
+	judge := flag.String("judge", "", "a replay file: print the fights with a danger of its run, as the careful bot reckons them, with the score of the hand at their start against those of the bots' runs on the dungeon (-runs, -seed), instead of playing")
 	compare := flag.String("compare", "", "a replay file: print where the first of the bots would have done another kind of thing than its player, instead of playing")
 	gear := flag.String("gear", "", "the upgrade of the weapon and the shield worn, at least, by floor: floor:upgrade pairs separated by commas, in between by a straight line from 0 at 1F (Bot.GearAt); \"25:3,50:8,99:20\" is what a player merges (2026-11-29)")
 	unknown := flag.Bool("unknown", false, "the bots wear a bracelet of 未知力 from the first floor and do not identify (Bot.Unknown)")
@@ -49,6 +51,13 @@ func main() {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "analyze:", err)
 		os.Exit(2)
+	}
+	if *judge != "" {
+		if err := judgeReplay(os.Stdout, *judge, *seed, *runs, *jobs); err != nil {
+			fmt.Fprintln(os.Stderr, "analyze:", err)
+			os.Exit(1)
+		}
+		return
 	}
 	if *compare != "" {
 		style, ok := rogue.BotStyles[strings.Split(*bots, ",")[0]]
@@ -617,7 +626,7 @@ func printHands(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotR
 	for _, x := range list {
 		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%.2f\t%s\n", x.def.Name, x.def.Category, pct(x.enough, fights), pct(x.saved, deaths), x.lowered/float64(max(fights, 1)), pct(x.held, deaths))
 	}
-	printDecks(w, rs)
+	printDecks(w, d, rs)
 }
 
 // printDecks prints how the score of the deck carried on arriving on a
@@ -627,8 +636,9 @@ func printHands(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotR
 // the gear; and the share it died on by the score with them (below 1
 // fight answered in a row, 1 to 3, 3 or more). Before them, what more
 // HP, attack or defense would have answered of the fights.
-func printDecks(w io.Writer, rs []rogue.BotRun) {
+func printDecks(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
 	printNeeds(w, rs)
+	defer printJudgements(w, d, rs)
 	pool := rogue.NewDeckPool(rs)
 	rng := rand.New(rand.NewPCG(1, 2))
 	type band struct {
@@ -735,4 +745,134 @@ func printNeeds(w io.Writer, rs []rogue.BotRun) {
 		}
 		fmt.Fprintln(w)
 	}
+}
+
+// printJudgements prints the fights of rs scored at their first moment
+// (the hand and the HP then, rogue.FightHand): by bands of 10 floors, the
+// mean score of those the bot died in and of those it lived through; and
+// the deaths of the highest scores, the hand that should have won (Shougo
+// 2026-12-07: a high score and a death is a bad judgement), to look at
+// in their runs.
+func printJudgements(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
+	pool := rogue.NewDeckPool(rs)
+	rng := rand.New(rand.NewPCG(3, 4))
+	type death struct {
+		seed  string
+		f     rogue.HandFight
+		score float64
+	}
+	var deaths []death
+	type band struct {
+		died, lived       int
+		diedSum, livedSum float64
+	}
+	bands := map[int]*band{}
+	most := 0
+	for _, r := range rs {
+		for _, f := range r.Hands {
+			s := pool.Score(rogue.FightHand(f), 300, rng)
+			k := (f.Depth - 1) / 10
+			most = max(most, k)
+			b := bands[k]
+			if b == nil {
+				b = &band{}
+				bands[k] = b
+			}
+			if f.Died {
+				b.died++
+				b.diedSum += s
+				deaths = append(deaths, death{r.Seed, f, s})
+			} else {
+				b.lived++
+				b.livedSum += s
+			}
+		}
+	}
+	fmt.Fprintln(w, "\nfights by the score at their start\tdied in (mean)\tlived through (mean)")
+	for k := 0; k <= most; k++ {
+		if b := bands[k]; b != nil {
+			fmt.Fprintf(w, "%d-%dF\t%.2f (%d)\t%.2f (%d)\n", 10*k+1, 10*k+10, b.diedSum/float64(max(b.died, 1)), b.died, b.livedSum/float64(max(b.lived, 1)), b.lived)
+		}
+	}
+	slices.SortFunc(deaths, func(a, b death) int { return cmp.Compare(b.score, a.score) })
+	fmt.Fprintln(w, "\ndeaths of the highest scores\tseed\tfloor\tHP\tchance of dying\thand")
+	for _, x := range deaths[:min(len(deaths), 10)] {
+		fmt.Fprintf(w, "%.2f\t%s\t%dF\t%d/%d\t%.2f\t%s\n", x.score, x.seed, x.f.Depth, x.f.HP, x.f.MaxHP, x.f.Fight, handNames(d, x.f.Cards))
+	}
+}
+
+// handNames names the cards of a hand: an item not identified as 未識別.
+func handNames(d *rogue.Dungeon, cards []rogue.DeckCard) string {
+	var names []string
+	for _, c := range cards {
+		switch {
+		case len(c.Kinds) != 1:
+			names = append(names, "未識別")
+		case d.Item(c.Kinds[0]) != nil:
+			name := d.Item(c.Kinds[0]).Name
+			if c.Uses > 1 {
+				name += fmt.Sprintf("[%d]", c.Uses)
+			}
+			names = append(names, name)
+		}
+	}
+	return strings.Join(names, " ")
+}
+
+// judgeReplay prints the fights with a danger of the run of the replay
+// at path (rogue.JudgeReplay), each with the score of the hand at its
+// start, and how it ranks among the fights of n runs of the careful bot
+// on the dungeon near its floor: a high one in a fight the run ended in
+// is a bad judgement (Shougo 2026-12-07).
+func judgeReplay(w io.Writer, path, seed string, n, jobs int) error {
+	rp, err := rogue.ReadReplay(path)
+	if err != nil {
+		return err
+	}
+	base, d, err := rogue.ReplayDungeons(rp)
+	if err != nil {
+		return err
+	}
+	fights, err := rogue.JudgeReplay(rp, base)
+	if err != nil {
+		return err
+	}
+	rs, err := play(d, rogue.BotCareful, seed, n, 50000, jobs, func(b *rogue.Bot) { b.Hands = true })
+	if err != nil {
+		return err
+	}
+	pool := rogue.NewDeckPool(rs)
+	rng := rand.New(rand.NewPCG(5, 6))
+	// The scores of the bots' fights, by floor.
+	bots := map[int][]float64{}
+	for _, r := range rs {
+		for _, f := range r.Hands {
+			bots[f.Depth] = append(bots[f.Depth], pool.Score(rogue.FightHand(f), 200, rng))
+		}
+	}
+	fmt.Fprintf(w, "== %s, %d fights with a danger (the careful bot's reckoning), against %d runs of the careful bot\n", d.Name, len(fights), n)
+	fmt.Fprintln(w, "floor\tlast turn\tHP\tchance of dying\tscore\tabove the bots'\tdied\thand")
+	for _, f := range fights {
+		s := pool.Score(rogue.FightHand(f), 300, rng)
+		var near []float64
+		for depth := f.Depth - 2; depth <= f.Depth+2; depth++ {
+			near = append(near, bots[depth]...)
+		}
+		below := 0
+		for _, x := range near {
+			if x < s {
+				below++
+			}
+		}
+		rank := "-"
+		if len(near) > 0 {
+			rank = fmt.Sprintf("%.0f%%", 100*float64(below)/float64(len(near)))
+		}
+		died := ""
+		if f.Died {
+			died = "died"
+		}
+		fmt.Fprintf(w, "%dF\t%d\t%d/%d\t%.2f\t%.2f\t%s\t%s\t%s\n", f.Depth, f.Turn(), f.HP, f.MaxHP, f.Fight, s, rank, died, handNames(d, f.Cards))
+	}
+	return nil
 }

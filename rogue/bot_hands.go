@@ -31,7 +31,9 @@ type HandFight struct {
 	// NeedHP, NeedAttack and NeedDefense how much more of each would have
 	// answered it at a moment of it, fighting on (the least; 0 for none
 	// up to needCap): what the HP and the gear are worth, as cards.
-	HP, MaxHP, Attack, Defense      int
+	HP, MaxHP, Attack, Defense int
+	// Cards are the hand at its first moment (deck.go).
+	Cards                           []DeckCard
 	NeedHP, NeedAttack, NeedDefense int
 	// last is the turn of its last moment.
 	last int
@@ -57,7 +59,7 @@ func (b *Bot) weighHands(g *Game, near, ms []*Monster, fight float64) {
 			}
 		}
 		b.hands = append(b.hands, HandFight{Depth: g.Depth, Fight: fight, Risk: b.risk(), Best: map[string]float64{}, Held: held,
-			HP: g.HP, MaxHP: g.MaxHP, Attack: g.Attack(), Defense: g.Defense()})
+			HP: g.HP, MaxHP: g.MaxHP, Attack: g.Attack(), Defense: g.Defense(), Cards: b.handCards(g)})
 		n++
 	}
 	f := &b.hands[n-1]
@@ -132,3 +134,6 @@ func needed(enough func(n int) bool) int {
 	}
 	return hi
 }
+
+// Turn is the turn of the last moment of f.
+func (f HandFight) Turn() int { return f.last }
