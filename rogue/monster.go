@@ -87,6 +87,10 @@ type Monster struct {
 	// Revived says whether it got up once (AbilityRevive); Fused that it
 	// will explode at its next action (AbilityExplode).
 	Revived, Fused bool
+	// struckOn is the turn it last attacked the player plus 1 (hitPlayer,
+	// playerHurt; 0 for never): the message tells the player so, seen or
+	// not.
+	struckOn int
 	// Prayed says whether a prayer ranked it up (AbilityCheer): once a
 	// monster (Shougo 2026-12-07).
 	Prayed bool
@@ -641,6 +645,8 @@ func (g *Game) workOutDistances(to Point, swim bool) []int {
 func (g *Game) hitPlayer(m *Monster) {
 	r := g.Dungeon.Rules
 	name := g.seenName(m)
+	// (Hit or missed, the message tells the player.)
+	m.struckOn = g.Turn + 1
 	if a, ok := m.ability(AbilityLevelDrain); ok && g.rng.IntN(100) < a.Values[0] {
 		// Its special attack, instead of the blow: it never misses.
 		g.sayf("%sは経験を吸い取った！", name)

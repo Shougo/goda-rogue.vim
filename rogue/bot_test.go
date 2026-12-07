@@ -1631,3 +1631,26 @@ func TestBotHands(t *testing.T) {
 	}
 	t.Fatal("no fight with a danger in 3 runs")
 }
+
+// TestBotStruck: an enemy that attacked the player lately counts, unseen
+// or in the rock (the messages tell it): the bot reckons it a threat and
+// does not rest under its blows; after 2 turns it is forgotten.
+func TestBotStruck(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.HP = g.MaxHP / 2
+	g.Player = Point{r.X, r.Y}
+	m := place(g, kind("nezumi1"), Point{r.X - 1, r.Y})
+	g.Level.set(m.Pos, TileRock)
+	b := NewBot(BotCareful, 1)
+	if len(struck(g)) != 0 || !b.canRest(g) && len(g.visibleEnemies()) == 0 {
+		t.Fatalf("struck %v before a blow", struck(g))
+	}
+	g.hitPlayer(m)
+	if !slices.Contains(struck(g), m) || !slices.Contains(b.threats(g), m) || b.canRest(g) {
+		t.Errorf("after a blow: struck %v, threats %v, rests %v", struck(g), b.threats(g), b.canRest(g))
+	}
+	g.Turn += 3
+	if len(struck(g)) != 0 {
+		t.Errorf("remembered after 3 turns: %v", struck(g))
+	}
+}

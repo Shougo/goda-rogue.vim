@@ -55,7 +55,7 @@ const restWalk = 10
 // canRest says whether the player can rest: no enemy in sight, the wind
 // far, and food enough (resting costs food).
 func (b *Bot) canRest(g *Game) bool {
-	return len(g.visibleEnemies()) == 0 && !b.windNear(g) &&
+	return len(g.visibleEnemies()) == 0 && len(struck(g)) == 0 && !b.windNear(g) &&
 		g.Fullness*100 > g.Dungeon.Rules.Fullness*40
 }
 

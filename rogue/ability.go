@@ -673,6 +673,7 @@ func (g *Game) pull(m *Monster, a Ability) bool {
 func (g *Game) playerHurt(n int, m *Monster) bool {
 	n = g.weakened(n)
 	g.HP -= n
+	m.struckOn = g.Turn + 1
 	g.sayf("%dのダメージ。", n)
 	g.event("hurt %d %s", n, m.Def.ID)
 	if g.HP <= 0 {

@@ -336,6 +336,11 @@ const comeReach = 5
 func (b *Bot) threats(g *Game) []*Monster {
 	ms := b.adjacent(g)
 	ms = append(ms, unreached(g)...)
+	for _, m := range struck(g) {
+		if !slices.Contains(ms, m) {
+			ms = append(ms, m)
+		}
+	}
 	for _, m := range g.visibleEnemies() {
 		// (Not a thief that fled with its loot: it keeps away, and the
 		// bots stepped to a shop and back, seeing it from one tile.)
@@ -664,7 +669,7 @@ type riskKey struct {
 func (b *Bot) danger(g *Game) (string, []string) {
 	near := b.adjacent(g)
 	ms := b.threats(g)
-	if len(near) == 0 && len(unreached(g)) == 0 && len(ms) < swarm && !slices.ContainsFunc(ms, func(m *Monster) bool { return farHits(g, m) != nil }) {
+	if len(near) == 0 && len(unreached(g)) == 0 && len(struck(g)) == 0 && len(ms) < swarm && !slices.ContainsFunc(ms, func(m *Monster) bool { return farHits(g, m) != nil }) {
 		return "", nil
 	}
 	fight := fightDeath(g, ms, g.HP, 0)
@@ -1111,4 +1116,21 @@ func (b *Bot) meanPrice(g *Game, kinds []*ItemDef) float64 {
 func canSettle(g *Game) bool {
 	_, ok := g.ItemAt(g.Player)
 	return !ok && !g.stairsAt(g.Player) && g.Level.At(g.Player).Walkable() && !g.inShop(g.Player)
+}
+
+// struck are the enemies that attacked the player lately, seen or
+// not, in the rock too (Shougo 2026-12-07, the deaths of the deep cave
+// the bots did not reckon: an eagle swooping from the dark, a ghost of
+// 冥 striking from the wall, the bot resting under their blows): the
+// messages tell a player so. Of the danger they make, the bots reckon
+// from where they are.
+func struck(g *Game) []*Monster {
+	var ms []*Monster
+	for _, m := range g.Monsters {
+		// (Within 2 turns: a slow one attacks every other.)
+		if m.hostile() && m.struckOn > 0 && g.Turn+1-m.struckOn <= 2 {
+			ms = append(ms, m)
+		}
+	}
+	return ms
 }
