@@ -38,8 +38,12 @@ type HandFight struct {
 	// one was of a monster house. Many: multiFoes or more, or a house
 	// (Shougo 2026-12-07: the cards for one enemy and for many are two
 	// kinds a deck needs both of).
-	Foes                            int
-	House                           bool
+	Foes  int
+	House bool
+	// Near and Close are the most enemies next to the player, and within
+	// 2 tiles of it, at a moment (Shougo 2026-12-08: what makes a fight
+	// one against many? Foes holds those coming from afar too).
+	Near, Close                     int
 	NeedHP, NeedAttack, NeedDefense int
 	// Lost is the HP lost in it: its HP at the first moment less the
 	// least at a moment (Shougo 2026-12-07, A: the HP carried from fight
@@ -83,6 +87,14 @@ func (b *Bot) weighHands(g *Game, near, ms []*Monster, fight float64) {
 	f.last = g.Turn
 	f.Lost = max(f.Lost, f.HP-g.HP)
 	f.Foes = max(f.Foes, len(ms))
+	f.Near = max(f.Near, len(near))
+	close := 0
+	for _, m := range ms {
+		if chebyshev(m.Pos, g.Player) <= 2 {
+			close++
+		}
+	}
+	f.Close = max(f.Close, close)
 	f.House = f.House || slices.ContainsFunc(ms, func(m *Monster) bool { return m.House })
 	least := func(was, now int) int {
 		if now > 0 && (was == 0 || now < was) {

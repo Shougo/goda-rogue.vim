@@ -650,6 +650,7 @@ func printHands(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotR
 	printLeft(w, rs)
 	printSwaps(w, rs)
 	printProbes(w, rs)
+	printFoes(w, rs)
 }
 
 // printDecks prints how the score of the deck carried on arriving on a
@@ -1232,4 +1233,55 @@ func printProbes(w io.Writer, rs []rogue.BotRun) {
 		fmt.Fprintf(w, "  %s: %d (%.2f a run); the chance of healing seen, mean: of healing %.0f%%, others %.0f%%\n    pots:%s\n    in:%s\n", h, t.n, float64(t.n)/float64(len(rs)),
 			100*t.heal/float64(max(t.heals, 1)), 100*t.other/float64(max(t.n-t.heals, 1)), top(t.pots, t.n), top(t.fuel, t.n))
 	}
+}
+
+// printFoes prints the fights with a danger, and the share died in, by
+// how many enemies they were against at most at a moment: all those
+// reckoned with (Foes: coming from as far as 5 tiles, and from afar),
+// within 2 tiles (Close), next to the player (Near); and by a house
+// (Shougo 2026-12-08: where to cut "against many").
+func printFoes(w io.Writer, rs []rogue.BotRun) {
+	type row struct{ n, died int }
+	counts := map[string]*[7]row{"foes": {}, "close": {}, "near": {}}
+	var house, other row
+	all := 0
+	for _, r := range rs {
+		for _, f := range r.Hands {
+			died := f.Died
+			all++
+			for k, c := range map[string]int{"foes": f.Foes, "close": f.Close, "near": f.Near} {
+				x := &counts[k][min(c, 6)]
+				x.n++
+				if died {
+					x.died++
+				}
+			}
+			h := &other
+			if f.House {
+				h = &house
+			}
+			h.n++
+			if died {
+				h.died++
+			}
+		}
+	}
+	fmt.Fprintf(w, "\nfights with a danger by the enemies at a moment, at most: fights (share), died in\n")
+	fmt.Fprintf(w, "enemies")
+	for c := range 7 {
+		label := fmt.Sprint(c)
+		if c == 6 {
+			label = "6+"
+		}
+		fmt.Fprintf(w, "\t%s", label)
+	}
+	fmt.Fprintln(w)
+	for _, k := range []string{"foes", "close", "near"} {
+		fmt.Fprint(w, k)
+		for _, x := range counts[k] {
+			fmt.Fprintf(w, "\t%d (%.0f%%) %.1f%%", x.n, 100*float64(x.n)/float64(max(all, 1)), 100*float64(x.died)/float64(max(x.n, 1)))
+		}
+		fmt.Fprintln(w)
+	}
+	fmt.Fprintf(w, "house\t%d, died in %.1f%%; not %d, %.1f%%\n", house.n, 100*float64(house.died)/float64(max(house.n, 1)), other.n, 100*float64(other.died)/float64(max(other.n, 1)))
 }
