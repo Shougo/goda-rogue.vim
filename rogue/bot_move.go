@@ -55,7 +55,9 @@ const restWalk = 10
 // canRest says whether the player can rest: no enemy in sight, the wind
 // far, and food enough (resting costs food).
 func (b *Bot) canRest(g *Game) bool {
-	return len(g.visibleEnemies()) == 0 && len(struck(g)) == 0 && !b.windNear(g) &&
+	// (Not on a floor of one big room that is a monster house: they
+	// wake about it, Shougo 2026-12-07.)
+	return len(g.visibleEnemies()) == 0 && len(struck(g)) == 0 && !b.windNear(g) && !(g.House >= 0 && g.Level.big()) &&
 		g.Fullness*100 > g.Dungeon.Rules.Fullness*40
 }
 
@@ -192,6 +194,40 @@ func (b *Bot) leaveBigHouse(g *Game) (string, []string) {
 	if b.Style != BotCareful || g.House < 0 || !g.Level.big() || !b.seesStairs(g) {
 		return "", nil
 	}
+	// Several awake coming: a scroll for the whole room first, before
+	// they surround it (Shougo 2026-12-07: of the deaths of the cave, half
+	// were on these floors, surrounded, every answer hopeless then, the
+	// cards for one enemy at a time of no use).
+	awake := 0
+	for _, m := range g.visibleEnemies() {
+		if !m.Dozing && chebyshev(m.Pos, g.Player) <= bigHouseNear {
+			awake++
+		}
+	}
+	if awake >= bigHouseAwake {
+		if it := carried(g, func(it *Item) bool { return roomScroll(b, g, it) }); it != nil {
+			return b.take(g, &botAnswer{item: it, command: commandRead})
+		}
+	}
+	// A way to the stairs not next to a monster asleep, if there is one:
+	// a step by one wakes it by its chance (Shougo 2026-12-07: the bot
+	// walked straight on, past them).
+	avoid := map[Point]bool{}
+	for _, m := range g.Monsters {
+		if m.hostile() && m.Dozing {
+			avoid[m.Pos] = true
+			for _, d := range around {
+				avoid[m.Pos.Add(d)] = true
+			}
+		}
+	}
+	if !avoid[g.Player] {
+		if step, _, ok := b.routeAvoiding(g, func(p Point) bool { return b.stairs(g, p) }, avoid); ok && g.MonsterAt(step) == nil {
+			if name := directionName(step.Sub(g.Player)); name != "" {
+				return "move", []string{name}
+			}
+		}
+	}
 	action, args := b.toStairs(g)
 	if action != "move" {
 		return action, args
@@ -217,6 +253,23 @@ func (b *Bot) leaveBigHouse(g *Game) (string, []string) {
 		return "turn", args
 	}
 	return "attack", nil
+}
+
+// On a floor of one big room that is a monster house: with
+// bigHouseAwake monsters awake within bigHouseNear tiles or more, the bot
+// reads a scroll for the whole room it has.
+const (
+	bigHouseAwake = 3
+	bigHouseNear  = 4
+)
+
+// roomScroll says whether it is a scroll the bot knows that takes the
+// enemies of the whole room: 全滅, or of sleep or confusion.
+func roomScroll(b *Bot, g *Game, it *Item) bool {
+	if it.Def.Category != CategoryScroll {
+		return false
+	}
+	return b.known(g, it, EffectWipe) || b.known(g, it, Effect(MagicSleep)) || b.known(g, it, Effect(MagicConfuse))
 }
 
 // seesStairs says whether the bot has seen stairs, or what looks like

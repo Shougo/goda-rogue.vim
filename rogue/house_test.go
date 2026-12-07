@@ -178,4 +178,27 @@ func TestBotLeavesBigHouse(t *testing.T) {
 	if a, _ := b.Next(g); b.rule != "大部屋ハウスから降りる" {
 		t.Errorf("%s: %s", a, b.rule)
 	}
+	// It rests not there.
+	g.HP = 1
+	if b.canRest(g) {
+		t.Error("rests in a big monster house")
+	}
+	// Several awake near: a scroll for the whole room first.
+	g.HP = g.MaxHP
+	n := 0
+	for _, m := range g.Monsters {
+		if n < bigHouseAwake {
+			m.Dozing = false
+			m.Pos = g.Player.Add(knightMoves[n])
+			n++
+		}
+	}
+	it := carry(g, "bakusui", 0)
+	if it.Def == nil || it.Def.Category != CategoryScroll {
+		t.Fatal("no scroll of sleep")
+	}
+	g.identified[it.Def.ID] = true
+	if a, _ := b.leaveBigHouse(g); a != "inventory" && a != "read" {
+		t.Errorf("%s, not reading the scroll of sleep", a)
+	}
 }
