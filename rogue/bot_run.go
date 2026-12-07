@@ -53,6 +53,8 @@ type BotFloor struct {
 	Depth, Turn, HP, MaxHP int
 	Level, Attack, Defense int
 	Picked, Used           map[Category]int
+	// Hand is the cards carried on arriving, with Bot.Hands (deck.go).
+	Hand []DeckCard
 }
 
 // newBotFloor returns the floor g is on, as the player arrives.
@@ -62,6 +64,16 @@ func newBotFloor(g *Game) BotFloor {
 		Level: g.PlayerLevel, Attack: g.Attack(), Defense: g.Defense(),
 		Picked: map[Category]int{}, Used: map[Category]int{},
 	}
+}
+
+// arriving is the floor g is on, as the player arrives, with the hand
+// carried for Bot.Hands.
+func (b *Bot) arriving(g *Game) BotFloor {
+	f := newBotFloor(g)
+	if b.Hands {
+		f.Hand = b.handCards(g)
+	}
+	return f
 }
 
 // unfairTurns are the turns after arriving on a floor in which a death
@@ -74,7 +86,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	r := BotRun{Seed: seed, Style: b.Style, Picked: map[Category]int{}, Used: map[Category]int{}}
 	b.upgradeGear(g)
 	b.wearUnknown(g)
-	r.Floors = append(r.Floors, newBotFloor(g))
+	r.Floors = append(r.Floors, b.arriving(g))
 	for r.Actions < maxActions && g.Over == "" {
 		hp, depth, pots := g.HP, g.Depth, potHeals(g)
 		action, args := b.Next(g)
@@ -88,7 +100,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 		}
 		if g.Depth != depth && g.Over == "" {
 			b.upgradeGear(g)
-			r.Floors = append(r.Floors, newBotFloor(g))
+			r.Floors = append(r.Floors, b.arriving(g))
 		}
 		if g.Over != "" && !g.Cleared && (cause(g) == "monster" || cause(g) == "trap") {
 			arrived := r.Floors[len(r.Floors)-1].Turn

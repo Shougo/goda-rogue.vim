@@ -1,0 +1,53 @@
+package rogue
+
+import (
+	"math/rand/v2"
+	"testing"
+)
+
+// TestDeckScore: a deck answers the fights in a row its cards answer, the
+// cheapest card first; a staff by its charges; an item not known is a
+// bet on what it may be.
+func TestDeckScore(t *testing.T) {
+	// Half of the fights answered by an escape (both kinds), the other
+	// half by sleep only.
+	var runs []BotRun
+	var fights []HandFight
+	for i := range 100 {
+		best := map[string]float64{"warp": 0, "lost": 0}
+		if i%2 == 1 {
+			best = map[string]float64{"sleep": 0}
+		}
+		fights = append(fights, HandFight{Risk: 0.5, Best: best})
+	}
+	runs = append(runs, BotRun{Hands: fights})
+	p := NewDeckPool(runs)
+	rng := rand.New(rand.NewPCG(1, 2))
+	score := func(hand ...DeckCard) float64 { return p.Score(hand, 4000, rng) }
+	near := func(got, want float64) bool { return got > want-0.1 && got < want+0.1 }
+	if s := score(); s != 0 {
+		t.Errorf("empty: %v", s)
+	}
+	// One card of one use, good for half the fights: 1 fight by half
+	// the draws, 0.5 on the mean.
+	if s := score(DeckCard{[]string{"warp"}, 1}); !near(s, 0.5) {
+		t.Errorf("one escape: %v, want 0.5", s)
+	}
+	// A staff of sleep of 3 charges and one escape: more.
+	one := score(DeckCard{[]string{"warp"}, 1})
+	both := score(DeckCard{[]string{"warp"}, 1}, DeckCard{[]string{"sleep"}, 3})
+	if both <= one+0.5 {
+		t.Errorf("escape and staff %v, escape alone %v", both, one)
+	}
+	// Two escapes of kinds answering the same fights: the second adds
+	// less than a card for the others.
+	twoEscapes := score(DeckCard{[]string{"warp"}, 1}, DeckCard{[]string{"lost"}, 1})
+	escapeSleep := score(DeckCard{[]string{"warp"}, 1}, DeckCard{[]string{"sleep"}, 1})
+	if twoEscapes >= escapeSleep {
+		t.Errorf("two escapes %v, an escape and a sleep %v", twoEscapes, escapeSleep)
+	}
+	// Not known, it may be the escape or nothing: less than known.
+	if unknown := score(DeckCard{[]string{"warp", "nothing"}, 1}); unknown >= one || unknown <= 0 {
+		t.Errorf("unknown %v, known %v", unknown, one)
+	}
+}

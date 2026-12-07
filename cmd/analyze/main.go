@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"math/rand/v2"
 	"os"
 	"runtime"
 	"runtime/pprof"
@@ -615,5 +616,72 @@ func printHands(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotR
 	}
 	for _, x := range list {
 		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%.2f\t%s\n", x.def.Name, x.def.Category, pct(x.enough, fights), pct(x.saved, deaths), x.lowered/float64(max(fights, 1)), pct(x.held, deaths))
+	}
+	printDecks(w, rs)
+}
+
+// printDecks prints how the score of the deck carried on arriving on a
+// floor (rogue.DeckPool, of the fights of rs) goes with what came of the
+// floor: by bands of 10 floors, the mean score on the floors the bot died
+// on and on those it went on from, and the share it died on by the score
+// (below 1 fight answered in a row, 1 to 3, 3 or more).
+func printDecks(w io.Writer, rs []rogue.BotRun) {
+	pool := rogue.NewDeckPool(rs)
+	rng := rand.New(rand.NewPCG(1, 2))
+	type band struct {
+		died, lived       int
+		diedSum, livedSum float64
+		by                [3][2]int // by score: floors, died
+	}
+	bands := map[int]*band{}
+	most := 0
+	for _, r := range rs {
+		for _, f := range r.Floors {
+			s := pool.Score(f.Hand, 300, rng)
+			k := (f.Depth - 1) / 10
+			most = max(most, k)
+			b := bands[k]
+			if b == nil {
+				b = &band{}
+				bands[k] = b
+			}
+			died := !r.Cleared && r.Cause == "monster" && r.Depth == f.Depth
+			j := 0
+			switch {
+			case s >= 3:
+				j = 2
+			case s >= 1:
+				j = 1
+			}
+			b.by[j][0]++
+			if died {
+				b.died++
+				b.diedSum += s
+				b.by[j][1]++
+			} else {
+				b.lived++
+				b.livedSum += s
+			}
+		}
+	}
+	rate := func(c [2]int) string {
+		if c[0] == 0 {
+			return "-"
+		}
+		return fmt.Sprintf("%.1f%% of %d", 100*float64(c[1])/float64(c[0]), c[0])
+	}
+	fmt.Fprintln(w, "\nfloors\tdeck score: died on it\twent on\tdied, score <1\t1-3\t3+")
+	for k := 0; k <= most; k++ {
+		b := bands[k]
+		if b == nil {
+			continue
+		}
+		mean := func(sum float64, n int) string {
+			if n == 0 {
+				return "-"
+			}
+			return fmt.Sprintf("%.2f (%d)", sum/float64(n), n)
+		}
+		fmt.Fprintf(w, "%d-%dF\t%s\t%s\t%s\t%s\t%s\n", 10*k+1, 10*k+10, mean(b.diedSum, b.died), mean(b.livedSum, b.lived), rate(b.by[0]), rate(b.by[1]), rate(b.by[2]))
 	}
 }
