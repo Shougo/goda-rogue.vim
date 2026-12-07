@@ -515,8 +515,12 @@ func useless(g *Game, it *Item) bool {
 			return !o.ForSale && o.Def.Category == c && regen(o) == regen(it)
 		})
 	case CategoryPot:
-		if it.Def.Effect == EffectHealPot {
+		if it.Def.Effect == EffectHealPot && g.identified[it.Def.ID] {
 			// Nothing stays in it: it is used up when it holds no more.
+			// (Not known, it is as any other: the bots kept the pots of
+			// healing they did not know, of all, and tried them,
+			// Shougo 2026-12-07: 41 of 100 runs of the cave tried
+			// one, as many as those of 保存, three times as common.)
 			return it.Known && it.Charges <= 0
 		}
 		// The pots of synthesis, of incense, and those not known yet
