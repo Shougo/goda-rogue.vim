@@ -61,6 +61,9 @@ type Bot struct {
 	// cave 80 → 78% and 79 → 77%, the deep cave 11 → 17% and 16 → 9% of
 	// 100 runs), analyze -decktrade.
 	DeckTrade bool
+	// tradeOn is the action after the last one of the rule 入れ替える (a
+	// trade takes several: PlayBot counts the first).
+	tradeOn int
 	// bigHouseDid is what leaveBigHouse did last: "read" a scroll for the
 	// whole room, a "detour" round the monsters asleep (PlayBot counts
 	// them).

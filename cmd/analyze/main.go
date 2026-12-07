@@ -646,6 +646,7 @@ func printHands(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotR
 	printDecks(w, d, rs)
 	printBigHouses(w, d, rs)
 	printWeaker(w, rs)
+	printLeft(w, rs)
 }
 
 // printDecks prints how the score of the deck carried on arriving on a
@@ -1030,5 +1031,65 @@ func printWeaker(w io.Writer, rs []rogue.BotRun) {
 		n := float64(b.floors)
 		fmt.Fprintf(w, "%d-%dF\t%.1f\t%.2f\t%.2f (%+.2f)\t%.2f (%+.2f)\n", 10*k+1, 10*k+10, b.strength/n, b.score[0]/n,
 			b.score[1]/n, (b.score[1]-b.score[0])/n, b.score[2]/n, (b.score[2]-b.score[0])/n)
+	}
+}
+
+// printLeft prints, by bands of 5 floors, the trades of an item carried
+// for one on the floor per floor, and the items the bot saw and left on
+// leaving a floor per floor, by category, with its inventory full or not,
+// and its fullness then (Shougo 2026-12-07: does it take the items on
+// the first floors, the food enough?).
+func printLeft(w io.Writer, rs []rogue.BotRun) {
+	cats := []rogue.Category{rogue.CategoryWeapon, rogue.CategoryShield, rogue.CategoryBracelet, rogue.CategoryGrass, rogue.CategoryScroll, rogue.CategoryStaff, rogue.CategoryPot, rogue.CategoryFood, rogue.CategoryArrow}
+	type band struct {
+		floors, full, trades, fullness int
+		left                           map[rogue.Category][2]int // not full, full
+	}
+	bands := map[int]*band{}
+	most := 0
+	for _, r := range rs {
+		for _, f := range r.Floors {
+			if f.Left == nil {
+				continue
+			}
+			k := (f.Depth - 1) / 5
+			most = max(most, k)
+			b := bands[k]
+			if b == nil {
+				b = &band{left: map[rogue.Category][2]int{}}
+				bands[k] = b
+			}
+			b.floors++
+			b.trades += f.Trades
+			b.fullness += f.Fullness
+			j := 0
+			if f.LeftFull {
+				b.full++
+				j = 1
+			}
+			for c, n := range f.Left {
+				x := b.left[c]
+				x[j] += n
+				b.left[c] = x
+			}
+		}
+	}
+	fmt.Fprint(w, "\nfloors\tleft full\ttrades\tfullness")
+	for _, c := range cats {
+		fmt.Fprintf(w, "\t%s", c)
+	}
+	fmt.Fprintln(w, "\t(items seen and left per floor: room left / full)")
+	for k := 0; k <= most; k++ {
+		b := bands[k]
+		if b == nil {
+			continue
+		}
+		n := float64(b.floors)
+		fmt.Fprintf(w, "%d-%dF\t%.0f%%\t%.2f\t%.0f", 5*k+1, 5*k+5, 100*float64(b.full)/n, float64(b.trades)/n, float64(b.fullness)/n)
+		for _, c := range cats {
+			x := b.left[c]
+			fmt.Fprintf(w, "\t%.2f / %.2f", float64(x[0])/n, float64(x[1])/n)
+		}
+		fmt.Fprintln(w)
 	}
 }

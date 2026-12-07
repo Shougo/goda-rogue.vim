@@ -65,6 +65,15 @@ type BotFloor struct {
 	// them tells what a monster lowering it takes away).
 	Strength int
 	Weaker   [2]int
+	// Trades are how many times the bot traded an item carried for one
+	// on the floor (the rule 入れ替える). Left are the items it saw on
+	// leaving and did not take, by category (not of a shop, nor money);
+	// LeftFull says its inventory was full then, Fullness its fullness
+	// (Shougo 2026-12-07: does it take the items on the first floors?).
+	Trades   int
+	Left     map[Category]int
+	LeftFull bool
+	Fullness int
 }
 
 // newBotFloor returns the floor g is on, as the player arrives.
@@ -102,7 +111,15 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	r.Floors = append(r.Floors, b.arriving(g))
 	for r.Actions < maxActions && g.Over == "" {
 		hp, depth, pots := g.HP, g.Depth, potHeals(g)
+		items, seen, full, fullness := g.Items, g.Seen, len(g.Inventory) >= g.Dungeon.Rules.Capacity, g.Fullness
+		w, h := g.Level.W, g.Level.H
 		action, args := b.Next(g)
+		if b.rule == "入れ替える" {
+			if b.tradeOn != r.Actions {
+				r.Floors[len(r.Floors)-1].Trades++
+			}
+			b.tradeOn = r.Actions + 1
+		}
 		if err := g.Do(action, args); err != nil {
 			return r, fmt.Errorf("%s %s: action %d %s %v: %w", d.ID, seed, r.Actions, action, args, err)
 		}
@@ -120,6 +137,16 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 		r.count(d, g.takeEvents())
 		if potHeals(g) < pots {
 			r.Heals++
+		}
+		if g.Depth != depth {
+			fl := &r.Floors[len(r.Floors)-1]
+			fl.Left, fl.LeftFull, fl.Fullness = map[Category]int{}, full, fullness
+			for _, it := range items {
+				p := it.Pos
+				if p.X >= 0 && p.Y >= 0 && p.X < w && p.Y < h && seen[p.Y*w+p.X] && !it.ForSale && it.Def.Category != CategoryMoney {
+					fl.Left[it.Def.Category]++
+				}
+			}
 		}
 		if g.Depth != depth && g.Over == "" {
 			b.upgradeGear(g)
