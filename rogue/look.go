@@ -31,8 +31,29 @@ type sight struct {
 }
 
 // lookAround asks which of the monsters and items the player sees to look
-// at, the nearest first. It costs no turn.
+// at, the nearest first, and shows the window of them (sights.go). It
+// costs no turn.
 func (g *Game) lookAround() {
+	sights := g.seen()
+	if len(sights) == 0 {
+		g.say("見えるものはない。")
+		return
+	}
+	g.ShowSights = true
+	p := &Prompt{Title: phrase("見えるもの"), kind: promptLook}
+	for _, s := range sights {
+		name, group := g.sightName(s)
+		p.Choices = append(p.Choices, name+"  "+g.whereIs(s.pos))
+		// (Their glyphs colored as on the map.)
+		p.Groups = append(p.Groups, group)
+	}
+	g.Prompt = p
+	g.sights = sights
+}
+
+// seen are what the player sees, the nearest first: the monsters, the
+// items, the traps found, the pillars and sparkling walls, the stairs.
+func (g *Game) seen() []sight {
 	var sights []sight
 	for _, m := range g.Monsters {
 		if !g.hidden(m) && (m.Ally || g.Visible(m.Pos) || g.sensesMonster(m.Pos)) {
@@ -76,40 +97,34 @@ func (g *Game) lookAround() {
 			}
 		}
 	}
-	if len(sights) == 0 {
-		g.say("見えるものはない。")
-		return
-	}
 	slices.SortStableFunc(sights, func(a, b sight) int {
 		return chebyshev(a.pos, g.Player) - chebyshev(b.pos, g.Player)
 	})
-	p := &Prompt{Title: phrase("見えるもの"), kind: promptLook}
-	for _, s := range sights {
-		name, group := "", ""
-		switch {
-		case s.monster != nil && g.onlySensed(s.monster):
-			name = glyphSensed + " " + tr("何かの気配")
-		case s.monster != nil:
-			name, group = s.monster.Glyph+" "+s.monster.Name, monsterGroup(s.monster)
-		case s.trap != nil:
-			name, group = glyphTrap+" "+s.trap.Def.Name, hlTrap
-		case s.stairs:
-			name, group = glyphStairs+" "+tr("階段"), hlStairs
-		case s.hidden != nil:
-			glyph, hl := glyphPillar, hlPillar
-			if s.hidden.Kind == HiddenSparkle {
-				glyph, hl = glyphSparkle, hlSparkle
-			}
-			name, group = glyph+" "+tr(hiddenNames[s.hidden.Kind]), hl
-		default:
-			name = g.Label(s.item)
+	return sights
+}
+
+// sightName is the name of what the player sees, its glyph first, and
+// the highlight group of the glyph.
+func (g *Game) sightName(s sight) (name, group string) {
+	switch {
+	case s.monster != nil && g.onlySensed(s.monster):
+		name = glyphSensed + " " + tr("何かの気配")
+	case s.monster != nil:
+		name, group = s.monster.Glyph+" "+s.monster.Name, monsterGroup(s.monster)
+	case s.trap != nil:
+		name, group = glyphTrap+" "+s.trap.Def.Name, hlTrap
+	case s.stairs:
+		name, group = glyphStairs+" "+tr("階段"), hlStairs
+	case s.hidden != nil:
+		glyph, hl := glyphPillar, hlPillar
+		if s.hidden.Kind == HiddenSparkle {
+			glyph, hl = glyphSparkle, hlSparkle
 		}
-		p.Choices = append(p.Choices, name+"  "+g.whereIs(s.pos))
-		// (Their glyphs colored as on the map.)
-		p.Groups = append(p.Groups, group)
+		name, group = glyph+" "+tr(hiddenNames[s.hidden.Kind]), hl
+	default:
+		name = g.Label(s.item)
 	}
-	g.Prompt = p
-	g.sights = sights
+	return name, group
 }
 
 // whereIs says where p is from the player: "右5 上2".

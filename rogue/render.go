@@ -93,6 +93,8 @@ type Screen struct {
 	Items      *ItemList         `json:"items,omitempty"`
 	// With the last messages shown, Messages (the title, and the lines).
 	Messages *ItemList `json:"messages,omitempty"`
+	// With what the player sees shown, Sights (sights.go).
+	Sights *ItemList `json:"sights,omitempty"`
 	// Log is all the messages, for the "log" action.
 	Log []string `json:"log,omitempty"`
 	// Serial numbers the screens of what is watched or driven (clock.go),
@@ -169,6 +171,9 @@ func (g *Game) Render(size Size) Screen {
 	}
 	if g.ShowMessages {
 		s.Messages = g.messageList()
+	}
+	if g.ShowSights {
+		s.Sights = g.sightList(nil)
 	}
 	s.Prompt = g.Prompt.shown()
 	return s

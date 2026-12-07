@@ -123,7 +123,7 @@ func (p *Plugin) overChoices() []overChoice {
 // script, which starts the next run. It says whether it took the action.
 func (p *Plugin) overAction(action string, args []string, s *Screen) bool {
 	switch action {
-	case "redraw", "log", "map", "items", "messages":
+	case "redraw", "log", "map", "items", "messages", "sights":
 		// Keep asking over a redraw.
 		if !p.asking || action != "redraw" {
 			p.asking = false
@@ -464,6 +464,9 @@ func (p *Plugin) driveScreen(size Size) Screen {
 	s := p.game.Render(Size{size.Width, size.Height - 1})
 	s.Serial = p.serial
 	s.Prompt = nil
+	if p.game.ShowSights {
+		s.Sights = p.game.sightList(p.driver)
+	}
 	s.Lines = append(s.Lines, fmt.Sprintf("Bot（%s）が遊んでいる  %d 手", botShortNames[p.driver.Style], p.driver.steps))
 	return s
 }
@@ -628,6 +631,9 @@ func (p *Plugin) watchScreen(size Size) Screen {
 	s.Prompt = nil
 	w := p.watching
 	if w.bot != nil {
+		if p.game.ShowSights {
+			s.Sights = p.game.sightList(w.bot)
+		}
 		s.Lines = append(s.Lines, fmt.Sprintf("Bot（%s）  %d 手", w.bot.Style, w.next))
 		return s
 	}

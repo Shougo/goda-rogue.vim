@@ -289,6 +289,7 @@ resumes tells where these examples are.
 	  nnoremap <buffer> m <Cmd>call goda_rogue#do('map')<CR>
 	  nnoremap <buffer> I <Cmd>call goda_rogue#do('items')<CR>
 	  nnoremap <buffer> v <Cmd>call goda_rogue#do('messages')<CR>
+	  nnoremap <buffer> X <Cmd>call goda_rogue#do('sights')<CR>
 	  nnoremap <buffer> M <Cmd>call goda_rogue#do('log')<CR>
 	  nnoremap <buffer> S <Cmd>call goda_rogue#suspend()<CR>
 	  " A bot plays the run on; again (or any key), the player again.
@@ -700,7 +701,18 @@ look                                                         *goda-rogue-look*
 		level and order of an ally; the
 		kind of a trap and what it does.  Looking at an ally then
 		asks what to tell it (ついてきて, 自由に, 待って), at no turn,
-		or to part with it (別れる), a turn.
+		or to part with it (別れる), a turn.  Looking shows the
+		window of what the player sees too (|goda-rogue-sights|).
+
+sights                                                     *goda-rogue-sights*
+		Show or hide the window of what the player sees, as
+		|goda-rogue-look| lists it, the nearest first: of an enemy,
+		its HP and the damage of a blow either way with the blows
+		to 0 HP.  Watching a bot, or with one playing the run, the
+		window tells the rule the bot last acted by, and of each
+		item what the bot makes of it: that it picks it up, or why
+		not (not wanted, full and not worth a trade, goods of a
+		shop, ...).  It costs no turn.
 
 catalog                                                   *goda-rogue-catalog*
 		Show the catalog of the kinds of items (識別帳): for each

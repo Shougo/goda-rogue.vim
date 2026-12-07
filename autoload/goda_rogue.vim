@@ -1235,6 +1235,19 @@ function! s:draw_floats(screen) abort
   else
     call s:close_float('messages')
   endif
+  " What the player sees (Shougo 2026-12-07): in the next corner left
+  " free, the last the one of the player.
+  if has_key(a:screen, 'sights')
+    let sights = a:screen.sights
+    let taken = has_key(a:screen, 'minimap') + has_key(a:screen, 'items')
+          \ + has_key(a:screen, 'messages')
+    let [b, r] = [[bottom, right], [!bottom, right], [bottom, !right],
+          \ [!bottom, !right]][taken]
+    call s:draw_float('sights', sights.lines, ' ' . sights.title . ' ', {},
+          \ b, r)
+  else
+    call s:close_float('sights')
+  endif
 endfunction
 
 " The lines of the screen over the map (the top line) and under it (the

@@ -986,3 +986,19 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 やりなおしの階では交代できない。	No handing over on a floor played again.
 %dF をやりなおす（%dターン）。	Playing %dF again (turn %d).
 与えるダメージ %s（あと %d 発）  受けるダメージ %s（HP が尽きるまで %d 発）  命中 %d%% / %d%%	Dealt %s (%d more blows)  Taken %s (%d blows to no HP)  Hit %d%% / %d%%
+Bot：%s	Bot: %s
+見えるものはない	Nothing in sight
+仲間  HP %d/%d	Ally  HP %d/%d
+店主	Shopkeeper
+HP %d/%d  与 %s（%d発）  受 %s（%d発）	HP %d/%d  deal %s (%d blows)  take %s (%d blows)
+眠っている	asleep
+店の品	goods of the shop
+床にはりついている	stuck to the floor
+拾えない	cannot pick up
+足元	under the feet
+拾う	picks it up
+いらない（使い道がないか、同じ使い道の物を持っている）	not wanted (no use, or one of the same use carried)
+店主の場所	where the shopkeeper stands
+持ち物がいっぱい：入れ替えをあきらめた	full: gave up trading for it
+持ち物がいっぱい：入れ替えるほどの値打ちがない（%.0f）	full: not worth a trade (%.0f)
+持ち物がいっぱい：%sと入れ替える（%.0f と %.0f）	full: trades %s for it (%.0f for %.0f)

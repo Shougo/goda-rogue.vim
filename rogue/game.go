@@ -45,6 +45,8 @@ type Game struct {
 	// the items carried; ShowMessages the last messages (Shougo
 	// 2026-12-06: the three under the map told too little).
 	ShowMap, ShowItems, ShowMessages bool
+	// ShowSights shows the window of what the player sees (sights.go).
+	ShowSights bool
 
 	// The player.
 	HP, MaxHP   int
@@ -636,7 +638,7 @@ func (g *Game) Do(action string, args []string) error {
 	}
 	// Any other action drops the choice the game was waiting for.
 	switch action {
-	case "redraw", "log", "map", "items", "messages", "choose", "cancel", "back":
+	case "redraw", "log", "map", "items", "messages", "sights", "choose", "cancel", "back":
 	default:
 		g.Prompt = nil
 	}
@@ -719,6 +721,11 @@ var actions = map[string]func(g *Game, action string, args []string) error{
 		g.ShowMessages = !g.ShowMessages
 		return nil
 	},
+	// Nor showing what the player sees.
+	"sights": func(g *Game, _ string, _ []string) error {
+		g.ShowSights = !g.ShowSights
+		return nil
+	},
 	// Nor looking around.
 	"look": func(g *Game, _ string, _ []string) error {
 		g.beginAction()
@@ -768,6 +775,8 @@ func (g *Game) doOver(action string) {
 		g.ShowItems = !g.ShowItems
 	case "messages":
 		g.ShowMessages = !g.ShowMessages
+	case "sights":
+		g.ShowSights = !g.ShowSights
 	default:
 		g.beginAction()
 		g.say("冒険は終わった。")

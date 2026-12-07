@@ -267,7 +267,7 @@ func (p *Plugin) handleDo(ctx context.Context, h sdk.Host, params []any) (any, e
 	}
 	if p.watching != nil {
 		switch action {
-		case "redraw", "map", "items", "messages", "log":
+		case "redraw", "map", "items", "messages", "sights", "log":
 		default:
 			return nil, fmt.Errorf("a replay or a bot is being watched: start a game with goda_rogue#start()")
 		}
@@ -278,6 +278,8 @@ func (p *Plugin) handleDo(ctx context.Context, h sdk.Host, params []any) (any, e
 			p.game.ShowItems = !p.game.ShowItems
 		case "messages":
 			p.game.ShowMessages = !p.game.ShowMessages
+		case "sights":
+			p.game.ShowSights = !p.game.ShowSights
 		}
 		screen := p.watchScreen(size)
 		if action == "log" {
