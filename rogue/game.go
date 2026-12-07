@@ -1283,6 +1283,17 @@ func (g *Game) regenerate() {
 	}
 }
 
+// regenRate is the HP coming back on a turn of rest (regenerate), without
+// a bracelet of regeneration: for the score of a deck (DeckHand.Regen).
+func (g *Game) regenRate() float64 {
+	r := g.Dungeon.Rules
+	step := regenUnit / max(r.RegenTurns, 1)
+	if r.FullRegen > 0 {
+		step = min(max(step, g.MaxHP*regenUnit/r.FullRegen), regenCap*regenUnit)
+	}
+	return float64(step) / regenUnit
+}
+
 // The regeneration of the player (regenerate): regenUnit is an HP in its
 // count, regenCap the most HP a turn, defaultFullRegen the turns of rest
 // from 0 to the max HP without rules.txt 全回復ターン.

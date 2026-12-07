@@ -674,7 +674,7 @@ func printDecks(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
 	most := 0
 	for _, r := range rs {
 		for _, f := range r.Floors {
-			hand := rogue.DeckHand{Cards: f.Hand, Depth: f.Depth, MaxHP: f.MaxHP, Attack: f.Attack, Defense: f.Defense}
+			hand := rogue.DeckHand{Cards: f.Hand, Depth: f.Depth, MaxHP: f.MaxHP, Attack: f.Attack, Defense: f.Defense, HP: f.HP, Regen: f.Regen}
 			items := pool.Score(hand, 300, rng)
 			hand.Gear = true
 			s := pool.Score(hand, 300, rng)
@@ -1019,7 +1019,7 @@ func printWeaker(w io.Writer, rs []rogue.BotRun) {
 			b.floors++
 			b.strength += float64(f.Strength)
 			for i, attack := range []int{f.Attack, f.Weaker[0], f.Weaker[1]} {
-				hand := rogue.DeckHand{Cards: f.Hand, Depth: f.Depth, MaxHP: f.MaxHP, Attack: attack, Defense: f.Defense, Gear: true}
+				hand := rogue.DeckHand{Cards: f.Hand, Depth: f.Depth, MaxHP: f.MaxHP, Attack: attack, Defense: f.Defense, Gear: true, HP: f.HP, Regen: f.Regen}
 				// (The same draws for the three.)
 				b.score[i] += pool.Score(hand, 300, rand.New(rand.NewPCG(uint64(f.Depth), 9)))
 			}

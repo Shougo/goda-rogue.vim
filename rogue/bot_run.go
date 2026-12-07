@@ -53,8 +53,10 @@ type BotFloor struct {
 	Depth, Turn, HP, MaxHP int
 	Level, Attack, Defense int
 	Picked, Used           map[Category]int
-	// Hand is the cards carried on arriving, with Bot.Hands (deck.go).
-	Hand []DeckCard
+	// Hand is the cards carried on arriving, with Bot.Hands (deck.go),
+	// and Regen the HP coming back a turn then (Game.regenRate).
+	Hand  []DeckCard
+	Regen float64
 	// BigHouse says it is one big room that is a monster house; on it,
 	// the careful bot read RoomReads scrolls for the whole room and took
 	// Detours steps round the monsters asleep (leaveBigHouse).
@@ -115,7 +117,7 @@ func (b *Bot) arriving(g *Game) BotFloor {
 	s := g.CurrentStrength()
 	f.Strength, f.Weaker = s, [2]int{g.attackWith(s - 1), g.attackWith(s - 3)}
 	if b.Hands {
-		f.Hand = b.handCards(g)
+		f.Hand, f.Regen = b.handCards(g), g.regenRate()
 	}
 	return f
 }
@@ -155,6 +157,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 			return r, fmt.Errorf("%s %s: action %d %s %v: %w", d.ID, seed, r.Actions, action, args, err)
 		}
 		r.Actions++
+		b.noteLost(g)
 		if b.rule == "大部屋ハウスから降りる" && len(r.Floors) > 0 {
 			fl := &r.Floors[len(r.Floors)-1]
 			switch b.bigHouseDid {

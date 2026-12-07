@@ -41,6 +41,13 @@ type HandFight struct {
 	Foes                            int
 	House                           bool
 	NeedHP, NeedAttack, NeedDefense int
+	// Lost is the HP lost in it: its HP at the first moment less the
+	// least at a moment (Shougo 2026-12-07, A: the HP carried from fight
+	// to fight); Gap the turns since the last moment of the fight before
+	// on the floor, or since arriving on it (the HP comes back in them).
+	Lost, Gap int
+	// Regen is the HP coming back a turn then (Game.regenRate).
+	Regen float64
 	// last is the turn of its last moment.
 	last int
 }
@@ -64,12 +71,17 @@ func (b *Bot) weighHands(g *Game, near, ms []*Monster, fight float64) {
 				held[it.Def.ID] = true
 			}
 		}
+		since := b.arrived
+		if n > 0 && b.hands[n-1].Depth == g.Depth {
+			since = max(since, b.hands[n-1].last)
+		}
 		b.hands = append(b.hands, HandFight{Depth: g.Depth, Fight: fight, Risk: b.risk(), Best: map[string]float64{}, Held: held,
-			HP: g.HP, MaxHP: g.MaxHP, Attack: g.Attack(), Defense: g.Defense(), Cards: b.handCards(g)})
+			HP: g.HP, MaxHP: g.MaxHP, Attack: g.Attack(), Defense: g.Defense(), Cards: b.handCards(g), Gap: max(g.Turn-since, 0), Regen: g.regenRate()})
 		n++
 	}
 	f := &b.hands[n-1]
 	f.last = g.Turn
+	f.Lost = max(f.Lost, f.HP-g.HP)
 	f.Foes = max(f.Foes, len(ms))
 	f.House = f.House || slices.ContainsFunc(ms, func(m *Monster) bool { return m.House })
 	least := func(was, now int) int {
@@ -100,6 +112,25 @@ func (b *Bot) weighHands(g *Game, near, ms []*Monster, fight float64) {
 		}
 	}
 }
+
+// noteLost notes, with Bot.Hands, the HP of the player in the turns
+// after the last moment of the last fight of the floor (lostTurns): the
+// HP it lost goes on falling after the danger is reckoned over (the
+// blows of the turns it fights on).
+func (b *Bot) noteLost(g *Game) {
+	n := len(b.hands)
+	if !b.Hands || n == 0 {
+		return
+	}
+	f := &b.hands[n-1]
+	if f.Depth == g.Depth && g.Turn <= f.last+lostTurns {
+		f.Lost = max(f.Lost, f.HP-g.HP)
+	}
+}
+
+// lostTurns is for how many turns after the last moment of a fight the
+// HP lost is counted in it (noteLost).
+const lostTurns = 20
 
 // handChance is the least chance of dying the answers of an item of def,
 // held and known, leave; false for none.

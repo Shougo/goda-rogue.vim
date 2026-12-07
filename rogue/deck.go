@@ -29,6 +29,16 @@ type DeckCard struct {
 	// Weights are how often each of Kinds comes on the floor
 	// (floorWeight): the card not known is drawn by them (none: alike).
 	Weights []int
+	// Heals are the HP each of Kinds brings back drunk (0: none).
+	Heals []int
+}
+
+// heal is the HP the card c brings back as the kind id (DeckHand.HP).
+func (c DeckCard) heal(id string) int {
+	if i := slices.Index(c.Kinds, id); i >= 0 && i < len(c.Heals) {
+		return c.Heals[i]
+	}
+	return 0
 }
 
 // draw is a kind of the card c, drawn by its weights.
@@ -92,6 +102,8 @@ type deckFight struct {
 	// The player's, and what more would have answered it (0 for none).
 	hp, attack, defense             int
 	needHP, needAttack, needDefense int
+	// The HP lost in it, and the turns before it (HandFight).
+	lost, gap int
 }
 
 // DeckHand is what a hand is scored with: its cards, and the player's
@@ -103,6 +115,15 @@ type DeckHand struct {
 	Gear                          bool
 	// Against is the fights it is scored on (AgainstAll, ...).
 	Against int
+	// HP is the player's to start with, and Regen the HP back a turn:
+	// with HP, the HP is carried from fight to fight (Shougo 2026-12-07,
+	// A: the HP is a resource, a grass of healing worth what it brings
+	// back), less what each fight cost (lost), more what the turns before
+	// it brought back (gap); a known card of healing brings it back to
+	// what the fight began with. Without, every fight begins with the HP
+	// full.
+	HP    int
+	Regen float64
 }
 
 // What a hand is scored against (DeckHand.Against): the fights as they
@@ -127,7 +148,7 @@ func NewDeckPool(runs []BotRun) *DeckPool {
 					p.answers[id]++
 				}
 			}
-			p.fights = append(p.fights, deckFight{ok, f.Depth, f.Many(), f.HP, f.Attack, f.Defense, f.NeedHP, f.NeedAttack, f.NeedDefense})
+			p.fights = append(p.fights, deckFight{ok, f.Depth, f.Many(), f.HP, f.Attack, f.Defense, f.NeedHP, f.NeedAttack, f.NeedDefense, f.Lost, f.Gap})
 		}
 	}
 	return p
@@ -183,7 +204,11 @@ func (p *DeckPool) Score(hand DeckHand, n int, rng *rand.Rand) float64 {
 // byGear says whether the player of hand answers f by its HP (full) or
 // its gear, no card used.
 func (hand DeckHand) byGear(f deckFight) bool {
-	return hand.Gear && (f.needHP > 0 && hand.MaxHP >= f.hp+f.needHP ||
+	hp := hand.MaxHP
+	if hand.HP > 0 {
+		hp = hand.HP
+	}
+	return hand.Gear && (f.needHP > 0 && hp >= f.hp+f.needHP ||
 		f.needAttack > 0 && hand.Attack >= f.attack+f.needAttack ||
 		f.needDefense > 0 && hand.Defense >= f.defense+f.needDefense)
 }
@@ -203,9 +228,37 @@ func (p *DeckPool) play(hand DeckHand, fights []deckFight, rng *rand.Rand) int {
 			cards[i].kind = c.Kinds[0]
 		}
 	}
+	carry := hand.HP > 0
+	hp := float64(hand.HP)
 	for n := range deckCap {
 		f := fights[rng.IntN(len(fights))]
-		if hand.byGear(f) {
+		if carry {
+			hp = min(hp+hand.Regen*float64(f.gap), float64(hand.MaxHP))
+			// Below the HP the fight began with: the known cards of
+			// healing, the least first, till there.
+			for hp < float64(f.hp) {
+				best, most := -1, 0
+				for i, c := range cards {
+					if h := c.of.heal(c.kind); c.uses > 0 && c.kind != "" && h > 0 && (best < 0 || h < most) {
+						best, most = i, h
+					}
+				}
+				if best < 0 {
+					break
+				}
+				cards[best].uses--
+				hp = min(hp+float64(most), float64(hand.MaxHP))
+			}
+			h := hand
+			h.HP = int(hp)
+			hp -= float64(f.lost)
+			if hp <= 0 {
+				return n
+			}
+			if h.byGear(f) {
+				continue
+			}
+		} else if hand.byGear(f) {
 			continue
 		}
 		fight := f.ok
@@ -245,7 +298,7 @@ func (p *DeckPool) play(hand DeckHand, fights []deckFight, rng *rand.Rand) int {
 // FightHand is the hand of the fight f at its first moment, to score:
 // the HP then, not the max (what the player has to spend).
 func FightHand(f HandFight) DeckHand {
-	return DeckHand{Cards: f.Cards, Depth: f.Depth, MaxHP: f.HP, Attack: f.Attack, Defense: f.Defense, Gear: true}
+	return DeckHand{Cards: f.Cards, Depth: f.Depth, MaxHP: f.MaxHP, Attack: f.Attack, Defense: f.Defense, Gear: true, HP: f.HP, Regen: f.Regen}
 }
 
 // JudgeReplay is the fights with a danger of the replay rp, played again

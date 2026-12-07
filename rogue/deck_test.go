@@ -223,3 +223,32 @@ func TestMeanOfWeighted(t *testing.T) {
 		t.Errorf("mean %v, want 0.25 (保存 3, 回復 1)", m)
 	}
 }
+
+// TestDeckCarryHP: with the HP carried, each fight costs what it lost, a
+// known card of healing brings it back, and the turns between bring some
+// back; without, every fight begins full.
+func TestDeckCarryHP(t *testing.T) {
+	// Fought through with 60 HP (50 and 10 more), losing 30.
+	p := &DeckPool{answers: map[string]int{}, fights: []deckFight{{ok: map[string]bool{}, hp: 50, needHP: 10, lost: 30}}}
+	rng := rand.New(rand.NewPCG(1, 2))
+	hand := DeckHand{Depth: 1, MaxHP: 100, Gear: true}
+	if s := p.Score(hand, 10, rng); s != deckCap {
+		t.Errorf("full every fight: %v", s)
+	}
+	hand.HP = 100
+	if s := p.Score(hand, 10, rng); s != 2 {
+		t.Errorf("carried: %v, want 2 (100, 70, then 40)", s)
+	}
+	herb := DeckCard{Kinds: []string{"yakusou"}, Uses: 1, Heals: []int{50}}
+	hand.Cards = []DeckCard{herb}
+	if s := p.Score(hand, 10, rng); s != 4 {
+		t.Errorf("with a grass of healing: %v, want 4 (40 + 50)", s)
+	}
+	// 10 turns between, 3 HP a turn: back to 70 each time.
+	hand.Cards = nil
+	p.fights[0].gap = 10
+	hand.Regen = 3
+	if s := p.Score(hand, 10, rng); s != deckCap {
+		t.Errorf("with the HP back between: %v", s)
+	}
+}
