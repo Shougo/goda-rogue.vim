@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -65,19 +66,42 @@ func TestSealDouble(t *testing.T) {
 	}
 }
 
-// TestSealDig: つるはし digs the rock ahead, not the edge of the floor.
+// TestSealDig: つるはし digs the rock ahead, not the edge of the floor;
+// a dig lowers its upgrade by the chance of 掘る, and with no attack
+// left it digs no more.
 func TestSealDig(t *testing.T) {
-	g, r, _ := gearGame(t, "tsuruhashi")
+	g, r, it := gearGame(t, "tsuruhashi")
+	// (gearGame made it 100%: as the data says, born with it.)
+	g.Dungeon = withSealStrength(g.Dungeon, "掘", CategoryWeapon, 5)
 	g.Player, g.Facing = Point{r.X, r.Y}, "up"
 	p := Point{r.X, r.Y - 1}
 	if g.Level.At(p) != TileRock || p.Y <= 0 {
 		t.Skipf("no rock to dig at %v", p)
+	}
+	if share := g.sealShare(SealDig); math.Abs(share-0.05) > 1e-9 {
+		t.Errorf("wear %v, want 5%% born with it", share)
 	}
 	if err := g.Do("attack", nil); err != nil {
 		t.Fatal(err)
 	}
 	if g.Level.At(p) != TileCorridor {
 		t.Errorf("tile %v not dug: %q", g.Level.At(p), g.Message)
+	}
+	// Worn down: of 1000 digs, about 50 lower it.
+	it.Upgrade = 0
+	for range 1000 {
+		g.wearDigging(it)
+	}
+	if n := -it.Upgrade; n < 25 || n > 80 {
+		t.Errorf("lowered %d times of 1000", n)
+	}
+	// No attack left: no dig.
+	g.Level.set(p, TileRock)
+	if err := g.Do("attack", nil); err != nil {
+		t.Fatal(err)
+	}
+	if g.Level.At(p) != TileRock || !strings.Contains(g.Message, "壁を掘れない") {
+		t.Errorf("dug with attack %d: %q", it.Strength(), g.Message)
 	}
 }
 
@@ -123,16 +147,23 @@ func TestSealFine(t *testing.T) {
 	}
 }
 
-// TestSealNoSeal: an ability of 印の強さ 0 (掘る) is not passed on by a
-// synthesis.
+// TestSealNoSeal: an ability of 印の強さ 0 (重さ) is not passed on by a
+// synthesis; 掘る is (Shougo 2026-12-07).
 func TestSealNoSeal(t *testing.T) {
 	g, _, _ := gearGame(t, "nemuriken")
-	base, pick := carry(g, "katana", 0), carry(g, "tsuruhashi", 0)
-	if !g.merge(base, pick, false) {
+	base, heavy := carry(g, "kitate", 0), carry(g, "juusou", 0)
+	if !g.merge(base, heavy, false) {
 		t.Fatal("not merged")
 	}
 	if len(base.Seals) != 0 {
 		t.Errorf("seals %v, want none", base.Seals)
+	}
+	sword, pick := carry(g, "katana", 0), carry(g, "tsuruhashi", 0)
+	if !g.merge(sword, pick, false) {
+		t.Fatal("not merged")
+	}
+	if !slices.Equal(sword.Seals, []string{"掘"}) {
+		t.Errorf("seals %v, want 掘", sword.Seals)
 	}
 }
 

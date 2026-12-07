@@ -182,7 +182,7 @@ var sealTexts = map[SealEffect]string{
 	SealPoisonBlow:  phrase("正面の敵に当てると、%d%% の確率で毒（ダメージと、攻撃力半分、鈍足）。"),
 	SealBindBlow:    phrase("正面の敵に当てると、%d%% の確率でかなしばりにする。"),
 	SealBlowAway:    phrase("正面の敵に当てると、%d%% の確率で吹き飛ばす。"),
-	SealDig:         phrase("正面の壁を攻撃すると掘れる（フロアの端と店は掘れない）。"),
+	SealDig:         phrase("正面の壁を攻撃すると掘れる（フロアの端と店は掘れない）。掘るたびに %d%% の確率で武器の修正値が 1 下がり、攻撃力が 0 になると掘れない。"),
 	SealDesperate:   phrase("HP が最大の 1/3 以下のとき、与えるダメージが %d%% 増える。"),
 	SealHappy:       phrase("敵を倒して得る経験値が %d%% 増える。"),
 	SealDouble:      phrase("%d%% の確率で、正面の敵をもう一度攻撃する。"),

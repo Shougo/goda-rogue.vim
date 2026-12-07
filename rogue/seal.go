@@ -65,7 +65,9 @@ const (
 	SealBindBlow    SealEffect = "かなしばり"
 	SealBlowAway    SealEffect = "吹き飛ばし"
 	// SealDig: a blow at the rock ahead digs it into a corridor (not the
-	// edge of the floor, nor a shop).
+	// edge of the floor nor a shop); each dig lowers the upgrade of the
+	// weapon by 1 by the chance of its strength, and a weapon of no
+	// attack left digs no more (Shougo 2026-12-07).
 	SealDig SealEffect = "掘る"
 	// SealDesperate: with its HP at a third of the max or less, the
 	// player's blows do its % more.

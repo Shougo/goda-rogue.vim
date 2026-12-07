@@ -1149,6 +1149,15 @@ func (g *Game) digAhead(d Point) bool {
 		g.Shop != nil && g.Shop.Area.Around(p) {
 		return false
 	}
+	w := g.equipped(CategoryWeapon)
+	if w == nil {
+		return false
+	}
+	if w.Strength() <= 0 {
+		g.sayf("%sでは壁を掘れない。", g.Name(w))
+		return true
+	}
+	defer g.wearDigging(w)
 	if g.breakHidden(p) {
 		return true
 	}
@@ -1162,6 +1171,17 @@ func (g *Game) digAhead(d Point) bool {
 	g.Level.set(p, TileCorridor)
 	g.say("壁を掘った。")
 	return true
+}
+
+// wearDigging is the weapon w worn by a dig: its upgrade goes down by 1
+// by the chance of the abilities of 掘る (Shougo 2026-12-07: 5% born with
+// it, 10% as a seal).
+func (g *Game) wearDigging(w *Item) {
+	if g.rng.Float64() >= g.sealShare(SealDig) {
+		return
+	}
+	w.Upgrade--
+	g.sayf("%sの修正値が下がった。", g.Name(w))
 }
 
 // endTurn ends a turn of the player: walking or waiting restores HP (other

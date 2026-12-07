@@ -695,7 +695,9 @@ HP が全回復し、困っていることを 1 つ（当てはまる中から�
 正面の敵に当てると、%d%% の確率で毒（ダメージと、攻撃力半分、鈍足）。	A hit on the enemy ahead poisons it at %d%% (damage, half attack, slowness).
 正面の敵に当てると、%d%% の確率でかなしばりにする。	A hit on the enemy ahead binds it at %d%%.
 正面の敵に当てると、%d%% の確率で吹き飛ばす。	A hit on the enemy ahead blows it away at %d%%.
-正面の壁を攻撃すると掘れる（フロアの端と店は掘れない）。	Attacking the wall ahead digs it (not the edge of the floor nor shops).
+正面の壁を攻撃すると掘れる（フロアの端と店は掘れない）。掘るたびに %d%% の確率で武器の修正値が 1 下がり、攻撃力が 0 になると掘れない。	Attacking the wall ahead digs it (not the edge of the floor nor shops). Each dig lowers the upgrade of the weapon by 1 at %d%%, and a weapon of no attack left digs no more.
+%sでは壁を掘れない。	%s cannot dig the wall.
+%sの修正値が下がった。	The upgrade of %s went down.
 HP が最大の 1/3 以下のとき、与えるダメージが %d%% 増える。	At 1/3 of your max HP or less, your attacks do %d%% more damage.
 %d%% の確率で、正面の敵をもう一度攻撃する。	Attacks the enemy ahead once more at %d%%.
 装備して階段を降りると、%d%% の確率で修正値が +1（+20 まで）。	Going down the stairs wearing it, it gets +1 at %d%% (up to +20).

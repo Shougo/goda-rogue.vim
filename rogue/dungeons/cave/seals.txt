@@ -26,7 +26,9 @@
 #             monster ahead (not a side blow of 三方向, nor the second of
 #             連撃) brings the bolt of that name on it, by its %
 #   掘る      a blow at the rock ahead digs it (not the edge of the floor
-#             nor a shop)
+#             nor a shop); each dig lowers the upgrade of the weapon by 1
+#             by the chance of its % (5 born with it, 10 as a seal), and
+#             a weapon of no attack left digs no more
 #   捨て身    with its HP at a third of the max or less, the blows of the
 #             player do its % more
 #   しあわせ  the EXP of the defeats is its % more
@@ -54,7 +56,7 @@
 #   耐火      fire (the breath of 龍, 火炎草 thrown at the player) does its %
 #             less damage
 # A seal of 印の強さ 0 is no seal: born with it, an item keeps it, and
-# merged into another, it is not passed on (掘る, 腹減り).
+# merged into another, it is not passed on (腹減り).
 # The same seal may be there more than once (and with the ability the
 # item is born with): 攻撃 and 防御 add up, the others add up as chances
 # do (two of 50% make 75%), never past 100%.
@@ -86,7 +88,7 @@
 毒	毒の印	毒	15	8	武器	-
 縛	金縛りの印	かなしばり	15	8	武器	-
 飛	吹き飛ばしの印	吹き飛ばし	25	12	武器	-
-掘	掘る力	掘る	100	0	武器	-
+掘	掘る力	掘る	5	10	武器	-
 背	捨て身の印	捨て身	50	25	武器	-
 幸	しあわせの印	しあわせ	25	12	武器	-
 連	連撃の印	連撃	15	10	武器	-
