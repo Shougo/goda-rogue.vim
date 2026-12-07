@@ -466,6 +466,8 @@ func (b *Bot) trade(g *Game) (string, []string) {
 		b.gaveUp, b.gaveUpOn = map[*Item]bool{}, g.Level
 	}
 	b.gaveUp[low] = true
+	b.traded = &Trade{Gave: tradeName(g, low), Took: tradeName(g, foot), GaveCat: low.Def.Category, TookCat: foot.Def.Category,
+		Food: len(slices.DeleteFunc(slices.Clone(g.Inventory), func(it *Item) bool { return it.Def.Category != CategoryFood })), Fullness: g.Fullness}
 	b.plan = []botStep{{item: low}, {label: commandSwap}}
 	return "inventory", nil
 }
@@ -533,4 +535,13 @@ func useless(g *Game, it *Item) bool {
 func throwable(def *ItemDef) bool {
 	e := def.Effect
 	return e == EffectSwap || e == EffectLeapTo || e == EffectRecruit || castable(CategoryStaff, MagicEffect(e))
+}
+
+// tradeName is the name of the kind of it, for Trade: marked "?" when
+// the player does not know it.
+func tradeName(g *Game, it *Item) string {
+	if it.Def.Category != CategoryMoney && !g.identified[it.Def.ID] {
+		return it.Def.Name + "?"
+	}
+	return it.Def.Name
 }

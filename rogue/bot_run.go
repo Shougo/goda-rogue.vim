@@ -71,9 +71,29 @@ type BotFloor struct {
 	// LeftFull says its inventory was full then, Fullness its fullness
 	// (Shougo 2026-12-07: does it take the items on the first floors?).
 	Trades   int
+	Swaps    []Trade
+	Probes   []PotProbe
 	Left     map[Category]int
 	LeftFull bool
 	Fullness int
+}
+
+// Trade is what the bot gave for what, trading an item carried for one
+// on the floor (the rule 入れ替える; Shougo 2026-12-07: what does it
+// swap?): the names of their kinds, "?" after one the player does not
+// know, and their categories; Food the food carried then, and Fullness
+// the player's fullness.
+type Trade struct {
+	Gave, Took       string
+	GaveCat, TookCat Category
+	Food, Fullness   int
+}
+
+// PotProbe is a pot the bot tried (probePot): How it chose what went in
+// (the item of no use under it, one carried, money, an arrow, or for
+// healing), the kinds of that and of the pot.
+type PotProbe struct {
+	How, Fuel, Pot string
 }
 
 // newBotFloor returns the floor g is on, as the player arrives.
@@ -113,7 +133,16 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 		hp, depth, pots := g.HP, g.Depth, potHeals(g)
 		items, seen, full, fullness := g.Items, g.Seen, len(g.Inventory) >= g.Dungeon.Rules.Capacity, g.Fullness
 		w, h := g.Level.W, g.Level.H
+		b.potProbed, b.traded = nil, nil
 		action, args := b.Next(g)
+		if b.rule == "壺を試す" && b.potProbed != nil {
+			fl := &r.Floors[len(r.Floors)-1]
+			fl.Probes = append(fl.Probes, *b.potProbed)
+		}
+		if b.rule == "入れ替える" && b.traded != nil {
+			fl := &r.Floors[len(r.Floors)-1]
+			fl.Swaps = append(fl.Swaps, *b.traded)
+		}
 		if b.rule == "入れ替える" {
 			if b.tradeOn != r.Actions {
 				r.Floors[len(r.Floors)-1].Trades++

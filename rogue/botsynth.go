@@ -217,11 +217,12 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 	// a shield or a bracelet of no use picked up with room left
 	// (roomyPick). (Shougo 2026-12-07: of 60 runs of the cave, it put
 	// food in 25 times, and grasses, staffs and scrolls it would use.)
-	fuel := g.foot()
+	fuel, how := g.foot(), "足元のいらない物"
 	if fuel != nil && (fuel.ForSale || fuel.Stuck || g.NoPickup || fuel.Def.Category == CategoryPot || fuel.Def.Category == CategoryMoney || !useless(g, fuel)) {
 		fuel = nil
 	}
 	if fuel == nil {
+		how = "いらない物"
 		low := math.Inf(1)
 		for _, it := range g.Inventory {
 			if it.ForSale || it.Equipped || it.Def.Category == CategoryPot || !useless(g, it) {
@@ -239,7 +240,9 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 	// one shot at a wall to fall at its feet.
 	if fuel == nil {
 		fuel = b.cheapFuel(g)
-		if fuel == nil {
+		if fuel != nil {
+			how = string(fuel.Def.Category)
+		} else {
 			if a, args := b.shootFuel(g); a != "" {
 				return a, args
 			}
@@ -257,7 +260,7 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 		if heal == nil {
 			return "", nil
 		}
-		pot = heal
+		pot, how = heal, "回復目当て"
 		low := float64(probeWorth)
 		for _, it := range g.Inventory {
 			c := it.Def.Category
@@ -272,6 +275,7 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 	if fuel == nil {
 		return "", nil
 	}
+	b.potProbed = &PotProbe{How: how, Fuel: fuel.Def.Name, Pot: pot.Def.Name}
 	return b.putIn(pot, fuel)
 }
 

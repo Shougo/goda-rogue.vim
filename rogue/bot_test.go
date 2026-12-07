@@ -663,6 +663,9 @@ func TestBotTradesNotBack(t *testing.T) {
 	if a, _ := b.trade(g); a != "inventory" || !b.gaveUp[b.plan[0].item] {
 		t.Fatalf("%s %+v", a, b.plan)
 	}
+	if tr := b.traded; tr == nil || tr.TookCat != CategoryScroll || tr.Gave != tradeName(g, b.plan[0].item) {
+		t.Errorf("noted: %+v", tr)
+	}
 	other := &Item{Def: g.Dungeon.Item("senrigan"), Glyph: "巻", Pos: Point{r.X + 3, r.Y + 1}}
 	g.Items = append(g.Items, other)
 	g.look()
@@ -1843,6 +1846,9 @@ func TestProbePotCheap(t *testing.T) {
 	run(b, 4)
 	if len(pot.Contents) != 1 || pot.Contents[0].Def.Category != CategoryMoney || g.Gold != gold {
 		t.Fatalf("in the pot: %v, %dG", pot.Contents, g.Gold)
+	}
+	if b.potProbed == nil || b.potProbed.How != string(CategoryMoney) {
+		t.Errorf("noted: %+v", b.potProbed)
 	}
 	// Money under the player, no pot to try: in the purse.
 	pot.Contents = nil

@@ -647,6 +647,8 @@ func printHands(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotR
 	printBigHouses(w, d, rs)
 	printWeaker(w, rs)
 	printLeft(w, rs)
+	printSwaps(w, rs)
+	printProbes(w, rs)
 }
 
 // printDecks prints how the score of the deck carried on arriving on a
@@ -1091,5 +1093,124 @@ func printLeft(w io.Writer, rs []rogue.BotRun) {
 			fmt.Fprintf(w, "\t%.2f / %.2f", float64(x[0])/n, float64(x[1])/n)
 		}
 		fmt.Fprintln(w)
+	}
+}
+
+// printSwaps prints what the bots gave for what in the trades (rogue.Trade;
+// Shougo 2026-12-07: what do they swap?): by category, then the kinds
+// most traded, by bands of 10 floors.
+func printSwaps(w io.Writer, rs []rogue.BotRun) {
+	type key struct{ gave, took string }
+	cats, kinds := map[int]map[key]int{}, map[int]map[key]int{}
+	n := map[int]int{}
+	// foodGiven counts the trades of food by the food carried (0: all).
+	var foodGiven [10][6]int
+	var fullSum [10]int
+	for _, r := range rs {
+		for _, f := range r.Floors {
+			k := (f.Depth - 1) / 10
+			if cats[k] == nil {
+				cats[k], kinds[k] = map[key]int{}, map[key]int{}
+			}
+			for _, t := range f.Swaps {
+				if t.GaveCat == rogue.CategoryFood {
+					foodGiven[k][min(t.Food, 5)]++
+					foodGiven[k][0]++
+					fullSum[k] += t.Fullness
+				}
+				n[k]++
+				kinds[k][key{t.Gave, t.Took}]++
+				cats[k][key{string(t.GaveCat), string(t.TookCat)}]++
+			}
+		}
+	}
+	fmt.Fprintln(w, "\nswaps (gave → took), by 10 floors: the most of each, by category and by kind, and the food given")
+	for k := 0; k < 10; k++ {
+		if n[k] == 0 {
+			continue
+		}
+		fmt.Fprintf(w, "  %d-%dF: %d swaps\n", k*10+1, k*10+10, n[k])
+		for _, m := range []map[key]int{cats[k], kinds[k]} {
+			ks := make([]key, 0, len(m))
+			for x := range m {
+				ks = append(ks, x)
+			}
+			sort.Slice(ks, func(i, j int) bool {
+				if m[ks[i]] != m[ks[j]] {
+					return m[ks[i]] > m[ks[j]]
+				}
+				return ks[i].gave+ks[i].took < ks[j].gave+ks[j].took
+			})
+			fmt.Fprint(w, "   ")
+			for i, x := range ks {
+				if i == 12 {
+					break
+				}
+				fmt.Fprintf(w, " %s→%s %d", x.gave, x.took, m[x])
+			}
+			fmt.Fprintln(w)
+		}
+		fmt.Fprint(w, "    food given, by the food carried:")
+		for f := 1; f <= 5; f++ {
+			label := fmt.Sprint(f)
+			if f == 5 {
+				label = "5+"
+			}
+			fmt.Fprintf(w, " %s: %d", label, foodGiven[k][f])
+		}
+		fmt.Fprintf(w, "; fullness then, mean %.0f%%\n", float64(fullSum[k])/float64(max(foodGiven[k][0], 1)))
+	}
+}
+
+// printProbes prints the pots the bots tried (rogue.PotProbe), by how
+// they chose what went in: how many a run, and the kinds of pot tried
+// and of what went in, the most of each.
+func printProbes(w io.Writer, rs []rogue.BotRun) {
+	type tally struct {
+		n          int
+		pots, fuel map[string]int
+	}
+	by := map[string]*tally{}
+	var hows []string
+	for _, r := range rs {
+		for _, f := range r.Floors {
+			for _, p := range f.Probes {
+				t := by[p.How]
+				if t == nil {
+					t = &tally{pots: map[string]int{}, fuel: map[string]int{}}
+					by[p.How] = t
+					hows = append(hows, p.How)
+				}
+				t.n++
+				t.pots[p.Pot]++
+				t.fuel[p.Fuel]++
+			}
+		}
+	}
+	sort.Slice(hows, func(i, j int) bool { return by[hows[i]].n > by[hows[j]].n })
+	fmt.Fprintf(w, "\npots tried, by what went in (%d runs)\n", len(rs))
+	top := func(m map[string]int, n int) string {
+		ks := make([]string, 0, len(m))
+		for k := range m {
+			ks = append(ks, k)
+		}
+		sort.Slice(ks, func(i, j int) bool {
+			if m[ks[i]] != m[ks[j]] {
+				return m[ks[i]] > m[ks[j]]
+			}
+			return ks[i] < ks[j]
+		})
+		s := ""
+		for i, k := range ks {
+			if i == 6 {
+				break
+			}
+			s += fmt.Sprintf(" %s %d%%", k, m[k]*100/n)
+		}
+		return s
+	}
+	for _, h := range hows {
+		t := by[h]
+		fmt.Fprintf(w, "  %s: %d (%.2f a run)\n    pots:%s\n    in:%s\n", h, t.n, float64(t.n)/float64(len(rs)), top(t.pots, t.n), top(t.fuel, t.n))
 	}
 }

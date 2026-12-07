@@ -68,6 +68,10 @@ type Bot struct {
 	// whole room, a "detour" round the monsters asleep (PlayBot counts
 	// them).
 	bigHouseDid string
+	// potProbed is the last pot tried (probePot), and traded the last trade
+	// (trade): PlayBot notes them.
+	potProbed *PotProbe
+	traded    *Trade
 	// readTripOn is the level the bot gave up walking to the stairs to
 	// read a scroll on, or read there (identify).
 	readTripOn *Level
