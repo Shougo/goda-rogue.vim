@@ -91,9 +91,11 @@ type Trade struct {
 
 // PotProbe is a pot the bot tried (probePot): How it chose what went in
 // (the item of no use under it, one carried, money, an arrow, or for
-// healing), the kinds of that and of the pot.
+// healing), the kinds of that and of the pot, and the chance, as the bot
+// saw it, that the pot was of healing (healChance).
 type PotProbe struct {
 	How, Fuel, Pot string
+	Heal           float64
 }
 
 // newBotFloor returns the floor g is on, as the player arrives.

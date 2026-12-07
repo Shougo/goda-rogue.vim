@@ -1169,6 +1169,10 @@ func printProbes(w io.Writer, rs []rogue.BotRun) {
 	type tally struct {
 		n          int
 		pots, fuel map[string]int
+		// The sums of the chance of healing the bot saw, of the pots of
+		// healing and of the others, and how many of the first.
+		heal, other float64
+		heals       int
 	}
 	by := map[string]*tally{}
 	var hows []string
@@ -1182,6 +1186,12 @@ func printProbes(w io.Writer, rs []rogue.BotRun) {
 					hows = append(hows, p.How)
 				}
 				t.n++
+				if strings.Contains(p.Pot, "回復") {
+					t.heal += p.Heal
+					t.heals++
+				} else {
+					t.other += p.Heal
+				}
 				t.pots[p.Pot]++
 				t.fuel[p.Fuel]++
 			}
@@ -1211,6 +1221,7 @@ func printProbes(w io.Writer, rs []rogue.BotRun) {
 	}
 	for _, h := range hows {
 		t := by[h]
-		fmt.Fprintf(w, "  %s: %d (%.2f a run)\n    pots:%s\n    in:%s\n", h, t.n, float64(t.n)/float64(len(rs)), top(t.pots, t.n), top(t.fuel, t.n))
+		fmt.Fprintf(w, "  %s: %d (%.2f a run); the chance of healing seen, mean: of healing %.0f%%, others %.0f%%\n    pots:%s\n    in:%s\n", h, t.n, float64(t.n)/float64(len(rs)),
+			100*t.heal/float64(max(t.heals, 1)), 100*t.other/float64(max(t.n-t.heals, 1)), top(t.pots, t.n), top(t.fuel, t.n))
 	}
 }

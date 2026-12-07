@@ -217,11 +217,16 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 	// a shield or a bracelet of no use picked up with room left
 	// (roomyPick). (Shougo 2026-12-07: of 60 runs of the cave, it put
 	// food in 25 times, and grasses, staffs and scrolls it would use.)
+	// A pot likely enough of healing, only with 70% of the HP or less
+	// (Shougo 2026-12-07, B: of the pots tried with an arrow at any HP,
+	// 34-42% were of healing, its healing lost; with an item of no
+	// use too): tried, the first that is not (cheapPot).
+	tried := b.cheapPot(g)
 	fuel, how := g.foot(), "足元のいらない物"
-	if fuel != nil && (fuel.ForSale || fuel.Stuck || g.NoPickup || fuel.Def.Category == CategoryPot || fuel.Def.Category == CategoryMoney || !useless(g, fuel)) {
+	if tried == nil || fuel != nil && (fuel.ForSale || fuel.Stuck || g.NoPickup || fuel.Def.Category == CategoryPot || fuel.Def.Category == CategoryMoney || !useless(g, fuel)) {
 		fuel = nil
 	}
-	if fuel == nil {
+	if fuel == nil && tried != nil {
 		how = "いらない物"
 		low := math.Inf(1)
 		for _, it := range g.Inventory {
@@ -233,23 +238,21 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 			}
 		}
 	}
-	// None such: money or an arrow, at any HP (Shougo 2026-12-07: as a
-	// player tries a pot). Money under its feet (the bot dashes onto
+	// None such: money or an arrow (Shougo 2026-12-07: as a player
+	// tries a pot). Money under its feet (the bot dashes onto
 	// money to try a pot: walkOn), or an arrow there (one it shot at a
 	// wall next to it), then an arrow of a kind it carries one of, then
 	// one shot at a wall to fall at its feet.
-	// A pot that may be of healing, only with 70% of the HP or less
-	// (Shougo 2026-12-07, B: of the pots tried with an arrow at any HP,
-	// 34-42% were of healing, its healing lost).
-	if fuel == nil {
-		if cheap := b.cheapPot(g); cheap != nil {
-			fuel = b.cheapFuel(g)
-			if fuel != nil {
-				pot, how = cheap, string(fuel.Def.Category)
-			} else if a, args := b.shootFuel(g); a != "" {
-				return a, args
-			}
+	if fuel == nil && tried != nil {
+		fuel = b.cheapFuel(g)
+		if fuel != nil {
+			how = string(fuel.Def.Category)
+		} else if a, args := b.shootFuel(g); a != "" {
+			return a, args
 		}
+	}
+	if fuel != nil {
+		pot = tried
 	}
 	// None such: with half its HP or less and nothing known to heal, a
 	// pot that may be one of healing is tried with what it would miss
@@ -278,7 +281,7 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 	if fuel == nil {
 		return "", nil
 	}
-	b.potProbed = &PotProbe{How: how, Fuel: fuel.Def.Name, Pot: pot.Def.Name}
+	b.potProbed = &PotProbe{How: how, Fuel: fuel.Def.Name, Pot: pot.Def.Name, Heal: b.healChance(g, pot)}
 	return b.putIn(pot, fuel)
 }
 
@@ -291,19 +294,45 @@ func (b *Bot) probing(g *Game) bool {
 		carried(g, func(it *Item) bool { return !it.Equipped && it.Def.Category != CategoryPot && useless(g, it) }) == nil
 }
 
-// cheapPot is the pot the bot tries with money or an arrow (probePot):
-// one not known that cannot be of healing; with 70% of its HP or less,
-// any; nil when none.
+// cheapPot is the pot the bot tries with an item of no use, money or an
+// arrow (probePot): one not known not likely to be of healing (healChance
+// under healLikely); with 70% of its HP or less, any; nil when none.
 func (b *Bot) cheapPot(g *Game) *Item {
 	low := g.HP*10 <= g.MaxHP*cheapHeal
 	return carried(g, func(it *Item) bool {
-		return potToProbe(g, it) && (low || !slices.ContainsFunc(b.mayBe(g, it), func(def *ItemDef) bool { return def.Effect == EffectHealPot }))
+		return potToProbe(g, it) && (low || b.healChance(g, it) < healLikely)
 	})
 }
 
+// healChance is the chance that it, a pot, is one of healing, as the
+// player knows: of the kinds it may be (mayBe), the share of those of
+// healing by how often they come on the floor (floorWeight; Shougo
+// 2026-12-07: not only whether it may be).
+func (b *Bot) healChance(g *Game, it *Item) float64 {
+	heal, all := 0, 0
+	for _, def := range b.mayBe(g, it) {
+		w := floorWeight(g, def)
+		all += w
+		if def.Effect == EffectHealPot {
+			heal += w
+		}
+	}
+	if all == 0 {
+		return 0
+	}
+	return float64(heal) / float64(all)
+}
+
 // cheapHeal is the HP, in tenths of the max, at or under which the bots
-// try with money or an arrow a pot that may be of healing.
+// try a pot likely to be of healing (healLikely) with an item of no use,
+// money or an arrow.
 const cheapHeal = 7
+
+// healLikely is the chance of being of healing (healChance) from which
+// the bots keep a pot to try with HP low (cheapHeal). (A pot of healing
+// is 1 of 19 of the pots of the cave's floors: with each kind known, the
+// chance of those left grows.)
+const healLikely = 0.2
 
 // potToProbe says whether it is a pot the bot tries (probePot): of a kind
 // not known, empty, not known to be cursed.

@@ -1809,9 +1809,11 @@ func TestProbePotWhen(t *testing.T) {
 func TestProbePotCheap(t *testing.T) {
 	g, r := roomGame(t, 6, 3)
 	g.Player = Point{r.X, r.Y}
+	// Of the pots, 保存 (3 of the floor) and 回復 (1) not known: the
+	// chance of healing 1/4.
 	for _, def := range g.Dungeon.Items {
 		if def.Category == CategoryPot {
-			delete(g.identified, def.ID)
+			g.identified[def.ID] = def.ID != "hozon" && def.ID != "kaifukutsubo"
 		}
 	}
 	run := func(b *Bot, n int) {
@@ -1833,7 +1835,18 @@ func TestProbePotCheap(t *testing.T) {
 	money.Glyph = money.Def.Glyph
 	g.Items = append(g.Items, money)
 	g.Player = g.Player.Add(Point{1, 0})
-	// With full HP, a pot that may be of healing is not tried so.
+	b0 := NewBot(BotCareful, 1)
+	if c := b0.healChance(g, pot); c != 0.25 {
+		t.Fatalf("the chance of healing %v", c)
+	}
+	// With full HP, a pot likely of healing is not tried so, nor with
+	// an item of no use.
+	spare := carry(g, "bokutou", 0)
+	spare.Known = true
+	if a, _ := b.probePot(g); a != "" || !useless(g, spare) {
+		t.Fatalf("tried with full HP: %s", a)
+	}
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it == spare })
 	if a, args := b.walk(g, func(p Point) bool { return p == money.Pos }); a != "move" {
 		t.Fatalf("dashed onto money with full HP: %s %v", a, args)
 	}
