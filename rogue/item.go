@@ -1035,12 +1035,12 @@ func (g *Game) Attack() int {
 	if w := g.equipped(CategoryWeapon); w != nil {
 		a += int(float64(w.Strength()) * (0.75 + float64(s)/32))
 	}
-	return a + g.sealStrength(SealAttack)
+	return a + g.sealStrength(SealAttack) + g.asIfAttack
 }
 
 // Defense is the defense of the player: its shield.
 func (g *Game) Defense() int {
-	d := g.sealStrength(SealDefense)
+	d := g.sealStrength(SealDefense) + g.asIfDefense
 	if s := g.equipped(CategoryShield); s != nil {
 		d += s.Strength()
 	}

@@ -23,7 +23,7 @@ func TestDeckScore(t *testing.T) {
 	runs = append(runs, BotRun{Hands: fights})
 	p := NewDeckPool(runs)
 	rng := rand.New(rand.NewPCG(1, 2))
-	score := func(hand ...DeckCard) float64 { return p.Score(hand, 4000, rng) }
+	score := func(hand ...DeckCard) float64 { return p.Score(DeckHand{Cards: hand}, 4000, rng) }
 	near := func(got, want float64) bool { return got > want-0.1 && got < want+0.1 }
 	if s := score(); s != 0 {
 		t.Errorf("empty: %v", s)
@@ -49,5 +49,23 @@ func TestDeckScore(t *testing.T) {
 	// Not known, it may be the escape or nothing: less than known.
 	if unknown := score(DeckCard{[]string{"warp", "nothing"}, 1}); unknown >= one || unknown <= 0 {
 		t.Errorf("unknown %v, known %v", unknown, one)
+	}
+
+	// The gear: 3 more defense would have answered the fights of sleep.
+	for i := range fights {
+		if i%2 == 1 {
+			fights[i].Defense, fights[i].NeedDefense = 10, 3
+		}
+	}
+	p = NewDeckPool([]BotRun{{Hands: fights}})
+	hand := DeckHand{Cards: []DeckCard{{[]string{"warp"}, 1}}, Defense: 13, Gear: true}
+	if s := p.Score(hand, 4000, rng); !near(s, 3) {
+		// Half the fights cost nothing, the other half its one card:
+		// 1/(1/2) fights to the first of those, twice: 3 on the mean.
+		t.Errorf("with the gear %v, want 3", s)
+	}
+	hand.Defense = 12
+	if s := p.Score(hand, 4000, rng); !near(s, 0.5) {
+		t.Errorf("with too little gear %v, want 0.5", s)
 	}
 }

@@ -27,6 +27,12 @@ type HandFight struct {
 	// Held are the IDs of the items the bot held at its first moment
 	// (known or not).
 	Held map[string]bool
+	// HP, MaxHP, Attack and Defense are the player's at its first moment;
+	// NeedHP, NeedAttack and NeedDefense how much more of each would have
+	// answered it at a moment of it, fighting on (the least; 0 for none
+	// up to needCap): what the HP and the gear are worth, as cards.
+	HP, MaxHP, Attack, Defense      int
+	NeedHP, NeedAttack, NeedDefense int
 	// last is the turn of its last moment.
 	last int
 }
@@ -50,11 +56,26 @@ func (b *Bot) weighHands(g *Game, near, ms []*Monster, fight float64) {
 				held[it.Def.ID] = true
 			}
 		}
-		b.hands = append(b.hands, HandFight{Depth: g.Depth, Fight: fight, Risk: b.risk(), Best: map[string]float64{}, Held: held})
+		b.hands = append(b.hands, HandFight{Depth: g.Depth, Fight: fight, Risk: b.risk(), Best: map[string]float64{}, Held: held,
+			HP: g.HP, MaxHP: g.MaxHP, Attack: g.Attack(), Defense: g.Defense()})
 		n++
 	}
 	f := &b.hands[n-1]
 	f.last = g.Turn
+	least := func(was, now int) int {
+		if now > 0 && (was == 0 || now < was) {
+			return now
+		}
+		return was
+	}
+	risk := b.risk()
+	f.NeedHP = least(f.NeedHP, needed(func(n int) bool { return fightDeath(g, ms, g.HP+n, 0) < risk }))
+	f.NeedAttack = least(f.NeedAttack, needed(func(n int) bool {
+		return asIf(&g.asIfAttack, n, func() float64 { return fightDeath(g, ms, g.HP, 0) }) < risk
+	}))
+	f.NeedDefense = least(f.NeedDefense, needed(func(n int) bool {
+		return asIf(&g.asIfDefense, n, func() float64 { return fightDeath(g, ms, g.HP, 0) }) < risk
+	}))
 	for _, def := range g.Dungeon.Items {
 		if !slices.Contains(handCategories, def.Category) {
 			continue
@@ -89,4 +110,25 @@ func (b *Bot) handChance(g *Game, near, ms []*Monster, def *ItemDef) (float64, b
 		best = min(best, a.chance)
 	}
 	return best, true
+}
+
+// needCap is the most of HP, attack or defense counted as needed.
+const needCap = 200
+
+// needed is the least n up to needCap that enough says is enough (the
+// more, the better: a search by halves); 0 for none.
+func needed(enough func(n int) bool) int {
+	if !enough(needCap) {
+		return 0
+	}
+	lo, hi := 0, needCap
+	for hi-lo > 1 {
+		mid := (lo + hi) / 2
+		if enough(mid) {
+			hi = mid
+		} else {
+			lo = mid
+		}
+	}
+	return hi
 }

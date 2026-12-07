@@ -55,11 +55,30 @@ func (b *Bot) handCards(g *Game) []DeckCard {
 }
 
 // DeckPool is the fights of the runs, to score decks with: by fight, the
-// items (IDs) that would have answered it; and how many fights each
+// items (IDs) that would have answered it, the player then and what more
+// of HP, attack or defense would have; and how many fights each item
 // answers.
 type DeckPool struct {
-	fights  []map[string]bool
+	fights  []deckFight
 	answers map[string]int
+}
+
+// deckFight is a fight of a DeckPool.
+type deckFight struct {
+	ok    map[string]bool
+	depth int
+	// The player's, and what more would have answered it (0 for none).
+	hp, attack, defense             int
+	needHP, needAttack, needDefense int
+}
+
+// DeckHand is what a hand is scored with: its cards, and the player's
+// floor, max HP, attack and defense (with Gear, they answer the fights
+// that so much would have, no card used).
+type DeckHand struct {
+	Cards                         []DeckCard
+	Depth, MaxHP, Attack, Defense int
+	Gear                          bool
 }
 
 // NewDeckPool returns the pool of the fights of runs played with
@@ -75,41 +94,76 @@ func NewDeckPool(runs []BotRun) *DeckPool {
 					p.answers[id]++
 				}
 			}
-			p.fights = append(p.fights, ok)
+			p.fights = append(p.fights, deckFight{ok, f.Depth, f.HP, f.Attack, f.Defense, f.NeedHP, f.NeedAttack, f.NeedDefense})
 		}
 	}
 	return p
 }
 
+// deckNear is how many floors from the hand's the fights it is scored on
+// are, at first; deckLeast how many such fights at least, else further.
+const (
+	deckNear  = 2
+	deckLeast = 30
+)
+
+// near are the fights of floors near depth, the nearest giving enough.
+func (p *DeckPool) near(depth int) []deckFight {
+	for d := deckNear; ; d *= 2 {
+		var fs []deckFight
+		for _, f := range p.fights {
+			if f.depth >= depth-d && f.depth <= depth+d {
+				fs = append(fs, f)
+			}
+		}
+		if len(fs) >= deckLeast || len(fs) == len(p.fights) {
+			return fs
+		}
+	}
+}
+
 // Score is the score of the hand: the fights in a row it answers, on the
-// mean of n draws.
-func (p *DeckPool) Score(hand []DeckCard, n int, rng *rand.Rand) float64 {
+// mean of n draws, of the fights of floors near its own.
+func (p *DeckPool) Score(hand DeckHand, n int, rng *rand.Rand) float64 {
 	if len(p.fights) == 0 || n == 0 {
 		return 0
 	}
+	fights := p.near(hand.Depth)
 	total := 0
 	for range n {
-		total += p.play(hand, rng)
+		total += p.play(hand, fights, rng)
 	}
 	return float64(total) / float64(n)
 }
 
+// byGear says whether the player of hand answers f by its HP (full) or
+// its gear, no card used.
+func (hand DeckHand) byGear(f deckFight) bool {
+	return hand.Gear && (f.needHP > 0 && hand.MaxHP >= f.hp+f.needHP ||
+		f.needAttack > 0 && hand.Attack >= f.attack+f.needAttack ||
+		f.needDefense > 0 && hand.Defense >= f.defense+f.needDefense)
+}
+
 // play is one draw of Score.
-func (p *DeckPool) play(hand []DeckCard, rng *rand.Rand) int {
+func (p *DeckPool) play(hand DeckHand, fights []deckFight, rng *rand.Rand) int {
 	type card struct {
 		kind  string // "" while not known
 		kinds []string
 		uses  int
 	}
-	cards := make([]card, len(hand))
-	for i, c := range hand {
+	cards := make([]card, len(hand.Cards))
+	for i, c := range hand.Cards {
 		cards[i] = card{kinds: c.Kinds, uses: c.Uses}
 		if len(c.Kinds) == 1 {
 			cards[i].kind = c.Kinds[0]
 		}
 	}
 	for n := range deckCap {
-		fight := p.fights[rng.IntN(len(p.fights))]
+		f := fights[rng.IntN(len(fights))]
+		if hand.byGear(f) {
+			continue
+		}
+		fight := f.ok
 		// The cheapest known card that answers it.
 		best := -1
 		for i, c := range cards {

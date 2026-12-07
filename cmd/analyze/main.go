@@ -623,21 +623,28 @@ func printHands(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotR
 // printDecks prints how the score of the deck carried on arriving on a
 // floor (rogue.DeckPool, of the fights of rs) goes with what came of the
 // floor: by bands of 10 floors, the mean score on the floors the bot died
-// on and on those it went on from, and the share it died on by the score
-// (below 1 fight answered in a row, 1 to 3, 3 or more).
+// on and on those it went on from, of the items only and with the HP and
+// the gear; and the share it died on by the score with them (below 1
+// fight answered in a row, 1 to 3, 3 or more). Before them, what more
+// HP, attack or defense would have answered of the fights.
 func printDecks(w io.Writer, rs []rogue.BotRun) {
+	printNeeds(w, rs)
 	pool := rogue.NewDeckPool(rs)
 	rng := rand.New(rand.NewPCG(1, 2))
 	type band struct {
-		died, lived       int
-		diedSum, livedSum float64
-		by                [3][2]int // by score: floors, died
+		died, lived int
+		// The sums of the scores, of the items only and with the gear.
+		diedSum, livedSum [2]float64
+		by                [3][2]int // by score with the gear: floors, died
 	}
 	bands := map[int]*band{}
 	most := 0
 	for _, r := range rs {
 		for _, f := range r.Floors {
-			s := pool.Score(f.Hand, 300, rng)
+			hand := rogue.DeckHand{Cards: f.Hand, Depth: f.Depth, MaxHP: f.MaxHP, Attack: f.Attack, Defense: f.Defense}
+			items := pool.Score(hand, 300, rng)
+			hand.Gear = true
+			s := pool.Score(hand, 300, rng)
 			k := (f.Depth - 1) / 10
 			most = max(most, k)
 			b := bands[k]
@@ -656,11 +663,13 @@ func printDecks(w io.Writer, rs []rogue.BotRun) {
 			b.by[j][0]++
 			if died {
 				b.died++
-				b.diedSum += s
+				b.diedSum[0] += items
+				b.diedSum[1] += s
 				b.by[j][1]++
 			} else {
 				b.lived++
-				b.livedSum += s
+				b.livedSum[0] += items
+				b.livedSum[1] += s
 			}
 		}
 	}
@@ -670,18 +679,60 @@ func printDecks(w io.Writer, rs []rogue.BotRun) {
 		}
 		return fmt.Sprintf("%.1f%% of %d", 100*float64(c[1])/float64(c[0]), c[0])
 	}
-	fmt.Fprintln(w, "\nfloors\tdeck score: died on it\twent on\tdied, score <1\t1-3\t3+")
+	mean := func(sum float64, n int) string {
+		if n == 0 {
+			return "-"
+		}
+		return fmt.Sprintf("%.2f", sum/float64(n))
+	}
+	fmt.Fprintln(w, "\nfloors\titems: died on it\twent on\twith HP, gear: died on it\twent on\tdied (with), score <1\t1-3\t3+")
 	for k := 0; k <= most; k++ {
 		b := bands[k]
 		if b == nil {
 			continue
 		}
-		mean := func(sum float64, n int) string {
-			if n == 0 {
-				return "-"
+		fmt.Fprintf(w, "%d-%dF\t%s (%d)\t%s (%d)\t%s\t%s\t%s\t%s\t%s\n", 10*k+1, 10*k+10,
+			mean(b.diedSum[0], b.died), b.died, mean(b.livedSum[0], b.lived), b.lived,
+			mean(b.diedSum[1], b.died), mean(b.livedSum[1], b.lived), rate(b.by[0]), rate(b.by[1]), rate(b.by[2]))
+	}
+}
+
+// printNeeds prints, of the fights with a danger of rs and of the deaths
+// in them, the share that so much more HP, attack or defense would have
+// answered, fighting on (as cards: what the HP and the gear are worth).
+func printNeeds(w io.Writer, rs []rogue.BotRun) {
+	steps := []int{1, 2, 3, 5, 10, 20, 50}
+	var fights, deaths int
+	type count struct{ fights, deaths int }
+	need := map[string][]count{"HP": make([]count, len(steps)), "attack": make([]count, len(steps)), "defense": make([]count, len(steps))}
+	for _, r := range rs {
+		for _, f := range r.Hands {
+			fights++
+			if f.Died {
+				deaths++
 			}
-			return fmt.Sprintf("%.2f (%d)", sum/float64(n), n)
+			for name, n := range map[string]int{"HP": f.NeedHP, "attack": f.NeedAttack, "defense": f.NeedDefense} {
+				for i, s := range steps {
+					if n > 0 && n <= s {
+						need[name][i].fights++
+						if f.Died {
+							need[name][i].deaths++
+						}
+					}
+				}
+			}
 		}
-		fmt.Fprintf(w, "%d-%dF\t%s\t%s\t%s\t%s\t%s\n", 10*k+1, 10*k+10, mean(b.diedSum, b.died), mean(b.livedSum, b.lived), rate(b.by[0]), rate(b.by[1]), rate(b.by[2]))
+	}
+	fmt.Fprint(w, "\nanswered by more (fights / deaths)")
+	for _, s := range steps {
+		fmt.Fprintf(w, "\t+%d", s)
+	}
+	fmt.Fprintln(w)
+	for _, name := range []string{"HP", "attack", "defense"} {
+		fmt.Fprint(w, name)
+		for _, c := range need[name] {
+			fmt.Fprintf(w, "\t%.0f%% / %.0f%%", 100*float64(c.fights)/float64(max(fights, 1)), 100*float64(c.deaths)/float64(max(deaths, 1)))
+		}
+		fmt.Fprintln(w)
 	}
 }
