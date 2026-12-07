@@ -115,3 +115,26 @@ func TestJudgeReplay(t *testing.T) {
 	}
 	t.Skip("no death by a monster in 10 runs")
 }
+
+// TestDeckValue: by the rates of a deck, a second card of a kind adds
+// less than a first of another kind; a card for many is worth more where
+// the fights are against many.
+func TestDeckValue(t *testing.T) {
+	r := &DeckRates{Many: 0.5, One: map[string]float64{"sleep": 0.6, "wipe": 0.3}, ManyRate: map[string]float64{"sleep": 0.1, "wipe": 0.7}}
+	sleep, wipe := DeckCard{[]string{"sleep"}, 1}, DeckCard{[]string{"wipe"}, 1}
+	two := r.deckValue([]DeckCard{sleep, sleep})
+	mixed := r.deckValue([]DeckCard{sleep, wipe})
+	if mixed <= two {
+		t.Errorf("sleep and wipe %v, two sleep %v", mixed, two)
+	}
+	r.Many = 0.9
+	if r.deckValue([]DeckCard{wipe}) <= r.deckValue([]DeckCard{sleep}) {
+		t.Error("against many, wipe not worth more than sleep")
+	}
+	if r := deckRatesOf("cave"); r == nil || r.Many <= 0 || len(r.One) == 0 {
+		t.Errorf("rates of the cave %+v", r)
+	}
+	if deckRatesOf("gogo") != deckRatesOf("cave") {
+		t.Error("gogo has not those of its base")
+	}
+}

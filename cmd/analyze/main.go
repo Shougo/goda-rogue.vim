@@ -39,6 +39,8 @@ func main() {
 	tsv := flag.Bool("tsv", false, "print one line a run, tab-separated, instead of the summary")
 	look := flag.Bool("look", true, "the bots look ahead at the hopeless moments (Bot.LookAhead; -look=false to measure without)")
 	trace := flag.Int("trace", -1, "a run: print each choice of the first of the bots in run N (of -seed), instead of the summary")
+	deckTrade := flag.Bool("decktrade", false, "the bots trade cards for cards on the floor by the value of the deck (Bot.DeckTrade), not by their prices")
+	rates := flag.String("rates", "", "with -hands, write the rates of the deck of the runs (rogue.DeckRates) to the file: rogue/deckrates/<dungeon>.tsv for the bots to use")
 	hands := flag.Bool("hands", false, "print, for each item a bot may use in a fight, the fights with a danger it would have answered had the bot held it known, and the deaths it would have saved (Bot.Hands), instead of the summary")
 	blows := flag.Bool("blows", false, "print, for each floor, the player on arriving and the blows to kill its monsters and to be killed by them, instead of the summary")
 	judge := flag.String("judge", "", "a replay file: print the fights with a danger of its run, as the careful bot reckons them, with the score of the hand at their start against those of the bots' runs on the dungeon (-runs, -seed), instead of playing")
@@ -125,7 +127,9 @@ func main() {
 		fmt.Println("bot\tseed\tdepth\tcause\tover\tturns\tlevel\tkills\tdamage\tunfair\tfight_risk\trisk")
 	}
 	for _, s := range styles {
-		rs, err := play(d, s, *seed, *runs, *actions, *jobs, func(b *rogue.Bot) { b.LookAhead, b.GearAt, b.Unknown, b.Hands = *look, gearAt, *unknown, *hands })
+		rs, err := play(d, s, *seed, *runs, *actions, *jobs, func(b *rogue.Bot) {
+			b.LookAhead, b.GearAt, b.Unknown, b.Hands, b.DeckTrade = *look, gearAt, *unknown, *hands, *deckTrade
+		})
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "analyze:", err)
 			os.Exit(1)
@@ -136,6 +140,19 @@ func main() {
 		}
 		if *hands {
 			printHands(os.Stdout, d, s, rs)
+			if *rates != "" {
+				f, err := os.Create(*rates)
+				if err == nil {
+					err = rogue.NewDeckRates(rs).Write(f)
+					if cerr := f.Close(); err == nil {
+						err = cerr
+					}
+				}
+				if err != nil {
+					fmt.Fprintln(os.Stderr, "analyze:", err)
+					os.Exit(1)
+				}
+			}
 			continue
 		}
 		if *tsv {

@@ -55,6 +55,11 @@ type Bot struct {
 	// would have left in them (bot_hands.go, analyze -hands).
 	Hands bool
 	hands []HandFight
+	// DeckTrade, if set, trades cards for cards on the floor by the value
+	// of the deck (leastCard), not by their prices: a trial (Shougo
+	// 2026-12-07; 2026-12-07 the deep cave went 32.8 → 31.1 floors so,
+	// the cave 80 → 75% and 79 → 80%), analyze -decktrade.
+	DeckTrade bool
 	// bigHouseDid is what leaveBigHouse did last: "read" a scroll for the
 	// whole room, a "detour" round the monsters asleep (PlayBot counts
 	// them).

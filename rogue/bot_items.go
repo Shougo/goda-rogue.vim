@@ -267,7 +267,76 @@ func (b *Bot) workOutLeast(g *Game, foot *Item) *Item {
 	if low == nil || lw*tradeMargin >= b.worth(g, foot, true) {
 		return nil
 	}
+	// Cards for cards, by the deck, not by the price (Shougo 2026-12-07:
+	// the cards for one enemy and for many, a deck needs both; one more
+	// of a kind it has plenty of adds little).
+	if r := deckRatesOf(g.Dungeon.ID); b.DeckTrade && r != nil && slices.Contains(deckCategories, foot.Def.Category) {
+		return b.leastCard(g, r, foot, low)
+	}
 	return low
+}
+
+// deckCategories are the categories of the cards traded by the deck
+// (leastCard): not food, worth its fullness first.
+var deckCategories = []Category{CategoryGrass, CategoryScroll, CategoryStaff}
+
+// deckGain is how much less than the value of the deck (DeckRates) the
+// hand gains by trading the card out for in, the rest carried: the
+// value with in less that with out.
+const deckGain = 0.005
+
+// leastCard is the item to trade for the card foot on the floor, by the
+// rates r of the deck: low (the least worth) if it is no card, or if
+// foot answers no fight (worth its price); else the card whose place foot
+// takes for the best hand, if it adds more than deckGain; nil for none.
+func (b *Bot) leastCard(g *Game, r *DeckRates, foot, low *Item) *Item {
+	footCard := b.cardOf(g, foot)
+	if !slices.Contains(deckCategories, low.Def.Category) || r.deckValue([]DeckCard{footCard}) == 0 {
+		// (A card that answers no fight is worth its price.)
+		return low
+	}
+	cards := b.handCards(g)
+	var items []*Item
+	for _, it := range g.Inventory {
+		if !it.ForSale && slices.Contains(handCategories, it.Def.Category) {
+			items = append(items, it)
+		}
+	}
+	keep := func(it *Item) bool { return it.Equipped || !slices.Contains(deckCategories, it.Def.Category) }
+	// (handCards keeps the order of the inventory, of the same items.)
+	if len(items) != len(cards) {
+		return low
+	}
+	var out *Item
+	best := r.deckValue(cards)
+	for i, it := range items {
+		if keep(it) {
+			continue
+		}
+		with := append(slices.Clone(cards[:i]), cards[i+1:]...)
+		if v := r.deckValue(append(with, footCard)); v > best+deckGain {
+			out, best = it, v
+		}
+	}
+	return out
+}
+
+// cardOf is the card of the item it (handCards).
+func (b *Bot) cardOf(g *Game, it *Item) DeckCard {
+	var ids []string
+	for _, def := range b.mayBe(g, it) {
+		ids = append(ids, def.ID)
+	}
+	uses := 1
+	if it.Def.Category == CategoryStaff {
+		switch {
+		case it.Known:
+			uses = max(it.Charges, 1)
+		default:
+			uses = unknownCharges
+		}
+	}
+	return DeckCard{ids, uses}
 }
 
 // leaks notes the items the bot let fall since its last decision,

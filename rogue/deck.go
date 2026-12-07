@@ -36,21 +36,7 @@ func (b *Bot) handCards(g *Game) []DeckCard {
 		if it.ForSale || !slices.Contains(handCategories, it.Def.Category) {
 			continue
 		}
-		var ids []string
-		for _, def := range b.mayBe(g, it) {
-			ids = append(ids, def.ID)
-		}
-		uses := 1
-		if it.Def.Category == CategoryStaff {
-			switch {
-			case it.Known:
-				// An empty one is thrown (game: staffHits).
-				uses = max(it.Charges, 1)
-			default:
-				uses = unknownCharges
-			}
-		}
-		cards = append(cards, DeckCard{ids, uses})
+		cards = append(cards, b.cardOf(g, it))
 	}
 	return cards
 }
