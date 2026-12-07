@@ -91,7 +91,7 @@ func TestLookStats(t *testing.T) {
 	lo, hi := g.blowRange(m)
 	tlo, thi := g.hitRange(m)
 	if lo < 1 || lo > hi || tlo < 1 || tlo > thi || !strings.Contains(log, fmt.Sprintf("与えるダメージ %s（あと 1 発）", span(lo, hi))) ||
-		!strings.Contains(log, "受けるダメージ "+span(tlo, thi)) {
+		!strings.Contains(log, "受けるダメージ（通常攻撃）"+span(tlo, thi)) || strings.Contains(log, "ほかに") {
 		t.Errorf("damage %d-%d, %d-%d: %q", lo, hi, tlo, thi, g.Log)
 	}
 	// As a blow does: one hit takes so much.
@@ -107,6 +107,11 @@ func TestLookStats(t *testing.T) {
 		}
 	}
 	m.HP = hp
+	// The abilities that hurt otherwise are named: they are not in it.
+	w := place(g, kind("mahou1"), Point{r.X + 3, r.Y + 2})
+	if text := g.damageText(w); !strings.Contains(text, "ほかに 魔法（予測に含まない）") {
+		t.Errorf("魔術師: %q", text)
+	}
 }
 
 // TestNewEnemy: an enemy that came into sight is new; one seen before is

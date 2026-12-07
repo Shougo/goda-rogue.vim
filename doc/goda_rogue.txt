@@ -691,10 +691,11 @@ look                                                         *goda-rogue-look*
 		上2"), to read about it: the rank and the speed of a
 		monster, its HP (now and max), attack, defense and EXP (of
 		an ally: its EXP and the EXP to its next level), the damage
-		of a blow that hits, of the player at it and of it at the
-		player, and how many such blows bring the HP to 0 (the
-		chances of 会心 and 痛恨 and abilities aside; with the hit
-		rates), whether it is asleep,
+		of a blow that hits, of the player at it and of a plain
+		blow of it at the player, and how many such blows bring the
+		HP to 0 (the chances of 会心 and 痛恨 and abilities aside;
+		with the hit rates; the abilities that hurt otherwise, as
+		突進, 魔法 or 炎, are named after it), whether it is asleep,
 		its states with the turns left (混乱(7), 鈍足, 倍速, 睡眠,
 		封印, 目つぶし, かなしばり, 同士討ち, 無敵, 怒り, 空振り,
 		透明), what its abilities do
@@ -709,11 +710,12 @@ sights                                                     *goda-rogue-sights*
 		Show or hide the window of what the player sees, as
 		|goda-rogue-look| lists it, the nearest first: of an enemy,
 		its HP and the damage of a blow either way with the blows
-		to 0 HP.  Watching a bot, or with one playing the run, the
-		window tells the rule the bot last acted by, and of each
-		item what the bot makes of it: that it picks it up, or why
-		not (not wanted, full and not worth a trade, goods of a
-		shop, ...).  It costs no turn.
+		to 0 HP (＋特殊: it hurts otherwise too).  Watching a bot,
+		or with one playing the run, the window tells the rule the
+		bot last acted by, and of each item what the bot makes of
+		it: that it picks it up, or why not (not wanted, full and
+		not worth a trade, goods of a shop, ...).  It costs no
+		turn.
 
 catalog                                                   *goda-rogue-catalog*
 		Show the catalog of the kinds of items (識別帳): for each

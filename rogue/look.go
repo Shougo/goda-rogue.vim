@@ -439,9 +439,31 @@ func (g *Game) damageText(m *Monster) string {
 	lo, hi := g.blowRange(m)
 	tlo, thi := g.hitRange(m)
 	blows := func(hp, lo, hi int) int { return max(int(math.Ceil(float64(hp)/(float64(lo+hi)/2))), 1) }
-	return trf("与えるダメージ %s（あと %d 発）  受けるダメージ %s（HP が尽きるまで %d 発）  命中 %d%% / %d%%",
+	s := trf("与えるダメージ %s（あと %d 発）  受けるダメージ（通常攻撃）%s（HP が尽きるまで %d 発）  命中 %d%% / %d%%",
 		span(lo, hi), blows(m.HP, lo, hi), span(tlo, thi), blows(g.HP, tlo, thi),
 		g.Dungeon.Rules.PlayerHitRate, g.Dungeon.Rules.MonsterHitRate)
+	if names := specialHarms(m); len(names) > 0 {
+		s += trf("  ほかに %s（予測に含まない）", strings.Join(names, "・"))
+	}
+	return s
+}
+
+// harmAbilities are the abilities that hurt the player otherwise than by
+// a plain blow, which the damage told leaves out (Muse's play, Shougo
+// 2026-12-07: the bolt of blowing away of a 魔術師 hit harder than its
+// blows, as told).
+var harmAbilities = []AbilityName{AbilityCritical, AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityExplode, AbilityThrow, AbilityDrain, AbilityBreath, AbilityFrost, AbilityVenom}
+
+// specialHarms are the names of the abilities of m that hurt the player
+// otherwise than by a plain blow (not sealed).
+func specialHarms(m *Monster) []string {
+	var names []string
+	for _, n := range harmAbilities {
+		if _, ok := m.ability(n); ok {
+			names = append(names, string(n))
+		}
+	}
+	return names
 }
 
 // span is lo〜hi, or one number.
