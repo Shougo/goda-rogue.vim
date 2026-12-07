@@ -272,3 +272,60 @@ func ReplayDungeons(rp *Replay) (*Dungeon, *Dungeon, error) {
 	}
 	return d, d.WithCourse(c), nil
 }
+
+// lossKey is an item of an answer, and the command (deckLosses): a staff
+// waved keeps its card, thrown it does not.
+type lossKey struct {
+	item    *Item
+	command string
+}
+
+// deckLosses returns the loss of each item of answers, a card (a
+// grass, a scroll or a staff carried: deckCategories): how much less the
+// hand scores (DeckRates.handScore: the fights in a row it answers)
+// without it, or with a use less of a staff. With no rates for the
+// dungeon, none. (Shougo 2026-12-07: the card that costs the deck least,
+// not the cheapest.)
+func (b *Bot) deckLosses(g *Game, answers []botAnswer) map[lossKey]float64 {
+	r := deckRatesOf(g.Dungeon.ID)
+	if r == nil || r.Pool == nil {
+		return nil
+	}
+	cards := b.handCards(g)
+	var items []*Item
+	for _, it := range g.Inventory {
+		if !it.ForSale && slices.Contains(handCategories, it.Def.Category) {
+			items = append(items, it)
+		}
+	}
+	if len(items) != len(cards) {
+		return nil
+	}
+	var base float64
+	scored := false
+	losses := map[lossKey]float64{}
+	for i := range answers {
+		a := &answers[i]
+		if a.item == nil || a.fuel != nil || !slices.Contains(deckCategories, a.item.Def.Category) {
+			continue
+		}
+		if _, ok := losses[lossKey{a.item, a.command}]; ok {
+			continue
+		}
+		j := slices.Index(items, a.item)
+		if j < 0 {
+			continue
+		}
+		if !scored {
+			base, scored = r.handScore(g, cards), true
+		}
+		after := slices.Clone(cards)
+		if after[j].Uses > 1 && a.command == commandWave {
+			after[j].Uses--
+		} else {
+			after = slices.Delete(after, j, j+1)
+		}
+		losses[lossKey{a.item, a.command}] = max(base-r.handScore(g, after), 0)
+	}
+	return losses
+}

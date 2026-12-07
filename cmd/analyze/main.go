@@ -39,6 +39,7 @@ func main() {
 	tsv := flag.Bool("tsv", false, "print one line a run, tab-separated, instead of the summary")
 	look := flag.Bool("look", true, "the bots look ahead at the hopeless moments (Bot.LookAhead; -look=false to measure without)")
 	trace := flag.Int("trace", -1, "a run: print each choice of the first of the bots in run N (of -seed), instead of the summary")
+	deckUse := flag.Bool("deckuse", false, "the bots answer a danger with the item that costs the score of the deck least (Bot.DeckUse), not the cheapest by price")
 	deckTrade := flag.Bool("decktrade", false, "the bots trade cards for cards on the floor by the value of the deck (Bot.DeckTrade), not by their prices")
 	rates := flag.String("rates", "", "with -hands, write the rates of the deck of the runs (rogue.DeckRates) to the file: rogue/deckrates/<dungeon>.tsv for the bots to use")
 	hands := flag.Bool("hands", false, "print, for each item a bot may use in a fight, the fights with a danger it would have answered had the bot held it known, and the deaths it would have saved (Bot.Hands), instead of the summary")
@@ -128,7 +129,7 @@ func main() {
 	}
 	for _, s := range styles {
 		rs, err := play(d, s, *seed, *runs, *actions, *jobs, func(b *rogue.Bot) {
-			b.LookAhead, b.GearAt, b.Unknown, b.Hands, b.DeckTrade = *look, gearAt, *unknown, *hands, *deckTrade
+			b.LookAhead, b.GearAt, b.Unknown, b.Hands, b.DeckTrade, b.DeckUse = *look, gearAt, *unknown, *hands, *deckTrade, *deckUse
 		})
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "analyze:", err)

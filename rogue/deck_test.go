@@ -165,3 +165,21 @@ func TestDeckRatesPool(t *testing.T) {
 		t.Errorf("scores %v and %v", a, b)
 	}
 }
+
+// TestDeckLosses: a staff waved costs the deck one use, thrown all of
+// it; an answer with no item costs nothing.
+func TestDeckLosses(t *testing.T) {
+	g, _ := roomGame(t, 3, 3)
+	for _, def := range g.Dungeon.Items {
+		g.identified[def.ID] = true
+	}
+	staff := carry(g, "bashogae", 0)
+	staff.Charges = 3
+	b := NewBot(BotCareful, 1)
+	answers := []botAnswer{{item: staff, command: commandWave}, {item: staff, command: commandThrow}, {command: "move"}}
+	l := b.deckLosses(g, answers)
+	wave, throw := l[lossKey{staff, commandWave}], l[lossKey{staff, commandThrow}]
+	if l == nil || wave < 0 || throw <= wave || l[lossKey{nil, "move"}] != 0 {
+		t.Errorf("losses: waved %v, thrown %v, %v", wave, throw, l)
+	}
+}

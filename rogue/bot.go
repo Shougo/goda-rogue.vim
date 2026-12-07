@@ -61,6 +61,13 @@ type Bot struct {
 	// cave 80 → 78% and 79 → 77%, the deep cave 11 → 17% and 16 → 9% of
 	// 100 runs), analyze -decktrade.
 	DeckTrade bool
+	// DeckUse, if set, answers a danger with what costs the score of the
+	// deck least (deckLoss), not the cheapest by price: a trial (Shougo
+	// 2026-12-07), analyze -deckuse.
+	DeckUse bool
+	// losses are what the items of the answers to the danger cost the
+	// score of the deck (deckLosses), with DeckUse.
+	losses map[lossKey]float64
 	// tradeOn is the action after the last one of the rule 入れ替える (a
 	// trade takes several: PlayBot counts the first).
 	tradeOn int

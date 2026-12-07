@@ -688,6 +688,10 @@ func (b *Bot) danger(g *Game) (string, []string) {
 	}
 	// What it knows first; an item it does not know only when nothing
 	// else helps.
+	b.losses = nil
+	if b.DeckUse {
+		b.losses = b.deckLosses(g, answers)
+	}
 	pick := b.pickAnswer(answers, fight, false)
 	if pick == nil {
 		pick = b.pickAnswer(answers, fight, true)
@@ -914,7 +918,7 @@ const minLower = 1e-9
 func (b *Bot) pickAnswer(answers []botAnswer, fight float64, unsure bool) *botAnswer {
 	var pick *botAnswer
 	for i, a := range answers {
-		if (unsure || !a.unsure) && a.chance < b.risk() && (pick == nil || a.cost < pick.cost) {
+		if (unsure || !a.unsure) && a.chance < b.risk() && (pick == nil || b.lessLoss(a, *pick)) {
 			pick = &answers[i]
 		}
 	}
@@ -927,6 +931,23 @@ func (b *Bot) pickAnswer(answers []botAnswer, fight float64, unsure bool) *botAn
 		}
 	}
 	return pick
+}
+
+// lessLoss says whether a is the better answer than pick by what it
+// costs: the score of the deck it costs first (losses, with DeckUse),
+// then its price.
+func (b *Bot) lessLoss(a, pick botAnswer) bool {
+	la, lp := b.losses[lossKey{a.item, a.command}], b.losses[lossKey{pick.item, pick.command}]
+	if a.fuel != nil {
+		la = 0
+	}
+	if pick.fuel != nil {
+		lp = 0
+	}
+	if la != lp {
+		return la < lp
+	}
+	return a.cost < pick.cost
 }
 
 // minFlight is how far a monster blown away must fly for the bot to count
