@@ -539,7 +539,10 @@ func (b *Bot) walk(g *Game, goal func(Point) bool) (string, []string) {
 	// trap (an ally, following, stood on a heavy pot in the way out of a
 	// dead end: the bot waited 700 turns, till the wind; a bot dashed
 	// toward a scroll it had put down on a trap till it was lost).
-	if it, ok := g.ItemAt(p); ok && (it.ForSale || useless(g, it) && !roomyPick(g, it)) && g.MonsterAt(p) == nil && g.foundTrapAt(p) == nil {
+	// Onto money too, with a pot to try (probing): put in the pot, not
+	// in the purse.
+	if it, ok := g.ItemAt(p); ok && (it.ForSale || useless(g, it) && !roomyPick(g, it) || it.Def.Category == CategoryMoney && b.probing(g)) &&
+		g.MonsterAt(p) == nil && g.foundTrapAt(p) == nil {
 		return "dash", []string{directionName(p.Sub(g.Player))}
 	}
 	return "move", []string{directionName(p.Sub(g.Player))}

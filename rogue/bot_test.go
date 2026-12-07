@@ -1798,3 +1798,77 @@ func TestProbePotWhen(t *testing.T) {
 		t.Errorf("with HP low: %s %+v", a, b.plan)
 	}
 }
+
+// TestProbePotCheap: with nothing of no use, a pot not known is tried at
+// any HP with money (dashed onto, not put in the purse) or one arrow
+// (shot at a wall to fall at the player's feet); money dashed onto and
+// not put in a pot goes in the purse.
+func TestProbePotCheap(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Player = Point{r.X, r.Y}
+	for _, def := range g.Dungeon.Items {
+		if def.Category == CategoryPot {
+			delete(g.identified, def.ID)
+		}
+	}
+	run := func(b *Bot, n int) {
+		t.Helper()
+		for range n {
+			a, args := b.Next(g)
+			if err := g.Do(a, args); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	pot := carry(g, "hozon", 0)
+	pot.Charges = 3
+	sword := carry(g, "katana", 0)
+	sword.Equipped = true
+	b := NewBot(BotCareful, 1)
+	// Money two tiles off: a dash onto it.
+	money := &Item{Def: g.Dungeon.moneyDef(), Pos: g.Player.Add(Point{2, 0}), Amount: 50}
+	money.Glyph = money.Def.Glyph
+	g.Items = append(g.Items, money)
+	g.Player = g.Player.Add(Point{1, 0})
+	if a, args := b.walk(g, func(p Point) bool { return p == money.Pos }); a != "dash" {
+		t.Fatalf("not dashed onto money: %s %v", a, args)
+	}
+	if err := g.Do("dash", []string{"right"}); err != nil {
+		t.Fatal(err)
+	}
+	if g.foot() != money || g.Gold != 0 {
+		t.Fatalf("not on the money: %v, %dG", g.foot(), g.Gold)
+	}
+	gold := g.Gold
+	run(b, 4)
+	if len(pot.Contents) != 1 || pot.Contents[0].Def.Category != CategoryMoney || g.Gold != gold {
+		t.Fatalf("in the pot: %v, %dG", pot.Contents, g.Gold)
+	}
+	// Money under the player, no pot to try: in the purse.
+	pot.Contents = nil
+	g.identified[pot.Def.ID] = true
+	g.Items = append(g.Items, &Item{Def: money.Def, Glyph: money.Glyph, Pos: g.Player, Amount: 30})
+	b = NewBot(BotCareful, 1)
+	if a, _ := b.purseFoot(g); a != "inventory" {
+		t.Fatalf("money not put in the purse: %s", a)
+	}
+	run(b, 3)
+	if g.Gold != gold+30 || g.foot() != nil {
+		t.Fatalf("%dG, under the player %v", g.Gold, g.foot())
+	}
+	// Arrows: one shot at the wall next to the player, then put in.
+	delete(g.identified, pot.Def.ID)
+	g.Player = Point{r.X, r.Y}
+	arrows := carry(g, "kiya", 0)
+	arrows.Count = 5
+	b = NewBot(BotCareful, 1)
+	for range 10 {
+		if len(pot.Contents) > 0 {
+			break
+		}
+		run(b, 1)
+	}
+	if len(pot.Contents) != 1 || pot.Contents[0].Def != arrows.Def || pot.Contents[0].Count != 1 || arrows.Count != 4 {
+		t.Fatalf("in the pot: %v, %d arrows left", pot.Contents, arrows.Count)
+	}
+}

@@ -79,8 +79,9 @@ func (g *Game) askPutIn(i int) bool {
 		}
 	}
 	// And the item under the player, last, as one that could be picked
-	// up (Shougo 2026-12-06): not money, nor goods, nor one stuck there.
-	if it := g.foot(); it != nil && it.Def.Category != CategoryPot && it.Def.Category != CategoryMoney &&
+	// up (Shougo 2026-12-06): money too (Shougo 2026-12-07: as in
+	// Shiren, to try a pot with), not goods, nor one stuck there.
+	if it := g.foot(); it != nil && it.Def.Category != CategoryPot &&
 		!it.ForSale && !it.Stuck && !g.NoPickup {
 		p.Choices = append(p.Choices, g.footEntry(it))
 		p.items = append(p.items, footIndex)

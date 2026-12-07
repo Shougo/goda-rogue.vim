@@ -207,9 +207,7 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 	if len(g.visibleEnemies()) > 0 {
 		return "", nil
 	}
-	unknown := func(it *Item) bool {
-		return it.Def.Category == CategoryPot && !it.ForSale && !g.identified[it.Def.ID] && len(it.Contents) == 0 && !it.curseKnown()
-	}
+	unknown := func(it *Item) bool { return potToProbe(g, it) }
 	pot := carried(g, unknown)
 	if pot == nil {
 		return "", nil
@@ -231,6 +229,19 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 			}
 			if w := float64(price(it)); w < low {
 				fuel, low = it, w
+			}
+		}
+	}
+	// None such: money or an arrow, at any HP (Shougo 2026-12-07: as a
+	// player tries a pot). Money under its feet (the bot dashes onto
+	// money to try a pot: walkOn), or an arrow there (one it shot at a
+	// wall next to it), then an arrow of a kind it carries one of, then
+	// one shot at a wall to fall at its feet.
+	if fuel == nil {
+		fuel = b.cheapFuel(g)
+		if fuel == nil {
+			if a, args := b.shootFuel(g); a != "" {
+				return a, args
 			}
 		}
 	}
@@ -262,6 +273,68 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 		return "", nil
 	}
 	return b.putIn(pot, fuel)
+}
+
+// probing says whether the bot carries a pot to try (probePot) and
+// nothing of no use to try it with: it dashes onto money then, to put
+// it in the pot (walk), where a step puts money in the purse.
+func (b *Bot) probing(g *Game) bool {
+	return carried(g, func(it *Item) bool { return potToProbe(g, it) }) != nil &&
+		carried(g, func(it *Item) bool { return !it.Equipped && it.Def.Category != CategoryPot && useless(g, it) }) == nil
+}
+
+// potToProbe says whether it is a pot the bot tries (probePot): of a kind
+// not known, empty, not known to be cursed.
+func potToProbe(g *Game, it *Item) bool {
+	return it.Def.Category == CategoryPot && !it.ForSale && !g.identified[it.Def.ID] && len(it.Contents) == 0 && !it.curseKnown()
+}
+
+// purseFoot puts the money under the player in the purse: one it dashed
+// onto to try a pot with (probing), when it did not.
+func (b *Bot) purseFoot(g *Game) (string, []string) {
+	it := g.foot()
+	if it == nil || it.Def.Category != CategoryMoney || it.ForSale || it.Stuck || g.NoPickup {
+		return "", nil
+	}
+	b.plan = []botStep{{item: it}, {label: commandPurse}}
+	return "inventory", nil
+}
+
+// cheapFuel is money or an arrow to try a pot with: the one under the
+// player, or a lone arrow carried (one of many is shot first:
+// shootFuel); nil when none.
+func (b *Bot) cheapFuel(g *Game) *Item {
+	if it := g.foot(); it != nil && !it.ForSale && !it.Stuck && !g.NoPickup &&
+		(it.Def.Category == CategoryMoney || it.Def.Category == CategoryArrow && it.Count == 1) {
+		return it
+	}
+	return carried(g, func(it *Item) bool {
+		return it.Def.Category == CategoryArrow && it.Count == 1 && !it.Equipped
+	})
+}
+
+// shootFuel shoots, or throws, an arrow of many at a wall next to the
+// player, to fall at its feet and go in a pot (cheapFuel): facing the
+// wall first (no turn). Not on the stairs, nor in water, nor with an
+// item there (it would fall elsewhere).
+func (b *Bot) shootFuel(g *Game) (string, []string) {
+	arrows := carried(g, func(it *Item) bool { return it.Def.Category == CategoryArrow && it.Count > 1 })
+	if arrows == nil || g.foot() != nil || g.stairsAt(g.Player) || g.Level.At(g.Player) == TileWater {
+		return "", nil
+	}
+	wall := func(name string) bool { return !g.Level.At(g.Player.Add(Directions[name])).Open() }
+	if !wall(g.Facing) {
+		for _, name := range []string{"up", "right", "down", "left"} {
+			if wall(name) {
+				return "turn", []string{name}
+			}
+		}
+		return "", nil
+	}
+	if arrows.Equipped {
+		return "shoot", nil
+	}
+	return b.use(arrows, commandThrow)
 }
 
 // probeWorth is the most an item put in a pot that may heal, to try it
