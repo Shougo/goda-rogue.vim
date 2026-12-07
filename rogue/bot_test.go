@@ -1802,8 +1802,8 @@ func TestProbePotWhen(t *testing.T) {
 	}
 }
 
-// TestProbePotCheap: with nothing of no use, a pot not known is tried at
-// any HP with money (dashed onto, not put in the purse) or one arrow
+// TestProbePotCheap: with nothing of no use, a pot not known is tried
+// with money (dashed onto, not put in the purse) or one arrow
 // (shot at a wall to fall at the player's feet); money dashed onto and
 // not put in a pot goes in the purse.
 func TestProbePotCheap(t *testing.T) {
@@ -1833,6 +1833,17 @@ func TestProbePotCheap(t *testing.T) {
 	money.Glyph = money.Def.Glyph
 	g.Items = append(g.Items, money)
 	g.Player = g.Player.Add(Point{1, 0})
+	// With full HP, a pot that may be of healing is not tried so.
+	if a, args := b.walk(g, func(p Point) bool { return p == money.Pos }); a != "move" {
+		t.Fatalf("dashed onto money with full HP: %s %v", a, args)
+	}
+	g.HP = g.MaxHP * cheapHeal / 10
+	if a, args := b.walk(g, func(p Point) bool { return p == money.Pos }); a != "dash" {
+		t.Fatalf("not dashed onto money with HP low: %s %v", a, args)
+	}
+	// The pot of healing known: at any HP.
+	g.HP = g.MaxHP
+	g.identified[g.Dungeon.Item("kaifukutsubo").ID] = true
 	if a, args := b.walk(g, func(p Point) bool { return p == money.Pos }); a != "dash" {
 		t.Fatalf("not dashed onto money: %s %v", a, args)
 	}
