@@ -703,6 +703,9 @@ func (g *Game) choose(arg string) (bool, error) {
 	case promptLook:
 		g.lookAt(n)
 		return false, nil
+	case promptBestiary:
+		g.lookUp(n)
+		return false, nil
 	case promptOrder:
 		return g.giveOrder(n), nil
 	case promptPutIn:

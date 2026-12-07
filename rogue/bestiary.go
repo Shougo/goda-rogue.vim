@@ -1,11 +1,16 @@
 package rogue
 
-// showBestiary shows the names of the monsters that appear on this floor
-// (monster_table.txt; any answer closes it), in the order of the table:
-// what a player would look up in a guide (Shougo 2026-11-29, as
-// siren_helper shows; the names only). It costs no turn.
+// promptBestiary asks which of the monsters of the floor to look up.
+const promptBestiary = "bestiary"
+
+// showBestiary shows the monsters that appear on this floor
+// (monster_table.txt), in the order of the table: what a player would
+// look up in a guide (Shougo 2026-11-29, as siren_helper shows). One
+// chosen is told as looking at it tells, as it comes on this floor (the
+// correction of the depth too), with the damage either way (Shougo
+// 2026-12-07: the names only, before). It costs no turn.
 func (g *Game) showBestiary() {
-	var names []string
+	var kinds []*MonsterDef
 	seen := map[string]bool{}
 	f := g.monsterFloor()
 	for _, r := range g.Dungeon.MonsterRows {
@@ -14,14 +19,32 @@ func (g *Game) showBestiary() {
 		}
 		seen[r.ID] = true
 		if def := g.Dungeon.Monster(r.ID); def != nil {
-			names = append(names, def.Name)
+			kinds = append(kinds, def)
 		}
 	}
-	if len(names) == 0 {
+	if len(kinds) == 0 {
 		g.say("この階に出るモンスターはいない。")
 		return
 	}
-	g.Prompt = &Prompt{Title: trf("この階に出るモンスター（%dF）", g.Depth), Choices: names, kind: promptInfo, unrecorded: true}
+	p := &Prompt{Title: trf("この階に出るモンスター（%dF）", g.Depth), kind: promptBestiary, unrecorded: true}
+	for _, def := range kinds {
+		p.Choices = append(p.Choices, def.Glyph+" "+def.Name+"  "+trf("ランク%d", def.Rank))
+		// (Their glyphs colored by rank, as on the map.)
+		p.Groups = append(p.Groups, hlRank+string(rune('0'+def.Rank)))
+	}
+	g.Prompt = p
+	g.kinds = kinds
+}
+
+// lookUp tells about the kind n of the bestiary prompt: one as it comes
+// on this floor.
+func (g *Game) lookUp(n int) {
+	def := g.kinds[n]
+	g.kinds = nil
+	m := g.deepen(newMonster(def))
+	// In a window as the list was (any answer closes it): not in the
+	// messages, as the list is not in the replay.
+	g.Prompt = &Prompt{Title: trf("この階に出るモンスター（%dF）", g.Depth), Choices: g.monsterLines(m), kind: promptInfo, unrecorded: true}
 }
 
 // FloorKinds are the kinds of monsters that appear on the floor f

@@ -712,8 +712,11 @@ catalog                                                   *goda-rogue-catalog*
 		prices.  It costs no turn.
 
 monsters                                                 *goda-rogue-monsters*
-		Show the names of the monsters that appear on this floor
-		(monster_table.txt), as a guide would.  It costs no turn.
+		Show the monsters that appear on this floor
+		(monster_table.txt), as a guide would, with their ranks.
+		Choosing one tells about it in a window as |goda-rogue-look|
+		does, as it comes on this floor (HP, attack, defense, EXP,
+		abilities and the damage either way).  It costs no turn.
 
 map                                                           *goda-rogue-map*
 		Show or hide the mini-map (|goda-rogue-mini-map|).  It costs

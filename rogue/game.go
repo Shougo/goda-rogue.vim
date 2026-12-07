@@ -70,6 +70,8 @@ type Game struct {
 	Seer bool
 	// sights are what the prompt of look lists.
 	sights []sight
+	// kinds are the kinds of the bestiary prompt (showBestiary).
+	kinds []*MonsterDef
 	// ordered is the ally the prompt of orders is about.
 	ordered *Monster
 	// Dark says whether the floor is dark: the player sees only around.

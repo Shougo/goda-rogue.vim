@@ -45,6 +45,7 @@
 %sが仲間になった！	%s became your ally!
 この階に出るモンスターはいない。	No monster appears on this floor.
 この階に出るモンスター（%dF）	Monsters of this floor (%dF)
+ランク%d	Rank %d
 書ける巻物を知らない。	You know no scroll to write.
 何の巻物を書く？	Which scroll do you write?
 「%s」という巻物は知らない。	You know no scroll called "%s".

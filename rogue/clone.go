@@ -22,6 +22,7 @@ func (g *Game) Clone() *Game {
 	c.distCache = distCache{}
 	c.deaths = deathCache{}
 	c.sights = nil
+	c.kinds = nil
 
 	c.Items = cl.itemList(g.Items)
 	c.Inventory = cl.itemList(g.Inventory)

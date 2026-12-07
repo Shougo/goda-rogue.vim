@@ -159,6 +159,19 @@ func (g *Game) lookAt(n int) {
 		g.say("何かの気配がする。")
 		return
 	}
+	lines := g.monsterLines(m)
+	for _, l := range lines {
+		g.say(l)
+	}
+	if m.Ally {
+		// The prompt hides the messages: its title tells the status.
+		g.askOrder(m, lines[0])
+	}
+}
+
+// monsterLines tell about m: a monster looked at, or one of the kinds of
+// the floor looked up (bestiary.go).
+func (g *Game) monsterLines(m *Monster) []string {
 	msg := trf("%s：ランク%d  %s", m.Name, m.Rank, speedNames[m.Speed])
 	switch {
 	case m.Ally:
@@ -196,9 +209,9 @@ func (g *Game) lookAt(n int) {
 	if len(m.Def.Attrs) > 0 {
 		msg += "  " + strings.Join(m.Def.Attrs, "  ")
 	}
-	g.say(msg)
+	lines := []string{msg}
 	if !m.Ally {
-		g.say(g.damageText(m))
+		lines = append(lines, g.damageText(m))
 	}
 	if len(m.Def.Abilities) > 0 {
 		var texts []string
@@ -209,15 +222,12 @@ func (g *Game) lookAt(n int) {
 		if m.Sealed {
 			text = tr("（封印中）") + text
 		}
-		g.say(text)
+		lines = append(lines, text)
 	}
 	if m.Def.Description != "" {
-		g.say(m.Def.Description)
+		lines = append(lines, m.Def.Description)
 	}
-	if m.Ally {
-		// The prompt hides the messages: its title tells the status.
-		g.askOrder(m, msg)
-	}
+	return lines
 }
 
 // abilityText tells what the ability a does, from its numbers.

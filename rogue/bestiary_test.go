@@ -7,9 +7,10 @@ import (
 	"testing"
 )
 
-// TestBestiary: the list of the monsters of the floor shows the names of
-// those monster_table.txt has on it, each once, in the order of the
-// table; it costs no turn and is not recorded.
+// TestBestiary: the list of the monsters of the floor shows those
+// monster_table.txt has on it, each once, in the order of the table, with
+// their ranks; one chosen is told as looking at it tells, as it comes on
+// the floor, in a window. It costs no turn and is not recorded.
 func TestBestiary(t *testing.T) {
 	g := NewGame(cave(), "bestiary")
 	turn := g.Turn
@@ -22,13 +23,29 @@ func TestBestiary(t *testing.T) {
 	var want []string
 	for _, r := range g.Dungeon.MonsterRows {
 		if r.First <= 1 && 1 <= r.Last && r.Weight > 0 {
-			if name := g.Dungeon.Monster(r.ID).Name; !slices.Contains(want, name) {
-				want = append(want, name)
+			def := g.Dungeon.Monster(r.ID)
+			if line := fmt.Sprintf("%s %s  ランク%d", def.Glyph, def.Name, def.Rank); !slices.Contains(want, line) {
+				want = append(want, line)
 			}
 		}
 	}
-	if !slices.Equal(g.Prompt.Choices, want) || !slices.Contains(want, "鼠") || slices.Contains(want, "大鼠") {
-		t.Errorf("names %q, want %q", g.Prompt.Choices, want)
+	if !slices.Equal(g.Prompt.Choices, want) || !slices.Contains(want, "鼠 鼠  ランク1") {
+		t.Errorf("kinds %q, want %q", g.Prompt.Choices, want)
+	}
+	log := len(g.Log)
+	if err := g.Do("choose", []string{"0"}); err != nil {
+		t.Fatal(err)
+	}
+	def := g.Dungeon.Monster("nezumi1")
+	if g.Prompt == nil || len(g.Prompt.Choices) < 2 || g.Turn != turn || len(g.Log) != log {
+		t.Fatalf("prompt %+v, turn %d, log %q", g.Prompt, g.Turn, g.Log[log:])
+	}
+	first := fmt.Sprintf("鼠：ランク1  通常  HP %d/%d  攻撃 %d  防御 %d  経験値 %d", def.HP, def.HP, def.Attack, def.Defense, def.EXP)
+	if !strings.HasPrefix(g.Prompt.Choices[0], first) || !strings.HasPrefix(g.Prompt.Choices[1], "与えるダメージ") {
+		t.Errorf("told %q, want %q first", g.Prompt.Choices, first)
+	}
+	if err := g.Do("choose", []string{"0"}); err != nil || g.Prompt != nil {
+		t.Errorf("the window stays: %v, %+v", err, g.Prompt)
 	}
 }
 
