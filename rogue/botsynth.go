@@ -204,27 +204,58 @@ func keptPot(g *Game, it *Item) bool {
 // does not know, with no enemy in sight: putting in tells what a pot is,
 // as a player tries one.
 func (b *Bot) probePot(g *Game) (string, []string) {
-	if len(g.visibleEnemies()) > 0 || g.HP*2 < g.MaxHP {
+	if len(g.visibleEnemies()) > 0 {
 		return "", nil
 	}
-	pot := carried(g, func(it *Item) bool {
+	unknown := func(it *Item) bool {
 		return it.Def.Category == CategoryPot && !it.ForSale && !g.identified[it.Def.ID] && len(it.Contents) == 0 && !it.curseKnown()
-	})
+	}
+	pot := carried(g, unknown)
 	if pot == nil {
 		return "", nil
 	}
-	// Only what it has no use for (Shougo 2026-12-07: of 60 runs of the
-	// cave, it put food in 25 times, and grasses, staffs and scrolls it
-	// would use): a weapon, a shield or a bracelet of no use picked up
-	// with room left (roomyPick), the cheapest.
-	var fuel *Item
-	low := math.Inf(1)
-	for _, it := range g.Inventory {
-		if it.ForSale || it.Equipped || it.Def.Category == CategoryPot || !useless(g, it) {
-			continue
+	// What it has no use for, the item under its feet first (the pot
+	// takes it from there too), then one carried, the cheapest: a weapon,
+	// a shield or a bracelet of no use picked up with room left
+	// (roomyPick). (Shougo 2026-12-07: of 60 runs of the cave, it put
+	// food in 25 times, and grasses, staffs and scrolls it would use.)
+	fuel := g.foot()
+	if fuel != nil && (fuel.ForSale || fuel.Stuck || g.NoPickup || fuel.Def.Category == CategoryPot || fuel.Def.Category == CategoryMoney || !useless(g, fuel)) {
+		fuel = nil
+	}
+	if fuel == nil {
+		low := math.Inf(1)
+		for _, it := range g.Inventory {
+			if it.ForSale || it.Equipped || it.Def.Category == CategoryPot || !useless(g, it) {
+				continue
+			}
+			if w := float64(price(it)); w < low {
+				fuel, low = it, w
+			}
 		}
-		if w := float64(price(it)); w < low {
-			fuel, low = it, w
+	}
+	// None such: with half its HP or less and nothing known to heal, a
+	// pot that may be one of healing is tried with what it would miss
+	// least: no food, no equipment, nothing worth probeWorth or more
+	// (Shougo 2026-12-07: then the healing pays for
+	// what goes in; Muse: tried with HP high, the healing was lost).
+	if fuel == nil && g.HP*2 <= g.MaxHP && carried(g, func(it *Item) bool { return b.known(g, it, EffectHeal) }) == nil {
+		heal := carried(g, func(it *Item) bool {
+			return unknown(it) && slices.ContainsFunc(b.mayBe(g, it), func(def *ItemDef) bool { return def.Effect == EffectHealPot })
+		})
+		if heal == nil {
+			return "", nil
+		}
+		pot = heal
+		low := float64(probeWorth)
+		for _, it := range g.Inventory {
+			c := it.Def.Category
+			if it.ForSale || it.Equipped || c == CategoryPot || c == CategoryFood || c == CategoryWeapon || c == CategoryShield || c == CategoryBracelet {
+				continue
+			}
+			if w := b.worth(g, it, false); w < low {
+				fuel, low = it, w
+			}
 		}
 	}
 	if fuel == nil {
@@ -232,6 +263,10 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 	}
 	return b.putIn(pot, fuel)
 }
+
+// probeWorth is the most an item put in a pot that may heal, to try it
+// with HP low, is worth to the bot (a grass of healing is worth 200).
+const probeWorth = 150
 
 // breakPot throws pot at a wall next to the player, facing one first
 // (facing costs no turn); with no wall next to it, ahead.

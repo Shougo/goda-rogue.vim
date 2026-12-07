@@ -1745,3 +1745,56 @@ func TestRoomyPick(t *testing.T) {
 		t.Errorf("not tried with the spare weapon: %s %+v", a, b.plan)
 	}
 }
+
+// TestProbePotWhen: a pot not known is tried with what lies under the
+// player, of no use, first; with nothing of no use, only with half the
+// HP or less and nothing known to heal, a pot that may heal, with what
+// the bot would miss least, no food.
+func TestProbePotWhen(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Player = Point{r.X + 1, r.Y + 1}
+	for _, def := range g.Dungeon.Items {
+		if def.Category == CategoryPot {
+			delete(g.identified, def.ID)
+		}
+	}
+	pot := carry(g, "hozon", 0)
+	pot.Charges = 3
+	carry(g, "onigiri", 0)
+	sword := carry(g, "katana", 0)
+	sword.Equipped = true
+	b := NewBot(BotCareful, 1)
+	if a, _ := b.probePot(g); a != "" {
+		t.Fatalf("tried with nothing of no use: %s", a)
+	}
+	// Under the player, a spare weapon.
+	spare := putAtFoot(g, "bokutou")
+	spare.Known = true
+	if a, _ := b.probePot(g); a != "inventory" || b.plan[2].item != spare {
+		t.Fatalf("not tried with the weapon under the player: %s %+v", a, b.plan)
+	}
+	if err := g.Do("inventory", nil); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 6 && g.Prompt != nil; i++ {
+		a, args := b.Next(g)
+		if err := g.Do(a, args); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(pot.Contents) != 1 || pot.Contents[0] != spare && pot.Contents[0].Def != spare.Def {
+		t.Errorf("in the pot: %v", pot.Contents)
+	}
+	// Nothing of no use: with HP low, a pot that may heal, a grass.
+	g.Items = nil
+	g.Inventory = nil
+	carry(g, "onigiri", 0)
+	grass := carry(g, "konran", 0)
+	heal := carry(g, "kaifukutsubo", 0)
+	heal.Charges = 3
+	g.HP = g.MaxHP / 2
+	b = NewBot(BotCareful, 1)
+	if a, _ := b.probePot(g); a != "inventory" || b.plan[0].item != heal || b.plan[2].item != grass {
+		t.Errorf("with HP low: %s %+v", a, b.plan)
+	}
+}

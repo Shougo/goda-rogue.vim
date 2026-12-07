@@ -507,6 +507,9 @@ func (b *Bot) answer(g *Game) (string, []string) {
 		// carried.)
 		if j := slices.Index(g.Inventory, step.item); j >= 0 {
 			i = slices.Index(p.items, j)
+		} else if p.kind == promptPutIn && step.item == g.foot() {
+			// (The item under the player, to put in a pot: probePot.)
+			i = slices.Index(p.items, footIndex)
 		}
 	case step.item == nil:
 		i = slices.Index(p.Choices, step.label)
