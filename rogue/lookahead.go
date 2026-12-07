@@ -78,8 +78,12 @@ func (b *Bot) tryAnswer(g *Game, a *botAnswer, k uint64) float64 {
 	r := NewBot(b.Style, k)
 	r.rollout = true
 	start := c.Turn
+	var ca *botAnswer
 	if a != nil {
-		ca := translateAnswer(g, c, a)
+		ca = translateAnswer(g, c, a)
+	}
+	hideUnseen(g, c)
+	if a != nil {
 		for range 3 {
 			action, args := r.take(c, ca)
 			if action == "" || c.Do(action, args) != nil {
@@ -130,4 +134,19 @@ func translateAnswer(g, c *Game, a *botAnswer) *botAnswer {
 		}
 	}
 	return &t
+}
+
+// hideUnseen takes out of c, a copy of g, the enemies the player does not
+// know of: out of sight or invisible, and not striking it (struck: the
+// messages tell of those). (Shougo 2026-12-07: the copies acted with
+// the monsters not seen, as they would.)
+func hideUnseen(g, c *Game) {
+	seen := g.visibleEnemies()
+	hit := struck(g)
+	i := 0
+	c.Monsters = slices.DeleteFunc(c.Monsters, func(*Monster) bool {
+		m := g.Monsters[i]
+		i++
+		return m.hostile() && !slices.Contains(seen, m) && !slices.Contains(hit, m)
+	})
 }
