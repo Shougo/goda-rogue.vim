@@ -651,11 +651,28 @@ func (b *Bot) identify(g *Game) (string, []string) {
 		// three of seven of their deaths on 1-5F (2026-11-28).
 		return b.use(s, commandRead)
 	}
+	// More often (Shougo 2026-12-07: unknown, a scroll is a card hardly
+	// worth one, and the bots died in the big houses with one that may
+	// have saved them): with one not known and the stairs near, it walks
+	// there to read it, once a floor, at most readTrip steps off, the
+	// careful bot.
+	if s := unknown(CategoryScroll); s != nil && b.Style == BotCareful && b.readTripOn != g.Level && b.seesStairs(g) {
+		if _, n, ok := b.route(g, func(p Point) bool { return p == g.Stairs }); ok && n <= readTrip {
+			if action, args := b.approach(g, func(p Point) bool { return p == g.Stairs }); action != "" {
+				return action, args
+			}
+		}
+		b.readTripOn = g.Level
+	}
 	if s := unknown(CategoryGrass); s != nil && (g.HP == g.MaxHP || early && g.HP*10 >= g.MaxHP*7) {
 		return b.use(s, commandDrink)
 	}
 	return "", nil
 }
+
+// readTrip is how many steps off the stairs the careful bot walks there
+// to read a scroll it does not know (identify).
+const readTrip = 15
 
 // probeStaff waves a staff the bot does not know at an enemy to learn it,
 // as a player does (Shougo 2026-12-02: the bots knew half of the staffs

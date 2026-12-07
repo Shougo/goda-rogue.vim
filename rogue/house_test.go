@@ -201,4 +201,13 @@ func TestBotLeavesBigHouse(t *testing.T) {
 	if a, _ := b.leaveBigHouse(g); a != "inventory" && a != "read" {
 		t.Errorf("%s, not reading the scroll of sleep", a)
 	}
+	// Not identified, it is a bet: read too.
+	delete(g.identified, it.Def.ID)
+	b = NewBot(BotCareful, 1)
+	if !b.mayBeRoomScroll(g, it) {
+		t.Fatal("an unknown scroll that may be of sleep, not a bet")
+	}
+	if a, _ := b.leaveBigHouse(g); a != "inventory" && a != "read" {
+		t.Errorf("%s, not reading the unknown scroll", a)
+	}
 }

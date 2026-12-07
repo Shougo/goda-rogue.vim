@@ -209,6 +209,13 @@ func (b *Bot) leaveBigHouse(g *Game) (string, []string) {
 			b.bigHouseDid = "read"
 			return b.take(g, &botAnswer{item: it, command: commandRead})
 		}
+		// None known: a scroll not identified that may be one, a bet
+		// (Shougo 2026-12-07: an unknown item is the last bet; 7 of the 8
+		// floors the bots carried one on, they died).
+		if it := carried(g, func(it *Item) bool { return b.mayBeRoomScroll(g, it) }); it != nil {
+			b.bigHouseDid = "read"
+			return b.take(g, &botAnswer{item: it, command: commandRead})
+		}
 	}
 	// A way to the stairs not next to a monster asleep, if there is one:
 	// a step by one wakes it by its chance (Shougo 2026-12-07: the bot
@@ -275,6 +282,17 @@ func roomScroll(b *Bot, g *Game, it *Item) bool {
 		return false
 	}
 	return b.known(g, it, EffectWipe) || b.known(g, it, Effect(MagicSleep)) || b.known(g, it, Effect(MagicConfuse))
+}
+
+// mayBeRoomScroll says whether it is a scroll not identified that may be
+// one for the whole room (roomScroll).
+func (b *Bot) mayBeRoomScroll(g *Game, it *Item) bool {
+	if it.Def.Category != CategoryScroll || spoiled(it) || !b.unsure(g, it) {
+		return false
+	}
+	return slices.ContainsFunc(b.mayBe(g, it), func(def *ItemDef) bool {
+		return def.Effect == EffectWipe || def.Effect == Effect(MagicSleep) || def.Effect == Effect(MagicConfuse)
+	})
 }
 
 // seesStairs says whether the bot has seen stairs, or what looks like

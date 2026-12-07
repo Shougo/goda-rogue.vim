@@ -59,6 +59,9 @@ type Bot struct {
 	// whole room, a "detour" round the monsters asleep (PlayBot counts
 	// them).
 	bigHouseDid string
+	// readTripOn is the level the bot gave up walking to the stairs to
+	// read a scroll on, or read there (identify).
+	readTripOn *Level
 	// Unknown, if set, plays with a bracelet of 未知力 worn from the first
 	// floor, and does not identify (no scroll of identification, no item
 	// tried to learn it): the way of fighting with what is not

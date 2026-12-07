@@ -1677,3 +1677,31 @@ func TestBotAway(t *testing.T) {
 		t.Error("exposed in the middle of the room")
 	}
 }
+
+// TestBotReadTrip: the careful bot with a scroll it does not know walks
+// to the stairs near to read it, once a floor.
+func TestBotReadTrip(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X, r.Y + 1}
+	g.Stairs = Point{r.X + 5, r.Y + 1}
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	s := carry(g, "bakusui", 0)
+	for _, def := range g.Dungeon.Items {
+		if def.Category == CategoryScroll {
+			delete(g.identified, def.ID)
+		}
+	}
+	b := NewBot(BotCareful, 1)
+	if !b.unsure(g, s) {
+		t.Fatal("the scroll known")
+	}
+	if a, args := b.identify(g); a != "move" && a != "dash" {
+		t.Fatalf("%s %v, not to the stairs", a, args)
+	}
+	g.Player = g.Stairs
+	if a, _ := b.identify(g); a != "inventory" {
+		t.Errorf("%s on the stairs, not reading", a)
+	}
+}
