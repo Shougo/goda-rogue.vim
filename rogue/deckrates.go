@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"math/rand/v2"
 	"slices"
 	"strconv"
 	"strings"
@@ -31,12 +32,16 @@ type DeckRates struct {
 	// One and ManyRate are, by item ID, the share of the fights against
 	// one or two, and against many, it answers.
 	One, ManyRate map[string]float64
+	// Pool is the fights themselves, to score a hand on (DeckPool.Score:
+	// the fights in a row it answers, a card used up as it is used, the
+	// HP and the gear counted).
+	Pool *DeckPool
 }
 
 // NewDeckRates returns the rates of the fights of runs played with
 // Bot.Hands.
 func NewDeckRates(runs []BotRun) *DeckRates {
-	r := &DeckRates{One: map[string]float64{}, ManyRate: map[string]float64{}}
+	r := &DeckRates{One: map[string]float64{}, ManyRate: map[string]float64{}, Pool: NewDeckPool(runs)}
 	var one, many int
 	for _, run := range runs {
 		for _, f := range run.Hands {
@@ -85,6 +90,27 @@ func (r *DeckRates) Write(w io.Writer) error {
 			return err
 		}
 	}
+	if r.Pool == nil {
+		return nil
+	}
+	// The fights: 戦い, the floor, 1 if against many, the HP, the attack
+	// and the defense then, the more of each that would have answered it
+	// (0 for none), the items that would have.
+	for _, f := range r.Pool.fights {
+		many := 0
+		if f.many {
+			many = 1
+		}
+		ok := make([]string, 0, len(f.ok))
+		for id := range f.ok {
+			ok = append(ok, id)
+		}
+		slices.Sort(ok)
+		if _, err := fmt.Fprintf(w, "戦い\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%s\n", f.depth, many, f.hp, f.attack, f.defense,
+			f.needHP, f.needAttack, f.needDefense, strings.Join(ok, ",")); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -102,6 +128,24 @@ func readDeckRates(data []byte) (*DeckRates, error) {
 		switch {
 		case len(f) == 2 && f[0] == "多数":
 			r.Many, err = strconv.ParseFloat(f[1], 64)
+		case f[0] == "戦い" && len(f) == 10:
+			if r.Pool == nil {
+				r.Pool = &DeckPool{answers: map[string]int{}}
+			}
+			var n [8]int
+			for i := range n {
+				if n[i], err = strconv.Atoi(f[i+1]); err != nil {
+					break
+				}
+			}
+			ok := map[string]bool{}
+			for _, id := range strings.Split(f[9], ",") {
+				if id != "" {
+					ok[id] = true
+					r.Pool.answers[id]++
+				}
+			}
+			r.Pool.fights = append(r.Pool.fights, deckFight{ok, n[0], n[1] == 1, n[2], n[3], n[4], n[5], n[6], n[7]})
 		case len(f) == 3:
 			var one, many float64
 			if one, err = strconv.ParseFloat(f[1], 64); err == nil {
@@ -154,4 +198,15 @@ func (r *DeckRates) deckValue(cards []DeckCard) float64 {
 		noneMany *= math.Pow(1-min(many/n, 1), float64(c.Uses))
 	}
 	return (1-r.Many)*(1-noneOne) + r.Many*(1-noneMany)
+}
+
+// deckDraws is how many draws the bots score a hand with (handScore).
+const deckDraws = 100
+
+// handScore is the score of the hand cards for the player of g by the
+// pool of r (DeckPool.Score, the HP and the gear counted): the same draws
+// for every hand, to compare them without luck.
+func (r *DeckRates) handScore(g *Game, cards []DeckCard) float64 {
+	hand := DeckHand{Cards: cards, Depth: g.Depth, MaxHP: g.MaxHP, Attack: g.Attack(), Defense: g.Defense(), Gear: true}
+	return r.Pool.Score(hand, deckDraws, rand.New(rand.NewPCG(uint64(g.Depth), 7)))
 }

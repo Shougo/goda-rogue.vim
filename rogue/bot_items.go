@@ -292,6 +292,7 @@ const deckGain = 0.005
 func (b *Bot) leastCard(g *Game, r *DeckRates, foot, low *Item) *Item {
 	footCard := b.cardOf(g, foot)
 	if !slices.Contains(deckCategories, low.Def.Category) || r.deckValue([]DeckCard{footCard}) == 0 {
+		// (deckValue: of the rates, 0 for a card that answers none.)
 		// (A card that answers no fight is worth its price.)
 		return low
 	}
@@ -307,19 +308,31 @@ func (b *Bot) leastCard(g *Game, r *DeckRates, foot, low *Item) *Item {
 	if len(items) != len(cards) {
 		return low
 	}
+	value, gain := r.deckValue, deckGain
+	if r.Pool != nil {
+		// The fights in a row the hand answers (Shougo 2026-12-07: a card
+		// used is gone; the HP counts).
+		value = func(cards []DeckCard) float64 { return r.handScore(g, cards) }
+		gain = deckScoreGain
+	}
 	var out *Item
-	best := r.deckValue(cards)
+	best := value(cards)
 	for i, it := range items {
 		if keep(it) {
 			continue
 		}
 		with := append(slices.Clone(cards[:i]), cards[i+1:]...)
-		if v := r.deckValue(append(with, footCard)); v > best+deckGain {
+		if v := value(append(with, footCard)); v > best+gain {
 			out, best = it, v
 		}
 	}
 	return out
 }
+
+// deckScoreGain is how much more of the score of the deck (fights in a
+// row) a card on the floor must add, in the place of one carried, to be
+// traded for it.
+const deckScoreGain = 0.05
 
 // cardOf is the card of the item it (handCards).
 func (b *Bot) cardOf(g *Game, it *Item) DeckCard {

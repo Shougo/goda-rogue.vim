@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"bytes"
 	"fmt"
 	"math/rand/v2"
 	"testing"
@@ -136,5 +137,31 @@ func TestDeckValue(t *testing.T) {
 	}
 	if deckRatesOf("gogo") != deckRatesOf("cave") {
 		t.Error("gogo has not those of its base")
+	}
+}
+
+// TestDeckRatesPool: the fights written with the rates read back the
+// same, and score a hand as the pool did.
+func TestDeckRatesPool(t *testing.T) {
+	r := deckRatesOf("cave")
+	if r == nil || r.Pool == nil || len(r.Pool.fights) == 0 {
+		t.Fatal("no fights in the rates of the cave")
+	}
+	var buf bytes.Buffer
+	if err := r.Write(&buf); err != nil {
+		t.Fatal(err)
+	}
+	back, err := readDeckRates(buf.Bytes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(back.Pool.fights) != len(r.Pool.fights) {
+		t.Fatalf("%d fights read back of %d", len(back.Pool.fights), len(r.Pool.fights))
+	}
+	hand := DeckHand{Cards: []DeckCard{{[]string{"mutekisou"}, 1}, {[]string{"yakusou"}, 1}}, Depth: 10, MaxHP: 50, Attack: 10, Defense: 8, Gear: true}
+	a := r.Pool.Score(hand, 500, rand.New(rand.NewPCG(1, 1)))
+	b := back.Pool.Score(hand, 500, rand.New(rand.NewPCG(1, 1)))
+	if a != b || a <= 0 {
+		t.Errorf("scores %v and %v", a, b)
 	}
 }
