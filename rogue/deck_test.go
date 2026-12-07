@@ -252,3 +252,20 @@ func TestDeckCarryHP(t *testing.T) {
 		t.Errorf("with the HP back between: %v", s)
 	}
 }
+
+// TestFightMany: a fight is against many with 2 enemies next to the
+// player at once, or in a house; not with many coming from afar.
+func TestFightMany(t *testing.T) {
+	for _, c := range []struct {
+		f    HandFight
+		many bool
+	}{
+		{HandFight{Foes: 5, Close: 3, Near: 1}, false},
+		{HandFight{Foes: 2, Close: 2, Near: 2}, true},
+		{HandFight{Foes: 1, Near: 1, House: true}, true},
+	} {
+		if c.f.Many() != c.many {
+			t.Errorf("%+v: many %v", c.f, c.f.Many())
+		}
+	}
+}

@@ -1,98 +1,98 @@
 # The rates of the deck (deckrates.go), written by analyze -hands -rates.
-多数	0.8345
-akari	0.0000	0.0027
-bakusui	0.8446	0.4155
-bashogae	0.2162	0.3204
-chi	0.0000	0.0027
-chikarakusa	0.0000	0.0027
-dokusou	0.0203	0.0107
-donsoku	0.5270	0.0643
-douguyose	0.0000	0.0027
-fukitobashi	0.5811	0.1890
-fukkatsu	0.0000	0.0027
-fukou	0.6284	0.1676
-fuuin	0.0000	0.0013
-gedoku	0.0000	0.0027
-gekigenzue	0.5676	0.1702
-genki	0.0000	0.0027
-hakushi	0.0000	0.0027
-hikiyose	0.0000	0.0027
-hikiyosezue	0.0000	0.0013
-hiroezu	0.0000	0.0027
-ichijishinogi	0.8243	0.4343
-ikakuchoutane	0.0000	0.0027
-ikarizue	0.0000	0.0013
-inkeshi	0.0000	0.0027
-inochi	0.0541	0.0241
-inzoudai	0.0000	0.0027
-ishukushoutane	0.0000	0.0027
-kabezue	0.0068	0.0040
-kaensou	0.0203	0.0241
-kaifukuzue	0.0000	0.0013
-kanashibari	0.2162	0.1180
-kanashibarizue	0.1554	0.0536
-karaburizue	0.7838	0.1756
-kasokuzue	0.0000	0.0013
-komatta	0.8378	0.3204
-konran	0.0203	0.0107
-konranmaki	0.8514	0.4638
-konranzue	0.7568	0.1702
-kuchinashi	0.0000	0.0027
-kuchinashisou	0.0000	0.0027
-kusatta	0.0000	0.0013
-kyodaionigiri	0.0000	0.0013
-kyuushuuzue	0.8446	0.4987
-maigo	0.9324	0.9826
-mamonobeya	0.0000	0.0027
-megusuri	0.0000	0.0027
-mekki	0.0000	0.0027
-metsubushi	0.0203	0.0107
-metsubushizue	0.7568	0.1702
-michibikizue	0.0000	0.0013
-mizugare	0.0000	0.0027
-monowasure	0.0000	0.0027
-mutekisou	0.9527	0.9893
-nakama	0.8243	0.4343
-noroimaki	0.0000	0.0027
-oharai	0.0135	0.0094
-onigiri	0.0000	0.0013
-onigirimaki	0.0000	0.0027
-ooheya	0.0000	0.0027
-ookiionigiri	0.0000	0.0013
-otogiri	0.7703	0.2064
-powerup	0.3176	0.3083
-seiiki	0.9730	0.9678
-senrigan	0.0000	0.0027
-shiawasesou	0.0811	0.0322
-shikibetsu	0.0000	0.0027
-shinkuu	0.8649	0.5885
-shukufuku	0.0000	0.0027
-subayasa	0.8514	0.8405
-suidashi	0.0000	0.0027
-suimin	0.0203	0.0080
-suiminzue	0.7095	0.1555
-takatobi	0.9324	0.9826
-tekidonsoku	0.6824	0.3378
-tekifuuin	0.0473	0.0335
-tekikasoku	0.0000	0.0027
-ten	0.0000	0.0027
-tobitsukizue	0.3108	0.4437
-tonneru	0.1081	0.5871
-toumeizue	0.0000	0.0013
-tsubozoudai	0.0000	0.0027
-wanakeshi	0.0000	0.0027
-wanamaki	0.0000	0.0027
-yakionigiri	0.0000	0.0013
-yakusou	0.7635	0.1930
-yobou	0.0000	0.0027
-zenmetsu	0.9324	0.6327
-zowazowa	0.7905	0.2306
+多数	0.8110
+akari	0.0118	0.0000
+bakusui	0.7574	0.4234
+bashogae	0.3195	0.2993
+chi	0.0118	0.0000
+chikarakusa	0.0118	0.0000
+dokusou	0.0296	0.0083
+donsoku	0.4083	0.0786
+douguyose	0.0118	0.0000
+fukitobashi	0.4142	0.2166
+fukkatsu	0.0118	0.0000
+fukou	0.5030	0.1834
+fuuin	0.0059	0.0000
+gedoku	0.0118	0.0000
+gekigenzue	0.4793	0.1793
+genki	0.0118	0.0000
+hakushi	0.0118	0.0000
+hikiyose	0.0118	0.0000
+hikiyosezue	0.0059	0.0000
+hiroezu	0.0118	0.0000
+ichijishinogi	0.7456	0.4414
+ikakuchoutane	0.0118	0.0000
+ikarizue	0.0059	0.0000
+inkeshi	0.0118	0.0000
+inochi	0.0710	0.0193
+inzoudai	0.0118	0.0000
+ishukushoutane	0.0118	0.0000
+kabezue	0.0178	0.0014
+kaensou	0.0355	0.0207
+kaifukuzue	0.0059	0.0000
+kanashibari	0.0592	0.1517
+kanashibarizue	0.0533	0.0745
+karaburizue	0.5444	0.2138
+kasokuzue	0.0059	0.0000
+komatta	0.6746	0.3434
+konran	0.0296	0.0083
+konranmaki	0.7988	0.4648
+konranzue	0.5266	0.2069
+kuchinashi	0.0118	0.0000
+kuchinashisou	0.0118	0.0000
+kusatta	0.0059	0.0000
+kyodaionigiri	0.0059	0.0000
+kyuushuuzue	0.7574	0.5090
+maigo	0.9586	0.9779
+mamonobeya	0.0118	0.0000
+megusuri	0.0118	0.0000
+mekki	0.0118	0.0000
+metsubushi	0.0296	0.0083
+metsubushizue	0.5266	0.2069
+michibikizue	0.0059	0.0000
+mizugare	0.0118	0.0000
+monowasure	0.0118	0.0000
+mutekisou	0.9586	0.9890
+nakama	0.7456	0.4414
+noroimaki	0.0118	0.0000
+oharai	0.0237	0.0069
+onigiri	0.0059	0.0000
+onigirimaki	0.0118	0.0000
+ooheya	0.0118	0.0000
+ookiionigiri	0.0059	0.0000
+otogiri	0.6746	0.2124
+powerup	0.4083	0.2869
+seiiki	0.9822	0.9655
+senrigan	0.0118	0.0000
+shiawasesou	0.0947	0.0276
+shikibetsu	0.0118	0.0000
+shinkuu	0.8698	0.5793
+shukufuku	0.0118	0.0000
+subayasa	0.8698	0.8359
+suidashi	0.0118	0.0000
+suimin	0.0296	0.0055
+suiminzue	0.5148	0.1848
+takatobi	0.9586	0.9779
+tekidonsoku	0.6746	0.3297
+tekifuuin	0.1065	0.0193
+tekikasoku	0.0118	0.0000
+ten	0.0118	0.0000
+tobitsukizue	0.4438	0.4166
+tonneru	0.2189	0.5752
+toumeizue	0.0059	0.0000
+tsubozoudai	0.0118	0.0000
+wanakeshi	0.0118	0.0000
+wanamaki	0.0118	0.0000
+yakionigiri	0.0059	0.0000
+yakusou	0.6686	0.1986
+yobou	0.0118	0.0000
+zenmetsu	0.9349	0.6234
+zowazowa	0.5266	0.2759
 戦い	21	1	76	35	18	4	10	2	fukou,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	0	130
 戦い	24	1	96	38	18	43	5	17	bakusui,bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	19	9
 戦い	24	1	77	38	18	170	0	80	bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,takatobi,tobitsukizue,zenmetsu	35	4
 戦い	24	1	42	38	18	88	0	124	bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,takatobi,zenmetsu	42	10
 戦い	6	1	32	18	10	18	0	14	maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	0	45
-戦い	16	1	47	21	9	5	1	3	fukitobashi,fukou,gekigenzue,ichijishinogi,kabezue,komatta,kyuushuuzue,maigo,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,tonneru,yakusou,zenmetsu	21	132
+戦い	16	0	47	21	9	5	1	3	fukitobashi,fukou,gekigenzue,ichijishinogi,kabezue,komatta,kyuushuuzue,maigo,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,tonneru,yakusou,zenmetsu	21	132
 戦い	16	1	26	21	9	9	1	9	bakusui,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,yakusou,zenmetsu,zowazowa	26	2
 戦い	12	1	33	31	6	10	0	10	bakusui,bashogae,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,zenmetsu,zowazowa	10	9
 戦い	12	1	23	31	6	21	0	24	bakusui,bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,zenmetsu	23	2
@@ -117,7 +117,7 @@ zowazowa	0.7905	0.2306
 戦い	8	1	25	25	5	6	16	7	bakusui,bashogae,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	25	8
 戦い	5	1	36	22	10	39	0	29	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	0	107
 戦い	21	1	84	33	12	12	1	5	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,subayasa,takatobi,tonneru,zenmetsu	12	189
-戦い	25	0	56	37	12	14	9	7	bakusui,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	100
+戦い	25	1	56	37	12	14	9	7	bakusui,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	100
 戦い	6	1	34	20	3	49	0	32	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	2	25
 戦い	22	1	104	32	18	43	13	16	kyuushuuzue,maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	10	114
 戦い	23	1	128	33	18	0	0	80	maigo,mutekisou,seiiki,takatobi,tobitsukizue,tonneru	0	77
@@ -128,17 +128,17 @@ zowazowa	0.7905	0.2306
 戦い	30	0	164	33	18	80	0	0	bakusui,bashogae,maigo,seiiki,shinkuu,takatobi,tekifuuin,tobitsukizue,tonneru,zenmetsu	9	101
 戦い	15	1	54	28	10	150	0	74	maigo,mutekisou,seiiki,takatobi,tobitsukizue,tonneru	0	170
 戦い	15	1	49	28	10	1	12	1	bakusui,bashogae,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu,zowazowa	16	22
-戦い	10	1	20	17	9	6	17	10	bakusui,donsoku,fukitobashi,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	5	17
+戦い	10	0	20	17	9	6	17	10	bakusui,donsoku,fukitobashi,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	5	17
 戦い	16	0	38	20	10	8	2	6	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	0	96
 戦い	16	0	38	20	10	8	2	6	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	0	5
 戦い	19	0	39	20	10	7	2	5	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	8	99
 戦い	21	0	74	20	10	28	3	12	bakusui,fukou,gekigenzue,ichijishinogi,karaburizue,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	6	132
-戦い	21	0	68	20	10	2	3	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	26	2
+戦い	21	1	68	20	10	2	3	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	26	2
 戦い	21	0	42	20	10	4	3	3	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	5	5
 戦い	22	0	44	21	10	2	2	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	10	30
 戦い	23	1	90	21	9	18	18	6	bakusui,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,tonneru,zenmetsu,zowazowa	36	183
 戦い	24	0	58	23	9	5	8	3	bakusui,bashogae,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tonneru,yakusou,zenmetsu,zowazowa	8	16
-戦い	24	0	50	23	9	5	17	7	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,oharai,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	36	2
+戦い	24	1	50	23	9	5	17	7	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,oharai,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	36	2
 戦い	24	1	95	23	9	197	41	61	bashogae,maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	59	197
 戦い	27	1	106	25	9	0	0	174	maigo,mutekisou,seiiki,takatobi,tonneru	0	159
 戦い	27	1	61	26	9	4	6	2	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	26	70
@@ -153,7 +153,7 @@ zowazowa	0.7905	0.2306
 戦い	12	1	39	24	8	60	63	47	maigo,mutekisou,seiiki,takatobi	10	29
 戦い	12	1	29	24	8	2	5	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	11
 戦い	14	1	41	26	8	20	8	14	bakusui,konranmaki,kyuushuuzue,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,zenmetsu	16	2
-戦い	21	0	38	32	13	9	14	8	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	5
+戦い	21	1	38	32	13	9	14	8	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	5
 戦い	24	1	97	35	13	0	0	158	maigo,mutekisou,seiiki,takatobi,tonneru	0	210
 戦い	24	1	98	35	13	38	8	14	bakusui,konranmaki,kyuushuuzue,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,zenmetsu	28	18
 戦い	24	1	70	35	13	6	8	3	bakusui,fukitobashi,fukou,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	4
@@ -162,8 +162,8 @@ zowazowa	0.7905	0.2306
 戦い	15	1	54	28	13	21	6	16	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	0	42
 戦い	16	1	60	33	12	12	54	7	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	0	118
 戦い	16	1	61	33	12	14	11	7	gekigenzue,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	7	3
-戦い	22	1	64	37	12	37	46	20	bakusui,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,zenmetsu	9	76
-戦い	24	1	72	37	12	18	2	8	bakusui,bashogae,fukitobashi,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,zenmetsu	0	18
+戦い	22	0	64	37	12	37	46	20	bakusui,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,zenmetsu	9	76
+戦い	24	0	72	37	12	18	2	8	bakusui,bashogae,fukitobashi,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,zenmetsu	0	18
 戦い	24	1	100	37	12	49	2	16	bakusui,bashogae,fukitobashi,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	100	2
 戦い	4	1	11	19	8	2	0	6	bakusui,kanashibari,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	1
 戦い	8	1	42	21	8	35	0	24	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	6	104
@@ -194,7 +194,7 @@ zowazowa	0.7905	0.2306
 戦い	15	1	41	24	10	66	0	42	bakusui,bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,zenmetsu	8	5
 戦い	15	1	33	24	10	35	16	29	bakusui,bashogae,fukitobashi,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	30	5
 戦い	16	0	3	24	10	1	0	9	bakusui,fukitobashi,ichijishinogi,inochi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,metsubushizue,mutekisou,nakama,otogiri,seiiki,shiawasesou,shinkuu,subayasa,suiminzue,yakusou,zenmetsu,zowazowa	0	0
-戦い	24	0	48	35	10	4	12	3	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	5	41
+戦い	24	1	48	35	10	4	12	3	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	5	41
 戦い	14	1	45	31	3	131	0	72	konranmaki,maigo,mutekisou,seiiki,shinkuu,takatobi,tonneru,zenmetsu	0	49
 戦い	16	1	60	32	3	174	0	69	bashogae,maigo,mutekisou,seiiki,takatobi,tobitsukizue,tonneru	0	68
 戦い	16	1	56	32	3	11	12	5	bakusui,bashogae,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	22	83
@@ -231,13 +231,13 @@ zowazowa	0.7905	0.2306
 戦い	12	1	42	26	8	4	14	3	kyuushuuzue,maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	4	3
 戦い	20	1	84	36	12	145	0	58	maigo,mutekisou,seiiki,takatobi,tonneru	20	32
 戦い	28	1	63	49	13	25	15	14	bakusui,fukitobashi,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,shinkuu,subayasa,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	8	477
-戦い	28	1	55	49	13	1	11	1	fukou,gekigenzue,ichijishinogi,komatta,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tonneru,yakusou,zenmetsu	0	2
+戦い	28	0	55	49	13	1	11	1	fukou,gekigenzue,ichijishinogi,komatta,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tonneru,yakusou,zenmetsu	0	2
 戦い	28	1	101	33	16	18	6	7	bakusui,bashogae,fukitobashi,ichijishinogi,kanashibari,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	20	17
 戦い	12	1	50	30	6	10	0	6	bakusui,konranmaki,kyuushuuzue,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,zenmetsu	0	205
 戦い	30	1	149	37	18	16	2	4	maigo,mutekisou,powerup,seiiki,subayasa,takatobi,tonneru	0	58
 戦い	17	1	60	30	7	1	13	1	bashogae,fukitobashi,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	4	46
-戦い	24	1	47	33	12	2	14	1	bakusui,bashogae,inochi,komatta,konranmaki,maigo,mutekisou,otogiri,powerup,seiiki,shiawasesou,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,yakusou,zenmetsu	12	7
-戦い	27	0	74	27	12	3	1	1	bakusui,dokusou,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kaensou,kanashibari,kanashibarizue,karaburizue,komatta,konran,konranmaki,konranzue,kyuushuuzue,maigo,metsubushi,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suimin,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	109
+戦い	24	0	47	33	12	2	14	1	bakusui,bashogae,inochi,komatta,konranmaki,maigo,mutekisou,otogiri,powerup,seiiki,shiawasesou,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,yakusou,zenmetsu	12	7
+戦い	27	1	74	27	12	3	1	1	bakusui,dokusou,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kaensou,kanashibari,kanashibarizue,karaburizue,komatta,konran,konranmaki,konranzue,kyuushuuzue,maigo,metsubushi,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suimin,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	109
 戦い	30	1	104	29	12	11	3	4	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu,zowazowa	7	253
 戦い	17	1	65	28	9	4	6	2	bakusui,bashogae,fukitobashi,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	65	7
 戦い	10	1	48	24	13	120	0	0	maigo,mutekisou,seiiki,takatobi,tobitsukizue,tonneru	2	172
@@ -246,7 +246,7 @@ zowazowa	0.7905	0.2306
 戦い	18	1	78	36	13	35	7	15	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	11	132
 戦い	23	1	99	38	13	79	26	27	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	7	30
 戦い	25	1	108	36	13	3	3	1	bakusui,bashogae,fukitobashi,fukou,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,zenmetsu,zowazowa	38	17
-戦い	25	1	72	36	13	1	3	1	bakusui,bashogae,fukou,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	9	19
+戦い	25	0	72	36	13	1	3	1	bakusui,bashogae,fukou,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	9	19
 戦い	30	1	163	38	13	36	5	8	maigo,mutekisou,powerup,seiiki,subayasa,takatobi,tonneru	0	13
 戦い	6	1	34	13	6	24	2	19	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	3	80
 戦い	28	1	138	32	17	0	28	75	maigo,mutekisou,seiiki,takatobi,tonneru	82	10
@@ -264,22 +264,22 @@ zowazowa	0.7905	0.2306
 戦い	16	1	47	27	8	1	7	1	bakusui,bashogae,fukitobashi,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	0	8
 戦い	16	1	57	27	8	19	7	10	bashogae,fukou,gekigenzue,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	57	11
 戦い	10	1	41	25	7	31	0	18	maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,zenmetsu	3	87
-戦い	16	1	63	29	7	30	58	13	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	0	131
+戦い	16	0	63	29	7	30	58	13	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	0	131
 戦い	17	1	65	29	7	0	0	0	maigo,mutekisou,seiiki,takatobi,tonneru	17	10
 戦い	23	1	116	31	8	177	24	44	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	15	57
 戦い	12	1	43	25	16	58	0	60	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	0	118
-戦い	20	1	23	35	13	1	9	1	akari,bakusui,bashogae,chi,chikarakusa,dokusou,donsoku,douguyose,fukitobashi,fukkatsu,fukou,fuuin,gedoku,gekigenzue,genki,hakushi,hikiyose,hikiyosezue,hiroezu,ichijishinogi,ikakuchoutane,ikarizue,inkeshi,inochi,inzoudai,ishukushoutane,kabezue,kaensou,kaifukuzue,kanashibari,kanashibarizue,karaburizue,kasokuzue,komatta,konran,konranmaki,konranzue,kuchinashi,kuchinashisou,kusatta,kyodaionigiri,kyuushuuzue,maigo,mamonobeya,megusuri,mekki,metsubushi,metsubushizue,michibikizue,mizugare,monowasure,mutekisou,nakama,noroimaki,oharai,onigiri,onigirimaki,ooheya,ookiionigiri,otogiri,powerup,seiiki,senrigan,shiawasesou,shikibetsu,shinkuu,shukufuku,subayasa,suidashi,suimin,suiminzue,takatobi,tekidonsoku,tekifuuin,tekikasoku,ten,tobitsukizue,tonneru,toumeizue,tsubozoudai,wanakeshi,wanamaki,yakionigiri,yakusou,yobou,zenmetsu,zowazowa	4	14
+戦い	20	0	23	35	13	1	9	1	akari,bakusui,bashogae,chi,chikarakusa,dokusou,donsoku,douguyose,fukitobashi,fukkatsu,fukou,fuuin,gedoku,gekigenzue,genki,hakushi,hikiyose,hikiyosezue,hiroezu,ichijishinogi,ikakuchoutane,ikarizue,inkeshi,inochi,inzoudai,ishukushoutane,kabezue,kaensou,kaifukuzue,kanashibari,kanashibarizue,karaburizue,kasokuzue,komatta,konran,konranmaki,konranzue,kuchinashi,kuchinashisou,kusatta,kyodaionigiri,kyuushuuzue,maigo,mamonobeya,megusuri,mekki,metsubushi,metsubushizue,michibikizue,mizugare,monowasure,mutekisou,nakama,noroimaki,oharai,onigiri,onigirimaki,ooheya,ookiionigiri,otogiri,powerup,seiiki,senrigan,shiawasesou,shikibetsu,shinkuu,shukufuku,subayasa,suidashi,suimin,suiminzue,takatobi,tekidonsoku,tekifuuin,tekikasoku,ten,tobitsukizue,tonneru,toumeizue,tsubozoudai,wanakeshi,wanamaki,yakionigiri,yakusou,yobou,zenmetsu,zowazowa	4	14
 戦い	20	1	22	35	13	15	52	23	bakusui,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,yakusou,zenmetsu	21	6
 戦い	1	1	12	9	0	5	0	12	bakusui,kanashibari,komatta,konranmaki,maigo,mutekisou,seiiki,shinkuu,takatobi,zenmetsu,zowazowa	3	6
 戦い	14	1	55	36	6	0	0	0	maigo,mutekisou,seiiki,shinkuu,takatobi,zenmetsu	10	40
-戦い	19	0	47	42	9	1	2	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	7
+戦い	19	1	47	42	9	1	2	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	7
 戦い	20	1	94	42	9	105	0	35	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	4	45
 戦い	29	1	160	50	18	69	42	17	maigo,mutekisou,seiiki,subayasa,takatobi	59	48
 戦い	6	1	15	17	9	23	0	0	bakusui,bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,zenmetsu	0	14
 戦い	6	1	34	17	9	0	0	0	bashogae,maigo,mutekisou,seiiki,shinkuu,takatobi,tobitsukizue,zenmetsu	30	7
 戦い	18	0	30	26	16	1	3	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,inochi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shiawasesou,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	138
 戦い	19	0	64	26	16	4	25	2	bakusui,donsoku,fukou,ichijishinogi,karaburizue,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	0	4
-戦い	22	1	62	27	16	10	7	7	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	0	134
+戦い	22	0	62	27	16	10	7	7	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	0	134
 戦い	23	1	53	27	16	132	28	89	maigo,mutekisou,seiiki,takatobi,tonneru	0	69
 戦い	23	0	27	28	16	4	3	5	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	75
 戦い	25	1	86	33	16	11	13	5	bakusui,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tobitsukizue,tonneru,zenmetsu,zowazowa	0	70
@@ -291,7 +291,7 @@ zowazowa	0.7905	0.2306
 戦い	19	1	100	30	9	79	17	23	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	45	104
 戦い	21	1	91	36	10	0	0	87	maigo,mutekisou,seiiki,takatobi,tonneru	3	361
 戦い	21	1	88	36	10	9	7	4	fukitobashi,ichijishinogi,kaensou,komatta,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tonneru,yakusou,zenmetsu	43	2
-戦い	26	1	132	39	10	10	3	3	bashogae,fukitobashi,ichijishinogi,kaensou,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	8	68
+戦い	26	0	132	39	10	10	3	3	bashogae,fukitobashi,ichijishinogi,kaensou,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	8	68
 戦い	26	1	138	40	10	125	13	28	bashogae,maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	14	74
 戦い	10	1	41	24	5	8	3	5	bakusui,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,zenmetsu,zowazowa	6	0
 戦い	17	1	63	28	9	2	6	1	fukitobashi,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	5	21
@@ -306,7 +306,7 @@ zowazowa	0.7905	0.2306
 戦い	12	1	59	27	8	98	0	47	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	6	93
 戦い	14	1	62	30	8	7	0	3	kyuushuuzue,maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	8	139
 戦い	28	1	160	39	12	10	2	4	maigo,mutekisou,powerup,seiiki,subayasa,takatobi,tonneru	9	40
-戦い	1	0	3	9	0	4	0	24	bakusui,komatta,konranmaki,kyuushuuzue,mutekisou,otogiri,seiiki,shinkuu,yakusou,zenmetsu,zowazowa	3	3
+戦い	1	1	3	9	0	4	0	24	bakusui,komatta,konranmaki,kyuushuuzue,mutekisou,otogiri,seiiki,shinkuu,yakusou,zenmetsu,zowazowa	3	3
 戦い	7	1	42	26	10	13	0	8	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	0	34
 戦い	8	1	53	27	10	5	0	3	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	0	22
 戦い	24	1	118	41	10	18	5	5	fukou,gekigenzue,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	16	163
@@ -314,7 +314,7 @@ zowazowa	0.7905	0.2306
 戦い	28	0	123	31	16	8	22	90	komatta,maigo,mutekisou,otogiri,seiiki,subayasa,takatobi,tonneru,yakusou	0	81
 戦い	13	1	44	30	9	5	0	3	bakusui,konranmaki,kyuushuuzue,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,zenmetsu	0	101
 戦い	23	0	2	35	12	4	0	80	bakusui,fukitobashi,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,suiminzue,yakusou,zenmetsu,zowazowa	0	110
-戦い	23	0	5	35	12	25	0	0	bakusui,komatta,konranmaki,kyuushuuzue,mutekisou,otogiri,seiiki,yakusou,zenmetsu,zowazowa	0	9
+戦い	23	1	5	35	12	25	0	0	bakusui,komatta,konranmaki,kyuushuuzue,mutekisou,otogiri,seiiki,yakusou,zenmetsu,zowazowa	0	9
 戦い	23	1	63	35	12	9	4	5	bakusui,fukitobashi,fukou,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu,zowazowa	22	171
 戦い	23	0	9	35	12	13	0	44	komatta,kyuushuuzue,maigo,mutekisou,otogiri,seiiki,takatobi,yakusou	0	52
 戦い	23	0	9	35	12	13	0	42	bakusui,fukitobashi,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,suiminzue,yakusou,zenmetsu,zowazowa	9	4
@@ -326,7 +326,7 @@ zowazowa	0.7905	0.2306
 戦い	24	1	102	36	10	189	0	55	maigo,mutekisou,seiiki,takatobi,tobitsukizue,tonneru	3	162
 戦い	6	1	27	18	3	8	1	7	bakusui,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,zenmetsu	5	49
 戦い	6	1	22	18	3	2	6	2	bakusui,fukitobashi,gekigenzue,ichijishinogi,karaburizue,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,zenmetsu,zowazowa	3	3
-戦い	6	1	30	18	3	2	1	2	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	3	97
+戦い	6	0	30	18	3	2	1	2	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	3	97
 戦い	9	1	31	21	7	2	0	3	bakusui,bashogae,fukitobashi,ichijishinogi,kanashibari,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,zenmetsu,zowazowa	0	6
 戦い	9	1	32	21	7	11	0	12	bakusui,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,zenmetsu	9	2
 戦い	9	1	23	21	7	50	0	0	bakusui,bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,takatobi,zenmetsu	14	3
@@ -334,44 +334,44 @@ zowazowa	0.7905	0.2306
 戦い	24	1	100	36	7	6	3	2	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	1	38
 戦い	13	1	58	23	10	15	1	7	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	0	59
 戦い	16	1	70	26	10	3	13	2	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	5	134
-戦い	23	1	105	34	10	17	8	5	bakusui,fukou,gekigenzue,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,zenmetsu	3	1
+戦い	23	0	105	34	10	17	8	5	bakusui,fukou,gekigenzue,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,zenmetsu	3	1
 戦い	24	1	117	33	10	133	50	35	bashogae,maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	0	56
 戦い	24	1	46	32	10	2	10	2	bakusui,bashogae,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	0	111
 戦い	25	1	70	32	10	18	7	8	bakusui,fukitobashi,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	19	90
 戦い	26	1	111	30	10	192	62	51	maigo,mutekisou,seiiki,takatobi,tonneru	21	88
 戦い	10	1	46	19	4	3	1	2	bakusui,bashogae,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	41	11
 戦い	16	1	69	20	4	1	4	1	bakusui,fukitobashi,ichijishinogi,inochi,kanashibari,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shiawasesou,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,zenmetsu,zowazowa	69	0
-戦い	9	0	25	26	5	5	14	6	bakusui,fukitobashi,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	16	4
+戦い	9	1	25	26	5	5	14	6	bakusui,fukitobashi,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	16	4
 戦い	9	0	9	26	5	3	15	9	bakusui,fukitobashi,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,yakusou,zenmetsu,zowazowa	0	3
 戦い	25	1	67	38	10	9	1	4	bakusui,bashogae,fukitobashi,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,yakusou,zenmetsu	0	15
-戦い	25	1	83	38	10	17	5	6	bakusui,bashogae,konranmaki,kyuushuuzue,maigo,mutekisou,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,zenmetsu	0	2
+戦い	25	0	83	38	10	17	5	6	bakusui,bashogae,konranmaki,kyuushuuzue,maigo,mutekisou,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,zenmetsu	0	2
 戦い	25	1	93	38	10	7	5	2	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,kaensou,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,tonneru,yakusou,zenmetsu,zowazowa	5	2
 戦い	26	1	87	39	10	12	4	4	bakusui,bashogae,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	13	9
 戦い	28	0	85	40	10	6	1	5	bakusui,komatta,konranmaki,maigo,mutekisou,otogiri,powerup,seiiki,shiawasesou,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,yakusou,zenmetsu	4	55
 戦い	29	1	145	41	10	37	19	8	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,subayasa,takatobi,tonneru,zenmetsu	14	89
 戦い	14	1	64	23	13	6	1	4	bashogae,maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	37	96
-戦い	25	1	94	30	13	10	9	3	bakusui,bashogae,fukitobashi,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,oharai,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,zenmetsu	0	106
+戦い	25	0	94	30	13	10	9	3	bakusui,bashogae,fukitobashi,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,oharai,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,zenmetsu	0	106
 戦い	25	1	124	31	13	75	15	20	ichijishinogi,maigo,mutekisou,nakama,seiiki,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	14	195
 戦い	30	1	174	32	13	27	10	5	maigo,mutekisou,powerup,seiiki,subayasa,takatobi,tonneru	0	20
 戦い	6	1	40	26	4	20	0	12	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	0	222
 戦い	6	1	40	26	4	12	0	9	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	7	4
-戦い	24	0	82	30	12	2	1	1	bakusui,bashogae,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	33	47
+戦い	24	1	82	30	12	2	1	1	bakusui,bashogae,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	33	47
 戦い	27	0	26	30	12	9	1	11	bakusui,bashogae,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	2	24
-戦い	27	1	28	30	12	7	1	8	bakusui,bashogae,fukitobashi,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	0	10
-戦い	27	1	31	30	12	30	16	28	bashogae,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	0	2
+戦い	27	0	28	30	12	7	1	8	bakusui,bashogae,fukitobashi,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	0	10
+戦い	27	0	31	30	12	30	16	28	bashogae,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	0	2
 戦い	28	0	18	31	12	8	15	14	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	10	137
 戦い	28	0	8	31	12	3	14	13	bakusui,donsoku,fukou,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	8	9
 戦い	12	1	66	34	19	5	5	3	fukitobashi,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	0	30
 戦い	22	1	86	37	9	2	8	2	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	44	86
 戦い	22	0	25	38	9	4	6	4	bakusui,bashogae,donsoku,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	0	59
 戦い	28	1	148	40	9	91	15	18	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	31	187
-戦い	2	0	6	12	3	2	0	9	bakusui,fukitobashi,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,yakusou,zenmetsu,zowazowa	6	10
+戦い	2	1	6	12	3	2	0	9	bakusui,fukitobashi,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,yakusou,zenmetsu,zowazowa	6	10
 戦い	16	1	52	28	9	12	6	7	bakusui,fukitobashi,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	22	20
 戦い	16	1	30	28	9	1	6	1	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	5	2
-戦い	25	0	52	41	8	3	2	2	bakusui,bashogae,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	42	328
+戦い	25	1	52	41	8	3	2	2	bakusui,bashogae,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	42	328
 戦い	25	0	10	41	8	18	51	44	bakusui,bashogae,fukitobashi,fukou,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,subayasa,suiminzue,takatobi,tobitsukizue,yakusou,zenmetsu,zowazowa	0	4
 戦い	13	1	61	27	7	5	7	3	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	7	61
-戦い	25	1	61	30	26	85	62	63	konranmaki,maigo,mutekisou,seiiki,shinkuu,takatobi,tobitsukizue,zenmetsu	0	17
+戦い	25	0	61	30	26	85	62	63	konranmaki,maigo,mutekisou,seiiki,shinkuu,takatobi,tobitsukizue,zenmetsu	0	17
 戦い	26	1	72	29	26	30	14	20	kyuushuuzue,maigo,mutekisou,powerup,seiiki,subayasa,takatobi,tonneru	0	15
 戦い	26	1	107	29	26	85	17	34	ichijishinogi,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,zenmetsu	4	160
 戦い	26	1	103	29	26	89	17	35	ichijishinogi,maigo,mutekisou,nakama,seiiki,subayasa,takatobi,tonneru,zenmetsu	27	2
@@ -381,10 +381,10 @@ zowazowa	0.7905	0.2306
 戦い	13	1	57	22	9	84	0	40	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	0	200
 戦い	14	1	60	23	9	83	0	39	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	0	20
 戦い	14	1	61	23	9	18	6	9	bakusui,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,zenmetsu	60	2
-戦い	21	1	31	25	10	19	7	18	fukitobashi,ichijishinogi,komatta,kyuushuuzue,maigo,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,yakusou,zenmetsu	0	85
+戦い	21	0	31	25	10	19	7	18	fukitobashi,ichijishinogi,komatta,kyuushuuzue,maigo,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,yakusou,zenmetsu	0	85
 戦い	24	0	97	29	10	15	2	5	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	17	116
-戦い	24	0	80	29	10	40	14	15	bakusui,bashogae,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,zenmetsu,zowazowa	22	2
-戦い	24	0	58	29	10	60	63	32	bashogae,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu,zowazowa	0	2
+戦い	24	1	80	29	10	40	14	15	bakusui,bashogae,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,zenmetsu,zowazowa	22	2
+戦い	24	1	58	29	10	60	63	32	bashogae,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu,zowazowa	0	2
 戦い	24	0	58	29	10	35	17	19	bashogae,komatta,kyuushuuzue,maigo,mutekisou,otogiri,seiiki,subayasa,takatobi,tobitsukizue,tonneru,yakusou	7	2
 戦い	25	1	83	30	10	2	1	1	bakusui,bashogae,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,tonneru,yakusou,zenmetsu,zowazowa	0	101
 戦い	27	1	131	31	18	51	1	15	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,subayasa,takatobi,tonneru,zenmetsu	24	92
@@ -393,15 +393,15 @@ zowazowa	0.7905	0.2306
 戦い	16	0	43	21	8	6	1	4	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	70
 戦い	16	0	48	21	8	1	1	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	3
 戦い	17	0	44	22	8	11	17	8	bakusui,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,yakusou,zenmetsu	0	53
-戦い	17	0	51	22	8	13	17	8	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	15	2
+戦い	17	1	51	22	8	13	17	8	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	15	2
 戦い	17	0	36	22	8	3	7	3	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	3
 戦い	19	1	62	23	8	165	0	77	maigo,mutekisou,seiiki,takatobi,tonneru	21	31
 戦い	19	0	38	24	8	1	5	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	151
 戦い	20	1	85	27	8	2	13	1	bashogae,gekigenzue,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	5	25
 戦い	21	1	73	28	8	2	4	1	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	46	9
-戦い	21	0	27	28	8	4	4	4	bakusui,bashogae,fukitobashi,fukou,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	0	8
-戦い	22	0	63	28	8	1	1	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	16	65
-戦い	22	0	47	28	8	17	4	11	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	3
+戦い	21	1	27	28	8	4	4	4	bakusui,bashogae,fukitobashi,fukou,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	0	8
+戦い	22	1	63	28	8	1	1	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	16	65
+戦い	22	1	47	28	8	17	4	11	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	3
 戦い	15	1	60	21	8	29	3	15	bashogae,maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	12	134
 戦い	17	1	66	33	8	86	0	38	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	6	276
 戦い	17	1	48	33	8	5	1	3	bakusui,bashogae,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,zenmetsu	6	23
@@ -415,14 +415,14 @@ zowazowa	0.7905	0.2306
 戦い	21	1	90	37	8	79	0	26	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	6	76
 戦い	6	1	33	22	5	6	0	5	maigo,mutekisou,seiiki,shiawasesou,subayasa,takatobi,tonneru	9	182
 戦い	13	1	42	26	8	17	7	10	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	3	223
-戦い	25	0	77	34	9	4	8	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	45	3
+戦い	25	1	77	34	9	4	8	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	45	3
 戦い	25	1	118	35	9	0	57	51	maigo,mutekisou,seiiki,takatobi,tobitsukizue,tonneru	0	372
 戦い	16	0	36	25	8	3	4	3	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,inochi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shiawasesou,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	57
 戦い	16	0	34	26	8	5	3	5	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	1	43
 戦い	16	0	33	26	8	6	3	5	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	10	3
 戦い	23	1	96	35	8	65	9	19	ichijishinogi,maigo,mutekisou,nakama,seiiki,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	68	123
 戦い	23	1	28	35	8	4	7	4	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	0	10
-戦い	25	1	98	33	8	16	6	5	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	23	163
+戦い	25	0	98	33	8	16	6	5	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	23	163
 戦い	29	1	150	37	8	7	2	2	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,zenmetsu	21	116
 戦い	19	1	68	32	10	4	2	2	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	27	18
 戦い	22	1	89	33	10	0	0	132	bashogae,maigo,mutekisou,seiiki,takatobi,tobitsukizue,tonneru	21	32
@@ -441,16 +441,16 @@ zowazowa	0.7905	0.2306
 戦い	8	1	46	25	6	50	0	29	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	0	39
 戦い	16	1	70	31	12	20	9	10	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	23	69
 戦い	20	1	63	34	12	9	10	5	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	5	10
-戦い	20	1	58	34	12	9	10	6	bakusui,bashogae,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	0	2
+戦い	20	0	58	34	12	9	10	6	bakusui,bashogae,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	0	2
 戦い	30	1	160	40	13	7	2	2	bashogae,kyuushuuzue,maigo,mutekisou,powerup,seiiki,subayasa,takatobi,tobitsukizue,tonneru	27	316
 戦い	12	1	51	28	5	4	13	3	inochi,maigo,mutekisou,powerup,seiiki,shiawasesou,subayasa,takatobi,tonneru	0	76
-戦い	26	1	100	46	7	18	18	5	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	8	391
+戦い	26	0	100	46	7	18	18	5	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	8	391
 戦い	7	1	42	18	9	4	2	3	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	1	42
 戦い	15	1	56	24	9	31	10	16	bakusui,bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	44	9
 戦い	16	1	70	24	9	103	0	46	bashogae,maigo,mutekisou,seiiki,takatobi,tonneru	11	324
 戦い	25	1	116	29	9	23	13	6	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,oharai,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	63	15
 戦い	25	1	53	29	9	23	3	6	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	0	6
-戦い	28	1	95	32	9	38	10	12	komatta,konranmaki,maigo,mutekisou,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,yakusou,zenmetsu	0	157
+戦い	28	0	95	32	9	38	10	12	komatta,konranmaki,maigo,mutekisou,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,yakusou,zenmetsu	0	157
 戦い	22	1	79	30	9	13	4	5	bashogae,ichijishinogi,kaensou,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	0	235
 戦い	11	1	46	24	8	25	16	16	bashogae,maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	0	253
 戦い	13	1	52	25	11	1	16	1	inochi,maigo,mutekisou,seiiki,shiawasesou,subayasa,takatobi,tonneru	0	17
@@ -458,8 +458,8 @@ zowazowa	0.7905	0.2306
 戦い	18	1	44	25	11	15	14	12	bakusui,fukou,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	15	20
 戦い	18	1	29	25	11	1	14	1	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	10	2
 戦い	18	1	19	25	11	9	16	14	bakusui,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,yakusou,zenmetsu,zowazowa	0	2
-戦い	25	1	53	33	12	115	0	66	bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,takatobi,tobitsukizue,zenmetsu	0	19
-戦い	25	1	53	33	12	11	10	7	bashogae,fukou,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	0	2
+戦い	25	0	53	33	12	115	0	66	bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,takatobi,tobitsukizue,zenmetsu	0	19
+戦い	25	0	53	33	12	11	10	7	bashogae,fukou,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	0	2
 戦い	25	1	66	32	12	31	11	16	bakusui,bashogae,fukitobashi,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	9	7
 戦い	25	1	57	32	12	13	11	7	bakusui,bashogae,fukitobashi,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	4	4
 戦い	25	1	53	32	12	160	0	85	bashogae,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,zenmetsu	7	2
@@ -469,26 +469,26 @@ zowazowa	0.7905	0.2306
 戦い	25	1	33	32	12	148	0	151	konranmaki,maigo,mutekisou,seiiki,takatobi,tobitsukizue,zenmetsu	0	2
 戦い	25	1	33	32	12	22	60	21	bakusui,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	0	2
 戦い	26	1	94	34	12	40	10	14	ichijishinogi,maigo,mutekisou,nakama,seiiki,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	22	161
-戦い	16	1	44	31	10	4	13	3	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tekifuuin,yakusou,zenmetsu,zowazowa	9	75
+戦い	16	0	44	31	10	4	13	3	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tekifuuin,yakusou,zenmetsu,zowazowa	9	75
 戦い	21	1	90	32	10	11	7	3	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	0	202
 戦い	22	1	84	31	9	84	15	31	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	0	19
 戦い	22	1	74	31	9	3	15	1	bakusui,inochi,komatta,konranmaki,maigo,mutekisou,otogiri,powerup,seiiki,shiawasesou,shinkuu,subayasa,takatobi,tekidonsoku,yakusou,zenmetsu	0	99
 戦い	26	1	122	35	9	13	7	4	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	10	52
 戦い	26	1	118	36	9	101	10	25	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	18	4
 戦い	26	1	127	36	9	23	10	6	bakusui,fukitobashi,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,tonneru,zenmetsu,zowazowa	36	78
-戦い	26	1	91	36	9	1	6	1	akari,bakusui,bashogae,chi,chikarakusa,dokusou,donsoku,douguyose,fukkatsu,fukou,gedoku,gekigenzue,genki,hakushi,hikiyose,hiroezu,ichijishinogi,ikakuchoutane,inkeshi,inochi,inzoudai,ishukushoutane,kaensou,kanashibari,karaburizue,komatta,konran,konranmaki,konranzue,kuchinashi,kuchinashisou,kyuushuuzue,maigo,mamonobeya,megusuri,mekki,metsubushi,metsubushizue,mizugare,monowasure,mutekisou,nakama,noroimaki,oharai,onigirimaki,ooheya,otogiri,powerup,seiiki,senrigan,shiawasesou,shikibetsu,shinkuu,shukufuku,subayasa,suidashi,suimin,suiminzue,takatobi,tekidonsoku,tekifuuin,tekikasoku,ten,tobitsukizue,tonneru,tsubozoudai,wanakeshi,wanamaki,yakusou,yobou,zenmetsu,zowazowa	0	4
+戦い	26	0	91	36	9	1	6	1	akari,bakusui,bashogae,chi,chikarakusa,dokusou,donsoku,douguyose,fukkatsu,fukou,gedoku,gekigenzue,genki,hakushi,hikiyose,hiroezu,ichijishinogi,ikakuchoutane,inkeshi,inochi,inzoudai,ishukushoutane,kaensou,kanashibari,karaburizue,komatta,konran,konranmaki,konranzue,kuchinashi,kuchinashisou,kyuushuuzue,maigo,mamonobeya,megusuri,mekki,metsubushi,metsubushizue,mizugare,monowasure,mutekisou,nakama,noroimaki,oharai,onigirimaki,ooheya,otogiri,powerup,seiiki,senrigan,shiawasesou,shikibetsu,shinkuu,shukufuku,subayasa,suidashi,suimin,suiminzue,takatobi,tekidonsoku,tekifuuin,tekikasoku,ten,tobitsukizue,tonneru,tsubozoudai,wanakeshi,wanamaki,yakusou,yobou,zenmetsu,zowazowa	0	4
 戦い	29	1	120	37	9	35	2	9	bakusui,bashogae,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	13	16
 戦い	20	1	65	28	5	13	15	5	bakusui,bashogae,fukitobashi,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,yakusou,zenmetsu,zowazowa	0	28
-戦い	25	0	103	30	5	19	1	5	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	21	61
-戦い	25	0	82	30	5	2	1	1	bakusui,dokusou,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kaensou,karaburizue,komatta,konran,konranmaki,konranzue,kyuushuuzue,maigo,metsubushi,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suimin,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	17	3
-戦い	26	1	87	27	5	8	5	3	bakusui,bashogae,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	15	6
+戦い	25	1	103	30	5	19	1	5	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	21	61
+戦い	25	1	82	30	5	2	1	1	bakusui,dokusou,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kaensou,karaburizue,komatta,konran,konranmaki,konranzue,kyuushuuzue,maigo,metsubushi,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suimin,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	17	3
+戦い	26	0	87	27	5	8	5	3	bakusui,bashogae,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	15	6
 戦い	26	1	72	27	5	28	4	8	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	12	3
-戦い	26	0	88	28	5	13	14	4	bakusui,bashogae,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	23	3
+戦い	26	1	88	28	5	13	14	4	bakusui,bashogae,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	23	3
 戦い	26	1	65	28	5	4	3	2	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	8	2
 戦い	26	1	81	28	5	2	3	1	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,oharai,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	22	2
 戦い	1	0	3	9	0	1	0	4	bakusui,fukitobashi,ichijishinogi,inochi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,metsubushizue,mutekisou,nakama,otogiri,seiiki,shiawasesou,shinkuu,subayasa,suiminzue,tobitsukizue,yakusou,zenmetsu,zowazowa	3	84
-戦い	21	1	84	30	11	29	14	11	ichijishinogi,maigo,mutekisou,nakama,seiiki,subayasa,takatobi,tonneru,zenmetsu	42	114
-戦い	23	1	54	33	11	19	11	11	bakusui,komatta,konranmaki,maigo,mutekisou,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu	9	79
+戦い	21	0	84	30	11	29	14	11	ichijishinogi,maigo,mutekisou,nakama,seiiki,subayasa,takatobi,tonneru,zenmetsu	42	114
+戦い	23	0	54	33	11	19	11	11	bakusui,komatta,konranmaki,maigo,mutekisou,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu	9	79
 戦い	24	1	103	34	11	40	5	13	maigo,mutekisou,powerup,seiiki,subayasa,takatobi,tonneru	33	81
 戦い	26	1	128	39	12	42	8	11	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue	5	225
 戦い	28	0	123	40	12	44	0	0	bashogae,maigo,seiiki,takatobi,tobitsukizue,tonneru	0	92
@@ -507,9 +507,9 @@ zowazowa	0.7905	0.2306
 戦い	16	1	59	31	6	107	0	44	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	20	90
 戦い	27	1	91	47	25	129	58	66	maigo,mutekisou,seiiki,takatobi	0	170
 戦い	6	1	35	20	7	67	0	0	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue	0	118
-戦い	15	0	21	24	10	6	2	8	bakusui,fukitobashi,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	4	109
+戦い	15	1	21	24	10	6	2	8	bakusui,fukitobashi,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	4	109
 戦い	20	0	32	27	10	5	2	4	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	21
-戦い	24	0	94	29	10	8	2	3	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	27	1
+戦い	24	1	94	29	10	8	2	3	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	27	1
 戦い	25	1	124	31	10	73	11	18	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,subayasa,takatobi,tonneru,zenmetsu	60	181
 戦い	26	1	147	30	10	0	34	64	maigo,mutekisou,seiiki,takatobi,tobitsukizue,tonneru	35	134
 戦い	7	1	34	20	14	8	0	9	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	2	139
@@ -526,7 +526,7 @@ zowazowa	0.7905	0.2306
 戦い	18	1	67	29	11	155	0	80	maigo,mutekisou,seiiki,takatobi	22	11
 戦い	20	1	95	32	11	3	7	1	bakusui,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	25	15
 戦い	22	1	106	33	11	8	6	3	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	0	68
-戦い	30	1	104	33	11	8	10	2	bakusui,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu	20	25
+戦い	30	0	104	33	11	8	10	2	bakusui,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu	20	25
 戦い	15	1	56	24	10	45	8	25	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,zenmetsu	8	179
 戦い	17	1	30	26	10	93	0	87	bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,takatobi,zenmetsu	30	9
 戦い	20	1	78	33	11	148	0	67	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue	6	87
@@ -534,7 +534,7 @@ zowazowa	0.7905	0.2306
 戦い	20	1	84	38	9	49	17	17	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	10	124
 戦い	26	1	132	41	13	56	6	15	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	5	16
 戦い	16	0	43	26	5	1	3	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	142
-戦い	21	0	90	29	5	82	0	41	bashogae,ichijishinogi,karaburizue,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,takatobi,tobitsukizue,zenmetsu,zowazowa	77	33
+戦い	21	1	90	29	5	82	0	41	bashogae,ichijishinogi,karaburizue,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,takatobi,tobitsukizue,zenmetsu,zowazowa	77	33
 戦い	28	0	66	29	10	4	5	2	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	41
 戦い	15	1	65	26	11	23	17	12	bakusui,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,zenmetsu	8	25
 戦い	15	1	57	26	11	5	8	2	bakusui,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,shinkuu,subayasa,takatobi,tekidonsoku,zenmetsu	20	2
@@ -547,7 +547,7 @@ zowazowa	0.7905	0.2306
 戦い	8	1	40	21	4	4	0	3	bakusui,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,zenmetsu	12	101
 戦い	24	1	113	42	14	107	50	34	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	15	100
 戦い	24	1	98	42	14	25	4	9	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,zenmetsu,zowazowa	32	17
-戦い	22	1	95	38	8	1	5	1	bakusui,fukou,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu	0	278
+戦い	22	0	95	38	8	1	5	1	bakusui,fukou,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu	0	278
 戦い	24	1	93	39	8	10	3	4	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suimin,suiminzue,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu,zowazowa	0	3
 戦い	27	1	165	42	8	90	4	16	maigo,mutekisou,powerup,seiiki,subayasa,takatobi,tobitsukizue,tonneru	15	247
 戦い	27	1	150	42	8	9	1	3	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,tonneru,yakusou,zenmetsu	52	18
@@ -556,7 +556,7 @@ zowazowa	0.7905	0.2306
 戦い	23	0	39	26	5	2	6	1	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	113
 戦い	24	0	37	23	5	7	8	5	bakusui,bashogae,donsoku,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	0	357
 戦い	15	1	37	25	8	17	18	13	bakusui,bashogae,fukitobashi,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	7	6
-戦い	21	0	53	37	8	7	2	4	bakusui,bashogae,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	7	102
+戦い	21	1	53	37	8	7	2	4	bakusui,bashogae,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	7	102
 戦い	22	0	28	37	8	2	7	2	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	4
 戦い	23	1	85	40	8	89	0	31	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	4	118
 戦い	25	1	108	42	8	28	4	8	fukou,gekigenzue,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	9	24
@@ -575,7 +575,7 @@ zowazowa	0.7905	0.2306
 戦い	17	1	68	28	10	36	0	16	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	30	90
 戦い	23	1	114	33	10	0	0	99	maigo,mutekisou,seiiki,takatobi,tobitsukizue	31	107
 戦い	7	1	34	13	4	4	2	2	bakusui,bashogae,fukitobashi,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,yakusou,zenmetsu,zowazowa	23	10
-戦い	16	1	29	25	12	1	7	1	bakusui,komatta,konranmaki,maigo,mutekisou,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	11	34
+戦い	16	0	29	25	12	1	7	1	bakusui,komatta,konranmaki,maigo,mutekisou,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	11	34
 戦い	19	0	35	24	11	8	5	8	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	0	27
 戦い	20	1	77	24	11	21	21	8	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	0	29
 戦い	20	1	82	26	11	5	1	2	bakusui,bashogae,fukou,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,tonneru,yakusou,zenmetsu,zowazowa	40	227
@@ -583,8 +583,8 @@ zowazowa	0.7905	0.2306
 戦い	27	1	98	30	11	147	0	44	bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,zenmetsu	1	14
 戦い	27	1	97	30	11	6	9	2	bakusui,bashogae,fukitobashi,fukou,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,tonneru,yakusou,zenmetsu,zowazowa	0	8
 戦い	27	1	97	30	11	10	9	3	bakusui,bashogae,fukitobashi,fukou,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,zenmetsu,zowazowa	22	2
-戦い	27	1	75	30	11	17	9	7	bakusui,bashogae,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,yakusou,zenmetsu	0	7
-戦い	27	1	100	30	11	124	30	38	bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,takatobi,tobitsukizue,tonneru,zenmetsu	57	5
+戦い	27	0	75	30	11	17	9	7	bakusui,bashogae,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,yakusou,zenmetsu	0	7
+戦い	27	0	100	30	11	124	30	38	bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,takatobi,tobitsukizue,tonneru,zenmetsu	57	5
 戦い	29	1	119	41	11	23	2	9	bakusui,bashogae,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,zenmetsu	69	4
 戦い	29	1	50	41	11	15	5	12	bakusui,bashogae,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	50	3
 戦い	14	1	60	24	11	78	0	37	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	0	283
@@ -599,12 +599,12 @@ zowazowa	0.7905	0.2306
 戦い	15	1	64	31	7	4	1	2	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	3	199
 戦い	18	1	57	35	8	13	20	7	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	4	17
 戦い	9	1	46	24	7	38	0	24	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	7	134
-戦い	17	1	43	28	11	8	15	5	bakusui,fukitobashi,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	0	3
-戦い	17	1	51	28	11	15	15	9	bakusui,fukitobashi,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	23	2
+戦い	17	0	43	28	11	8	15	5	bakusui,fukitobashi,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	0	3
+戦い	17	0	51	28	11	15	15	9	bakusui,fukitobashi,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	23	2
 戦い	17	1	28	28	11	28	15	33	bakusui,bashogae,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,yakusou,zenmetsu	0	5
 戦い	17	1	59	28	11	8	15	5	bakusui,bashogae,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	0	2
 戦い	24	1	121	29	18	115	14	37	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	16	167
-戦い	24	1	102	36	13	12	3	4	bakusui,bashogae,fukitobashi,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	45	12
+戦い	24	0	102	36	13	12	3	4	bakusui,bashogae,fukitobashi,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	45	12
 戦い	24	1	57	36	13	16	28	9	bakusui,fukitobashi,fukou,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	13	10
 戦い	26	1	120	34	13	0	0	109	bashogae,maigo,mutekisou,seiiki,takatobi,tonneru	40	107
 戦い	27	1	130	35	13	16	4	5	bakusui,gekigenzue,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,zenmetsu	22	1
@@ -657,18 +657,18 @@ zowazowa	0.7905	0.2306
 戦い	6	0	33	19	12	12	0	13	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	6	248
 戦い	29	1	142	41	8	28	4	6	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	7	48
 戦い	13	1	54	21	6	34	0	16	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	4	61
-戦い	22	1	53	37	18	8	6	6	bakusui,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	153
+戦い	22	0	53	37	18	8	6	6	bakusui,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	153
 戦い	22	1	65	37	18	1	6	1	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	9	2
 戦い	22	1	56	37	18	10	6	7	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	6	2
 戦い	22	1	50	20	18	15	3	12	bakusui,fukitobashi,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	10	2
-戦い	22	0	40	20	0	20	3	10	bakusui,fukitobashi,fukou,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,yakusou,zenmetsu,zowazowa	6	2
+戦い	22	1	40	20	0	20	3	10	bakusui,fukitobashi,fukou,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,yakusou,zenmetsu,zowazowa	6	2
 戦い	16	1	61	27	12	15	13	8	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	3	108
 戦い	19	0	59	35	12	151	0	79	maigo,mutekisou,seiiki,takatobi	0	6
 戦い	20	1	80	36	12	161	0	69	maigo,mutekisou,seiiki,takatobi,tonneru	10	50
 戦い	15	1	57	26	4	5	8	3	bakusui,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	24	0
 戦い	20	1	81	32	4	148	0	44	maigo,mutekisou,seiiki,takatobi,tobitsukizue,tonneru	14	80
 戦い	23	1	105	34	4	49	12	12	bashogae,ichijishinogi,maigo,mutekisou,nakama,seiiki,subayasa,takatobi,tobitsukizue,zenmetsu	51	479
-戦い	30	1	113	34	4	20	5	5	fukitobashi,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,subayasa,takatobi,tonneru,zenmetsu	0	27
+戦い	30	0	113	34	4	20	5	5	fukitobashi,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,subayasa,takatobi,tonneru,zenmetsu	0	27
 戦い	30	0	31	34	4	38	99	30	komatta,maigo,mutekisou,otogiri,seiiki,takatobi	0	30
 戦い	13	1	52	26	4	52	0	26	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	0	93
 戦い	14	1	58	26	9	4	8	2	bakusui,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,zenmetsu	12	192
@@ -690,7 +690,7 @@ zowazowa	0.7905	0.2306
 戦い	11	1	34	21	6	96	0	0	bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,takatobi,tobitsukizue,zenmetsu	34	13
 戦い	11	1	46	21	8	22	3	14	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	4	90
 戦い	12	1	60	25	8	10	15	4	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	14	183
-戦い	18	1	64	29	10	15	5	7	bakusui,bashogae,komatta,konranmaki,maigo,mutekisou,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,yakusou,zenmetsu	16	6
+戦い	18	0	64	29	10	15	5	7	bakusui,bashogae,komatta,konranmaki,maigo,mutekisou,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,yakusou,zenmetsu	16	6
 戦い	18	1	48	29	10	9	10	5	bakusui,bashogae,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	0	8
 戦い	18	1	68	29	10	7	5	3	bakusui,fukitobashi,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	0	2
 戦い	18	1	81	29	10	64	0	24	bakusui,bashogae,komatta,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	78	2
@@ -728,7 +728,7 @@ zowazowa	0.7905	0.2306
 戦い	20	1	76	31	17	19	8	10	bakusui,bashogae,konranmaki,maigo,mutekisou,powerup,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,zenmetsu	0	7
 戦い	28	1	130	38	16	76	1	22	maigo,mutekisou,powerup,seiiki,subayasa,takatobi,tonneru	5	135
 戦い	21	1	87	32	11	94	13	33	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	28	115
-戦い	26	1	99	42	11	2	1	1	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	30	18
+戦い	26	0	99	42	11	2	1	1	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	30	18
 戦い	9	1	25	21	4	25	0	23	bakusui,bashogae,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,seiiki,shinkuu,takatobi,tobitsukizue,zenmetsu,zowazowa	8	9
 戦い	9	1	17	21	4	1	6	2	bakusui,kanashibari,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	2
 戦い	9	1	35	21	4	3	6	2	bakusui,bashogae,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,zenmetsu	35	2
@@ -750,7 +750,7 @@ zowazowa	0.7905	0.2306
 戦い	24	1	123	40	15	82	5	24	maigo,mutekisou,powerup,seiiki,subayasa,takatobi	21	93
 戦い	3	1	14	16	7	17	0	31	bakusui,bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,zenmetsu	14	9
 戦い	14	1	59	22	10	123	0	69	maigo,mutekisou,seiiki,takatobi,tonneru	27	13
-戦い	15	1	19	23	10	12	16	20	bakusui,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,seiiki,shinkuu,subayasa,takatobi,yakusou,zenmetsu	0	2
+戦い	15	0	19	23	10	12	16	20	bakusui,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,seiiki,shinkuu,subayasa,takatobi,yakusou,zenmetsu	0	2
 戦い	15	1	65	23	10	44	16	22	bashogae,maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	0	29
 戦い	22	1	75	29	9	43	14	17	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	24	141
 戦い	22	1	50	29	9	13	2	8	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	0	23
@@ -768,7 +768,7 @@ zowazowa	0.7905	0.2306
 戦い	23	1	46	33	18	63	0	63	bakusui,bashogae,komatta,konranmaki,maigo,mutekisou,seiiki,shinkuu,takatobi,tobitsukizue,zenmetsu	21	17
 戦い	26	0	21	37	18	1	7	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	8	144
 戦い	20	1	84	33	10	66	12	25	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	24	190
-戦い	21	1	58	27	8	7	1	4	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,karaburizue,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	5	33
+戦い	21	0	58	27	8	7	1	4	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,karaburizue,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	5	33
 戦い	26	1	112	34	8	23	5	6	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	6	133
 戦い	26	1	106	34	8	77	30	20	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	11	4
 戦い	1	1	15	9	0	1	0	4	bakusui,ichijishinogi,inochi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shiawasesou,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu,zowazowa	12	0
@@ -796,7 +796,7 @@ zowazowa	0.7905	0.2306
 戦い	21	1	95	33	10	30	6	10	maigo,mutekisou,powerup,seiiki,subayasa,takatobi,tobitsukizue,tonneru	11	53
 戦い	25	1	94	32	10	19	7	7	bakusui,bashogae,fukitobashi,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,zenmetsu	14	8
 戦い	25	1	80	32	10	9	7	3	bashogae,dokusou,fukitobashi,fukou,gekigenzue,ichijishinogi,kaensou,karaburizue,komatta,konran,konranmaki,konranzue,kyuushuuzue,maigo,metsubushi,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekifuuin,tobitsukizue,yakusou,zenmetsu,zowazowa	8	2
-戦い	25	1	72	32	10	15	7	7	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekifuuin,tobitsukizue,yakusou,zenmetsu,zowazowa	11	4
+戦い	25	0	72	32	10	15	7	7	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekifuuin,tobitsukizue,yakusou,zenmetsu,zowazowa	11	4
 戦い	1	0	3	12	0	2	0	11	bakusui,fukitobashi,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,metsubushizue,mutekisou,nakama,otogiri,seiiki,shiawasesou,shinkuu,subayasa,suiminzue,yakusou,zenmetsu,zowazowa	0	26
 戦い	10	1	47	23	4	9	1	5	maigo,mutekisou,powerup,seiiki,subayasa,takatobi,tonneru	7	56
 戦い	10	1	40	23	4	17	18	13	ichijishinogi,komatta,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	28	4
@@ -804,7 +804,7 @@ zowazowa	0.7905	0.2306
 戦い	30	1	140	35	16	19	6	12	bakusui,bashogae,fukitobashi,gekigenzue,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,zenmetsu	140	4
 戦い	8	0	20	20	0	3	1	3	bakusui,donsoku,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	2
 戦い	9	0	42	22	0	15	0	9	bakusui,donsoku,ichijishinogi,karaburizue,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	0	38
-戦い	13	1	35	26	7	3	15	2	bakusui,bashogae,inochi,komatta,konranmaki,maigo,mutekisou,otogiri,seiiki,shiawasesou,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	7	9
+戦い	13	0	35	26	7	3	15	2	bakusui,bashogae,inochi,komatta,konranmaki,maigo,mutekisou,otogiri,seiiki,shiawasesou,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	7	9
 戦い	14	1	60	27	7	18	12	8	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tonneru,zenmetsu	4	112
 戦い	14	1	56	27	7	22	0	10	maigo,mutekisou,subayasa,takatobi	8	2
 戦い	22	1	80	38	7	132	54	45	bashogae,maigo,mutekisou,seiiki,subayasa,takatobi	20	174
@@ -822,10 +822,10 @@ zowazowa	0.7905	0.2306
 戦い	7	1	6	24	5	5	15	22	bakusui,donsoku,fukou,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	5
 戦い	23	1	90	32	16	65	14	27	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	20	35
 戦い	24	1	113	34	10	166	58	44	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	5	21
-戦い	25	1	96	32	10	2	3	1	bakusui,fukou,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu	0	6
+戦い	25	0	96	32	10	2	3	1	bakusui,fukou,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu	0	6
 戦い	26	1	131	33	10	32	6	8	kyuushuuzue,maigo,mutekisou,powerup,seiiki,subayasa,takatobi,tonneru	4	92
-戦い	27	1	130	35	10	5	4	1	bakusui,bashogae,konranmaki,maigo,mutekisou,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,zenmetsu	0	16
-戦い	27	1	132	35	10	7	4	2	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	45	2
+戦い	27	0	130	35	10	5	4	1	bakusui,bashogae,konranmaki,maigo,mutekisou,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,zenmetsu	0	16
+戦い	27	0	132	35	10	7	4	2	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	45	2
 戦い	28	0	146	36	10	20	0	0	maigo,seiiki,takatobi	5	54
 戦い	28	0	141	36	10	38	0	0	bakusui,maigo,seiiki,shinkuu,takatobi,tekifuuin,zenmetsu	0	4
 戦い	30	1	166	37	10	0	6	40	bashogae,maigo,mutekisou,seiiki,takatobi,tonneru	4	64
@@ -834,25 +834,25 @@ zowazowa	0.7905	0.2306
 戦い	22	1	34	34	13	11	5	11	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	0	5
 戦い	28	1	132	36	13	5	3	2	ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	13	86
 戦い	28	1	119	36	13	66	7	18	konranmaki,maigo,mutekisou,powerup,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,zenmetsu	11	4
-戦い	19	0	56	34	10	3	5	2	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	44	70
+戦い	19	1	56	34	10	3	5	2	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	44	70
 戦い	19	0	12	34	10	5	9	16	bakusui,fukitobashi,fukou,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,yakusou,zenmetsu,zowazowa	0	20
 戦い	19	0	27	34	10	1	10	1	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	54
 戦い	18	0	35	27	8	4	2	3	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	290
 戦い	23	1	78	29	8	2	2	1	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	7	7
 戦い	23	1	71	29	8	131	17	51	bashogae,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,zenmetsu	33	2
 戦い	24	0	54	29	8	7	2	4	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	249
-戦い	24	1	76	29	8	63	13	24	konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,zenmetsu	0	2
-戦い	24	0	83	30	8	4	1	2	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu,zowazowa	51	2
+戦い	24	0	76	29	8	63	13	24	konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,zenmetsu	0	2
+戦い	24	1	83	30	8	4	1	2	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu,zowazowa	51	2
 戦い	24	0	32	30	8	5	2	4	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	2
 戦い	24	0	34	30	8	5	1	5	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	30	4
 戦い	25	1	77	29	8	15	13	6	bakusui,bashogae,fukitobashi,gekigenzue,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	77	5
 戦い	6	1	32	22	3	1	0	1	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	0	58
 戦い	8	1	48	25	8	49	0	30	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	17	29
 戦い	22	1	75	38	12	7	1	3	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	29	26
-戦い	24	1	75	38	12	1	1	1	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tekifuuin,yakusou,zenmetsu,zowazowa	11	4
-戦い	24	1	64	38	12	12	1	6	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	35	3
+戦い	24	0	75	38	12	1	1	1	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tekifuuin,yakusou,zenmetsu,zowazowa	11	4
+戦い	24	0	64	38	12	12	1	6	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	35	3
 戦い	15	1	61	23	16	20	11	12	maigo,mutekisou,powerup,seiiki,subayasa,takatobi,tonneru	0	14
-戦い	28	1	139	33	18	36	9	20	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	27	158
+戦い	28	0	139	33	18	36	9	20	bashogae,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	27	158
 戦い	28	1	112	33	18	9	9	4	bakusui,bashogae,dokusou,donsoku,fukou,gekigenzue,ichijishinogi,kaensou,kanashibari,kanashibarizue,karaburizue,komatta,konran,konranmaki,konranzue,kyuushuuzue,maigo,metsubushi,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,tonneru,yakusou,zenmetsu,zowazowa	92	19
 戦い	28	0	20	33	18	1	13	1	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,inochi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shiawasesou,shinkuu,subayasa,suiminzue,takatobi,tobitsukizue,yakusou,zenmetsu,zowazowa	0	4
 戦い	16	0	40	27	7	1	2	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	9	70
@@ -860,8 +860,8 @@ zowazowa	0.7905	0.2306
 戦い	16	0	38	27	7	3	2	2	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	10
 戦い	19	1	86	30	9	0	0	0	maigo,mutekisou,seiiki,takatobi,tobitsukizue,tonneru	14	191
 戦い	21	1	105	31	8	0	0	106	maigo,mutekisou,seiiki,takatobi,tobitsukizue	29	162
-戦い	24	1	99	30	10	5	2	2	bakusui,bashogae,fukou,gekigenzue,ichijishinogi,karaburizue,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tekifuuin,tobitsukizue,zenmetsu,zowazowa	17	12
-戦い	25	1	97	30	10	7	2	3	bakusui,bashogae,komatta,konranmaki,maigo,mutekisou,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tonneru,yakusou,zenmetsu	0	0
+戦い	24	0	99	30	10	5	2	2	bakusui,bashogae,fukou,gekigenzue,ichijishinogi,karaburizue,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tekifuuin,tobitsukizue,zenmetsu,zowazowa	17	12
+戦い	25	0	97	30	10	7	2	3	bakusui,bashogae,komatta,konranmaki,maigo,mutekisou,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tonneru,yakusou,zenmetsu	0	0
 戦い	8	1	43	27	9	36	0	25	bashogae,maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	3	344
 戦い	22	1	105	34	9	0	0	91	maigo,mutekisou,seiiki,takatobi,tonneru	0	97
 戦い	10	1	35	23	12	2	1	2	bakusui,inochi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,seiiki,shiawasesou,shinkuu,subayasa,takatobi,tonneru,yakusou,zenmetsu	0	43
@@ -869,9 +869,9 @@ zowazowa	0.7905	0.2306
 戦い	12	1	33	23	12	10	1	10	bakusui,bashogae,fukitobashi,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,zenmetsu	22	5
 戦い	12	1	11	23	12	3	4	8	bakusui,komatta,konranmaki,maigo,mutekisou,otogiri,seiiki,shiawasesou,shinkuu,subayasa,takatobi,tekidonsoku,yakusou,zenmetsu	2	3
 戦い	18	0	32	28	12	3	1	2	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	0	188
-戦い	21	0	29	29	12	8	3	8	bakusui,fukitobashi,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tonneru,yakusou,zenmetsu,zowazowa	16	37
-戦い	21	0	13	29	12	24	0	70	bakusui,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,seiiki,shinkuu,subayasa,takatobi,yakusou,zenmetsu,zowazowa	8	2
-戦い	21	1	5	29	12	55	0	0	konranmaki,mutekisou,seiiki,shinkuu,zenmetsu	0	2
+戦い	21	1	29	29	12	8	3	8	bakusui,fukitobashi,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tonneru,yakusou,zenmetsu,zowazowa	16	37
+戦い	21	1	13	29	12	24	0	70	bakusui,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,seiiki,shinkuu,subayasa,takatobi,yakusou,zenmetsu,zowazowa	8	2
+戦い	21	0	5	29	12	55	0	0	konranmaki,mutekisou,seiiki,shinkuu,zenmetsu	0	2
 戦い	30	1	121	43	11	7	17	19	bakusui,bashogae,komatta,konranmaki,maigo,mutekisou,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tekifuuin,tobitsukizue,yakusou,zenmetsu,zowazowa	78	12
 戦い	7	1	34	16	5	15	2	11	bakusui,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,zenmetsu	4	31
 戦い	8	0	34	19	5	3	2	1	bakusui,bashogae,donsoku,gekigenzue,ichijishinogi,inochi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shiawasesou,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu,zowazowa	0	94
@@ -880,13 +880,13 @@ zowazowa	0.7905	0.2306
 戦い	12	0	15	25	2	1	2	1	bakusui,donsoku,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	6	0
 戦い	23	1	79	34	16	34	5	15	bashogae,maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	19	468
 戦い	26	1	105	35	16	14	4	5	bakusui,bashogae,fukitobashi,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	5	18
-戦い	26	1	100	35	16	51	4	19	bakusui,bashogae,konranmaki,maigo,mutekisou,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	53	2
-戦い	26	1	47	35	16	14	11	10	bakusui,bashogae,fukitobashi,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	0	7
+戦い	26	0	100	35	16	51	4	19	bakusui,bashogae,konranmaki,maigo,mutekisou,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	53	2
+戦い	26	0	47	35	16	14	11	10	bakusui,bashogae,fukitobashi,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	0	7
 戦い	26	1	84	35	16	28	4	12	bakusui,bashogae,fukitobashi,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	5	2
 戦い	8	1	40	19	4	1	1	1	inochi,maigo,mutekisou,powerup,seiiki,shiawasesou,subayasa,takatobi,tonneru	0	61
 戦い	12	1	46	23	5	2	1	1	fukitobashi,gekigenzue,ichijishinogi,inochi,kaensou,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shiawasesou,shinkuu,subayasa,takatobi,tonneru,zenmetsu	0	23
-戦い	16	1	40	36	16	21	0	20	bakusui,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	12	13
-戦い	16	1	28	36	16	19	0	24	bakusui,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,zenmetsu	0	7
+戦い	16	0	40	36	16	21	0	20	bakusui,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	12	13
+戦い	16	0	28	36	16	19	0	24	bakusui,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,zenmetsu	0	7
 戦い	23	1	82	40	15	21	3	9	bakusui,bashogae,fukitobashi,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	0	11
 戦い	26	1	93	41	15	2	3	1	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	43	11
 戦い	18	0	47	33	8	2	27	2	bakusui,bashogae,komatta,konranmaki,maigo,mutekisou,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,yakusou,zenmetsu	0	26
@@ -919,16 +919,16 @@ zowazowa	0.7905	0.2306
 戦い	18	0	24	26	9	5	4	5	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	48
 戦い	19	1	73	27	9	55	16	22	bashogae,maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	0	41
 戦い	22	1	70	28	9	5	11	2	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	59	1
-戦い	22	0	11	28	9	8	0	21	bakusui,komatta,konranmaki,kyuushuuzue,mutekisou,otogiri,seiiki,shinkuu,yakusou,zenmetsu,zowazowa	11	2
+戦い	22	1	11	28	9	8	0	21	bakusui,komatta,konranmaki,kyuushuuzue,mutekisou,otogiri,seiiki,shinkuu,yakusou,zenmetsu,zowazowa	11	2
 戦い	7	1	8	22	8	14	0	0	bakusui,bashogae,komatta,konranmaki,kyuushuuzue,mutekisou,otogiri,seiiki,shinkuu,subayasa,yakusou,zenmetsu	8	14
 戦い	18	0	40	26	7	1	3	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	57
 戦い	22	1	83	31	7	1	1	1	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,oharai,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu,zowazowa	82	109
-戦い	22	0	31	32	7	1	13	1	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	11	3
+戦い	22	1	31	32	7	1	13	1	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	11	3
 戦い	23	1	49	32	7	19	32	11	komatta,maigo,mutekisou,otogiri,seiiki,subayasa,takatobi,tonneru,yakusou	0	20
 戦い	23	1	69	32	7	12	14	6	bakusui,fukitobashi,ichijishinogi,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,yakusou,zenmetsu	24	41
 戦い	24	1	107	34	7	42	11	11	maigo,mutekisou,powerup,seiiki,subayasa,takatobi,tobitsukizue,tonneru	3	135
 戦い	24	1	105	34	7	48	12	16	kyuushuuzue,maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	33	4
-戦い	24	0	59	35	7	3	4	1	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,shinkuu,subayasa,suiminzue,takatobi,yakusou,zenmetsu,zowazowa	4	24
+戦い	24	1	59	35	7	3	4	1	bakusui,bashogae,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,shinkuu,subayasa,suiminzue,takatobi,yakusou,zenmetsu,zowazowa	4	24
 戦い	28	0	124	36	7	9	8	2	bakusui,bashogae,konranmaki,maigo,mutekisou,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	7	125
 戦い	28	0	117	36	7	16	8	4	bashogae,maigo,mutekisou,powerup,seiiki,subayasa,takatobi,tobitsukizue,tonneru	4	2
 戦い	8	1	44	20	5	4	1	3	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	6	264
@@ -940,11 +940,11 @@ zowazowa	0.7905	0.2306
 戦い	14	1	53	20	5	31	14	15	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	13	86
 戦い	17	1	65	22	5	69	21	27	maigo,mutekisou,seiiki,subayasa,takatobi,tonneru	32	15
 戦い	17	1	17	23	5	4	1	6	bakusui,donsoku,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	38
-戦い	19	0	70	29	5	52	58	19	bakusui,fukitobashi,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,zenmetsu,zowazowa	10	9
+戦い	19	1	70	29	5	52	58	19	bakusui,fukitobashi,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,zenmetsu,zowazowa	10	9
 戦い	19	0	60	29	5	21	15	9	komatta,konranmaki,kyuushuuzue,maigo,mutekisou,otogiri,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,yakusou,zenmetsu	0	2
 戦い	19	0	70	29	5	12	15	5	bakusui,ichijishinogi,konranmaki,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,zenmetsu	8	4
 戦い	19	0	62	29	5	2	15	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	8	6
-戦い	19	0	44	28	10	8	2	5	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	214
+戦い	19	1	44	28	10	8	2	5	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,powerup,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	214
 戦い	23	0	35	24	10	2	7	1	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	26
 戦い	26	1	120	32	9	53	11	13	bakusui,ichijishinogi,konranmaki,maigo,mutekisou,nakama,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,tonneru,zenmetsu	29	200
 戦い	29	1	134	35	9	194	57	41	bashogae,maigo,mutekisou,seiiki,takatobi,tobitsukizue,tonneru	25	137
@@ -960,17 +960,17 @@ zowazowa	0.7905	0.2306
 戦い	21	1	34	32	5	0	0	0	bashogae,seiiki,tobitsukizue,zenmetsu	34	2
 戦い	15	1	28	24	9	10	0	7	bakusui,komatta,konranmaki,kyuushuuzue,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,zenmetsu	28	7
 戦い	12	1	30	24	6	102	0	0	maigo,mutekisou,seiiki,takatobi,tonneru	0	16
-戦い	20	0	54	28	6	19	15	10	bakusui,fukitobashi,fukou,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	15
-戦い	20	0	68	28	0	24	15	7	bakusui,fukitobashi,fukou,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	0	4
-戦い	20	0	101	21	0	12	1	3	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	21	2
-戦い	21	0	52	29	6	22	3	11	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	12	25
+戦い	20	1	54	28	6	19	15	10	bakusui,fukitobashi,fukou,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	0	15
+戦い	20	1	68	28	0	24	15	7	bakusui,fukitobashi,fukou,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	0	4
+戦い	20	1	101	21	0	12	1	3	bakusui,donsoku,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,kanashibarizue,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,zenmetsu,zowazowa	21	2
+戦い	21	1	52	29	6	22	3	11	bakusui,fukitobashi,fukou,gekigenzue,ichijishinogi,kanashibari,karaburizue,komatta,konranmaki,konranzue,kyuushuuzue,maigo,metsubushizue,mutekisou,nakama,otogiri,seiiki,shinkuu,subayasa,suiminzue,takatobi,tekidonsoku,yakusou,zenmetsu,zowazowa	12	25
 戦い	25	1	128	31	7	57	8	13	fukou,ichijishinogi,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,subayasa,takatobi,tonneru,zenmetsu	44	89
 戦い	6	1	27	19	11	6	1	7	maigo,mutekisou,seiiki,subayasa,takatobi	0	26
 戦い	6	1	27	19	11	6	1	7	bakusui,konranmaki,maigo,mutekisou,seiiki,shinkuu,subayasa,takatobi,tekidonsoku,zenmetsu	2	20
 戦い	16	1	58	25	11	0	0	0	maigo,mutekisou,seiiki,takatobi	34	104
 戦い	20	1	82	25	11	0	0	0	maigo,mutekisou,seiiki,takatobi,tobitsukizue,tonneru	14	197
-戦い	21	1	75	26	11	2	6	1	bakusui,bashogae,dokusou,donsoku,fukou,gekigenzue,ichijishinogi,kaensou,kanashibari,kanashibarizue,karaburizue,konran,konranmaki,konranzue,kyuushuuzue,maigo,metsubushi,metsubushizue,mutekisou,nakama,powerup,shinkuu,subayasa,suimin,suiminzue,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	0	393
-戦い	23	1	90	27	12	6	1	2	bakusui,dokusou,donsoku,fukou,gekigenzue,ichijishinogi,kaensou,kanashibari,kanashibarizue,karaburizue,konran,konranmaki,konranzue,kyuushuuzue,maigo,metsubushi,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suimin,suiminzue,takatobi,tekidonsoku,tonneru,zenmetsu,zowazowa	9	87
+戦い	21	0	75	26	11	2	6	1	bakusui,bashogae,dokusou,donsoku,fukou,gekigenzue,ichijishinogi,kaensou,kanashibari,kanashibarizue,karaburizue,konran,konranmaki,konranzue,kyuushuuzue,maigo,metsubushi,metsubushizue,mutekisou,nakama,powerup,shinkuu,subayasa,suimin,suiminzue,takatobi,tekidonsoku,tobitsukizue,zenmetsu,zowazowa	0	393
+戦い	23	0	90	27	12	6	1	2	bakusui,dokusou,donsoku,fukou,gekigenzue,ichijishinogi,kaensou,kanashibari,kanashibarizue,karaburizue,konran,konranmaki,konranzue,kyuushuuzue,maigo,metsubushi,metsubushizue,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,suimin,suiminzue,takatobi,tekidonsoku,tonneru,zenmetsu,zowazowa	9	87
 戦い	24	1	118	28	12	29	4	8	maigo,mutekisou,seiiki,subayasa,takatobi,tobitsukizue,tonneru	4	118
 戦い	24	1	114	28	12	39	11	11	bakusui,ichijishinogi,konranmaki,maigo,mutekisou,nakama,shinkuu,subayasa,takatobi,tekidonsoku,tobitsukizue,zenmetsu	5	3
 戦い	24	1	109	28	12	3	4	1	fukou,ichijishinogi,kaensou,kyuushuuzue,maigo,mutekisou,nakama,powerup,seiiki,shinkuu,subayasa,takatobi,tobitsukizue,tonneru,zenmetsu	0	2

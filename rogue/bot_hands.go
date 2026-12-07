@@ -35,9 +35,9 @@ type HandFight struct {
 	// Cards are the hand at its first moment (deck.go).
 	Cards []DeckCard
 	// Foes are the most enemies it was against at a moment; House says
-	// one was of a monster house. Many: multiFoes or more, or a house
-	// (Shougo 2026-12-07: the cards for one enemy and for many are two
-	// kinds a deck needs both of).
+	// one was of a monster house. Many: multiFoes or more next to the
+	// player (Near), or a house (Shougo 2026-12-07: the cards for one
+	// enemy and for many are two kinds a deck needs both of).
 	Foes  int
 	House bool
 	// Near and Close are the most enemies next to the player, and within
@@ -189,9 +189,12 @@ func needed(enough func(n int) bool) int {
 // Turn is the turn of the last moment of f.
 func (f HandFight) Turn() int { return f.last }
 
-// multiFoes is how many enemies at once make a fight one against many.
-const multiFoes = 3
+// multiFoes is how many enemies next to the player at once make a fight
+// one against many (Shougo 2026-12-08: of 3 enemies or more coming, 79%
+// of the fights of the cave, the share died in hardly differed, 5.1% to
+// 4.3%; of 2 or more next to it, 35%, 12.1% to 1.1%).
+const multiFoes = 2
 
 // Many says whether f was a fight against many: multiFoes enemies or
-// more, or of a monster house.
-func (f HandFight) Many() bool { return f.House || f.Foes >= multiFoes }
+// more next to the player, or of a monster house.
+func (f HandFight) Many() bool { return f.House || f.Near >= multiFoes }
