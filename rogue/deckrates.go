@@ -216,16 +216,27 @@ const (
 )
 
 // handScore is the score of the hand cards for the player of g by the
-// pool of r (DeckPool.Score, the HP and the gear counted): the same draws
-// for every hand, to compare them without luck.
+// pool of r (DeckPool.Score, the HP and the gear counted), the lesser of
+// against one enemy and against many: the same draws for every hand, to
+// compare them without luck.
 func (r *DeckRates) handScore(g *Game, cards []DeckCard) float64 {
 	hand := DeckHand{Cards: cards, Depth: g.Depth, MaxHP: g.MaxHP, Attack: g.Attack(), Defense: g.Defense(), Gear: true, HP: g.HP, Regen: g.regenRate()}
 	// The mean of deckRows rows of draws (Shougo 2026-12-07: with the HP
 	// carried, the order the fights come in counts; a row of 100 draws
 	// put a card of healing at 0.14 ± 0.04 fights, at half the HP).
-	t := 0.0
-	for k := range deckRows {
-		t += r.Pool.Score(hand, deckDraws, rand.New(rand.NewPCG(uint64(g.Depth), uint64(7+k))))
+	score := func(against int) float64 {
+		hand.Against = against
+		t := 0.0
+		for k := range deckRows {
+			t += r.Pool.Score(hand, deckDraws, rand.New(rand.NewPCG(uint64(g.Depth), uint64(7+k))))
+		}
+		return t / deckRows
 	}
-	return t / deckRows
+	// The lesser of the scores against one enemy and against many
+	// (Shougo 2026-12-08, b: a deck needs cards for both; the weaker side
+	// is what it lacks). With no fights of one, against all.
+	if len(r.Pool.near(g.Depth, AgainstOne)) == 0 || len(r.Pool.near(g.Depth, AgainstMany)) == 0 {
+		return score(AgainstAll)
+	}
+	return min(score(AgainstOne), score(AgainstMany))
 }

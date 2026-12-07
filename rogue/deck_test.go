@@ -269,3 +269,24 @@ func TestFightMany(t *testing.T) {
 		}
 	}
 }
+
+// TestHandScoreWeakSide: a hand is scored by the weaker of its sides,
+// against one and against many: a card for each beats two for one.
+func TestHandScoreWeakSide(t *testing.T) {
+	g, _ := roomGame(t, 3, 3)
+	g.Depth = 1
+	one := deckFight{ok: map[string]bool{"a": true}, depth: 1}
+	many := deckFight{ok: map[string]bool{"b": true}, depth: 1, many: true}
+	r := &DeckRates{Pool: &DeckPool{answers: map[string]int{}, fights: []deckFight{one, many}}}
+	a := DeckCard{Kinds: []string{"a"}, Uses: 1}
+	b := DeckCard{Kinds: []string{"b"}, Uses: 1}
+	both, two := r.handScore(g, []DeckCard{a, b}), r.handScore(g, []DeckCard{a, a})
+	if two != 0 || both <= two {
+		t.Errorf("a and b %v, two of a %v", both, two)
+	}
+	// With fights of one side only, against all.
+	r.Pool.fights = []deckFight{one}
+	if s := r.handScore(g, []DeckCard{a, a}); s == 0 {
+		t.Errorf("one side only: %v", s)
+	}
+}
