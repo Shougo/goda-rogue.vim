@@ -188,14 +188,14 @@ func deckRatesOf(id string) *DeckRates {
 func (r *DeckRates) deckValue(cards []DeckCard) float64 {
 	noneOne, noneMany := 1.0, 1.0
 	for _, c := range cards {
+		// (By the shares of the kinds it may be: draw.)
 		var one, many float64
-		for _, id := range c.Kinds {
-			one += r.One[id]
-			many += r.ManyRate[id]
+		for i, id := range c.Kinds {
+			one += c.share(i) * r.One[id]
+			many += c.share(i) * r.ManyRate[id]
 		}
-		n := float64(max(len(c.Kinds), 1))
-		noneOne *= math.Pow(1-min(one/n, 1), float64(c.Uses))
-		noneMany *= math.Pow(1-min(many/n, 1), float64(c.Uses))
+		noneOne *= math.Pow(1-min(one, 1), float64(c.Uses))
+		noneMany *= math.Pow(1-min(many, 1), float64(c.Uses))
 	}
 	return (1-r.Many)*(1-noneOne) + r.Many*(1-noneMany)
 }

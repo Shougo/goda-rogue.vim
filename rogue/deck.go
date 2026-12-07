@@ -26,6 +26,40 @@ const deckCap = 10
 type DeckCard struct {
 	Kinds []string
 	Uses  int
+	// Weights are how often each of Kinds comes on the floor
+	// (floorWeight): the card not known is drawn by them (none: alike).
+	Weights []int
+}
+
+// draw is a kind of the card c, drawn by its weights.
+func (c DeckCard) draw(rng *rand.Rand) string {
+	if len(c.Weights) != len(c.Kinds) {
+		return c.Kinds[rng.IntN(len(c.Kinds))]
+	}
+	total := 0
+	for _, w := range c.Weights {
+		total += w
+	}
+	n := rng.IntN(max(total, 1))
+	for i, w := range c.Weights {
+		if n < w {
+			return c.Kinds[i]
+		}
+		n -= w
+	}
+	return c.Kinds[len(c.Kinds)-1]
+}
+
+// share is the share of the kind i of the card c, by its weights.
+func (c DeckCard) share(i int) float64 {
+	if len(c.Weights) != len(c.Kinds) {
+		return 1 / float64(len(c.Kinds))
+	}
+	total := 0
+	for _, w := range c.Weights {
+		total += w
+	}
+	return float64(c.Weights[i]) / float64(max(total, 1))
 }
 
 // handCards are the cards of the items g's player carries, as the bot
@@ -160,10 +194,11 @@ func (p *DeckPool) play(hand DeckHand, fights []deckFight, rng *rand.Rand) int {
 		kind  string // "" while not known
 		kinds []string
 		uses  int
+		of    DeckCard
 	}
 	cards := make([]card, len(hand.Cards))
 	for i, c := range hand.Cards {
-		cards[i] = card{kinds: c.Kinds, uses: c.Uses}
+		cards[i] = card{kinds: c.Kinds, uses: c.Uses, of: c}
 		if len(c.Kinds) == 1 {
 			cards[i].kind = c.Kinds[0]
 		}
@@ -193,7 +228,7 @@ func (p *DeckPool) play(hand DeckHand, fights []deckFight, rng *rand.Rand) int {
 			if c.uses == 0 || c.kind != "" || !slices.ContainsFunc(c.kinds, func(id string) bool { return fight[id] }) {
 				continue
 			}
-			c.kind = c.kinds[rng.IntN(len(c.kinds))]
+			c.kind = c.of.draw(rng)
 			c.uses--
 			if fight[c.kind] {
 				answered = true

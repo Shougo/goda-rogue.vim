@@ -337,8 +337,10 @@ const deckScoreGain = 0.05
 // cardOf is the card of the item it (handCards).
 func (b *Bot) cardOf(g *Game, it *Item) DeckCard {
 	var ids []string
+	var weights []int
 	for _, def := range b.mayBe(g, it) {
 		ids = append(ids, def.ID)
+		weights = append(weights, floorWeight(g, def))
 	}
 	uses := 1
 	if it.Def.Category == CategoryStaff {
@@ -349,7 +351,7 @@ func (b *Bot) cardOf(g *Game, it *Item) DeckCard {
 			uses = unknownCharges
 		}
 	}
-	return DeckCard{ids, uses}
+	return DeckCard{ids, uses, weights}
 }
 
 // leaks notes the items the bot let fall since its last decision,

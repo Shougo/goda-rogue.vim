@@ -745,7 +745,7 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 	cost := b.itemCost(g, it, kinds)
 	switch it.Def.Category {
 	case CategoryGrass:
-		chance := meanOf(kinds, func(def *ItemDef) float64 { return drinkDeath(g, ms, def) })
+		chance := meanOf(g, kinds, func(def *ItemDef) float64 { return drinkDeath(g, ms, def) })
 		answers := []botAnswer{{cost, chance, it, commandDrink, nil, nil, false, ""}}
 		// A known grass that is better thrown.
 		if g.identified[it.Def.ID] {
@@ -755,7 +755,7 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 		}
 		return answers
 	case CategoryScroll:
-		chance := meanOf(kinds, func(def *ItemDef) float64 { return readDeath(g, ms, def) })
+		chance := meanOf(g, kinds, func(def *ItemDef) float64 { return readDeath(g, ms, def) })
 		answers := []botAnswer{{cost, chance, it, commandRead, nil, nil, false, ""}}
 		// A scroll of 聖域 put down: no enemy attacks the player on it
 		// (but one about to explode).
@@ -773,7 +773,7 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 			// Thrown, an empty staff does what its bolt does, if it
 			// hits (game: staffHits).
 			target, chance := b.best(throwAt(near), func(m *Monster) float64 {
-				return meanOf(kinds, func(def *ItemDef) float64 { return staffThrowDeath(g, ms, m, def) })
+				return meanOf(g, kinds, func(def *ItemDef) float64 { return staffThrowDeath(g, ms, m, def) })
 			})
 			if target == nil {
 				return nil
@@ -784,7 +784,7 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 		// At the enemy next to it on which it helps most, for what the
 		// staff may be.
 		target, chance := b.best(staffAt(near), func(m *Monster) float64 {
-			return meanOf(kinds, func(def *ItemDef) float64 { return waveDeath(g, ms, m, def) })
+			return meanOf(g, kinds, func(def *ItemDef) float64 { return waveDeath(g, ms, m, def) })
 		})
 		if target != nil {
 			answers = append(answers, botAnswer{cost, chance, it, commandWave, target, nil, false, ""})
@@ -1124,14 +1124,10 @@ func workOutKinds(g *Game, it *Item) (*ItemDef, int) {
 	return first, n
 }
 
-// meanPrice returns the mean price of kinds, as the bot values them: a
+// meanPrice returns the mean price of kinds (meanOf), as the bot values them: a
 // healing grass by how much of the max HP it heals (kindPrice).
 func (b *Bot) meanPrice(g *Game, kinds []*ItemDef) float64 {
-	t := 0.0
-	for _, def := range kinds {
-		t += b.kindPrice(g, def)
-	}
-	return t / float64(max(len(kinds), 1))
+	return meanOf(g, kinds, func(def *ItemDef) float64 { return b.kindPrice(g, def) })
 }
 
 // canSettle says whether a scroll of 聖域 put down at the feet of the

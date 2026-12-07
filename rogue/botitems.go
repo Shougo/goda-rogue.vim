@@ -5,13 +5,20 @@ import "slices"
 // What an item does to a fight, as the bots reckon: the chance that the
 // player dies fighting the enemies ms after a turn spent on the item.
 
-// meanOf returns the mean of f over the kinds an item may be.
-func meanOf(kinds []*ItemDef, f func(*ItemDef) float64) float64 {
-	t := 0.0
+// meanOf returns the mean of f over the kinds an item may be, each by how
+// often it comes on the floor (floorWeight; Shougo 2026-12-07: not all
+// alike, a scroll of 全滅 as likely as one of あかり).
+func meanOf(g *Game, kinds []*ItemDef, f func(*ItemDef) float64) float64 {
+	t, all := 0.0, 0.0
 	for _, def := range kinds {
-		t += f(def)
+		w := float64(floorWeight(g, def))
+		t += w * f(def)
+		all += w
 	}
-	return t / float64(max(len(kinds), 1))
+	if all == 0 {
+		return 0
+	}
+	return t / all
 }
 
 // best returns the monster of ms with the least chance, and the chance

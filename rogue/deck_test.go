@@ -32,24 +32,24 @@ func TestDeckScore(t *testing.T) {
 	}
 	// One card of one use, good for half the fights: 1 fight by half
 	// the draws, 0.5 on the mean.
-	if s := score(DeckCard{[]string{"warp"}, 1}); !near(s, 0.5) {
+	if s := score(DeckCard{Kinds: []string{"warp"}, Uses: 1}); !near(s, 0.5) {
 		t.Errorf("one escape: %v, want 0.5", s)
 	}
 	// A staff of sleep of 3 charges and one escape: more.
-	one := score(DeckCard{[]string{"warp"}, 1})
-	both := score(DeckCard{[]string{"warp"}, 1}, DeckCard{[]string{"sleep"}, 3})
+	one := score(DeckCard{Kinds: []string{"warp"}, Uses: 1})
+	both := score(DeckCard{Kinds: []string{"warp"}, Uses: 1}, DeckCard{Kinds: []string{"sleep"}, Uses: 3})
 	if both <= one+0.5 {
 		t.Errorf("escape and staff %v, escape alone %v", both, one)
 	}
 	// Two escapes of kinds answering the same fights: the second adds
 	// less than a card for the others.
-	twoEscapes := score(DeckCard{[]string{"warp"}, 1}, DeckCard{[]string{"lost"}, 1})
-	escapeSleep := score(DeckCard{[]string{"warp"}, 1}, DeckCard{[]string{"sleep"}, 1})
+	twoEscapes := score(DeckCard{Kinds: []string{"warp"}, Uses: 1}, DeckCard{Kinds: []string{"lost"}, Uses: 1})
+	escapeSleep := score(DeckCard{Kinds: []string{"warp"}, Uses: 1}, DeckCard{Kinds: []string{"sleep"}, Uses: 1})
 	if twoEscapes >= escapeSleep {
 		t.Errorf("two escapes %v, an escape and a sleep %v", twoEscapes, escapeSleep)
 	}
 	// Not known, it may be the escape or nothing: less than known.
-	if unknown := score(DeckCard{[]string{"warp", "nothing"}, 1}); unknown >= one || unknown <= 0 {
+	if unknown := score(DeckCard{Kinds: []string{"warp", "nothing"}, Uses: 1}); unknown >= one || unknown <= 0 {
 		t.Errorf("unknown %v, known %v", unknown, one)
 	}
 
@@ -60,7 +60,7 @@ func TestDeckScore(t *testing.T) {
 		}
 	}
 	p = NewDeckPool([]BotRun{{Hands: fights}})
-	hand := DeckHand{Cards: []DeckCard{{[]string{"warp"}, 1}}, Defense: 13, Gear: true}
+	hand := DeckHand{Cards: []DeckCard{{Kinds: []string{"warp"}, Uses: 1}}, Defense: 13, Gear: true}
 	if s := p.Score(hand, 4000, rng); !near(s, 3) {
 		// Half the fights cost nothing, the other half its one card:
 		// 1/(1/2) fights to the first of those, twice: 3 on the mean.
@@ -122,7 +122,7 @@ func TestJudgeReplay(t *testing.T) {
 // the fights are against many.
 func TestDeckValue(t *testing.T) {
 	r := &DeckRates{Many: 0.5, One: map[string]float64{"sleep": 0.6, "wipe": 0.3}, ManyRate: map[string]float64{"sleep": 0.1, "wipe": 0.7}}
-	sleep, wipe := DeckCard{[]string{"sleep"}, 1}, DeckCard{[]string{"wipe"}, 1}
+	sleep, wipe := DeckCard{Kinds: []string{"sleep"}, Uses: 1}, DeckCard{Kinds: []string{"wipe"}, Uses: 1}
 	two := r.deckValue([]DeckCard{sleep, sleep})
 	mixed := r.deckValue([]DeckCard{sleep, wipe})
 	if mixed <= two {
@@ -158,7 +158,7 @@ func TestDeckRatesPool(t *testing.T) {
 	if len(back.Pool.fights) != len(r.Pool.fights) {
 		t.Fatalf("%d fights read back of %d", len(back.Pool.fights), len(r.Pool.fights))
 	}
-	hand := DeckHand{Cards: []DeckCard{{[]string{"mutekisou"}, 1}, {[]string{"yakusou"}, 1}}, Depth: 10, MaxHP: 50, Attack: 10, Defense: 8, Gear: true}
+	hand := DeckHand{Cards: []DeckCard{{Kinds: []string{"mutekisou"}, Uses: 1}, {Kinds: []string{"yakusou"}, Uses: 1}}, Depth: 10, MaxHP: 50, Attack: 10, Defense: 8, Gear: true}
 	a := r.Pool.Score(hand, 500, rand.New(rand.NewPCG(1, 1)))
 	b := back.Pool.Score(hand, 500, rand.New(rand.NewPCG(1, 1)))
 	if a != b || a <= 0 {
@@ -181,5 +181,45 @@ func TestDeckLosses(t *testing.T) {
 	wave, throw := l[lossKey{staff, commandWave}], l[lossKey{staff, commandThrow}]
 	if l == nil || wave < 0 || throw <= wave || l[lossKey{nil, "move"}] != 0 {
 		t.Errorf("losses: waved %v, thrown %v, %v", wave, throw, l)
+	}
+}
+
+// TestDeckCardDraw: a card not known is drawn by how often each kind it
+// may be comes (Weights), and shares by them.
+func TestDeckCardDraw(t *testing.T) {
+	c := DeckCard{Kinds: []string{"common", "rare"}, Uses: 1, Weights: []int{9, 1}}
+	rng := rand.New(rand.NewPCG(1, 2))
+	rare := 0
+	for range 10000 {
+		if c.draw(rng) == "rare" {
+			rare++
+		}
+	}
+	if rare < 800 || rare > 1200 {
+		t.Errorf("rare drawn %d of 10000, want about 1000", rare)
+	}
+	if s := c.share(1); s != 0.1 {
+		t.Errorf("share of rare %v", s)
+	}
+	// No weights: alike.
+	if s := (DeckCard{Kinds: []string{"a", "b"}, Uses: 1}).share(0); s != 0.5 {
+		t.Errorf("share without weights %v", s)
+	}
+}
+
+// TestMeanOfWeighted: the mean over the kinds an item may be is by how
+// often each comes on the floor.
+func TestMeanOfWeighted(t *testing.T) {
+	g, _ := roomGame(t, 3, 3)
+	g.Depth = 5
+	kinds := []*ItemDef{g.Dungeon.Item("hozon"), g.Dungeon.Item("kaifukutsubo")}
+	m := meanOf(g, kinds, func(def *ItemDef) float64 {
+		if def.Effect == EffectHealPot {
+			return 1
+		}
+		return 0
+	})
+	if m != 0.25 {
+		t.Errorf("mean %v, want 0.25 (保存 3, 回復 1)", m)
 	}
 }
