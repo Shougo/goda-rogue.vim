@@ -1654,3 +1654,26 @@ func TestBotStruck(t *testing.T) {
 		t.Errorf("remembered after 3 turns: %v", struck(g))
 	}
 }
+
+// TestBotAway: a ghost of 冥 striking from the wall next to the player:
+// the bot has the answer of walking off the rock, where it must come out
+// to strike; in the middle of the room, none.
+func TestBotAway(t *testing.T) {
+	g, r := roomGame(t, 7, 5)
+	g.Player = Point{r.X, r.Y + 2}
+	m := place(g, kind("mei1"), Point{r.X - 1, r.Y + 2})
+	g.Turn = 10
+	g.hitPlayer(m)
+	b := NewBot(BotCareful, 1)
+	if !exposed(g, unanswered(g), g.Player) {
+		t.Fatal("not exposed by the wall")
+	}
+	a, ok := b.awayAnswer(g, b.threats(g))
+	if !ok || a.command != "move right" && a.command != "move upright" && a.command != "move downright" {
+		t.Fatalf("answer %+v, %v", a, ok)
+	}
+	g.Player = Point{r.X + 3, r.Y + 2}
+	if exposed(g, unanswered(g), g.Player) {
+		t.Error("exposed in the middle of the room")
+	}
+}

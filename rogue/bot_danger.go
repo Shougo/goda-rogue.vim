@@ -829,6 +829,9 @@ func (b *Bot) moveAnswers(g *Game, ms []*Monster) []botAnswer {
 			answers = append(answers, botAnswer{0, oneByOneDeath(g, ms, g.HP), nil, "move " + d, nil, nil, false, ""})
 		}
 	}
+	if a, ok := b.awayAnswer(g, ms); ok {
+		answers = append(answers, a)
+	}
 	if b.seesStairs(g) {
 		if step, dist, ok := b.route(g, func(p Point) bool { return b.stairs(g, p) }); ok && g.MonsterAt(step) == nil {
 			cost := 0.0
