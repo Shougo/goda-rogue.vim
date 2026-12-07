@@ -1511,6 +1511,10 @@ func TestKeptBase(t *testing.T) {
 	base := putAtFoot(g, "bokutou")
 	base.Pos = Point{r.X + 3, r.Y}
 	base.Known = true
+	// (Little room left: no weapon picked up for room's sake, roomyPick.)
+	for len(g.Inventory) <= g.Dungeon.Rules.Capacity-roomLeft {
+		carry(g, "yakusou", 0)
+	}
 	// No pot of synthesis: no base.
 	if wanted(g, base.Pos) {
 		t.Fatal("a base wanted without a pot")
@@ -1703,5 +1707,41 @@ func TestBotReadTrip(t *testing.T) {
 	g.Player = g.Stairs
 	if a, _ := b.identify(g); a != "inventory" {
 		t.Errorf("%s on the stairs, not reading", a)
+	}
+}
+
+// TestRoomyPick: with room left, the bots pick up a pot not known, a
+// bracelet, a weapon or a shield of no use to them, the first to go; a
+// pot not known is tried with what is of no use only, never food.
+func TestRoomyPick(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	pot := putAtFoot(g, "hozon")
+	pot.Pos = Point{r.X + 3, r.Y}
+	delete(g.identified, pot.Def.ID)
+	if !wanted(g, pot.Pos) {
+		t.Fatal("a pot not known left, with room")
+	}
+	for len(g.Inventory) <= g.Dungeon.Rules.Capacity-roomLeft {
+		carry(g, "onigiri", 0)
+	}
+	if wanted(g, pot.Pos) {
+		t.Error("a pot not known picked up, with little room")
+	}
+	g.Inventory = nil
+	carry(g, "hozon", 0)
+	carry(g, "onigiri", 0)
+	b := NewBot(BotCareful, 1)
+	if a, _ := b.probePot(g); a != "" {
+		t.Errorf("tried with food: %s", a)
+	}
+	sword := carry(g, "katana", 0)
+	sword.Equipped = true
+	spare := carry(g, "bokutou", 0)
+	spare.Known = true
+	if !useless(g, spare) {
+		t.Skip("the spare weapon of use")
+	}
+	if a, _ := b.probePot(g); a != "inventory" || b.plan[2].item != spare {
+		t.Errorf("not tried with the spare weapon: %s %+v", a, b.plan)
 	}
 }

@@ -325,8 +325,32 @@ func (b *Bot) pick(g *Game) (string, []string) {
 func wanted(g *Game, p Point) bool {
 	full := len(g.Inventory) >= g.Dungeon.Rules.Capacity
 	it, ok := g.ItemAt(p)
-	return ok && g.IsSeen(p) && p != g.Player && !it.ForSale && !it.Stuck && !g.NoPickup && !useless(g, it) &&
+	return ok && g.IsSeen(p) && p != g.Player && !it.ForSale && !it.Stuck && !g.NoPickup && (!useless(g, it) || roomyPick(g, it)) &&
 		(!full || it.Def.Category == CategoryMoney) && !keepersSpot(g, p)
+}
+
+// roomLeft is how much room in the inventory the bots keep, picking up
+// what they have no use for yet (roomyPick).
+const roomLeft = 4
+
+// roomyPick says whether the bots pick up it, of no use to them yet,
+// with roomLeft room or more in the inventory: a pot not known, a
+// bracelet, a weapon or a shield (Shougo 2026-12-07: with room on the
+// first floors, they left 0.44 pots a floor, 0.28 bracelets, 0.24
+// shields and 0.14 weapons, of the cave). A pot is tried (probePot);
+// all are the first to go when the inventory is full (worth nothing:
+// tidy, the trades).
+func roomyPick(g *Game, it *Item) bool {
+	if spoiled(it) || len(g.Inventory) > g.Dungeon.Rules.Capacity-roomLeft {
+		return false
+	}
+	switch it.Def.Category {
+	case CategoryPot:
+		return !g.identified[it.Def.ID]
+	case CategoryBracelet, CategoryWeapon, CategoryShield:
+		return true
+	}
+	return false
 }
 
 // keepersSpot says whether p is where a shopkeeper stands (its place):
@@ -515,7 +539,7 @@ func (b *Bot) walk(g *Game, goal func(Point) bool) (string, []string) {
 	// trap (an ally, following, stood on a heavy pot in the way out of a
 	// dead end: the bot waited 700 turns, till the wind; a bot dashed
 	// toward a scroll it had put down on a trap till it was lost).
-	if it, ok := g.ItemAt(p); ok && (it.ForSale || useless(g, it)) && g.MonsterAt(p) == nil && g.foundTrapAt(p) == nil {
+	if it, ok := g.ItemAt(p); ok && (it.ForSale || useless(g, it) && !roomyPick(g, it)) && g.MonsterAt(p) == nil && g.foundTrapAt(p) == nil {
 		return "dash", []string{directionName(p.Sub(g.Player))}
 	}
 	return "move", []string{directionName(p.Sub(g.Player))}

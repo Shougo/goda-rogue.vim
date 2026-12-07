@@ -1,6 +1,9 @@
 package rogue
 
-import "slices"
+import (
+	"math"
+	"slices"
+)
 
 // The bots and the pot of synthesis: nothing comes out of it, so a merge
 // takes five steps, one a turn, with no enemy in sight: the weapon (or
@@ -197,9 +200,9 @@ func keptPot(g *Game, it *Item) bool {
 	return g.identified[it.Def.ID] && (e == EffectSynthesis || isIncense(e))
 }
 
-// probePot puts the item the bot holds cheapest in a pot whose kind it
+// probePot puts an item the bot has no use for in a pot whose kind it
 // does not know, with no enemy in sight: putting in tells what a pot is,
-// as a player tries one. Not equipment, a pot nor an item it would miss.
+// as a player tries one.
 func (b *Bot) probePot(g *Game) (string, []string) {
 	if len(g.visibleEnemies()) > 0 || g.HP*2 < g.MaxHP {
 		return "", nil
@@ -210,14 +213,17 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 	if pot == nil {
 		return "", nil
 	}
+	// Only what it has no use for (Shougo 2026-12-07: of 60 runs of the
+	// cave, it put food in 25 times, and grasses, staffs and scrolls it
+	// would use): a weapon, a shield or a bracelet of no use picked up
+	// with room left (roomyPick), the cheapest.
 	var fuel *Item
-	low := float64(probeWorth)
+	low := math.Inf(1)
 	for _, it := range g.Inventory {
-		c := it.Def.Category
-		if it.ForSale || it.Equipped || c == CategoryPot || c == CategoryWeapon || c == CategoryShield || c == CategoryBracelet {
+		if it.ForSale || it.Equipped || it.Def.Category == CategoryPot || !useless(g, it) {
 			continue
 		}
-		if w := b.worth(g, it, false); w < low {
+		if w := float64(price(it)); w < low {
 			fuel, low = it, w
 		}
 	}
@@ -226,10 +232,6 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 	}
 	return b.putIn(pot, fuel)
 }
-
-// probeWorth is the most an item put in a pot to try it is worth to the
-// bot.
-const probeWorth = 100
 
 // breakPot throws pot at a wall next to the player, facing one first
 // (facing costs no turn); with no wall next to it, ahead.
