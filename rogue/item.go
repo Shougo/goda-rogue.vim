@@ -1030,7 +1030,11 @@ func (g *Game) braceletStrength() int {
 // Attack is the attack of the player: its level and strength, and its
 // weapon (as Shiren 6: weapon x (0.75 + strength / 32)).
 func (g *Game) Attack() int {
-	s := g.CurrentStrength()
+	return g.attackWith(g.CurrentStrength())
+}
+
+// attackWith is the attack of the player with the strength s.
+func (g *Game) attackWith(s int) int {
 	a := playerAttack(g.PlayerLevel, s)
 	if w := g.equipped(CategoryWeapon); w != nil {
 		a += int(float64(w.Strength()) * (0.75 + float64(s)/32))

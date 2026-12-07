@@ -645,6 +645,7 @@ func printHands(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotR
 	}
 	printDecks(w, d, rs)
 	printBigHouses(w, d, rs)
+	printWeaker(w, rs)
 }
 
 // printDecks prints how the score of the deck carried on arriving on a
@@ -987,4 +988,47 @@ func printBigHouses(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
 	}
 	fmt.Fprintln(w, "\nbig monster houses: died on them\tby a scroll for the whole room: known\tnot identified\tnone\tby what it did: read one\twalked round only\tboth\tneither")
 	fmt.Fprintf(w, "floors\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", rate(byCard[0]), rate(byCard[1]), rate(byCard[2]), rate(byDid[0]), rate(byDid[1]), rate(byDid[2]), rate(byDid[3]))
+}
+
+// printWeaker prints, by bands of 10 floors, the mean score of the deck
+// carried on arriving (with the HP and the gear), and with 1 and 3 less
+// strength (BotFloor.Weaker): what a monster lowering the strength takes
+// away (Shougo 2026-12-07).
+func printWeaker(w io.Writer, rs []rogue.BotRun) {
+	pool := rogue.NewDeckPool(rs)
+	type band struct {
+		floors   int
+		strength float64
+		score    [3]float64
+	}
+	bands := map[int]*band{}
+	most := 0
+	for _, r := range rs {
+		for _, f := range r.Floors {
+			k := (f.Depth - 1) / 10
+			most = max(most, k)
+			b := bands[k]
+			if b == nil {
+				b = &band{}
+				bands[k] = b
+			}
+			b.floors++
+			b.strength += float64(f.Strength)
+			for i, attack := range []int{f.Attack, f.Weaker[0], f.Weaker[1]} {
+				hand := rogue.DeckHand{Cards: f.Hand, Depth: f.Depth, MaxHP: f.MaxHP, Attack: attack, Defense: f.Defense, Gear: true}
+				// (The same draws for the three.)
+				b.score[i] += pool.Score(hand, 300, rand.New(rand.NewPCG(uint64(f.Depth), 9)))
+			}
+		}
+	}
+	fmt.Fprintln(w, "\nfloors\tstrength (mean)\tscore on arriving\twith 1 less strength\twith 3 less")
+	for k := 0; k <= most; k++ {
+		b := bands[k]
+		if b == nil {
+			continue
+		}
+		n := float64(b.floors)
+		fmt.Fprintf(w, "%d-%dF\t%.1f\t%.2f\t%.2f (%+.2f)\t%.2f (%+.2f)\n", 10*k+1, 10*k+10, b.strength/n, b.score[0]/n,
+			b.score[1]/n, (b.score[1]-b.score[0])/n, b.score[2]/n, (b.score[2]-b.score[0])/n)
+	}
 }

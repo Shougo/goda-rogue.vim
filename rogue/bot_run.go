@@ -60,6 +60,11 @@ type BotFloor struct {
 	// Detours steps round the monsters asleep (leaveBigHouse).
 	BigHouse           bool
 	RoomReads, Detours int
+	// Strength is the player's on arriving, and Weaker the attack with
+	// 1 and 3 less of it (Shougo 2026-12-07: the score of the deck with
+	// them tells what a monster lowering it takes away).
+	Strength int
+	Weaker   [2]int
 }
 
 // newBotFloor returns the floor g is on, as the player arrives.
@@ -76,6 +81,8 @@ func newBotFloor(g *Game) BotFloor {
 func (b *Bot) arriving(g *Game) BotFloor {
 	f := newBotFloor(g)
 	f.BigHouse = g.House >= 0 && g.Level.big()
+	s := g.CurrentStrength()
+	f.Strength, f.Weaker = s, [2]int{g.attackWith(s - 1), g.attackWith(s - 3)}
 	if b.Hands {
 		f.Hand = b.handCards(g)
 	}
