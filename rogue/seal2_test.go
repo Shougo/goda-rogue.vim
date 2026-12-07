@@ -95,7 +95,22 @@ func TestSealDig(t *testing.T) {
 	if n := -it.Upgrade; n < 25 || n > 80 {
 		t.Errorf("lowered %d times of 1000", n)
 	}
+	// A pillar breaks to any blow: it wears nothing.
+	g.Level.set(p, TileRock)
+	if g.Level.Hidden == nil {
+		g.Level.Hidden = map[Point]*Hidden{}
+	}
+	g.Dungeon = withSealStrength(g.Dungeon, "掘", CategoryWeapon, 100)
+	it.Upgrade = 0
+	g.Level.Hidden[p] = &Hidden{Kind: HiddenPillar}
+	if err := g.Do("attack", nil); err != nil {
+		t.Fatal(err)
+	}
+	if g.Level.At(p) == TileRock || it.Upgrade != 0 {
+		t.Errorf("pillar: tile %v, upgrade %d: %q", g.Level.At(p), it.Upgrade, g.Message)
+	}
 	// No attack left: no dig.
+	it.Upgrade = -100
 	g.Level.set(p, TileRock)
 	if err := g.Do("attack", nil); err != nil {
 		t.Fatal(err)

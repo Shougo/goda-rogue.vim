@@ -1153,14 +1153,16 @@ func (g *Game) digAhead(d Point) bool {
 	if w == nil {
 		return false
 	}
+	// A pillar or a sparkling wall breaks to any blow, bare hands too:
+	// it wears nothing (Shougo 2026-12-07).
+	if g.breakHidden(p) {
+		return true
+	}
 	if w.Strength() <= 0 {
 		g.sayf("%sでは壁を掘れない。", g.Name(w))
 		return true
 	}
 	defer g.wearDigging(w)
-	if g.breakHidden(p) {
-		return true
-	}
 	if d.X != 0 && d.Y != 0 && !g.clearFrom(g.Player, d) {
 		// Diagonally past a corner: the tile beside first, as the staff.
 		side := g.Player.Add(Point{d.X, 0})
