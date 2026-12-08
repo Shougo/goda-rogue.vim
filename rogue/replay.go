@@ -560,37 +560,7 @@ func newRecorder(path string, g *Game, from *Replay) (*Recorder, error) {
 	}
 	r := &Recorder{Path: path, f: f}
 	var b strings.Builder
-	fmt.Fprintf(&b, "# goda-rogue replay\n")
-	fmt.Fprintf(&b, "format\t%d\n", ReplayFormat)
-	fmt.Fprintf(&b, "dungeon\t%s\n", g.Dungeon.ID)
-	fmt.Fprintf(&b, "hash\t%s\n", g.Dungeon.Hash)
-	fmt.Fprintf(&b, "seed\t%s\n", g.Seed)
-	fmt.Fprintf(&b, "started\t%s\n", g.Started.Format(time.RFC3339))
-	fmt.Fprintf(&b, "version\t%s\n", Version)
-	if rev := revision(); rev != "" {
-		fmt.Fprintf(&b, "revision\t%s\n", rev)
-	}
-	if g.DebugMode {
-		b.WriteString("debug\t1\n")
-	}
-	if c := g.Dungeon.course; c != nil {
-		fmt.Fprintf(&b, "course\t%s\n", quoteCourse(c))
-	}
-	if c := g.Challenge; c != nil {
-		fmt.Fprintf(&b, "challenge\t%s\t%s\t%s\n", cell(c.ID), cell(c.Name), cell(c.Spec))
-	}
-	if p := g.Problem; p != nil {
-		// (The problem as it was: the file may change.)
-		fmt.Fprintf(&b, "problem\t%s\t%s\n", cell(p.Set), cell(p.Name))
-		fmt.Fprintf(&b, "problem_text\t%s\n", strconv.Quote(p.Text))
-	}
-	if from != nil {
-		fmt.Fprintf(&b, "continued\t%d\n", len(from.Actions))
-	}
-	if g.Retry > 0 {
-		fmt.Fprintf(&b, "retry\t%d\n", g.Retry)
-	}
-	b.WriteString("---\n")
+	writeReplayHeader(&b, g, from)
 	if from != nil {
 		// The run it goes on from, to replay it whole.
 		writeEvents(&b, from.Events)
@@ -605,6 +575,42 @@ func newRecorder(path string, g *Game, from *Replay) (*Recorder, error) {
 		return nil, err
 	}
 	return r, nil
+}
+
+// writeReplayHeader writes the header of the replay file of the game g
+// (going on from the replay from, if not nil), to its "---".
+func writeReplayHeader(b *strings.Builder, g *Game, from *Replay) {
+	fmt.Fprintf(b, "# goda-rogue replay\n")
+	fmt.Fprintf(b, "format\t%d\n", ReplayFormat)
+	fmt.Fprintf(b, "dungeon\t%s\n", g.Dungeon.ID)
+	fmt.Fprintf(b, "hash\t%s\n", g.Dungeon.Hash)
+	fmt.Fprintf(b, "seed\t%s\n", g.Seed)
+	fmt.Fprintf(b, "started\t%s\n", g.Started.Format(time.RFC3339))
+	fmt.Fprintf(b, "version\t%s\n", Version)
+	if rev := revision(); rev != "" {
+		fmt.Fprintf(b, "revision\t%s\n", rev)
+	}
+	if g.DebugMode {
+		b.WriteString("debug\t1\n")
+	}
+	if c := g.Dungeon.course; c != nil {
+		fmt.Fprintf(b, "course\t%s\n", quoteCourse(c))
+	}
+	if c := g.Challenge; c != nil {
+		fmt.Fprintf(b, "challenge\t%s\t%s\t%s\n", cell(c.ID), cell(c.Name), cell(c.Spec))
+	}
+	if p := g.Problem; p != nil {
+		// (The problem as it was: the file may change.)
+		fmt.Fprintf(b, "problem\t%s\t%s\n", cell(p.Set), cell(p.Name))
+		fmt.Fprintf(b, "problem_text\t%s\n", strconv.Quote(p.Text))
+	}
+	if from != nil {
+		fmt.Fprintf(b, "continued\t%d\n", len(from.Actions))
+	}
+	if g.Retry > 0 {
+		fmt.Fprintf(b, "retry\t%d\n", g.Retry)
+	}
+	b.WriteString("---\n")
 }
 
 // AppendRecorder goes on writing the replay file path (a resumed run).

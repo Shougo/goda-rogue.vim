@@ -2,8 +2,11 @@ package rogue
 
 import (
 	"bytes"
+	"fmt"
+	"io"
 	"math/rand/v2"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -311,5 +314,60 @@ func TestRLEnvFoodReward(t *testing.T) {
 	}
 	if e.Total.Food != 0.4 {
 		t.Errorf("total: %v", e.Total.Food)
+	}
+}
+
+// A run recorded replays as a replay file of the game: the same events
+// (checked by Replay.Play), the same end; eating too.
+func TestRLEnvReplay(t *testing.T) {
+	d := rlCourse(t)
+	c := DefaultRLConfig
+	c.Record = true
+	e, _ := NewRLEnv(d, c)
+	ate := false
+	for k := 0; k < 40 && !ate; k++ {
+		e.Reset(fmt.Sprint("replay", k))
+		rng := rand.New(rand.NewPCG(uint64(k), 4))
+		for range 3000 {
+			m := e.Mask()
+			a := RLRandom(rng, m)
+			if m&(1<<rlEat) != 0 {
+				a, ate = rlEat, true
+			}
+			_, done, _, err := e.Step(a)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if done {
+				break
+			}
+		}
+		if k > 0 && !ate {
+			continue
+		}
+		var b strings.Builder
+		if err := e.WriteReplay(&b); err != nil {
+			t.Fatal(err)
+		}
+		rp, err := ParseReplay(strings.NewReader(b.String()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		base, _ := LoadBuiltin("gogo")
+		g, err := rp.Play(base, len(rp.Actions))
+		if err != nil {
+			t.Fatalf("%s: %v", e.Game.Seed, err)
+		}
+		if g.Turn != e.Game.Turn || g.Depth != e.Game.Depth || g.Over != e.Game.Over || g.Player != e.Game.Player {
+			t.Errorf("%s: replayed turn %d depth %d %q at %v, played turn %d depth %d %q at %v", e.Game.Seed,
+				g.Turn, g.Depth, g.Over, g.Player, e.Game.Turn, e.Game.Depth, e.Game.Over, e.Game.Player)
+		}
+	}
+	if !ate {
+		t.Error("no run ate")
+	}
+	e.Config.Record = false
+	if err := e.WriteReplay(io.Discard); err == nil {
+		t.Error("a replay not recorded")
 	}
 }

@@ -20,5 +20,11 @@ python3 rl/train.py --rlenv ./rlenv --algo maskable --steps 1000000 --out runs/m
   those of `go run ./cmd/rlenv -baseline random,masked,careful`:
   `eval.csv` and `train.csv` in `--out`.
 
+- `play.py`: plays a model trained by `train.py` on the runs of the seed
+  `rl` and keeps their replays (`--out`: `replays/<seed>.replay` and
+  `runs.tsv`, a line a run: how it ended, the steps on its last floor and
+  the action it did most there). Watch one in Vim with
+  `:call goda_rogue#replay('<the replay>')`.
+
 The attack of rlenv faces the enemy next to the player, if one is: a player
 turns first, and a step toward an enemy is no attack.

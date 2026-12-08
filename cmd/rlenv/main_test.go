@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -71,5 +73,35 @@ func TestServe(t *testing.T) {
 	}
 	if !strings.Contains(lines[7], `"error"`) {
 		t.Errorf("one action for two runs: %s", lines[7])
+	}
+}
+
+// With replays, a run over is written there, its path in final; it reads
+// as a replay.
+func TestServeReplays(t *testing.T) {
+	dir := t.TempDir()
+	in := `{"cmd":"reset","n":1,"seed":"r","max_steps":3,"replays":` + strconv.Quote(dir) + "}\n" +
+		strings.Repeat(`{"cmd":"step","actions":[9]}`+"\n", 3)
+	var out bytes.Buffer
+	if err := serve(strings.NewReader(in), &out); err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	var a struct {
+		Results []result `json:"results"`
+	}
+	if err := json.Unmarshal([]byte(lines[3]), &a); err != nil {
+		t.Fatal(err)
+	}
+	f := a.Results[0].Final
+	if f == nil || f.Replay != filepath.Join(dir, runSeed("r", 0)+".replay") {
+		t.Fatalf("final: %+v", f)
+	}
+	rp, err := rogue.ReadReplay(f.Replay)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rp.Seed != runSeed("r", 0) || len(rp.Actions) != 3 {
+		t.Errorf("the replay: seed %s, %d actions", rp.Seed, len(rp.Actions))
 	}
 }

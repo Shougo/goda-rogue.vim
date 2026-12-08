@@ -8,7 +8,7 @@
 //	{"cmd":"reset","dungeon":"gogo","course":"5f","seed":"rl","n":8,
 //	 "view":21,"visible":false,"max_steps":3000,
 //	 "reward":{"floor":1,"clear":1,"death":-1,"stairs":0,"food":0},
-//	 "food_limit":3}
+//	 "food_limit":3,"replays":""}
 //	{"cmd":"step","actions":[0,8,...]}
 //
 // reset starts n runs side by side (all but cmd may be left out: as
@@ -19,7 +19,9 @@
 // max_steps (truncated), and the next observation. A run over begins
 // another at once (the next seed): its answer has the end of the run
 // (final, with its last observation) and the first observation of the
-// next.
+// next. With replays, a directory, each run over is written there as a
+// replay file (<seed>.replay, its path in final): goda_rogue#replay()
+// plays it in Vim.
 //
 // An observation is the grid around the player, its channels by rows by
 // columns, view by view, a byte each, in base64; the stats; the mask of
@@ -46,6 +48,7 @@ import (
 	"maps"
 	"math/rand/v2"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -115,6 +118,7 @@ type request struct {
 	Visible   bool            `json:"visible"`
 	MaxSteps  *int            `json:"max_steps"`
 	FoodLimit *int            `json:"food_limit"`
+	Replays   string          `json:"replays"`
 	Reward    *rogue.RLReward `json:"reward"`
 	Actions   []int           `json:"actions"`
 }
@@ -138,6 +142,8 @@ type final struct {
 	Turns     int            `json:"turns"`
 	Total     rogue.RLReward `json:"total"`
 	Truncated bool           `json:"truncated"`
+	// Replay is the replay file of the run, with replays.
+	Replay string `json:"replay,omitempty"`
 	// Obs is the last observation of the run (a learner cut at
 	// max_steps reckons from it what was still to come).
 	Obs *observation `json:"obs"`
@@ -162,6 +168,8 @@ type server struct {
 	seed  string
 	next  int
 	bufs  [][]byte
+	// replays is the directory of the replays of the runs, if any.
+	replays string
 }
 
 func (s *server) start(i int) {
@@ -191,6 +199,12 @@ func (s *server) reset(r request) (any, error) {
 	if r.FoodLimit != nil {
 		c.FoodLimit = *r.FoodLimit
 	}
+	if r.Replays != "" {
+		if err := os.MkdirAll(r.Replays, 0o755); err != nil {
+			return nil, err
+		}
+		c.Record = true
+	}
 	id, course := "gogo", "5f"
 	if r.Dungeon != "" {
 		id = r.Dungeon
@@ -203,7 +217,7 @@ func (s *server) reset(r request) (any, error) {
 		return nil, err
 	}
 	n := max(r.N, 1)
-	*s = server{envs: make([]*rogue.RLEnv, n), seeds: make([]string, n), seed: r.Seed, bufs: make([][]byte, n)}
+	*s = server{envs: make([]*rogue.RLEnv, n), seeds: make([]string, n), seed: r.Seed, bufs: make([][]byte, n), replays: r.Replays}
 	if s.seed == "" {
 		s.seed = "rl"
 	}
@@ -242,6 +256,14 @@ func (s *server) step(r request) (any, error) {
 			if done || truncated {
 				g := e.Game
 				rs[i].Final = &final{Seed: s.seeds[i], Depth: g.Depth, Deepest: e.Deepest(), Cleared: g.Cleared, Over: g.Over, Steps: e.Steps, Turns: g.Turn, Total: e.Total, Truncated: truncated}
+				if s.replays != "" {
+					path := filepath.Join(s.replays, s.seeds[i]+".replay")
+					if err := writeReplay(e, path); err != nil {
+						errs[i] = err
+						return
+					}
+					rs[i].Final.Replay = path
+				}
 			}
 		})
 	}
@@ -327,6 +349,19 @@ func (o observation) append(b []byte) []byte {
 
 // MarshalJSON is o in JSON.
 func (o observation) MarshalJSON() ([]byte, error) { return o.append(nil), nil }
+
+// writeReplay writes the replay of the run of e to path.
+func writeReplay(e *rogue.RLEnv, path string) error {
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	if err := e.WriteReplay(f); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
+}
 
 // serve answers the requests of in on out, until in ends.
 func serve(in io.Reader, out io.Writer) error {

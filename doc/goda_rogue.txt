@@ -1887,7 +1887,8 @@ of the floor, or only what the player knows (visible), in the same shape.
 To compare learners with random players and a bot on the same seeds: >
 	go run ./cmd/rlenv -baseline random,masked,careful -runs 100
 <	-bench times the steps without the pipe.  rl/ has learners over it
-(Python, Stable-Baselines3): see rl/README.md.
+(Python, Stable-Baselines3): see rl/README.md.  The runs of rlenv can be
+kept as replays, to watch with |goda_rogue#replay()|.
 
 ==============================================================================
 MINI-MAP                                                 *goda-rogue-mini-map*

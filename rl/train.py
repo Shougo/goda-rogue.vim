@@ -108,10 +108,10 @@ class Measure(BaseCallback):
         self.start = time.time()
         os.makedirs(args.out, exist_ok=True)
         self.train = open(os.path.join(args.out, "train.csv"), "w", newline="")
-        self.tw = csv.writer(self.train)
+        self.tw = csv.writer(self.train, lineterminator="\n")
         self.tw.writerow(["timesteps", "seed", "deepest", "cleared", "truncated", "steps", "over"])
         self.eval = open(os.path.join(args.out, "eval.csv"), "w", newline="")
-        self.ew = csv.writer(self.eval)
+        self.ew = csv.writer(self.eval, lineterminator="\n")
         self.ew.writerow(["timesteps", "seconds", "mean_depth", "cleared", "died", "cut", "mean_steps", "depths", "causes"])
 
     def _on_step(self):

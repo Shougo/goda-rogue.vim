@@ -2,8 +2,11 @@ package rogue
 
 import (
 	"fmt"
+	"io"
 	"math/rand/v2"
 	"slices"
+	"strings"
+	"time"
 )
 
 // RLEnv is a run of the game as an environment for reinforcement
@@ -27,6 +30,9 @@ type RLEnv struct {
 	potential float64
 	// foods is how many foods earned the reward Food in the run.
 	foods int
+	// replay is the replay of the run so far, with Config.Record: its
+	// header, the events of its start, its actions (as a replay file).
+	replay strings.Builder
 }
 
 // RLConfig is what an RLEnv shows and rewards.
@@ -42,6 +48,8 @@ type RLConfig struct {
 	MaxSteps int
 	// FoodLimit is how many foods picked up a run earn the reward Food.
 	FoodLimit int
+	// Record keeps the replay of the run (WriteReplay).
+	Record bool
 	// Reward weighs the rewards.
 	Reward RLReward
 }
@@ -164,6 +172,40 @@ func (e *RLEnv) Reset(seed string) {
 	e.Game = NewGame(e.Dungeon, seed)
 	e.Steps, e.Total, e.deepest, e.foods = 0, RLReward{}, e.Game.Depth, 0
 	e.potential = e.stairsPotential()
+	e.replay.Reset()
+	events := e.Game.takeEvents()
+	if e.Config.Record {
+		writeReplayHeader(&e.replay, e.Game, nil)
+		writeEvents(&e.replay, e.Game.publicEvents(events))
+	}
+}
+
+// do does the action of the game (Game.Do), and keeps it in the replay
+// with Config.Record. (The events are taken either way: they would pile
+// up all the run.)
+func (e *RLEnv) do(action string, args ...string) error {
+	g := e.Game
+	records := g.Records(action)
+	if err := g.Do(action, args); err != nil {
+		return err
+	}
+	events := g.takeEvents()
+	if e.Config.Record && records {
+		// (The play time: a step a tenth of a second, the turns of a
+		// replay as it is watched.)
+		writeAction(&e.replay, time.Duration(e.Steps)*100*time.Millisecond, action, args, g.publicEvents(events))
+	}
+	return nil
+}
+
+// WriteReplay writes the replay of the run so far (Config.Record), a
+// replay file as the game's: goda_rogue#replay() plays it in Vim.
+func (e *RLEnv) WriteReplay(w io.Writer) error {
+	if !e.Config.Record {
+		return fmt.Errorf("rlenv: the run is not recorded")
+	}
+	_, err := io.WriteString(w, e.replay.String())
+	return err
 }
 
 // Step plays the action a (of RLActions) and returns its reward, whether
@@ -178,19 +220,19 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 	depth, foods := g.Depth, len(rlFoods(g))
 	switch {
 	case a >= 0 && a < len(clockwise):
-		err = g.Do("move", []string{clockwise[a]})
+		err = e.do("move", clockwise[a])
 	case a == rlAttack:
-		if err = g.Do("turn", nil); err == nil {
-			err = g.Do("attack", nil)
+		if err = e.do("turn"); err == nil {
+			err = e.do("attack")
 		}
 	case a == rlWait:
-		err = g.Do("wait", nil)
+		err = e.do("wait")
 	case a == rlStairs:
-		err = g.Do("stairs", nil)
+		err = e.do("stairs")
 	case a == rlPickup:
-		err = g.Do("pickup", nil)
+		err = e.do("pickup")
 	case a == rlEat:
-		e.eat()
+		err = e.eat()
 	default:
 		return r, false, false, fmt.Errorf("rlenv: no action %d", a)
 	}
@@ -198,7 +240,7 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 		return r, false, false, err
 	}
 	for i := 0; g.Prompt != nil && g.Over == "" && i < 4; i++ {
-		if err := g.Do("cancel", nil); err != nil {
+		if err := e.do("cancel"); err != nil {
 			return r, false, false, err
 		}
 	}
@@ -272,19 +314,28 @@ func rlFoods(g *Game) []*Item {
 	return keepOnigiri(foods)
 }
 
-// eat eats the first of rlFoods, as choosing it in the inventory and then
-// 食べる does (nothing without one).
-func (e *RLEnv) eat() {
+// eat eats the first of rlFoods as the player does, so that a replay has
+// it: the inventory, the food, 食べる (nothing without one).
+func (e *RLEnv) eat() error {
 	g := e.Game
 	foods := rlFoods(g)
 	if len(foods) == 0 {
-		return
+		return nil
 	}
-	g.beginAction()
-	g.Prompt = nil
-	if g.doCarried(slices.Index(g.Inventory, foods[0]), commandEat) {
-		g.endTurn(false)
+	if err := e.do("inventory"); err != nil || g.Prompt == nil {
+		return err
 	}
+	i := slices.Index(g.Prompt.items, slices.Index(g.Inventory, foods[0]))
+	if i < 0 {
+		return e.do("cancel")
+	}
+	if err := e.do("choose", fmt.Sprint(i)); err != nil || g.Prompt == nil {
+		return err
+	}
+	if i = slices.Index(g.Prompt.Choices, commandEat); i < 0 {
+		return e.do("cancel")
+	}
+	return e.do("choose", fmt.Sprint(i))
 }
 
 // Observe appends to buf the floor around the player: RLChannels by
