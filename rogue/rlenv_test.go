@@ -371,3 +371,38 @@ func TestRLEnvReplay(t *testing.T) {
 		t.Error("a replay not recorded")
 	}
 }
+
+// The first step of the way to the stairs: following it walks there, a
+// step shorter each time.
+func TestRLEnvStairsStep(t *testing.T) {
+	e, _ := NewRLEnv(rlCourse(t), DefaultRLConfig)
+	e.Reset("way")
+	g := e.Game
+	g.Monsters = nil
+	at := slices.Index(RLStats, "stairs_step_dx")
+	s := e.Stats(nil)
+	walk := int(s[at+2])
+	if walk <= 0 || len(s) != len(RLStats) {
+		t.Fatalf("the walk %d, %d stats", walk, len(s))
+	}
+	for walk > 0 {
+		step := Point{int(s[at]), int(s[at+1])}
+		a := slices.IndexFunc(clockwise, func(n string) bool { return Directions[n] == step })
+		if a < 0 {
+			t.Fatalf("no step at %v, %d from the stairs", g.Player, walk)
+		}
+		g.Monsters = nil
+		if _, done, _, err := e.Step(a); err != nil || done {
+			t.Fatalf("stepping: %v %v", done, err)
+		}
+		g.Monsters = nil
+		s = e.Stats(nil)
+		if int(s[at+2]) != walk-1 {
+			t.Fatalf("at %v the walk %v, want %d", g.Player, s[at+2], walk-1)
+		}
+		walk--
+	}
+	if g.Player != g.Stairs || s[at] != 0 || s[at+1] != 0 {
+		t.Errorf("at %v, the stairs %v, step %v", g.Player, g.Stairs, s[at:at+2])
+	}
+}

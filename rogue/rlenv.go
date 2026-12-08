@@ -157,6 +157,13 @@ var RLStats = []string{
 	// way to the nearest of them on foot (0 without one): the grid shows
 	// a part of the floor only (Shougo 2026-12-08).
 	"food_known", "food_dx", "food_dy",
+	// stairs_step_dx and stairs_step_dy: the first step of the way to the
+	// stairs on foot, stairs_walk its length (0 when the stairs are not
+	// known or not reached on foot): stairs_dx and stairs_dy are as the
+	// crow flies, and the learners went to and fro where the way goes
+	// round (Shougo 2026-12-09). With Visible, once the stairs are seen,
+	// over all the floor, as the shaping Stairs.
+	"stairs_step_dx", "stairs_step_dy", "stairs_walk",
 }
 
 // NewRLEnv returns an environment of d (a course of it, or all of it).
@@ -445,7 +452,7 @@ func (e *RLEnv) Stats(buf []float64) []float64 {
 	if food != nil {
 		fdx, fdy = float64(food.Pos.X-g.Player.X), float64(food.Pos.Y-g.Player.Y)
 	}
-	return append(buf,
+	buf = append(buf,
 		float64(g.Depth), float64(e.Dungeon.Floors), float64(g.HP), float64(g.MaxHP), float64(g.PlayerLevel),
 		float64(g.Strength), float64(g.MaxStrength), float64(g.Fullness), float64(g.MaxFullness),
 		float64(g.Attack()), float64(g.Defense()), float64(g.Gold), float64(len(g.Inventory)), float64(g.Dungeon.Rules.Capacity),
@@ -454,6 +461,40 @@ func (e *RLEnv) Stats(buf []float64) []float64 {
 		float64(len(rlFoods(g))),
 		flag(food != nil), fdx, fdy,
 	)
+	step, walk := e.stairsStep(known)
+	return append(buf, float64(step.X), float64(step.Y), float64(walk))
+}
+
+// stairsStep returns the first step of the way to the stairs on foot,
+// and its length; none when the stairs are not known (known) or not
+// reached. A step the player can take first (not into a monster), in
+// the order of clockwise.
+func (e *RLEnv) stairsStep(known bool) (Point, int) {
+	g := e.Game
+	i, ok := g.index(g.Player)
+	if !known || !ok {
+		return Point{}, 0
+	}
+	dist := g.distances(g.Stairs, false)
+	d := dist[i]
+	if d <= 0 {
+		return Point{}, 0
+	}
+	var blocked Point
+	for _, name := range clockwise {
+		step := Directions[name]
+		j, ok := g.index(g.Player.Add(step))
+		if !ok || dist[j] != d-1 {
+			continue
+		}
+		if g.canStep(step) {
+			return step, d
+		}
+		if blocked == (Point{}) {
+			blocked = step
+		}
+	}
+	return blocked, d
 }
 
 // nearestFood returns the food lying nearest to the player on foot (not
