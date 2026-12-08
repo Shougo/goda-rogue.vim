@@ -190,6 +190,10 @@ func deckRatesOf(id string) *DeckRates {
 	return r
 }
 
+// BuiltinDeckRates returns the rates of the deck of the built-in dungeon
+// id (deckrates/), or of its base, the nearest; nil for none.
+func BuiltinDeckRates(id string) *DeckRates { return deckRatesOf(id) }
+
 // deckValue is the value of a hand (its cards, by the kinds each may be
 // and its uses) by the rates r: the chance that a card of it answers a
 // fight against one or two, and against many, by the shares of the two

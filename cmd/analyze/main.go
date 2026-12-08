@@ -42,6 +42,7 @@ func main() {
 	deckUse := flag.Bool("deckuse", false, "the bots answer a danger with the item that costs the score of the deck least (Bot.DeckUse), not the cheapest by price")
 	deckTrade := flag.Bool("decktrade", false, "the bots trade cards for cards on the floor by the value of the deck (Bot.DeckTrade), not by their prices")
 	rates := flag.String("rates", "", "with -hands, write the rates of the deck of the runs (rogue.DeckRates) to the file: rogue/deckrates/<dungeon>.tsv for the bots to use")
+	ground := flag.Bool("ground", false, "with -hands, print how the scores of the hands on arriving on a floor tell the deaths on it (by the rates of the deck of the dungeon, written from other runs), instead")
 	hands := flag.Bool("hands", false, "print, for each item a bot may use in a fight, the fights with a danger it would have answered had the bot held it known, and the deaths it would have saved (Bot.Hands), instead of the summary")
 	blows := flag.Bool("blows", false, "print, for each floor, the player on arriving and the blows to kill its monsters and to be killed by them, instead of the summary")
 	judge := flag.String("judge", "", "a replay file: print the fights with a danger of its run, as the careful bot reckons them, with the score of the hand at their start against those of the bots' runs on the dungeon (-runs, -seed), instead of playing")
@@ -137,6 +138,10 @@ func main() {
 		}
 		if *blows {
 			printBlows(os.Stdout, d, s, rs)
+			continue
+		}
+		if *hands && *ground {
+			printGround(os.Stdout, d, rs)
 			continue
 		}
 		if *hands {
@@ -1373,5 +1378,131 @@ func printDeckSpread(w io.Writer, rs []rogue.BotRun) {
 			fmt.Fprintf(w, "\t%.2f / %.2f (%d)", s.with/float64(s.n), s.without/float64(s.n), s.n)
 		}
 		fmt.Fprintln(w)
+	}
+}
+
+// printGround prints how the scores of the hands on arriving on a floor
+// tell the deaths on it (Shougo 2026-12-08: the ground of a4, before the
+// score is used to judge a human's run or DeckTrade): scored on the rates
+// of the deck of the dungeon (deckrates/, written from the runs of other
+// seeds), to 10 fights (as the bots) and to -deckcap; by 10 floors, the
+// mean score of the floors died on and of the others, the chance that a
+// floor lived through scores more than one died on (AUC: 0.5 tells
+// nothing, 1 all), and the share of deaths by the band of the score.
+func printGround(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
+	rates := rogue.BuiltinDeckRates(d.ID)
+	if rates == nil {
+		fmt.Fprintf(w, "%s has no rates of the deck\n", d.ID)
+		return
+	}
+	rng := rand.New(rand.NewPCG(7, 8))
+	type floor struct {
+		depth     int
+		ten, big  float64
+		died, mon bool
+		// cards, defense, hp: simpler measures, to weigh the score
+		// against: the uses of the cards, the defense, the HP a share
+		// of the max.
+		cards, defense, hp float64
+	}
+	var fs []floor
+	for _, r := range rs {
+		for i, f := range r.Floors {
+			hand := rogue.DeckHand{Cards: f.Hand, Depth: f.Depth, MaxHP: f.MaxHP, Attack: f.Attack, Defense: f.Defense, Gear: true, HP: f.HP, Regen: f.Regen, DefenseK: f.DefenseK, Cap: 10}
+			ten := rates.Pool.Score(hand, 100, rng)
+			hand.Cap = *deckCap
+			big := rates.Pool.Score(hand, 100, rng)
+			died := i == len(r.Floors)-1 && !r.Cleared
+			uses := 0
+			for _, c := range f.Hand {
+				uses += c.Uses
+			}
+			fs = append(fs, floor{f.Depth, ten, big, died, died && r.Cause == "monster", float64(uses), float64(f.Defense), float64(f.HP) / float64(max(f.MaxHP, 1))})
+		}
+	}
+	auc := func(fs []floor, score func(floor) float64, dead func(floor) bool) float64 {
+		var pairs, wins float64
+		for _, a := range fs {
+			if !dead(a) {
+				continue
+			}
+			for _, b := range fs {
+				if dead(b) {
+					continue
+				}
+				pairs++
+				switch sa, sb := score(a), score(b); {
+				case sb > sa:
+					wins++
+				case sb == sa:
+					wins += 0.5
+				}
+			}
+		}
+		if pairs == 0 {
+			return math.NaN()
+		}
+		return wins / pairs
+	}
+	ten := func(f floor) float64 { return f.ten }
+	big := func(f floor) float64 { return f.big }
+	died := func(f floor) bool { return f.died }
+	mon := func(f floor) bool { return f.mon }
+	most := 0
+	for _, f := range fs {
+		most = max(most, (f.depth-1)/10)
+	}
+	fmt.Fprintf(w, "%s, %d runs: the hands on arriving on a floor, scored on the rates of the deck of %s\n", d.Name, len(rs), d.ID)
+	fmt.Fprintf(w, "floors\tfloors\tdied on\tby monsters\tscore to %d of the died / of the others\tAUC to 10 / to %d\tAUC of the deaths by monsters, to %d\tAUC of the uses of the cards / the defense / the HP\n", *deckCap, *deckCap, *deckCap)
+	bands := []float64{0, 1, 2, 4, 8, 16}
+	for k := -1; k <= most; k++ {
+		in := fs
+		name := "all"
+		if k >= 0 {
+			in = slices.DeleteFunc(slices.Clone(fs), func(f floor) bool { return (f.depth-1)/10 != k })
+			name = fmt.Sprintf("%d-%dF", 10*k+1, 10*k+10)
+		}
+		if len(in) == 0 {
+			continue
+		}
+		var n, nd, nm int
+		var sd, so float64
+		for _, f := range in {
+			n++
+			if f.died {
+				nd++
+				sd += f.big
+			} else {
+				so += f.big
+			}
+			if f.mon {
+				nm++
+			}
+		}
+		fmt.Fprintf(w, "%s\t%d\t%d\t%d\t%.2f / %.2f\t%.2f / %.2f\t%.2f\t%.2f / %.2f / %.2f\n", name, n, nd, nm, sd/float64(max(nd, 1)), so/float64(max(n-nd, 1)),
+			auc(in, ten, died), auc(in, big, died), auc(in, big, mon),
+			auc(in, func(f floor) float64 { return f.cards }, died), auc(in, func(f floor) float64 { return f.defense }, died), auc(in, func(f floor) float64 { return f.hp }, died))
+		var cells []string
+		for i, lo := range bands {
+			hi := math.Inf(1)
+			if i+1 < len(bands) {
+				hi = bands[i+1]
+			}
+			var bn, bd int
+			for _, f := range in {
+				if f.big >= lo && f.big < hi {
+					bn++
+					if f.died {
+						bd++
+					}
+				}
+			}
+			if bn == 0 {
+				cells = append(cells, fmt.Sprintf("%g-: -", lo))
+				continue
+			}
+			cells = append(cells, fmt.Sprintf("%g-: %.1f%% of %d", lo, 100*float64(bd)/float64(bn), bn))
+		}
+		fmt.Fprintf(w, "\tdied on, by the score to %d: %s\n", *deckCap, strings.Join(cells, ", "))
 	}
 }
