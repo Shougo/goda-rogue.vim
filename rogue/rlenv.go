@@ -3,6 +3,7 @@ package rogue
 import (
 	"fmt"
 	"math/rand/v2"
+	"slices"
 )
 
 // RLEnv is a run of the game as an environment for reinforcement
@@ -95,14 +96,16 @@ var DefaultRLConfig = RLConfig{View: 21, MaxSteps: 3000, Reward: RLReward{Floor:
 // RLActions are the actions of an RLEnv, by number: the steps (as the
 // clock goes), an attack (facing the enemy next to the player, if one is:
 // as Vim's attack key with the auto-facing), waiting, going down the
-// stairs, picking up what is under the player.
-var RLActions = append(append([]string{}, clockwise...), "attack", "wait", "stairs", "pickup")
+// stairs, picking up what is under the player, eating a food carried (the
+// one rlFood chooses).
+var RLActions = append(append([]string{}, clockwise...), "attack", "wait", "stairs", "pickup", "eat")
 
 const (
 	rlAttack = 8 + iota // (after the steps of clockwise)
 	rlWait
 	rlStairs
 	rlPickup
+	rlEat
 )
 
 // RLChannels are the channels of Observe, by number: each a byte by tile.
@@ -127,6 +130,8 @@ var RLStats = []string{
 	"fullness", "max_fullness", "attack", "defense", "gold", "carried", "capacity",
 	"confused", "blind", "asleep", "slowed", "stuck",
 	"stairs_known", "stairs_dx", "stairs_dy", "on_stairs", "item_here",
+	// food: the foods carried that the player can eat (rlFoods).
+	"food",
 }
 
 // NewRLEnv returns an environment of d (a course of it, or all of it).
@@ -167,6 +172,8 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 		err = g.Do("stairs", nil)
 	case a == rlPickup:
 		err = g.Do("pickup", nil)
+	case a == rlEat:
+		e.eat()
 	default:
 		return r, false, false, fmt.Errorf("rlenv: no action %d", a)
 	}
@@ -223,7 +230,38 @@ func (e *RLEnv) Mask() uint32 {
 	if _, ok := g.ItemAt(g.Player); ok {
 		m |= 1 << rlPickup
 	}
+	if len(rlFoods(g)) > 0 {
+		m |= 1 << rlEat
+	}
 	return m
+}
+
+// rlFoods are the foods carried the player can eat: its own (not the
+// shop's), with no curse known on them; the rotten last (keepOnigiri, as
+// the bots).
+func rlFoods(g *Game) []*Item {
+	var foods []*Item
+	for _, it := range g.Inventory {
+		if it.Def.Category == CategoryFood && !it.ForSale && !spoiled(it) {
+			foods = append(foods, it)
+		}
+	}
+	return keepOnigiri(foods)
+}
+
+// eat eats the first of rlFoods, as choosing it in the inventory and then
+// 食べる does (nothing without one).
+func (e *RLEnv) eat() {
+	g := e.Game
+	foods := rlFoods(g)
+	if len(foods) == 0 {
+		return
+	}
+	g.beginAction()
+	g.Prompt = nil
+	if g.doCarried(slices.Index(g.Inventory, foods[0]), commandEat) {
+		g.endTurn(false)
+	}
 }
 
 // Observe appends to buf the floor around the player: RLChannels by
@@ -331,6 +369,7 @@ func (e *RLEnv) Stats(buf []float64) []float64 {
 		float64(g.Attack()), float64(g.Defense()), float64(g.Gold), float64(len(g.Inventory)), float64(g.Dungeon.Rules.Capacity),
 		float64(g.Confused), float64(g.Blind), float64(g.Asleep), float64(g.Slowed), float64(g.Stuck),
 		flag(known), dx, dy, flag(g.Player == g.Stairs), flag(here),
+		float64(len(rlFoods(g))),
 	)
 }
 

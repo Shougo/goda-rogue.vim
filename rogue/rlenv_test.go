@@ -172,3 +172,34 @@ func TestRLEnvStairsShaping(t *testing.T) {
 		t.Fatalf("down: %+v", r)
 	}
 }
+
+// Eating eats a food carried, a turn, the fullness back; the mask has it
+// only with a food, the stats count them.
+func TestRLEnvEat(t *testing.T) {
+	e, _ := NewRLEnv(rlCourse(t), DefaultRLConfig)
+	e.Reset("eat")
+	g := e.Game
+	var food *ItemDef
+	for _, def := range g.Dungeon.Items {
+		if def.Category == CategoryFood && def.Effect != EffectRotten {
+			food = def
+			break
+		}
+	}
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it.Def.Category == CategoryFood })
+	if e.Mask()&(1<<rlEat) != 0 || e.Stats(nil)[24] != 0 {
+		t.Fatal("eating without a food")
+	}
+	g.Inventory = append(g.Inventory, &Item{Def: food, Glyph: food.Glyph, Known: true})
+	g.Fullness = 10
+	turn := g.Turn
+	if e.Mask()&(1<<rlEat) == 0 || e.Stats(nil)[24] != 1 {
+		t.Fatal("no eating with a food")
+	}
+	if _, _, _, err := e.Step(rlEat); err != nil {
+		t.Fatal(err)
+	}
+	if g.Fullness <= 10 || g.Turn != turn+1 || len(rlFoods(g)) != 0 {
+		t.Errorf("after eating: fullness %d, turns %d, foods %d", g.Fullness, g.Turn-turn, len(rlFoods(g)))
+	}
+}
