@@ -203,3 +203,34 @@ func TestRLEnvEat(t *testing.T) {
 		t.Errorf("after eating: fullness %d, turns %d, foods %d", g.Fullness, g.Turn-turn, len(rlFoods(g)))
 	}
 }
+
+// A food lying on the floor shows in the channel food, an item in item.
+func TestRLEnvFoodChannel(t *testing.T) {
+	e, _ := NewRLEnv(rlCourse(t), DefaultRLConfig)
+	e.Reset("food")
+	g := e.Game
+	var food, other *ItemDef
+	for _, def := range g.Dungeon.Items {
+		switch {
+		case def.Category == CategoryFood && food == nil:
+			food = def
+		case def.Category == CategoryGrass && other == nil:
+			other = def
+		}
+	}
+	g.Items = nil
+	at := g.Player.Add(Point{1, 0})
+	g.Items = append(g.Items, &Item{Def: food, Glyph: food.Glyph, Pos: at}, &Item{Def: other, Glyph: other.Glyph, Pos: g.Player.Add(Point{-1, 0})})
+	obs := e.Observe(nil)
+	v := e.Config.View
+	n, c := v*v, v/2*v+v/2
+	if obs[5*n+c+1] != 1 || obs[11*n+c+1] != 1 {
+		t.Errorf("the food: item %d, food %d", obs[5*n+c+1], obs[11*n+c+1])
+	}
+	if obs[5*n+c-1] != 1 || obs[11*n+c-1] != 0 {
+		t.Errorf("the grass: item %d, food %d", obs[5*n+c-1], obs[11*n+c-1])
+	}
+	if RLChannels[11] != "food" {
+		t.Errorf("channel 11: %s", RLChannels[11])
+	}
+}

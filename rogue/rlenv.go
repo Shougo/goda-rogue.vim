@@ -122,6 +122,10 @@ var RLChannels = []string{
 	"friend",
 	// safe: known to have no trap (walked on).
 	"safe",
+	// food: a food lying there (not the shop's): the item channel does
+	// not tell it from the others (Shougo 2026-12-08: the learners
+	// starved never carrying one).
+	"food",
 }
 
 // RLStats are the numbers of Stats, by number.
@@ -324,6 +328,9 @@ func (e *RLEnv) Observe(buf []byte) []byte {
 	for _, it := range g.Items {
 		if i := at(it.Pos); i >= 0 && (!vis || g.itemShown(it.Pos)) {
 			obs[5*n+i] = 1
+			if it.Def.Category == CategoryFood && !it.ForSale {
+				obs[11*n+i] = 1
+			}
 		}
 	}
 	for _, m := range g.Monsters {
