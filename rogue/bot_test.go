@@ -1902,3 +1902,86 @@ func TestProbePotCheap(t *testing.T) {
 		t.Fatalf("in the pot: %v, %d arrows left", pot.Contents, arrows.Count)
 	}
 }
+
+// TestBotRestsByDoor: with low HP in the open of a room, the careful bot
+// walks next to the room's way out to rest, and rests there.
+func TestBotRestsByDoor(t *testing.T) {
+	g := find(t, func(g *Game) bool {
+		r := g.Level.Rooms[g.Level.RoomAt(g.Player)]
+		if r.W < 7 || r.H < 5 {
+			return false
+		}
+		for y := r.Y; y < r.Y+r.H; y++ {
+			for x := r.X; x < r.X+r.W; x++ {
+				if g.entrance(Point{x, y}) {
+					return true
+				}
+			}
+		}
+		return false
+	})
+	g.Monsters, g.Items, g.Traps = nil, nil, nil
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	b := NewBot(BotCareful, 1)
+	g.HP = g.MaxHP / 4
+	// From the tile farthest from the ways out.
+	r := g.Level.Rooms[g.Level.RoomAt(g.Player)]
+	far, most := g.Player, -1
+	for y := r.Y; y < r.Y+r.H; y++ {
+		for x := r.X; x < r.X+r.W; x++ {
+			p := Point{x, y}
+			if g.Level.At(p) != TileRoom {
+				continue
+			}
+			least := 1 << 30
+			for yy := r.Y; yy < r.Y+r.H; yy++ {
+				for xx := r.X; xx < r.X+r.W; xx++ {
+					if q := (Point{xx, yy}); g.entrance(q) {
+						least = min(least, chebyshev(p, q))
+					}
+				}
+			}
+			if least > most {
+				far, most = p, least
+			}
+		}
+	}
+	g.Player = far
+	if most < 2 {
+		t.Skip("no tile away from the ways out")
+	}
+	for range 20 {
+		a, args := b.rest(g)
+		if a != "move" {
+			break
+		}
+		if err := g.Do(a, args); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !nextToEntrance(g, g.Player) || g.entrance(g.Player) {
+		t.Errorf("rests at %v, not by a way out", g.Player)
+	}
+	if a, _ := b.rest(g); a != "wait" {
+		t.Errorf("by the way out: %s", a)
+	}
+}
+
+// TestBotStrikesSupporter: next to a 僧 (回復) and a weaker enemy, the bot
+// turns to the 僧 to strike it first.
+func TestBotStrikesSupporter(t *testing.T) {
+	g, r := roomGame(t, 5, 4)
+	g.Player = Point{r.X + 1, r.Y + 1}
+	weak := place(g, kind("nezumi1"), g.Player.Add(Point{1, 0}))
+	weak.HP = 1
+	monk := place(g, kind("sou2"), g.Player.Add(Point{0, 1}))
+	g.look()
+	g.Facing = "up"
+	b := NewBot(BotCareful, 1)
+	a, args := b.fight(g)
+	if a != "turn" || args[0] != directionName(monk.Pos.Sub(g.Player)) {
+		t.Errorf("%s %v: not at the 僧", a, args)
+	}
+}

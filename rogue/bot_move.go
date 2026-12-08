@@ -36,17 +36,37 @@ func (b *Bot) rest(g *Game) (string, []string) {
 	if action, args := b.keepOff(g); action != "" {
 		return action, args
 	}
-	if g.Level.RoomAt(g.Player) < 0 {
-		// Rest in a room, not in a corridor, where whatever comes
-		// is seen coming (the articles on 浜辺の魔洞, shiren2424).
-		if step, n, ok := b.route(g, func(p Point) bool {
-			room := g.Level.RoomAt(p)
-			return room >= 0 && !g.entrance(p) && !b.keepersNear(g)[p] && g.Turn >= b.noRest[room]
-		}); ok && n <= restWalk && g.MonsterAt(step) == nil {
-			return "move", []string{directionName(step.Sub(g.Player))}
+	// Rest in a room, not in a corridor, where whatever comes is seen
+	// coming (the articles on 浜辺の魔洞, shiren2424), and next to its
+	// way out, not in the open (Brogue, Shougo 2026-12-08: in the open,
+	// what comes surrounds the player; a step from there takes it into
+	// the corridor, to fight one at a time: the answer of a corridor).
+	restOn := func(p Point, byDoor bool) bool {
+		room := g.Level.RoomAt(p)
+		return room >= 0 && !g.entrance(p) && !b.keepersNear(g)[p] && g.Turn >= b.noRest[room] && (!byDoor || nextToEntrance(g, p))
+	}
+	if !restOn(g.Player, true) {
+		for _, byDoor := range []bool{true, false} {
+			if !byDoor && g.Level.RoomAt(g.Player) >= 0 {
+				break
+			}
+			if step, n, ok := b.route(g, func(p Point) bool { return restOn(p, byDoor) }); ok && n <= restWalk && g.MonsterAt(step) == nil {
+				return "move", []string{directionName(step.Sub(g.Player))}
+			}
 		}
 	}
 	return "wait", nil
+}
+
+// nextToEntrance says whether p is next to a tile of its room at its way
+// out (Game.entrance).
+func nextToEntrance(g *Game, p Point) bool {
+	for _, d := range Directions {
+		if q := p.Add(d); g.Level.RoomAt(q) == g.Level.RoomAt(p) && g.entrance(q) {
+			return true
+		}
+	}
+	return false
 }
 
 // restWalk is how far the bot walks to rest in a room.

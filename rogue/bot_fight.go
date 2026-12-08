@@ -42,6 +42,11 @@ func (b *Bot) fight(g *Game) (string, []string) {
 	if i := slices.IndexFunc(ms, func(e *Monster) bool { return b.onAlly(g, e) }); i >= 0 {
 		m = ms[i]
 	}
+	// One that ranks up or heals the others (鼓舞, 回復), awake, before
+	// them (Brogue's conjurers, Shougo 2026-12-08).
+	if i := slices.IndexFunc(ms, func(e *Monster) bool { return supporter(e) && !e.Dozing && len(ms) > 1 }); i >= 0 {
+		m = ms[i]
+	}
 	name := directionName(m.Pos.Sub(g.Player))
 	if g.Facing != name {
 		return "turn", []string{name}
@@ -318,4 +323,11 @@ func directionName(d Point) string {
 		}
 	}
 	return ""
+}
+
+// supporter says whether m ranks up (鼓舞) or heals (回復) the others.
+func supporter(m *Monster) bool {
+	_, cheer := m.ability(AbilityCheer)
+	_, heal := m.ability(AbilityHeal)
+	return cheer || heal
 }
