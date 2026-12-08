@@ -50,10 +50,16 @@ type HandFight struct {
 	// to fight); Gap the turns since the last moment of the fight before
 	// on the floor, or since arriving on it (the HP comes back in them).
 	Lost, Gap int
+	// Hits are the blows of the monsters that hit the player in it (in
+	// the same turns as Lost), and BlowHP the HP they took, on the
+	// Defense of the fight (Shougo 2026-12-08: a hand of more defense
+	// loses less, DeckHand.lostIn); DefenseK the rules' (rules.txt 防御K).
+	Hits, BlowHP, DefenseK int
 	// Regen is the HP coming back a turn then (Game.regenRate).
 	Regen float64
-	// last is the turn of its last moment.
-	last int
+	// last is the turn of its last moment; blows and blowHP the game's
+	// (Game.blows) at its first.
+	last, blows, blowHP int
 }
 
 // handCategories are the categories of the items a bot uses against a
@@ -80,12 +86,13 @@ func (b *Bot) weighHands(g *Game, near, ms []*Monster, fight float64) {
 			since = max(since, b.hands[n-1].last)
 		}
 		b.hands = append(b.hands, HandFight{Depth: g.Depth, Fight: fight, Risk: b.risk(), Best: map[string]float64{}, Held: held,
-			HP: g.HP, MaxHP: g.MaxHP, Attack: g.Attack(), Defense: g.Defense(), Cards: b.handCards(g), Gap: max(g.Turn-since, 0), Regen: g.regenRate()})
+			HP: g.HP, MaxHP: g.MaxHP, Attack: g.Attack(), Defense: g.Defense(), Cards: b.handCards(g), Gap: max(g.Turn-since, 0), Regen: g.regenRate(),
+			DefenseK: g.Dungeon.Rules.DefenseK, blows: g.blows, blowHP: g.blowHP})
 		n++
 	}
 	f := &b.hands[n-1]
 	f.last = g.Turn
-	f.Lost = max(f.Lost, f.HP-g.HP)
+	f.note(g)
 	f.Foes = max(f.Foes, len(ms))
 	f.Near = max(f.Near, len(near))
 	close := 0
@@ -136,8 +143,14 @@ func (b *Bot) noteLost(g *Game) {
 	}
 	f := &b.hands[n-1]
 	if f.Depth == g.Depth && g.Turn <= f.last+lostTurns {
-		f.Lost = max(f.Lost, f.HP-g.HP)
+		f.note(g)
 	}
+}
+
+// note notes in f the HP lost so far, and the blows that hit.
+func (f *HandFight) note(g *Game) {
+	f.Lost = max(f.Lost, f.HP-g.HP)
+	f.Hits, f.BlowHP = g.blows-f.blows, g.blowHP-f.blowHP
 }
 
 // lostTurns is for how many turns after the last moment of a fight the

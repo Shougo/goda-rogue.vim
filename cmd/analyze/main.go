@@ -663,6 +663,7 @@ func printHands(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotR
 func printDecks(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
 	printNeeds(w, rs)
 	defer printJudgements(w, d, rs)
+	defer printDeckSpread(w, rs)
 	pool := rogue.NewDeckPool(rs)
 	rng := rand.New(rand.NewPCG(1, 2))
 	type band struct {
@@ -1284,4 +1285,87 @@ func printFoes(w io.Writer, rs []rogue.BotRun) {
 		fmt.Fprintln(w)
 	}
 	fmt.Fprintf(w, "house\t%d, died in %.1f%%; not %d, %.1f%%\n", house.n, 100*float64(house.died)/float64(max(house.n, 1)), other.n, 100*float64(other.died)/float64(max(other.n, 1)))
+}
+
+// deckCap is how many fights in a row analyze counts a hand's score to
+// (analyze -deckcap; DeckHand.Cap: the bots count 10).
+var deckCap = flag.Int("deckcap", 50, "the most fights in a row the score of a hand counts, in what analyze prints (the bots count 10)")
+
+// printDeckSpread prints the scores of the hands on arriving on the
+// floors, with the HP and the gear (Shougo 2026-12-08: do they stop at
+// the cap, and does a better shield score more?): by 10 floors, the mean
+// to 10 fights and to deckcap, and the share at either; and by the
+// upgrade value of the shield worn, the mean to deckcap, with the HP of a
+// fight by the hand's defense and attack (DeckHand.DefenseK) and without.
+func printDeckSpread(w io.Writer, rs []rogue.BotRun) {
+	pool := rogue.NewDeckPool(rs)
+	rng := rand.New(rand.NewPCG(3, 4))
+	type band struct {
+		n            int
+		ten, big     float64
+		atTen, atBig int
+		shield       [4]struct {
+			n             int
+			with, without float64
+		}
+	}
+	bands := map[int]*band{}
+	most := 0
+	group := func(up int) int {
+		switch {
+		case up <= 0:
+			return 0
+		case up <= 3:
+			return 1
+		case up <= 6:
+			return 2
+		}
+		return 3
+	}
+	for _, r := range rs {
+		for _, f := range r.Floors {
+			hand := rogue.DeckHand{Cards: f.Hand, Depth: f.Depth, MaxHP: f.MaxHP, Attack: f.Attack, Defense: f.Defense, Gear: true, HP: f.HP, Regen: f.Regen, DefenseK: f.DefenseK, Cap: 10}
+			ten := pool.Score(hand, 100, rng)
+			hand.Cap = *deckCap
+			big := pool.Score(hand, 100, rng)
+			hand.DefenseK = 0
+			without := pool.Score(hand, 100, rng)
+			k := (f.Depth - 1) / 10
+			most = max(most, k)
+			b := bands[k]
+			if b == nil {
+				b = &band{}
+				bands[k] = b
+			}
+			b.n++
+			b.ten += ten
+			b.big += big
+			if ten >= 9.99 {
+				b.atTen++
+			}
+			if big >= float64(*deckCap)-0.01 {
+				b.atBig++
+			}
+			s := &b.shield[group(f.Shield)]
+			s.n++
+			s.with += big
+			s.without += without
+		}
+	}
+	fmt.Fprintf(w, "\nhands on arriving, with the HP and the gear: the mean score to 10 fights and to %d, the share of hands at 10 and at %d; by the shield's upgrade value (none or <=0, 1-3, 4-6, 7+), the mean to %d with the HP of a fight by the hand's defense and attack / as the fight took it, and how many\n", *deckCap, *deckCap, *deckCap)
+	for k := 0; k <= most; k++ {
+		b := bands[k]
+		if b == nil || b.n == 0 {
+			continue
+		}
+		fmt.Fprintf(w, "%d-%dF\t%.2f / %.2f\t%.0f%% / %.0f%%", 10*k+1, 10*k+10, b.ten/float64(b.n), b.big/float64(b.n), 100*float64(b.atTen)/float64(b.n), 100*float64(b.atBig)/float64(b.n))
+		for _, s := range b.shield {
+			if s.n == 0 {
+				fmt.Fprint(w, "\t-")
+				continue
+			}
+			fmt.Fprintf(w, "\t%.2f / %.2f (%d)", s.with/float64(s.n), s.without/float64(s.n), s.n)
+		}
+		fmt.Fprintln(w)
+	}
 }

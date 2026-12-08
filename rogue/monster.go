@@ -674,6 +674,8 @@ func (g *Game) hitPlayer(m *Monster) {
 	}
 	n := g.cushioned(g.weakened(g.criticalOn(m, base)))
 	g.HP -= n
+	g.blows++
+	g.blowHP += min(n, n+g.HP)
 	g.sayf("%sの攻撃。%dのダメージ。", name, n)
 	g.event("hurt %d %s", n, m.Def.ID)
 	if g.HP <= 0 {

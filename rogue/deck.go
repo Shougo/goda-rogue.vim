@@ -102,8 +102,9 @@ type deckFight struct {
 	// The player's, and what more would have answered it (0 for none).
 	hp, attack, defense             int
 	needHP, needAttack, needDefense int
-	// The HP lost in it, and the turns before it (HandFight).
-	lost, gap int
+	// The HP lost in it, and the turns before it; the blows that hit and
+	// the HP they took (HandFight).
+	lost, gap, hits, blowHP int
 }
 
 // DeckHand is what a hand is scored with: its cards, and the player's
@@ -124,6 +125,11 @@ type DeckHand struct {
 	// full.
 	HP    int
 	Regen float64
+	// DefenseK is the rules' (rules.txt 防御K): with it, the HP a fight
+	// takes is by the hand's defense and attack (lostIn). Cap is the
+	// most fights in a row a draw counts (0: deckCap; Shougo 2026-12-08:
+	// to tell the strong hands apart, analyze counts more).
+	DefenseK, Cap int
 }
 
 // What a hand is scored against (DeckHand.Against): the fights as they
@@ -148,7 +154,7 @@ func NewDeckPool(runs []BotRun) *DeckPool {
 					p.answers[id]++
 				}
 			}
-			p.fights = append(p.fights, deckFight{ok, f.Depth, f.Many(), f.HP, f.Attack, f.Defense, f.NeedHP, f.NeedAttack, f.NeedDefense, f.Lost, f.Gap})
+			p.fights = append(p.fights, deckFight{ok, f.Depth, f.Many(), f.HP, f.Attack, f.Defense, f.NeedHP, f.NeedAttack, f.NeedDefense, f.Lost, f.Gap, f.Hits, f.BlowHP})
 		}
 	}
 	return p
@@ -160,6 +166,29 @@ const (
 	deckNear  = 2
 	deckLeast = 30
 )
+
+// lostIn is the HP the fight f takes from the hand: the HP it took the
+// player of the fight, the blows that hit by the hand's defense (Shougo
+// 2026-12-08: of a better shield, every fight takes less; the HP of a
+// blow is its attack times K / (K + the defense), damage), and fought
+// through (fought: by the HP and the gear), by its attack too (the enemies
+// fall sooner, in as many blows of the player as its attack is less, and
+// strike as many times less). Without DefenseK, as the fight took it.
+func (hand DeckHand) lostIn(f deckFight, fought bool) float64 {
+	lost := float64(f.lost)
+	if hand.DefenseK <= 0 || f.blowHP <= 0 {
+		return lost
+	}
+	k := float64(hand.DefenseK)
+	// (The blows of the HP lost: HP healed in the fight may make them
+	// more.)
+	blows := min(float64(f.blowHP), lost)
+	ratio := (k + float64(f.defense)) / (k + float64(max(hand.Defense, 0)))
+	if fought && f.attack > 0 && hand.Attack > 0 {
+		ratio *= float64(f.attack) / float64(hand.Attack)
+	}
+	return max(lost-blows+blows*ratio, 0)
+}
 
 // near are the fights of floors near depth, of those against (Against),
 // the nearest giving enough.
@@ -230,7 +259,11 @@ func (p *DeckPool) play(hand DeckHand, fights []deckFight, rng *rand.Rand) int {
 	}
 	carry := hand.HP > 0
 	hp := float64(hand.HP)
-	for n := range deckCap {
+	limit := deckCap
+	if hand.Cap > 0 {
+		limit = hand.Cap
+	}
+	for n := range limit {
 		f := fights[rng.IntN(len(fights))]
 		if carry {
 			hp = min(hp+hand.Regen*float64(f.gap), float64(hand.MaxHP))
@@ -251,11 +284,12 @@ func (p *DeckPool) play(hand DeckHand, fights []deckFight, rng *rand.Rand) int {
 			}
 			h := hand
 			h.HP = int(hp)
-			hp -= float64(f.lost)
+			gear := h.byGear(f)
+			hp -= hand.lostIn(f, gear)
 			if hp <= 0 {
 				return n
 			}
-			if h.byGear(f) {
+			if gear {
 				continue
 			}
 		} else if hand.byGear(f) {
@@ -292,13 +326,13 @@ func (p *DeckPool) play(hand DeckHand, fights []deckFight, rng *rand.Rand) int {
 			return n
 		}
 	}
-	return deckCap
+	return limit
 }
 
 // FightHand is the hand of the fight f at its first moment, to score:
 // the HP then, not the max (what the player has to spend).
 func FightHand(f HandFight) DeckHand {
-	return DeckHand{Cards: f.Cards, Depth: f.Depth, MaxHP: f.MaxHP, Attack: f.Attack, Defense: f.Defense, Gear: true, HP: f.HP, Regen: f.Regen}
+	return DeckHand{Cards: f.Cards, Depth: f.Depth, MaxHP: f.MaxHP, Attack: f.Attack, Defense: f.Defense, Gear: true, HP: f.HP, Regen: f.Regen, DefenseK: f.DefenseK}
 }
 
 // JudgeReplay is the fights with a danger of the replay rp, played again

@@ -290,3 +290,50 @@ func TestHandScoreWeakSide(t *testing.T) {
 		t.Errorf("one side only: %v", s)
 	}
 }
+
+// TestDeckLostIn: the HP a fight takes from a hand is by the hand's
+// defense (the blows, K / (K + defense)), and fought through, by its
+// attack; never under 0; without DefenseK, as the fight took it.
+func TestDeckLostIn(t *testing.T) {
+	f := deckFight{lost: 30, blowHP: 20, hits: 4, defense: 10, attack: 20}
+	hand := DeckHand{Defense: 10, Attack: 20, DefenseK: 10}
+	if l := hand.lostIn(f, false); l != 30 {
+		t.Errorf("same gear: %v", l)
+	}
+	hand.Defense = 30 // 20 HP of blows: 20 * 20 / 40 = 10
+	if l := hand.lostIn(f, false); l != 20 {
+		t.Errorf("defense 30: %v, want 20", l)
+	}
+	hand.Defense = 0 // 20 * 20 / 10 = 40
+	if l := hand.lostIn(f, false); l != 50 {
+		t.Errorf("defense 0: %v, want 50", l)
+	}
+	hand.Defense, hand.Attack = 10, 40 // fought through: half the blows
+	if l, l2 := hand.lostIn(f, true), hand.lostIn(f, false); l != 20 || l2 != 30 {
+		t.Errorf("attack 40: fought %v, want 20; not %v, want 30", l, l2)
+	}
+	hand.DefenseK = 0
+	if l := hand.lostIn(f, true); l != 30 {
+		t.Errorf("no K: %v", l)
+	}
+	// Blows past the HP lost (healed in it): those lost at most.
+	f.blowHP, f.lost = 50, 10
+	hand.DefenseK, hand.Attack, hand.Defense = 10, 20, 1000
+	if l := hand.lostIn(f, false); l < 0 || l > 1 {
+		t.Errorf("all of the lost by blows, defense 1000: %v", l)
+	}
+}
+
+// TestDeckCap: a hand answering every fight scores the cap it is given.
+func TestDeckCap(t *testing.T) {
+	p := &DeckPool{answers: map[string]int{}, fights: []deckFight{{ok: map[string]bool{}, hp: 10, needHP: 1}}}
+	rng := rand.New(rand.NewPCG(1, 2))
+	hand := DeckHand{Depth: 1, MaxHP: 100, Gear: true}
+	if s := p.Score(hand, 5, rng); s != deckCap {
+		t.Errorf("default: %v", s)
+	}
+	hand.Cap = 40
+	if s := p.Score(hand, 5, rng); s != 40 {
+		t.Errorf("cap 40: %v", s)
+	}
+}

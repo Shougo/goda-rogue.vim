@@ -168,6 +168,10 @@ type Game struct {
 	// events are what happened in the run, for its replay file (see
 	// event).
 	events []string
+	// blows and blowHP are how many blows of monsters (their attack on
+	// the player's defense: damage) hit the player in the run, and the
+	// HP they took: for the score of a deck (HandFight.Hits).
+	blows, blowHP int
 	// guaranteed are the guaranteed items of each floor
 	// (planGuaranteed).
 	guaranteed map[int][]string

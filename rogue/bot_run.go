@@ -57,6 +57,9 @@ type BotFloor struct {
 	// and Regen the HP coming back a turn then (Game.regenRate).
 	Hand  []DeckCard
 	Regen float64
+	// DefenseK is the rules' (DeckHand.DefenseK); Shield the upgrade value
+	// of the shield worn on arriving (noShield for none).
+	DefenseK, Shield int
 	// BigHouse says it is one big room that is a monster house; on it,
 	// the careful bot read RoomReads scrolls for the whole room and took
 	// Detours steps round the monsters asleep (leaveBigHouse).
@@ -106,7 +109,20 @@ func newBotFloor(g *Game) BotFloor {
 		Depth: g.Depth, Turn: g.Turn, HP: g.HP, MaxHP: g.MaxHP,
 		Level: g.PlayerLevel, Attack: g.Attack(), Defense: g.Defense(),
 		Picked: map[Category]int{}, Used: map[Category]int{},
+		Shield: shieldUpgrade(g),
 	}
+}
+
+// noShield is BotFloor.Shield with no shield worn.
+const noShield = -100
+
+// shieldUpgrade is the upgrade value of the shield the player wears, or
+// noShield.
+func shieldUpgrade(g *Game) int {
+	if s := g.equipped(CategoryShield); s != nil {
+		return s.Upgrade
+	}
+	return noShield
 }
 
 // arriving is the floor g is on, as the player arrives, with the hand
@@ -117,7 +133,7 @@ func (b *Bot) arriving(g *Game) BotFloor {
 	s := g.CurrentStrength()
 	f.Strength, f.Weaker = s, [2]int{g.attackWith(s - 1), g.attackWith(s - 3)}
 	if b.Hands {
-		f.Hand, f.Regen = b.handCards(g), g.regenRate()
+		f.Hand, f.Regen, f.DefenseK = b.handCards(g), g.regenRate(), g.Dungeon.Rules.DefenseK
 	}
 	return f
 }
