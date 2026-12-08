@@ -406,3 +406,75 @@ func TestRLEnvStairsStep(t *testing.T) {
 		t.Errorf("at %v, the stairs %v, step %v", g.Player, g.Stairs, s[at:at+2])
 	}
 }
+
+// An item of a shop picked up can be put back, and the player owes
+// nothing; the mask has it only with one and nothing underfoot.
+func TestRLEnvPutBack(t *testing.T) {
+	e, _ := NewRLEnv(rlCourse(t), DefaultRLConfig)
+	var shop *Item
+	for k := 0; k < 200 && shop == nil; k++ {
+		e.Reset(fmt.Sprint("shop", k))
+		for _, it := range e.Game.Items {
+			if it.ForSale {
+				shop = it
+				break
+			}
+		}
+	}
+	if shop == nil {
+		t.Skip("no shop on the first floors")
+	}
+	g := e.Game
+	g.Monsters = slices.DeleteFunc(g.Monsters, func(m *Monster) bool { return !m.Keeper })
+	if e.Mask()&(1<<rlPutBack) != 0 {
+		t.Fatal("putting back with nothing of the shop")
+	}
+	g.Player = shop.Pos
+	if _, _, _, err := e.Step(rlPickup); err != nil || rlUnpaid(g) != shop || g.debt() == 0 {
+		t.Fatalf("picking up: %v, unpaid %v, owes %d", err, rlUnpaid(g), g.debt())
+	}
+	if e.Mask()&(1<<rlPutBack) == 0 {
+		t.Fatal("no putting back with an item of the shop")
+	}
+	if _, _, _, err := e.Step(rlPutBack); err != nil {
+		t.Fatal(err)
+	}
+	if it, ok := g.ItemAt(g.Player); !ok || it != shop || !it.ForSale || g.debt() != 0 || rlUnpaid(g) != nil {
+		t.Errorf("put back: underfoot %v, owes %d, unpaid %v", it, g.debt(), rlUnpaid(g))
+	}
+	if e.Mask()&(1<<rlPutBack) != 0 {
+		t.Error("putting back with nothing of the shop")
+	}
+}
+
+// No step into a monster but an ally, no attack with no enemy next to
+// the player: they take no turn, or a turn for nothing.
+func TestRLEnvMaskMonsters(t *testing.T) {
+	e, _ := NewRLEnv(rlCourse(t), DefaultRLConfig)
+	e.Reset("monsters")
+	g := e.Game
+	g.Monsters = nil
+	var a int
+	var to Point
+	for i, name := range clockwise {
+		if g.canStep(Directions[name]) {
+			a, to = i, g.Player.Add(Directions[name])
+			break
+		}
+	}
+	m := e.Mask()
+	if m&(1<<a) == 0 || m&(1<<rlAttack) != 0 {
+		t.Fatalf("alone: mask %b", m)
+	}
+	def := g.Dungeon.Monsters[0]
+	g.Monsters = []*Monster{{Def: def, Pos: to, HP: 10, MaxHP: 10}}
+	m = e.Mask()
+	if m&(1<<a) != 0 || m&(1<<rlAttack) == 0 {
+		t.Errorf("an enemy there: mask %b", m)
+	}
+	g.Monsters[0].Ally = true
+	m = e.Mask()
+	if m&(1<<a) == 0 || m&(1<<rlAttack) != 0 {
+		t.Errorf("an ally there: mask %b", m)
+	}
+}

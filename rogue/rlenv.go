@@ -113,8 +113,10 @@ var DefaultRLConfig = RLConfig{View: 21, MaxSteps: 3000, FoodLimit: 3, Reward: R
 // clock goes), an attack (facing the enemy next to the player, if one is:
 // as Vim's attack key with the auto-facing), waiting, going down the
 // stairs, picking up what is under the player, eating a food carried (the
-// one rlFood chooses).
-var RLActions = append(append([]string{}, clockwise...), "attack", "wait", "stairs", "pickup", "eat")
+// one rlFood chooses), putting back an item of a shop not paid for (so
+// that a player with no gold can leave: Shougo 2026-12-09, a learner
+// starved in a shop, asked to pay at its door).
+var RLActions = append(append([]string{}, clockwise...), "attack", "wait", "stairs", "pickup", "eat", "put_back")
 
 const (
 	rlAttack = 8 + iota // (after the steps of clockwise)
@@ -122,6 +124,7 @@ const (
 	rlStairs
 	rlPickup
 	rlEat
+	rlPutBack
 )
 
 // RLChannels are the channels of Observe, by number: each a byte by tile.
@@ -240,6 +243,8 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 		err = e.do("pickup")
 	case a == rlEat:
 		err = e.eat()
+	case a == rlPutBack:
+		err = e.putBack()
 	default:
 		return r, false, false, fmt.Errorf("rlenv: no action %d", a)
 	}
@@ -284,18 +289,38 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 // Deepest is the deepest floor of the run.
 func (e *RLEnv) Deepest() int { return e.deepest }
 
-// Mask says which actions of RLActions do something now (a bit for each):
-// a step where the player can step, going down where the stairs are,
-// picking up where an item lies. The others always.
+// Mask says which actions of RLActions do something now (a bit for each),
+// so that a learner does not spend its steps on those that take no turn
+// (Shougo 2026-12-08: without it, three actions of four did nothing):
+// a step where the player can step, not into a monster but an ally (into
+// one, it says it is there; into a shopkeeper, it talks); an attack with
+// an enemy next to the player (as the attack faces one: an attack into
+// the air takes a turn for nothing); going down where the stairs are;
+// picking up where an item lies; eating with a food; putting back with
+// an item of a shop not paid for and nothing under the player; waiting
+// always.
+//
+// The monsters are as they are, seen or not: right with all the floor
+// shown, not with Visible, where a step into an invisible monster or an
+// attack into the air where one may be means something (Shougo
+// 2026-12-09): to be weighed again with it.
 func (e *RLEnv) Mask() uint32 {
 	g := e.Game
 	var m uint32
 	for i, name := range clockwise {
-		if g.canStep(Directions[name]) {
-			m |= 1 << i
+		d := Directions[name]
+		if !g.canStep(d) {
+			continue
 		}
+		if o := g.MonsterAt(g.Player.Add(d)); o != nil && !o.Ally {
+			continue
+		}
+		m |= 1 << i
 	}
-	m |= 1<<rlAttack | 1<<rlWait
+	m |= 1 << rlWait
+	if rlEnemyNext(g) {
+		m |= 1 << rlAttack
+	}
 	if g.Player == g.Stairs {
 		m |= 1 << rlStairs
 	}
@@ -305,7 +330,32 @@ func (e *RLEnv) Mask() uint32 {
 	if len(rlFoods(g)) > 0 {
 		m |= 1 << rlEat
 	}
+	if rlUnpaid(g) != nil && g.foot() == nil {
+		m |= 1 << rlPutBack
+	}
 	return m
+}
+
+// rlEnemyNext says whether an enemy is next to the player, one the attack
+// faces (faceEnemy).
+func rlEnemyNext(g *Game) bool {
+	for _, d := range Directions {
+		if m := g.MonsterAt(g.Player.Add(d)); m != nil && m.hostile() && g.clearFrom(g.Player, d) {
+			return true
+		}
+	}
+	return false
+}
+
+// rlUnpaid returns the first item of a shop carried, not paid for, or
+// nil.
+func rlUnpaid(g *Game) *Item {
+	for _, it := range g.Inventory {
+		if it.ForSale {
+			return it
+		}
+	}
+	return nil
 }
 
 // rlFoods are the foods carried the player can eat: its own (not the
@@ -324,22 +374,38 @@ func rlFoods(g *Game) []*Item {
 // eat eats the first of rlFoods as the player does, so that a replay has
 // it: the inventory, the food, 食べる (nothing without one).
 func (e *RLEnv) eat() error {
-	g := e.Game
-	foods := rlFoods(g)
+	foods := rlFoods(e.Game)
 	if len(foods) == 0 {
 		return nil
 	}
+	return e.useCarried(foods[0], commandEat)
+}
+
+// putBack puts the first item of a shop not paid for down, as the player
+// does (nothing without one).
+func (e *RLEnv) putBack() error {
+	it := rlUnpaid(e.Game)
+	if it == nil {
+		return nil
+	}
+	return e.useCarried(it, commandDrop)
+}
+
+// useCarried does command with it, carried, as the player does: the
+// inventory, it, command.
+func (e *RLEnv) useCarried(it *Item, command string) error {
+	g := e.Game
 	if err := e.do("inventory"); err != nil || g.Prompt == nil {
 		return err
 	}
-	i := slices.Index(g.Prompt.items, slices.Index(g.Inventory, foods[0]))
+	i := slices.Index(g.Prompt.items, slices.Index(g.Inventory, it))
 	if i < 0 {
 		return e.do("cancel")
 	}
 	if err := e.do("choose", fmt.Sprint(i)); err != nil || g.Prompt == nil {
 		return err
 	}
-	if i = slices.Index(g.Prompt.Choices, commandEat); i < 0 {
+	if i = slices.Index(g.Prompt.Choices, command); i < 0 {
 		return e.do("cancel")
 	}
 	return e.do("choose", fmt.Sprint(i))
