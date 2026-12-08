@@ -61,6 +61,9 @@ func TestServe(t *testing.T) {
 			if (r.Final != nil) != (i == 4) || r.Truncated != (i == 4) {
 				t.Errorf("step %d run %d: final %v, truncated %v", i, k, r.Final, r.Truncated)
 			}
+			if i == 4 && (r.Final.Obs == nil || r.Final.Obs.Seed != runSeed("t", k)) {
+				t.Errorf("run %d: the last observation %v", k, r.Final.Obs)
+			}
 			if i == 4 && r.Obs.Seed != runSeed("t", 2+k) {
 				t.Errorf("run %d after the cut: %s", k, r.Obs.Seed)
 			}

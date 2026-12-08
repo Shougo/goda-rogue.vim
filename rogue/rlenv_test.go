@@ -3,6 +3,7 @@ package rogue
 import (
 	"bytes"
 	"math/rand/v2"
+	"slices"
 	"testing"
 )
 
@@ -137,5 +138,37 @@ func TestRLEnvTruncated(t *testing.T) {
 		if err != nil || done || truncated != (i == 2) {
 			t.Fatalf("step %d: %v, %v, %v", i, done, truncated, err)
 		}
+	}
+}
+
+// The shaping Stairs earns a step nearer the stairs, loses a step away,
+// and nothing for going there and back; none on going down.
+func TestRLEnvStairsShaping(t *testing.T) {
+	c := DefaultRLConfig
+	c.Reward.Stairs = 1
+	e, _ := NewRLEnv(rlCourse(t), c)
+	e.Reset("shape")
+	g := e.Game
+	dist := g.distances(g.Stairs, false)
+	at := func(p Point) int { i, _ := g.index(p); return dist[i] }
+	// A tile next to the stairs, the player there.
+	var near, dir Point
+	for _, name := range clockwise {
+		d := Directions[name]
+		if p := g.Stairs.Add(d); at(p) == 1 && g.MonsterAt(p) == nil {
+			near, dir = p, d
+			break
+		}
+	}
+	g.Player = near
+	e.potential = e.stairsPotential()
+	back := directionName(Point{-dir.X, -dir.Y})
+	toward := slices.Index(clockwise, back)
+	r, _, _, err := e.Step(toward)
+	if err != nil || g.Player != g.Stairs || r.Stairs != 1.0/rlStairsWay {
+		t.Fatalf("a step nearer: %+v, at %v (stairs %v), %v", r, g.Player, g.Stairs, err)
+	}
+	if r, _, _, _ = e.Step(rlStairs); r.Stairs != 0 || r.Floor != 1 {
+		t.Fatalf("down: %+v", r)
 	}
 }

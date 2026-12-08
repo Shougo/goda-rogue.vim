@@ -1,0 +1,8 @@
+# The learners of the RL bot (stage 1), over cmd/rlenv.
+# torch: the CPU build is enough (pip install torch --index-url
+# https://download.pytorch.org/whl/cpu).
+torch>=2.5
+stable-baselines3>=2.4
+sb3-contrib>=2.4
+gymnasium>=1.0
+numpy>=2.0

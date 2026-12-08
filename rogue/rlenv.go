@@ -20,8 +20,10 @@ type RLEnv struct {
 	// Steps are the steps of the run; Total its rewards so far.
 	Steps int
 	Total RLReward
-	// deepest is the deepest floor reached.
-	deepest int
+	// deepest is the deepest floor reached; potential that of the shaping
+	// Stairs after the last step.
+	deepest   int
+	potential float64
 }
 
 // RLConfig is what an RLEnv shows and rewards.
@@ -40,21 +42,51 @@ type RLConfig struct {
 }
 
 // RLReward is a reward, by what it is for: a floor reached the first
-// time, the course cleared, the run over otherwise (a death, starving).
-// As a weight, what each is worth.
+// time, the course cleared, the run over otherwise (a death, starving);
+// Stairs is the shaping by the way to the stairs (rlStairsWay). As a
+// weight, what each is worth.
 type RLReward struct {
-	Floor float64 `json:"floor"`
-	Clear float64 `json:"clear"`
-	Death float64 `json:"death"`
+	Floor  float64 `json:"floor"`
+	Clear  float64 `json:"clear"`
+	Death  float64 `json:"death"`
+	Stairs float64 `json:"stairs"`
 }
 
 // Sum is the reward.
-func (r RLReward) Sum() float64 { return r.Floor + r.Clear + r.Death }
+func (r RLReward) Sum() float64 { return r.Floor + r.Clear + r.Death + r.Stairs }
 
 func (r *RLReward) add(o RLReward) {
 	r.Floor += o.Floor
 	r.Clear += o.Clear
 	r.Death += o.Death
+	r.Stairs += o.Stairs
+}
+
+// rlStairsWay is the walk to the stairs that the shaping Stairs counts as
+// all of its weight: a step nearer them earns weight/rlStairsWay, a step
+// away loses as much (a potential, Ng et al. 1999: going and coming back
+// earns nothing, so that it cannot be farmed). Its sum on a floor is what
+// the walk from where the player arrived was worth: a floor's begins
+// again, not lost on going down. With Visible, the stairs count only
+// once seen.
+const rlStairsWay = 100.0
+
+// stairsPotential is the potential of the shaping Stairs now: minus the
+// walk to the stairs, 0 when they are not known or not reached on foot.
+func (e *RLEnv) stairsPotential() float64 {
+	g := e.Game
+	if e.Config.Reward.Stairs == 0 || g.Over != "" || (e.Config.Visible && !g.IsSeen(g.Stairs)) {
+		return 0
+	}
+	i, ok := g.index(g.Player)
+	if !ok {
+		return 0
+	}
+	d := g.distances(g.Stairs, false)[i]
+	if d < 0 {
+		return 0
+	}
+	return -e.Config.Reward.Stairs * float64(min(d, rlStairsWay)) / rlStairsWay
 }
 
 // DefaultRLConfig is the config of an RLEnv by default.
@@ -109,6 +141,7 @@ func NewRLEnv(d *Dungeon, c RLConfig) (*RLEnv, error) {
 func (e *RLEnv) Reset(seed string) {
 	e.Game = NewGame(e.Dungeon, seed)
 	e.Steps, e.Total, e.deepest = 0, RLReward{}, e.Game.Depth
+	e.potential = e.stairsPotential()
 }
 
 // Step plays the action a (of RLActions) and returns its reward, whether
@@ -120,6 +153,7 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 	if g.Over != "" {
 		return r, true, false, fmt.Errorf("rlenv: the run is over")
 	}
+	depth := g.Depth
 	switch {
 	case a >= 0 && a < len(clockwise):
 		err = g.Do("move", []string{clockwise[a]})
@@ -146,6 +180,11 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 	}
 	e.Steps++
 	w := e.Config.Reward
+	potential := e.stairsPotential()
+	if g.Depth == depth && g.Over == "" {
+		r.Stairs = potential - e.potential
+	}
+	e.potential = potential
 	if g.Depth > e.deepest {
 		r.Floor = w.Floor * float64(g.Depth-e.deepest)
 		e.deepest = g.Depth

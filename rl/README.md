@@ -1,0 +1,24 @@
+# Learners of the RL bot
+
+Learners for goda-rogue over `cmd/rlenv` (its comment tells the protocol):
+Stable-Baselines3 in Python, the runs in one rlenv process side by side.
+They are a player to measure the dungeons with, free of the rules of the
+bots.
+
+```sh
+pip install -r rl/requirements.txt
+go build -o rlenv ./cmd/rlenv
+python3 rl/train.py --rlenv ./rlenv --algo maskable --steps 1000000 --out runs/maskable
+```
+
+- `rogue_env.py`: the runs of rlenv as a `VecEnv` of SB3 (the grid scaled
+  into 0..1, the stats, the mask of the actions as `action_masks`).
+- `train.py`: PPO (`--algo ppo`, all the actions) or MaskablePPO
+  (`--algo maskable`, those of the mask; `--mask-obs` shows the mask to
+  PPO among the stats). It trains on the seeds of the prefix `train` and
+  measures every `--eval-every` steps on the runs 0 to 99 of the prefix `rl`,
+  those of `go run ./cmd/rlenv -baseline random,masked,careful`:
+  `eval.csv` and `train.csv` in `--out`.
+
+The attack of rlenv faces the enemy next to the player, if one is: a player
+turns first, and a step toward an enemy is no attack.

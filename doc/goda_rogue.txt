@@ -1886,7 +1886,8 @@ channels of the grid around the player and the stats.  The grid shows all
 of the floor, or only what the player knows (visible), in the same shape.
 To compare learners with random players and a bot on the same seeds: >
 	go run ./cmd/rlenv -baseline random,masked,careful -runs 100
-<	-bench times the steps without the pipe.
+<	-bench times the steps without the pipe.  rl/ has learners over it
+(Python, Stable-Baselines3): see rl/README.md.
 
 ==============================================================================
 MINI-MAP                                                 *goda-rogue-mini-map*

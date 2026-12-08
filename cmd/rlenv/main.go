@@ -7,7 +7,7 @@
 //
 //	{"cmd":"reset","dungeon":"gogo","course":"5f","seed":"rl","n":8,
 //	 "view":21,"visible":false,"max_steps":3000,
-//	 "reward":{"floor":1,"clear":1,"death":-1}}
+//	 "reward":{"floor":1,"clear":1,"death":-1,"stairs":0}}
 //	{"cmd":"step","actions":[0,8,...]}
 //
 // reset starts n runs side by side (all but cmd may be left out: as
@@ -17,7 +17,8 @@
 // reward of each, its parts, whether it is over (done) or cut at
 // max_steps (truncated), and the next observation. A run over begins
 // another at once (the next seed): its answer has the end of the run
-// (final) and the first observation of the next.
+// (final, with its last observation) and the first observation of the
+// next.
 //
 // An observation is the grid around the player, its channels by rows by
 // columns, view by view, a byte each, in base64; the stats; the mask of
@@ -135,6 +136,9 @@ type final struct {
 	Turns     int            `json:"turns"`
 	Total     rogue.RLReward `json:"total"`
 	Truncated bool           `json:"truncated"`
+	// Obs is the last observation of the run (a learner cut at
+	// max_steps reckons from it what was still to come).
+	Obs *observation `json:"obs"`
 }
 
 // result is the answer of a run to a step.
@@ -243,6 +247,8 @@ func (s *server) step(r request) (any, error) {
 	// (The next runs in order, for the same seeds each time.)
 	for i := range s.envs {
 		if rs[i].Final != nil {
+			o := s.observe(i)
+			rs[i].Final.Obs = &o
 			s.start(i)
 		}
 		rs[i].Obs = s.observe(i)
@@ -269,6 +275,8 @@ func (rs stepAnswer) MarshalJSON() ([]byte, error) {
 		b = appendFloat(b, r.Parts.Clear)
 		b = append(b, `,"death":`...)
 		b = appendFloat(b, r.Parts.Death)
+		b = append(b, `,"stairs":`...)
+		b = appendFloat(b, r.Parts.Stairs)
 		b = append(b, `},"done":`...)
 		b = strconv.AppendBool(b, r.Done)
 		b = append(b, `,"truncated":`...)
