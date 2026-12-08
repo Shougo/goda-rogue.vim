@@ -50,7 +50,7 @@ func setup(t *testing.T) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return append(os.Environ(),
+	return append(environ(),
 		"GODA_VIM_DIR="+strings.TrimSpace(string(out)),
 		"GODA_ROGUE_DIR="+root,
 		"GODA_ROGUE_BINARY="+bin,
@@ -106,4 +106,21 @@ func TestNeovim(t *testing.T) {
 	nvim := editor(t, "GODA_NVIM", "nvim")
 	env := setup(t)
 	run(t, env, nvim, "--headless", "--clean", "-n", "-S", script(t))
+}
+
+// environ is that of the test without the variables of a Vim or a Neovim
+// it may run in (a terminal of it, goda-term-ui-shell.vim): their runtime
+// ($VIMRUNTIME of Neovim for Vim, say) would be that of the editor of the
+// test, without its syntax and highlights.
+func environ() []string {
+	var env []string
+	for _, e := range os.Environ() {
+		name, _, _ := strings.Cut(e, "=")
+		switch name {
+		case "VIM", "VIMRUNTIME", "MYVIMRC", "VIMINIT", "NVIM", "NVIM_LISTEN_ADDRESS":
+			continue
+		}
+		env = append(env, e)
+	}
+	return env
 }
