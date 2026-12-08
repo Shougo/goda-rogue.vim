@@ -1,0 +1,141 @@
+package rogue
+
+import (
+	"bytes"
+	"math/rand/v2"
+	"testing"
+)
+
+func rlCourse(t *testing.T) *Dungeon {
+	t.Helper()
+	d, err := LoadBuiltin("gogo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d.WithCourse(d.Course("5f"))
+}
+
+// The same seed and the same actions show the same: the runs can be
+// played again.
+func TestRLEnvSame(t *testing.T) {
+	d := rlCourse(t)
+	var obs [2][]byte
+	var stats [2][]float64
+	for k := range obs {
+		e, err := NewRLEnv(d, DefaultRLConfig)
+		if err != nil {
+			t.Fatal(err)
+		}
+		e.Reset("same")
+		rng := rand.New(rand.NewPCG(1, 2))
+		for range 200 {
+			if _, done, _, err := e.Step(RLRandom(rng, e.Mask())); err != nil {
+				t.Fatal(err)
+			} else if done {
+				break
+			}
+			obs[k] = e.Observe(obs[k])
+			stats[k] = e.Stats(stats[k])
+		}
+	}
+	if !bytes.Equal(obs[0], obs[1]) {
+		t.Error("the observations differ")
+	}
+	if len(stats[0]) != len(stats[1]) || len(stats[0]) == 0 {
+		t.Fatal("no stats")
+	}
+	for i := range stats[0] {
+		if stats[0][i] != stats[1][i] {
+			t.Errorf("stat %d differs: %v, %v", i, stats[0][i], stats[1][i])
+		}
+	}
+}
+
+// Visible shows what the player knows of the full view, nothing else,
+// and the stairs only once seen; the shapes are the same.
+func TestRLEnvVisible(t *testing.T) {
+	d := rlCourse(t)
+	c := DefaultRLConfig
+	c.View = 71
+	full, err := NewRLEnv(d, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Visible = true
+	vis, _ := NewRLEnv(d, c)
+	full.Reset("vis")
+	vis.Reset("vis")
+	g := vis.Game
+	g.Stairs = Point{-1, -1}
+	for i := range g.Seen {
+		g.Seen[i] = false
+	}
+	g.Seen[g.Player.Y*g.Level.W+g.Player.X] = true
+	full.Game = g
+	fo, vo := full.Observe(nil), vis.Observe(nil)
+	if len(fo) != len(vo) || len(vo) != len(RLChannels)*71*71 {
+		t.Fatalf("the shapes differ: %d, %d", len(fo), len(vo))
+	}
+	n := 71 * 71
+	known := 0
+	for i := range n {
+		if vo[i] == 1 {
+			known++
+		}
+		for ch := range RLChannels {
+			if vo[ch*n+i] != 0 && vo[ch*n+i] != fo[ch*n+i] {
+				t.Errorf("channel %s at %d: %d, %d in full", RLChannels[ch], i, vo[ch*n+i], fo[ch*n+i])
+			}
+		}
+	}
+	if known != 1 {
+		t.Errorf("known: %d tiles, want 1", known)
+	}
+	if s := vis.Stats(nil); s[19] != 0 || s[20] != 0 || s[21] != 0 {
+		t.Errorf("the stairs unseen show: %v", s[19:22])
+	}
+}
+
+// Going down earns the floor once; the end of the run its reward, the
+// steps after none.
+func TestRLEnvReward(t *testing.T) {
+	d := rlCourse(t)
+	e, _ := NewRLEnv(d, DefaultRLConfig)
+	e.Reset("reward")
+	g := e.Game
+	g.Player = g.Stairs
+	if e.Mask()&(1<<rlStairs) == 0 {
+		t.Fatal("the stairs are not in the mask on them")
+	}
+	r, done, _, err := e.Step(rlStairs)
+	if err != nil || done || r != (RLReward{Floor: 1}) || g.Depth != 2 {
+		t.Fatalf("down: %+v, %v, %v, depth %d", r, done, err, g.Depth)
+	}
+	g.Fullness, g.HP = 0, 1
+	for range 100 {
+		r, done, _, err = e.Step(rlWait)
+		if err != nil || done {
+			break
+		}
+	}
+	if !done || r.Death != -1 || r.Floor != 0 || e.Total != (RLReward{Floor: 1, Death: -1}) {
+		t.Fatalf("starving: %+v, %v, %v, total %+v, over %q", r, done, err, e.Total, g.Over)
+	}
+	if _, _, _, err := e.Step(rlWait); err == nil {
+		t.Error("a step after the end")
+	}
+}
+
+// MaxSteps cuts a run, not over.
+func TestRLEnvTruncated(t *testing.T) {
+	c := DefaultRLConfig
+	c.MaxSteps = 3
+	e, _ := NewRLEnv(rlCourse(t), c)
+	e.Reset("cut")
+	for i := range 3 {
+		_, done, truncated, err := e.Step(rlWait)
+		if err != nil || done || truncated != (i == 2) {
+			t.Fatalf("step %d: %v, %v, %v", i, done, truncated, err)
+		}
+	}
+}

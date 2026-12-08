@@ -1,0 +1,310 @@
+package rogue
+
+import (
+	"fmt"
+	"math/rand/v2"
+)
+
+// RLEnv is a run of the game as an environment for reinforcement
+// learning (Shougo 2026-12-08: a player to measure the dungeons with, free
+// of the rules of the bots): Reset starts a run, Step plays an action of
+// RLActions and tells the reward, Observe and Stats what the learner
+// sees. It plays the game itself (Game.Do), as the replays do, without
+// Vim.
+type RLEnv struct {
+	// Dungeon is the dungeon of the runs, with its course.
+	Dungeon *Dungeon
+	Config  RLConfig
+	// Game is the run.
+	Game *Game
+	// Steps are the steps of the run; Total its rewards so far.
+	Steps int
+	Total RLReward
+	// deepest is the deepest floor reached.
+	deepest int
+}
+
+// RLConfig is what an RLEnv shows and rewards.
+type RLConfig struct {
+	// View is the side of the square of the floor shown around the
+	// player (odd: the player at its center).
+	View int
+	// Visible shows only what the player knows (the map of the screen):
+	// the same channels, the rest of the floor as unknown. Otherwise all
+	// of the floor, as it is.
+	Visible bool
+	// MaxSteps ends a run (truncated) after so many steps; 0 for none.
+	MaxSteps int
+	// Reward weighs the rewards.
+	Reward RLReward
+}
+
+// RLReward is a reward, by what it is for: a floor reached the first
+// time, the course cleared, the run over otherwise (a death, starving).
+// As a weight, what each is worth.
+type RLReward struct {
+	Floor float64 `json:"floor"`
+	Clear float64 `json:"clear"`
+	Death float64 `json:"death"`
+}
+
+// Sum is the reward.
+func (r RLReward) Sum() float64 { return r.Floor + r.Clear + r.Death }
+
+func (r *RLReward) add(o RLReward) {
+	r.Floor += o.Floor
+	r.Clear += o.Clear
+	r.Death += o.Death
+}
+
+// DefaultRLConfig is the config of an RLEnv by default.
+var DefaultRLConfig = RLConfig{View: 21, MaxSteps: 3000, Reward: RLReward{Floor: 1, Clear: 1, Death: -1}}
+
+// RLActions are the actions of an RLEnv, by number: the steps (as the
+// clock goes), an attack (facing the enemy next to the player, if one is:
+// as Vim's attack key with the auto-facing), waiting, going down the
+// stairs, picking up what is under the player.
+var RLActions = append(append([]string{}, clockwise...), "attack", "wait", "stairs", "pickup")
+
+const (
+	rlAttack = 8 + iota // (after the steps of clockwise)
+	rlWait
+	rlStairs
+	rlPickup
+)
+
+// RLChannels are the channels of Observe, by number: each a byte by tile.
+var RLChannels = []string{
+	// known: the tile is shown (all of them without Visible).
+	"known",
+	// floor: one can walk there; water: a waterway.
+	"floor", "water",
+	"stairs", "trap", "item",
+	// enemy: the rank of an enemy there (1 to 4, 5 over), enemy_hp its
+	// HP, a percent of its max, enemy_asleep whether it sleeps or dozes.
+	"enemy", "enemy_hp", "enemy_asleep",
+	// friend: an ally, or a shopkeeper at peace.
+	"friend",
+	// safe: known to have no trap (walked on).
+	"safe",
+}
+
+// RLStats are the numbers of Stats, by number.
+var RLStats = []string{
+	"depth", "last_floor", "hp", "max_hp", "level", "strength", "max_strength",
+	"fullness", "max_fullness", "attack", "defense", "gold", "carried", "capacity",
+	"confused", "blind", "asleep", "slowed", "stuck",
+	"stairs_known", "stairs_dx", "stairs_dy", "on_stairs", "item_here",
+}
+
+// NewRLEnv returns an environment of d (a course of it, or all of it).
+func NewRLEnv(d *Dungeon, c RLConfig) (*RLEnv, error) {
+	if c.View < 1 || c.View%2 == 0 {
+		return nil, fmt.Errorf("rlenv: the view %d is not odd", c.View)
+	}
+	return &RLEnv{Dungeon: d, Config: c}, nil
+}
+
+// Reset starts a run of seed.
+func (e *RLEnv) Reset(seed string) {
+	e.Game = NewGame(e.Dungeon, seed)
+	e.Steps, e.Total, e.deepest = 0, RLReward{}, e.Game.Depth
+}
+
+// Step plays the action a (of RLActions) and returns its reward, whether
+// the run is over (done), and whether it was cut at Config.MaxSteps
+// (truncated, not done). A choice the game asks for after it is
+// declined: the actions have none.
+func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
+	g := e.Game
+	if g.Over != "" {
+		return r, true, false, fmt.Errorf("rlenv: the run is over")
+	}
+	switch {
+	case a >= 0 && a < len(clockwise):
+		err = g.Do("move", []string{clockwise[a]})
+	case a == rlAttack:
+		if err = g.Do("turn", nil); err == nil {
+			err = g.Do("attack", nil)
+		}
+	case a == rlWait:
+		err = g.Do("wait", nil)
+	case a == rlStairs:
+		err = g.Do("stairs", nil)
+	case a == rlPickup:
+		err = g.Do("pickup", nil)
+	default:
+		return r, false, false, fmt.Errorf("rlenv: no action %d", a)
+	}
+	if err != nil {
+		return r, false, false, err
+	}
+	for i := 0; g.Prompt != nil && g.Over == "" && i < 4; i++ {
+		if err := g.Do("cancel", nil); err != nil {
+			return r, false, false, err
+		}
+	}
+	e.Steps++
+	w := e.Config.Reward
+	if g.Depth > e.deepest {
+		r.Floor = w.Floor * float64(g.Depth-e.deepest)
+		e.deepest = g.Depth
+	}
+	if g.Over != "" {
+		done = true
+		if g.Cleared {
+			r.Clear = w.Clear
+		} else {
+			r.Death = w.Death
+		}
+	}
+	truncated = !done && e.Config.MaxSteps > 0 && e.Steps >= e.Config.MaxSteps
+	e.Total.add(r)
+	return r, done, truncated, nil
+}
+
+// Deepest is the deepest floor of the run.
+func (e *RLEnv) Deepest() int { return e.deepest }
+
+// Mask says which actions of RLActions do something now (a bit for each):
+// a step where the player can step, going down where the stairs are,
+// picking up where an item lies. The others always.
+func (e *RLEnv) Mask() uint32 {
+	g := e.Game
+	var m uint32
+	for i, name := range clockwise {
+		if g.canStep(Directions[name]) {
+			m |= 1 << i
+		}
+	}
+	m |= 1<<rlAttack | 1<<rlWait
+	if g.Player == g.Stairs {
+		m |= 1 << rlStairs
+	}
+	if _, ok := g.ItemAt(g.Player); ok {
+		m |= 1 << rlPickup
+	}
+	return m
+}
+
+// Observe appends to buf the floor around the player: RLChannels by
+// rows by columns, View by View, a byte each. Off the floor is unknown
+// (0 in every channel).
+func (e *RLEnv) Observe(buf []byte) []byte {
+	g, v := e.Game, e.Config.View
+	n := v * v
+	start := len(buf)
+	buf = append(buf, make([]byte, len(RLChannels)*n)...)
+	obs := buf[start:]
+	x0, y0 := g.Player.X-v/2, g.Player.Y-v/2
+	// at is the index of p in a channel, or -1 out of the view or off the
+	// floor or (Visible) not known.
+	at := func(p Point) int {
+		x, y := p.X-x0, p.Y-y0
+		if x < 0 || y < 0 || x >= v || y >= v {
+			return -1
+		}
+		if obs[y*v+x] == 0 {
+			return -1
+		}
+		return y*v + x
+	}
+	for y := range v {
+		for x := range v {
+			p := Point{x0 + x, y0 + y}
+			if _, ok := g.index(p); !ok || (e.Config.Visible && !g.IsSeen(p) && !g.senses(p) && p != g.Player) {
+				continue
+			}
+			i := y*v + x
+			obs[i] = 1
+			switch t := g.Level.At(p); {
+			case t.Walkable():
+				obs[n+i] = 1
+			case t == TileWater:
+				obs[2*n+i] = 1
+			}
+			if g.IsSafe(p) {
+				obs[10*n+i] = 1
+			}
+		}
+	}
+	vis := e.Config.Visible
+	if i := at(g.Stairs); i >= 0 {
+		obs[3*n+i] = 1
+	}
+	if vis {
+		for _, d := range g.Decoys {
+			if i := at(d.Pos); i >= 0 {
+				obs[3*n+i] = 1
+			}
+		}
+	}
+	for _, t := range g.Traps {
+		if i := at(t.Pos); i >= 0 && (!vis || t.Found) {
+			obs[4*n+i] = 1
+		}
+	}
+	for _, it := range g.Items {
+		if i := at(it.Pos); i >= 0 && (!vis || g.itemShown(it.Pos)) {
+			obs[5*n+i] = 1
+		}
+	}
+	for _, m := range g.Monsters {
+		i := at(m.Pos)
+		if i < 0 || (vis && (g.hidden(m) || !(m.Ally || g.Visible(m.Pos) || g.sensesMonster(m.Pos)))) {
+			continue
+		}
+		switch {
+		case m.Ally || (m.Keeper && !m.Angry):
+			obs[9*n+i] = 1
+		case vis && g.onlySensed(m):
+			// (A presence: not even its rank.)
+			obs[6*n+i] = 1
+		default:
+			obs[6*n+i] = byte(min(m.Rank+min(m.Over, 1), 5))
+			obs[7*n+i] = byte(100 * max(m.HP, 0) / max(m.MaxHP, 1))
+			if m.Dozing || m.Asleep > 0 {
+				obs[8*n+i] = 1
+			}
+		}
+	}
+	return buf
+}
+
+// Stats appends RLStats to buf.
+func (e *RLEnv) Stats(buf []float64) []float64 {
+	g := e.Game
+	flag := func(b bool) float64 {
+		if b {
+			return 1
+		}
+		return 0
+	}
+	known := !e.Config.Visible || g.IsSeen(g.Stairs)
+	var dx, dy float64
+	if known {
+		dx, dy = float64(g.Stairs.X-g.Player.X), float64(g.Stairs.Y-g.Player.Y)
+	}
+	_, here := g.ItemAt(g.Player)
+	return append(buf,
+		float64(g.Depth), float64(e.Dungeon.Floors), float64(g.HP), float64(g.MaxHP), float64(g.PlayerLevel),
+		float64(g.Strength), float64(g.MaxStrength), float64(g.Fullness), float64(g.MaxFullness),
+		float64(g.Attack()), float64(g.Defense()), float64(g.Gold), float64(len(g.Inventory)), float64(g.Dungeon.Rules.Capacity),
+		float64(g.Confused), float64(g.Blind), float64(g.Asleep), float64(g.Slowed), float64(g.Stuck),
+		flag(known), dx, dy, flag(g.Player == g.Stairs), flag(here),
+	)
+}
+
+// RLRandom returns a random action of those m allows (RLEnv.Mask), by
+// rng: the player to measure the others against.
+func RLRandom(rng *rand.Rand, m uint32) int {
+	var can [32]int
+	n := 0
+	for a := range RLActions {
+		if m&(1<<a) != 0 {
+			can[n] = a
+			n++
+		}
+	}
+	return can[rng.IntN(n)]
+}

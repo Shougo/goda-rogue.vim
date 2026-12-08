@@ -1879,6 +1879,15 @@ used, and the items used on the last floors before a death.  The runs are the
 same for the same seeds (-seed), so a change of the data shows in the numbers.
 The bots are simple: they measure, they do not play well.
 
+For reinforcement learning, cmd/rlenv serves runs as environments, a JSON
+object a line on its standard input and output (reset, then a step of an
+action in each run); its comment tells the protocol, the actions, the
+channels of the grid around the player and the stats.  The grid shows all
+of the floor, or only what the player knows (visible), in the same shape.
+To compare learners with random players and a bot on the same seeds: >
+	go run ./cmd/rlenv -baseline random,masked,careful -runs 100
+<	-bench times the steps without the pipe.
+
 ==============================================================================
 MINI-MAP                                                 *goda-rogue-mini-map*
 
