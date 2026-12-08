@@ -252,9 +252,37 @@ type foe struct {
 // fight when it comes (arrival); the player kills them one by one as
 // they are there, the quickest first.
 func fightDeath(g *Game, ms []*Monster, hp, delay int) float64 {
+	foes := fightFoes(g, ms, delay)
+	if foes == nil {
+		return 0
+	}
+	return deathDP(g, hp, foes)
+}
+
+// fightLoss is the HP the player loses on the mean fighting the enemies
+// ms through, as fightDeath reckons the fight (its HP aside: every blow
+// counted, as if it lived through them all): for the score of a deck,
+// a fight no card answers (HandFight.Through).
+func fightLoss(g *Game, ms []*Monster) float64 {
+	loss := 0.0
+	for _, f := range fightFoes(g, ms, 0) {
+		mean := 0.0
+		for d, q := range f.hits {
+			mean += float64(d) * q
+		}
+		for t := f.first; t <= f.last; t++ {
+			loss += mean * float64(f.m.Speed.attacks(g.Turn+t))
+		}
+		loss += f.tail * mean * float64(f.m.Speed.attacks(g.Turn+f.last+1))
+	}
+	return loss
+}
+
+// fightFoes are the foes of the fight of fightDeath: nil for none.
+func fightFoes(g *Game, ms []*Monster, delay int) []foe {
 	if len(ms) == 0 || g.sanctuary(g.Player) {
 		// (On a scroll of 聖域, no enemy attacks the player.)
-		return 0
+		return nil
 	}
 	// An enemy is there to be killed from its arrival, and attacks from
 	// then, or, asleep or confused, once that is over (the player may
@@ -308,7 +336,7 @@ func fightDeath(g *Game, ms []*Monster, hp, delay int) float64 {
 			foes = append(foes, f)
 		}
 	}
-	return deathDP(g, hp, foes)
+	return foes
 }
 
 // arrival returns the turns m takes to come next to the player (0 next to

@@ -55,6 +55,10 @@ type HandFight struct {
 	// Defense of the fight (Shougo 2026-12-08: a hand of more defense
 	// loses less, DeckHand.lostIn); DefenseK the rules' (rules.txt 防御K).
 	Hits, BlowHP, DefenseK int
+	// Through is the HP the bot reckoned at its first moment the player
+	// would lose fighting it through on its gear, with no item (fightLoss;
+	// Shougo 2026-12-08: a fight no card of a hand answers takes it).
+	Through float64
 	// Regen is the HP coming back a turn then (Game.regenRate).
 	Regen float64
 	// last is the turn of its last moment; blows and blowHP the game's
@@ -87,7 +91,7 @@ func (b *Bot) weighHands(g *Game, near, ms []*Monster, fight float64) {
 		}
 		b.hands = append(b.hands, HandFight{Depth: g.Depth, Fight: fight, Risk: b.risk(), Best: map[string]float64{}, Held: held,
 			HP: g.HP, MaxHP: g.MaxHP, Attack: g.Attack(), Defense: g.Defense(), Cards: b.handCards(g), Gap: max(g.Turn-since, 0), Regen: g.regenRate(),
-			DefenseK: g.Dungeon.Rules.DefenseK, blows: g.blows, blowHP: g.blowHP})
+			DefenseK: g.Dungeon.Rules.DefenseK, blows: g.blows, blowHP: g.blowHP, Through: fightLoss(g, ms)})
 		n++
 	}
 	f := &b.hands[n-1]

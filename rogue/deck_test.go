@@ -229,7 +229,7 @@ func TestMeanOfWeighted(t *testing.T) {
 // back; without, every fight begins full.
 func TestDeckCarryHP(t *testing.T) {
 	// Fought through with 60 HP (50 and 10 more), losing 30.
-	p := &DeckPool{answers: map[string]int{}, fights: []deckFight{{ok: map[string]bool{}, hp: 50, needHP: 10, lost: 30}}}
+	p := &DeckPool{answers: map[string]int{}, fights: []deckFight{{ok: map[string]bool{}, hp: 50, needHP: 10, lost: 30, through: 1000}}}
 	rng := rand.New(rand.NewPCG(1, 2))
 	hand := DeckHand{Depth: 1, MaxHP: 100, Gear: true}
 	if s := p.Score(hand, 10, rng); s != deckCap {
@@ -275,8 +275,8 @@ func TestFightMany(t *testing.T) {
 func TestHandScoreWeakSide(t *testing.T) {
 	g, _ := roomGame(t, 3, 3)
 	g.Depth = 1
-	one := deckFight{ok: map[string]bool{"a": true}, depth: 1}
-	many := deckFight{ok: map[string]bool{"b": true}, depth: 1, many: true}
+	one := deckFight{ok: map[string]bool{"a": true}, depth: 1, through: 1000}
+	many := deckFight{ok: map[string]bool{"b": true}, depth: 1, many: true, through: 1000}
 	r := &DeckRates{Pool: &DeckPool{answers: map[string]int{}, fights: []deckFight{one, many}}}
 	a := DeckCard{Kinds: []string{"a"}, Uses: 1}
 	b := DeckCard{Kinds: []string{"b"}, Uses: 1}
@@ -335,5 +335,36 @@ func TestDeckCap(t *testing.T) {
 	hand.Cap = 40
 	if s := p.Score(hand, 5, rng); s != 40 {
 		t.Errorf("cap 40: %v", s)
+	}
+}
+
+// TestDeckThrough: a fight no card answers takes what the bot reckoned it
+// would fought through, by the hand's defense and attack; the draw ends
+// when the HP is gone.
+func TestDeckThrough(t *testing.T) {
+	f := deckFight{lost: 5, through: 40, defense: 10, attack: 20}
+	hand := DeckHand{Defense: 10, Attack: 20, DefenseK: 10}
+	if l := hand.throughIn(f); l != 40 {
+		t.Errorf("same gear: %v", l)
+	}
+	hand.Defense, hand.Attack = 30, 40 // 40 * 20 / 40 * 20 / 40 = 10
+	if l := hand.throughIn(f); l != 10 {
+		t.Errorf("defense 30, attack 40: %v, want 10", l)
+	}
+	f.through = 0
+	if l := hand.throughIn(f); l != hand.lostIn(f, true) {
+		t.Errorf("no reckoning: %v", l)
+	}
+	// No card: 100 HP, 40 a fight, no gear answers: two fights lived
+	// through; a card that answers: the HP spared.
+	p := &DeckPool{answers: map[string]int{}, fights: []deckFight{{ok: map[string]bool{"a": true}, hp: 100, through: 40, depth: 1}}}
+	rng := rand.New(rand.NewPCG(1, 2))
+	h := DeckHand{Depth: 1, MaxHP: 100, HP: 100, Gear: true}
+	if s := p.Score(h, 5, rng); s != 2 {
+		t.Errorf("no card: %v, want 2", s)
+	}
+	h.Cards = []DeckCard{{Kinds: []string{"a"}, Uses: 3}}
+	if s := p.Score(h, 5, rng); s != 5 {
+		t.Errorf("3 cards: %v, want 5", s)
 	}
 }

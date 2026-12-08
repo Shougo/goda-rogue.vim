@@ -105,6 +105,8 @@ type deckFight struct {
 	// The HP lost in it, and the turns before it; the blows that hit and
 	// the HP they took (HandFight).
 	lost, gap, hits, blowHP int
+	// through is the HP the fight would take fought through (HandFight).
+	through float64
 }
 
 // DeckHand is what a hand is scored with: its cards, and the player's
@@ -154,7 +156,7 @@ func NewDeckPool(runs []BotRun) *DeckPool {
 					p.answers[id]++
 				}
 			}
-			p.fights = append(p.fights, deckFight{ok, f.Depth, f.Many(), f.HP, f.Attack, f.Defense, f.NeedHP, f.NeedAttack, f.NeedDefense, f.Lost, f.Gap, f.Hits, f.BlowHP})
+			p.fights = append(p.fights, deckFight{ok, f.Depth, f.Many(), f.HP, f.Attack, f.Defense, f.NeedHP, f.NeedAttack, f.NeedDefense, f.Lost, f.Gap, f.Hits, f.BlowHP, f.Through})
 		}
 	}
 	return p
@@ -190,6 +192,25 @@ func (hand DeckHand) lostIn(f deckFight, fought bool) float64 {
 	return max(lost-blows+blows*ratio, 0)
 }
 
+// throughIn is the HP the fight f takes from the hand fought through on
+// the gear with no card: what the bot reckoned it would (through), by the
+// hand's defense and attack as the blows of lostIn. (A fight of a file
+// of before it, with none: lostIn, fought through.)
+func (hand DeckHand) throughIn(f deckFight) float64 {
+	if f.through <= 0 {
+		return hand.lostIn(f, true)
+	}
+	if hand.DefenseK <= 0 {
+		return f.through
+	}
+	k := float64(hand.DefenseK)
+	ratio := (k + float64(f.defense)) / (k + float64(max(hand.Defense, 0)))
+	if f.attack > 0 && hand.Attack > 0 {
+		ratio *= float64(f.attack) / float64(hand.Attack)
+	}
+	return f.through * ratio
+}
+
 // near are the fights of floors near depth, of those against (Against),
 // the nearest giving enough.
 func (p *DeckPool) near(depth, against int) []deckFight {
@@ -214,7 +235,9 @@ func (p *DeckPool) near(depth, against int) []deckFight {
 }
 
 // Score is the score of the hand: the fights in a row it answers, on the
-// mean of n draws, of the fights of floors near its own.
+// mean of n draws, of the fights of floors near its own; with the HP
+// carried (DeckHand.HP), the fights in a row it lives through, a fight
+// no card answers taken on the HP.
 func (p *DeckPool) Score(hand DeckHand, n int, rng *rand.Rand) float64 {
 	if len(p.fights) == 0 || n == 0 {
 		return 0
@@ -323,7 +346,17 @@ func (p *DeckPool) play(hand DeckHand, fights []deckFight, rng *rand.Rand) int {
 			}
 		}
 		if !answered {
-			return n
+			if !carry {
+				return n
+			}
+			// None answers it: taken on the HP (Shougo 2026-12-08: not
+			// the end of the draw; a hand of better gear lives through
+			// more), as fought through by the HP and the gear: the HP
+			// it takes so in place of what it took answered.
+			hp += hand.lostIn(f, false) - hand.throughIn(f)
+			if hp <= 0 {
+				return n
+			}
 		}
 	}
 	return limit

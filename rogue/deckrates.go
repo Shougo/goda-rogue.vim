@@ -96,8 +96,8 @@ func (r *DeckRates) Write(w io.Writer) error {
 	// The fights: 戦い, the floor, 1 if against many, the HP, the attack
 	// and the defense then, the more of each that would have answered it
 	// (0 for none), the items that would have; the HP lost in it and the
-	// turns before it; the blows that hit and the HP they took (a file of
-	// before them: 0).
+	// turns before it; the blows that hit and the HP they took; the HP it
+	// would take fought through (a file of before them: 0).
 	for _, f := range r.Pool.fights {
 		many := 0
 		if f.many {
@@ -108,8 +108,8 @@ func (r *DeckRates) Write(w io.Writer) error {
 			ok = append(ok, id)
 		}
 		slices.Sort(ok)
-		if _, err := fmt.Fprintf(w, "戦い\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%s\t%d\t%d\t%d\t%d\n", f.depth, many, f.hp, f.attack, f.defense,
-			f.needHP, f.needAttack, f.needDefense, strings.Join(ok, ","), f.lost, f.gap, f.hits, f.blowHP); err != nil {
+		if _, err := fmt.Fprintf(w, "戦い\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%s\t%d\t%d\t%d\t%d\t%.1f\n", f.depth, many, f.hp, f.attack, f.defense,
+			f.needHP, f.needAttack, f.needDefense, strings.Join(ok, ","), f.lost, f.gap, f.hits, f.blowHP, f.through); err != nil {
 			return err
 		}
 	}
@@ -130,7 +130,7 @@ func readDeckRates(data []byte) (*DeckRates, error) {
 		switch {
 		case len(f) == 2 && f[0] == "多数":
 			r.Many, err = strconv.ParseFloat(f[1], 64)
-		case f[0] == "戦い" && (len(f) == 10 || len(f) == 12 || len(f) == 14):
+		case f[0] == "戦い" && (len(f) == 10 || len(f) == 12 || len(f) == 14 || len(f) == 15):
 			if r.Pool == nil {
 				r.Pool = &DeckPool{answers: map[string]int{}}
 			}
@@ -148,10 +148,14 @@ func readDeckRates(data []byte) (*DeckRates, error) {
 				}
 			}
 			var more [4]int
-			for i := 10; err == nil && i < len(f); i++ {
+			for i := 10; err == nil && i < min(len(f), 14); i++ {
 				more[i-10], err = strconv.Atoi(f[i])
 			}
-			r.Pool.fights = append(r.Pool.fights, deckFight{ok, n[0], n[1] == 1, n[2], n[3], n[4], n[5], n[6], n[7], more[0], more[1], more[2], more[3]})
+			var through float64
+			if err == nil && len(f) == 15 {
+				through, err = strconv.ParseFloat(f[14], 64)
+			}
+			r.Pool.fights = append(r.Pool.fights, deckFight{ok, n[0], n[1] == 1, n[2], n[3], n[4], n[5], n[6], n[7], more[0], more[1], more[2], more[3], through})
 		case len(f) == 3:
 			var one, many float64
 			if one, err = strconv.ParseFloat(f[1], 64); err == nil {
