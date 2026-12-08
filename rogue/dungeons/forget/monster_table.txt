@@ -1,6 +1,6 @@
 # (To the 30th floor; the rows of rank 3 are of rank 2: a dungeon of
 # fewer than 50 floors has ranks 1 and 2 only, TestDeepRanks.)
-# 物忘れの迷宮: 奈落's (deep/monster_table.txt), with the monsters of 物忘れ
+# 物忘れの迷宮: 奈落's (far/courses/50f/monster_table.txt), with the monsters of 物忘れ
 # (忘) from 3F, four times as often.
 # Which monsters appear on which floors, by weight (頻度): the cave's
 # families over 50 floors. Each class of each rank (weak 鼠 蛇 狼 霊 盗,

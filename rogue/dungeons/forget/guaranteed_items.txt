@@ -1,4 +1,4 @@
-# 物忘れの迷宮 (30 floors): deep/guaranteed_items.txt, to the 30th floor.
+# 物忘れの迷宮 (30 floors): far/courses/50f/guaranteed_items.txt, to the 30th floor.
 # Items that surely appear: each row puts the item (ID) on one floor of
 # 開始 to 終了 (which one, the seed decides), on top of the items of the
 # floor. A safety net: e.g. a scroll the player will need early.

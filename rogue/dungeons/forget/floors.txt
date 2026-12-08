@@ -1,4 +1,4 @@
-# 物忘れの迷宮 (30 floors): deep/floors.txt, to the 30th floor.
+# 物忘れの迷宮 (30 floors): far/courses/50f/floors.txt, to the 30th floor.
 # As the cave's to 18F; then 4-6 items to the end, and more monsters
 # from 31F (6-9) and from 41F (7-10).
 # How many monsters, items and traps a floor starts with (min-max), how

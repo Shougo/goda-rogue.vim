@@ -921,9 +921,10 @@ Bot の冒険を見る	Watch a bot run
 盾を装備できない。	You cannot equip shields.
 腕輪を装備できない。	You cannot equip bracelets.
 鼠を仲間に冒険に出る。仲間が倒れるか、置いていった時点で失敗。最後の仲間とは別れられない。	Go with a rat ally. Fails when an ally falls or is left behind. You cannot part with your last ally.
-50階を目指す、持ち込みなしの素潜りダンジョン。深い階にはランク3・4の魔物が出る。	A dive to 50F, bringing nothing in. Monsters of ranks 3 and 4 appear deep down.
+50階を目指す。深い階にはランク3・4の魔物が出る（もとの奈落の洞窟）。	To 50F. Monsters of ranks 3 and 4 appear deep down (once 奈落の洞窟).
 識別したことを忘れていく30階の迷宮。識別し直すか、知らないまま戦うか。	A maze of 30 floors where you forget what you identified. Identify again, or fight without knowing?
-99階を目指す、持ち込みなしの素潜りダンジョン。4つのランクすべての魔物が出る。	A dive to 99F, bringing nothing in. Monsters of all four ranks appear.
+99階を目指す。4つのランクすべての魔物が出る。	To 99F. Monsters of all four ranks appear.
+50階か99階を目指す、持ち込みなしの素潜りダンジョン。深い階ほど強い魔物が出る。	A dive to 50F or 99F, bringing nothing in. The deeper, the stronger the monsters.
 子熊にはかなわない。草を一本使って、階段にたどり着こう。	You are no match for the bear cub. Use one grass to get to the stairs.
 階段の部屋へは道がない。杖は一度しか振れない。振る場所が大事。	No path leads to the room of the stairs. The staff can be waved once: where you wave it is what matters.
 子熊を倒せばよい。まともに戦えば勝てない。	Defeat the bear cub. You cannot win a fair fight.
@@ -957,7 +958,7 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 %d マス以内の階段の場所が分かる。	You know where the stairs within %d tiles are.
 %sのコース	The courses of %s
 31F から 50F。31F に着いたくらいの装備で始める。	From 31F to 50F, with the gear of a player who has reached 31F.
-奈落の洞窟を 30F で突破にする。深い階の手前まで。	Clear 奈落の洞窟 at 30F, before the deep floors.
+50F のコースを 30F で突破にする。深い階の手前まで。	The 50F course, cleared at 30F, before the deep floors.
 30F まで。床に道具は落ちていない。毎階、持ち物が入れ替わる。	To 30F. No items lie on the floors; the items carried change on each floor.
 満腹度が最大まで回復する。	Fills the stomach.
 満腹のときに食べると、最大満腹度が %d 上がる。	\sEaten full, the max fullness goes up by %d.

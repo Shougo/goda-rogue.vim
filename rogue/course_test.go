@@ -388,7 +388,7 @@ func TestAllKnown(t *testing.T) {
 // gives a weapon or a shield worn and nothing lies on its floors; 物忘れ,
 // based on 奈落, has none of them.
 func TestBuiltinCourses(t *testing.T) {
-	d, err := LoadBuiltin("deep")
+	d, err := LoadBuiltin("far")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -834,5 +834,43 @@ func TestGogoFar5(t *testing.T) {
 	// (Its own strengths: weaker than ゴーゴー果て's, Shougo 2026-12-06.)
 	if d.Monster("kuma2").HP >= gf.Monster("kuma2").HP {
 		t.Error("ゴーゴー果て's strengths")
+	}
+}
+
+// TestCourseTables: a course with tables of its own (表) plays with them,
+// the dungeon's name and ID kept: the 50F of 果て has monsters of rank 4
+// on 45F, 果て itself none; its floors are those of the tables at most.
+func TestCourseTables(t *testing.T) {
+	d, err := LoadBuiltin("far")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rank4 := func(d *Dungeon, floor int) bool {
+		for _, r := range d.MonsterRows {
+			if r.First <= floor && floor <= r.Last && strings.HasSuffix(r.ID, "4") {
+				return true
+			}
+		}
+		return false
+	}
+	c := d.Course("50f")
+	if c == nil || c.tables == nil {
+		t.Fatalf("50f: %+v", c)
+	}
+	dc := d.WithCourse(c)
+	if dc.ID != "far" || dc.Name != "果ての洞窟・50F" || dc.Floors != 50 || dc.Hash == d.Hash || len(dc.Courses) != len(d.Courses) {
+		t.Errorf("%s %s %dF %s", dc.ID, dc.Name, dc.Floors, dc.Hash)
+	}
+	if !rank4(dc, 45) || rank4(d, 45) {
+		t.Errorf("rank 4 on 45F: 50F %v, 99F %v", rank4(dc, 45), rank4(d, 45))
+	}
+	if d.Course("99f").tables != nil {
+		t.Error("99F with tables")
+	}
+	// Past its tables' floors, or no such directory: refused.
+	for _, text := range []string{"コース\tx\n表\t50f\t60\n", "コース\tx\n表\tnone\t50\n", "コース\tx\n表\t50f\t50\n突破\t60\n"} {
+		if _, err := ParseCourse(d, "x", text); err == nil {
+			t.Errorf("%q: no error", text)
+		}
 	}
 }

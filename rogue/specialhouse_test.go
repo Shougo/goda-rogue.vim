@@ -8,7 +8,7 @@ import (
 // TestSpecialHouse: a special monster house of 奈落 is of the monsters of
 // its table, and the player is told its name.
 func TestSpecialHouse(t *testing.T) {
-	d, err := LoadBuiltin("deep")
+	d, err := loadDeep()
 	if err != nil {
 		t.Fatal(err)
 	}

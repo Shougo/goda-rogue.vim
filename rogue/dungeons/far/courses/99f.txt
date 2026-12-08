@@ -1,0 +1,3 @@
+# The 99 floors of 果て, with all four ranks of the monsters.
+コース	99F
+説明	99階を目指す。4つのランクすべての魔物が出る。

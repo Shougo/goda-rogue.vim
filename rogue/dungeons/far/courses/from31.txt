@@ -4,6 +4,9 @@
 # defense 12), some food and grass, and items drawn.
 コース	深層から
 説明	31F から 50F。31F に着いたくらいの装備で始める。
+# With the tables of the 50 floors (表 50f: those 奈落の洞窟 had).
+表	50f	50
+突破	50
 階	31
 レベル	16
 持ち物	doutanuki +6 装備

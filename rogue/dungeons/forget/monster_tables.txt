@@ -1,4 +1,4 @@
-# 物忘れの迷宮 (30 floors): deep/monster_tables.txt, to the 30th floor.
+# 物忘れの迷宮 (30 floors): far/courses/50f/monster_tables.txt, to the 30th floor.
 # The monster tables of the special monster houses (houses.txt), by
 # name (表): fixed kinds whatever the floor, a rank for each band of
 # floors (specialhouse.go).

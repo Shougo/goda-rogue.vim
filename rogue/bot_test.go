@@ -1362,7 +1362,7 @@ func TestBotFoodBeforeStairs(t *testing.T) {
 // fought on, a 冥使 striking from round a corner, at a chance of dying
 // reckoned 0.
 func TestBotWallsDanger(t *testing.T) {
-	deep, err := LoadBuiltin("deep")
+	deep, err := loadDeep()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1421,7 +1421,7 @@ func TestBotArrive(t *testing.T) {
 	if a, _ := b.arrive(g); a != "" {
 		t.Errorf("%q in the cave", a)
 	}
-	deep, err := LoadBuiltin("deep")
+	deep, err := loadDeep()
 	if err != nil {
 		t.Fatal(err)
 	}

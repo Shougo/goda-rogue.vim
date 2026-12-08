@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // A course (コース, Shougo 2026-12-06) is a way to play a dungeon: from a
@@ -81,6 +82,9 @@ type Course struct {
 	MonsterFloors int
 	// dungeonFloors are the floors of its dungeon (monsterFloor).
 	dungeonFloors int
+	// tables is the dungeon of its own tables (表), nil for the
+	// dungeon's: courseTables.
+	tables *Dungeon
 	// FloorItems is set by 床の道具: the items of a floor are from
 	// MinFloorItem to MaxFloorItem, not as floors.txt says.
 	FloorItems                 bool
@@ -259,6 +263,22 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 	if len(terrain) > 0 {
 		return nil, errors.New("a course has no 地形")
 	}
+	// Its own tables (表): the course is read, and played, with them.
+	var tables *Dungeon
+	for _, l := range lines {
+		if l.key != "表" {
+			continue
+		}
+		// (Its floors: those of the tables, the course to them at most.)
+		floors, err := stateInt(l, 1)
+		if len(l.fields) != 2 || tables != nil || err != nil || floors < 1 || floors > d.Floors {
+			return nil, stateError(l, fmt.Errorf("one 表, a directory of courses/ and its floors (1 to %d), expected", d.Floors))
+		}
+		if tables, err = d.courseTables(l.fields[0], floors); err != nil {
+			return nil, stateError(l, err)
+		}
+		d = tables
+	}
 	c := &Course{ID: id, Text: text, Start: 1, End: d.Floors, lines: lines, MonsterFloors: 1, dungeonFloors: d.Floors}
 	end := 0
 	for _, l := range lines {
@@ -289,6 +309,7 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 				return nil, stateError(l, err)
 			}
 			c.FloorItems, c.MinFloorItem, c.MaxFloorItem = true, lo, hi
+		case "表":
 		case "支給":
 			sp, err := parseSupply(d, l)
 			if err != nil {
@@ -310,6 +331,8 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 	if c.End < c.Start {
 		return nil, fmt.Errorf("突破 %d before 階 %d", c.End, c.Start)
 	}
+	c.tables = tables
+	c.tables = tables
 	// The lines of the player, tried on a game of the course.
 	if err := newGame(d.WithCourse(c), "course").startCourse(c); err != nil {
 		return nil, err
@@ -326,14 +349,45 @@ func (c *Course) Floors() string {
 	return fmt.Sprintf("%d〜%dF", c.Start, c.End)
 }
 
+// courseTables returns the dungeon d over the given floors with the
+// files of its directory courses/dir over its own (Shougo 2026-12-08: a
+// course with tables of its own, as the 50 floors of 果て with those 奈落
+// had): read once, then kept.
+func (d *Dungeon) courseTables(dir string, floors int) (*Dungeon, error) {
+	key := fmt.Sprintf("%s\x00%d", dir, floors)
+	if d.tables != nil {
+		if t, ok := d.tables.Load(key); ok {
+			return t.(*Dungeon), nil
+		}
+	}
+	p := path.Join(courseDir, dir)
+	if !fs.ValidPath(p) || strings.Contains(dir, "/") || d.own == nil {
+		return nil, fmt.Errorf("no directory %s", p)
+	}
+	if st, err := fs.Stat(d.own, p); err != nil || !st.IsDir() {
+		return nil, fmt.Errorf("no directory %s", p)
+	}
+	sub, err := fs.Sub(d.own, p)
+	if err != nil {
+		return nil, err
+	}
+	l := &loader{fsys: overlayFS{sub, d.fsys}, d: &Dungeon{ID: d.ID, Growth: map[string][]GrowthRow{}, own: sub, tables: &sync.Map{}}, floorsOver: floors}
+	l.d.fsys = l.fsys
+	l.load()
+	if len(l.errs) > 0 {
+		return nil, fmt.Errorf("%s: %w", p, errors.Join(l.errs...))
+	}
+	if d.tables != nil {
+		d.tables.Store(key, l.d)
+	}
+	return l.d, nil
+}
+
 // loadCourses reads the courses of the dungeon: courses/*.txt of its own
 // directory, by name.
 func (l *loader) loadCourses() {
-	own := l.fsys
-	if o, ok := own.(overlayFS); ok {
-		// (Not those of the dungeon it is based on: its floors differ.)
-		own = o.top
-	}
+	// (Not those of the dungeon it is based on: its floors differ.)
+	own := l.d.own
 	names, err := fs.Glob(own, courseDir+"/*.txt")
 	if err != nil {
 		l.errorf(courseDir, 0, "%v", err)
@@ -372,9 +426,17 @@ func (d *Dungeon) Course(id string) *Course {
 // another game).
 func (d *Dungeon) WithCourse(c *Course) *Dungeon {
 	dc := *d
+	hash := d.Hash
+	if c.tables != nil {
+		// (Its own tables: all but what names the dungeon.)
+		dc = *c.tables
+		dc.ID, dc.Name, dc.Description, dc.Tuning, dc.Base = d.ID, d.Name, d.Description, d.Tuning, d.Base
+		dc.Courses, dc.Challenges = d.Courses, d.Challenges
+		hash = c.tables.Hash
+	}
 	dc.Name = d.Name + "・" + c.Name
 	dc.Floors = c.End
-	sum := sha256.Sum256([]byte(d.Hash + "\x00" + c.Text))
+	sum := sha256.Sum256([]byte(hash + "\x00" + c.Text))
 	dc.Hash = fmt.Sprintf("%x", sum[:4])
 	dc.course = c
 	return &dc

@@ -63,8 +63,8 @@ plugin, and Vim talks to it through goda.vim.
 
 This is version 0.2.0 (|goda_rogue#version()|): はじまりの洞窟 (30 floors),
 ゴーゴー洞窟 (10 floors) and ゴーゴー果て (20 floors) are balanced,
-奈落の洞窟, 果ての洞窟, 物忘れの迷宮 and ゴーゴー果て・極 are not yet
-(調整中 in the menu).
+果ての洞窟 (its courses of 50 and 99 floors), 物忘れの迷宮 and ゴーゴー
+果て・極 are not yet (調整中 in the menu).
 The player moves around and attacks, and the enemies wander, chase and
 attack the player.  Going down the stairs of the last floor clears the
 dungeon.  Items can be picked up and dropped, and a weapon, a shield and up
@@ -154,8 +154,8 @@ and items, who all wake up when the player comes in: on its doorway,
 where the whole room is seen.  In a big room, the
 house is the whole floor: its monsters wake up one by one, and when the
 player comes near.  The bigger the room of a monster house, the more it
-holds: a big room has some 20 monsters, 35 items and 20 traps.  In 奈落の
-洞窟 and 果ての洞窟, a third of the monster houses (half of those of the
+holds: a big room has some 20 monsters, 35 items and 20 traps.  In 果ての
+洞窟, a third of the monster houses (half of those of the
 scroll of 魔物部屋) are special: of monsters of their kind, whatever the
 floor (ドラゴンハウス, 不死ハウス, ...), with the monsters of the floor
 around; the player is told its name on entering it.
@@ -967,7 +967,7 @@ Every tile is one full-width character, two cells wide:
 		items
 	鼠 蛇 狼 霊 …
 		enemies: a kanji for each family (24 in はじまりの洞窟,
-		61 in 奈落の洞窟 and 果ての洞窟), their color their rank
+		61 in 果ての洞窟), their color their rank
 	？	an enemy only sensed (a bracelet of 気配察知, out of
 		sight): where it is, not what it is, nor its rank
 
@@ -1086,13 +1086,20 @@ monster house, a shop and the hidden ones are as they are: >
 The floors may have the monsters of deeper ones of the dungeon (敵の階): with
 敵の階 2, the nth floor has those of the dungeon's floor 2n (its last at
 most), for a short course with the monsters of the whole dungeon.
+A course may have tables of its own (表): the files of a directory of
+"courses", with its floors, over those of the dungeon (the files it does not
+have are the dungeon's).  The course is to those floors at most: >
+	表	50f	50
+<
 A level with no 経験値 starts with the least EXP of the level, and with no
 HP, with all the HP the levels give.  A course is another game: the same
 seed makes other floors than the dungeon's.  The replay keeps the course as
 it was, and the record its name (the best runs are by dungeon and course).
-奈落の洞窟 has three: 深層から (31F to 50F, with the gear of a player
-there), 30F まで (its first 30 floors) and やりくり (30 floors, with no
-items on the floors and others given on each).
+果ての洞窟 has five: 99F, 50F (with the tables of courses/50f: the monsters
+of ranks 3 and 4 from 31F, once 奈落の洞窟), and with those tables too,
+深層から (31F to 50F, with the gear of a player there), 30F まで (its
+first 30 floors) and やりくり (30 floors, with no items on the floors and
+others given on each).
 
                                                          *goda-rogue-problems*
 A problem (問題, as Fei's) is a scene to solve: a state file
@@ -1145,14 +1152,14 @@ The built-in dungeons:
 
 	cave	はじまりの洞窟: 30 floors.  Monsters of ranks 1 and 2 (the
 		higher ranks come only by a rank-up).
-	deep	奈落の洞窟: 50 floors, based on the cave.  The deep floors
-		are made of rank 3; rank 4 is only the weak families, on the
-		last floors.  Its ranks 3 and 4 are gentler than the cave's.
 	far	果ての洞窟: 99 floors, based on the cave.  All four ranks,
-		each for about thirty floors; ranks 3 and 4 as in "deep".
-		A trial of where the monsters appear: it is not balanced
-		yet (no bot clears it).
-	forget	物忘れの迷宮: 30 floors, based on "deep" (ranks 1 and 2).
+		each for about thirty floors; its ranks 3 and 4 are
+		gentler than the cave's.  Its course 50F has tables of its
+		own (courses/50f, once the dungeon 奈落の洞窟): the deep
+		floors are made of rank 3, rank 4 only the weak families
+		on the last floors.  Not balanced yet (no bot clears it).
+	forget	物忘れの迷宮: 30 floors, based on "far", with the tables
+		of its course 50F to 30F (ranks 1 and 2).
 		On each new floor, the player forgets a kind of item
 		identified half of the time (階で物忘れ of rules.txt), and
 		the trap and the monsters of 物忘れ come more often.  So do
@@ -1191,7 +1198,7 @@ The built-in dungeons:
 				dungeon, built-in or the user's (user/{name}).
 				The files the dungeon does not have are the
 				base's: a dungeon may be only a header.txt and
-				the files that differ ("deep" has its own
+				the files that differ ("far" has its own
 				tables, monsters and growth, and the cave's
 				items, traps, shops and rules).  A file
 				replaces the base's whole file.  Optional:

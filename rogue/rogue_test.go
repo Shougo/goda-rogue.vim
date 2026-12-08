@@ -1240,3 +1240,13 @@ func TestMonsterGroups(t *testing.T) {
 		}
 	}
 }
+
+// loadDeep returns 果て as its course 50F plays it: the dungeon 奈落の洞窟
+// was (Shougo 2026-12-08: one dungeon of the two).
+func loadDeep() (*Dungeon, error) {
+	d, err := LoadBuiltin("far")
+	if err != nil {
+		return nil, err
+	}
+	return d.WithCourse(d.Course("50f")), nil
+}

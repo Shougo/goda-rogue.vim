@@ -1,4 +1,4 @@
-# 物忘れの迷宮 (30 floors): deep/category_tables.txt, to the 30th floor.
+# 物忘れの迷宮 (30 floors): far/courses/50f/category_tables.txt, to the 30th floor.
 # As the cave's, to the 50th floor.
 # The item tables pick an item in two stages: first its kind (種類) by
 # weight (頻度), here, then an item of that kind by weight, in

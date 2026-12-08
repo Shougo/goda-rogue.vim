@@ -10,7 +10,7 @@ import (
 // none), holding two.
 func incensePot(t *testing.T, g *Game, id string) *Item {
 	t.Helper()
-	d, err := LoadBuiltin("deep")
+	d, err := loadDeep()
 	if err != nil {
 		t.Fatal(err)
 	}

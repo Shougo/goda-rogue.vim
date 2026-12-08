@@ -1,4 +1,4 @@
-# 物忘れの迷宮 (30 floors): deep/houses.txt, to the 30th floor.
+# 物忘れの迷宮 (30 floors): far/courses/50f/houses.txt, to the 30th floor.
 # The special monster houses (特殊モンスターハウス): of the monster houses
 # of the floors, rules.txt 特殊モンスターハウス % (33 without it) are
 # special, and of the scroll of 魔物部屋 特殊モンスターハウス（巻物） % (50):

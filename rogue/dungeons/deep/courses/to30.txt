@@ -1,4 +1,0 @@
-# The first 30 floors of 奈落, to the cliff of 31F (Shougo 2026-12-06).
-コース	30F まで
-説明	奈落の洞窟を 30F で突破にする。深い階の手前まで。
-突破	30

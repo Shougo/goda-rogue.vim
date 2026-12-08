@@ -1,5 +1,5 @@
 # As the cave's, but for ranks 3 and 4: here they come by themselves on
-# the deep floors, not only by a rank-up, and are gentler, as in "deep".
+# the deep floors, not only by a rank-up, and are gentler.
 # HP, attack and defense are those of rank 2 times 1.6, 1.45, 1.45
 # (rank 3) and 2.4, 2.0, 2.0 (rank 4). Keep the rest as the cave's file.
 #

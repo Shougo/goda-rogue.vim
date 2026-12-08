@@ -315,7 +315,7 @@ func TestWallsFight(t *testing.T) {
 		g.Player.X++
 	}
 	g.Facing = "up"
-	d, err := LoadBuiltin("deep")
+	d, err := loadDeep()
 	if err != nil {
 		t.Fatal(err)
 	}

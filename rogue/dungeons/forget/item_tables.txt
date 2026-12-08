@@ -1,5 +1,5 @@
 # (To the 30th floor.)
-# 物忘れの迷宮: 奈落's (deep/item_tables.txt), with more of 未知の腕輪
+# 物忘れの迷宮: 奈落's (far/courses/50f/item_tables.txt), with more of 未知の腕輪
 # (from 1F; 4, 8 and 20, against 1, 3 and 5), of the scroll and the pot
 # of identification (twice as many and three times), and of 物忘れ草
 # (three times).

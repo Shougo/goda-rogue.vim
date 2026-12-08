@@ -9,7 +9,7 @@ import (
 // none of these).
 func deepDef(t *testing.T, id string) *ItemDef {
 	t.Helper()
-	d, err := LoadBuiltin("deep")
+	d, err := loadDeep()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +186,7 @@ func TestForgetOnFloor(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.Rules.FloorForget != 50 || d.Floors != 30 || d.Base != "deep" {
+	if d.Rules.FloorForget != 50 || d.Floors != 30 || d.Base != "far" {
 		t.Errorf("物忘れの迷宮: 階で物忘れ %d, %d floors, base %q", d.Rules.FloorForget, d.Floors, d.Base)
 	}
 	if d.Item("michi") == nil || d.Trap("wasurewana") == nil || d.Monster("wasure1") == nil {
@@ -221,7 +221,7 @@ func TestBotUnknown(t *testing.T) {
 // too).
 func deepOf(t *testing.T) *Dungeon {
 	t.Helper()
-	d, err := LoadBuiltin("deep")
+	d, err := loadDeep()
 	if err != nil {
 		t.Fatal(err)
 	}

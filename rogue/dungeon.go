@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // A dungeon is a directory of tab-separated text files: what is in the
@@ -82,6 +83,11 @@ type Dungeon struct {
 	// (WithCourse), nil for the dungeon itself.
 	Courses []*Course
 	course  *Course
+	// fsys is the files it was read from, own those of its own directory
+	// (not its base's), and tables the dungeons of the tables of its
+	// courses read so far (courseTables), by directory and floors.
+	fsys, own fs.FS
+	tables    *sync.Map
 	// Tuning says what is left to tune of a dungeon not balanced yet
 	// (header.txt 調整中; "" for a balanced one).
 	Tuning string
@@ -770,7 +776,11 @@ func (o overlayFS) Open(name string) (fs.File, error) {
 // LoadDungeon loads the dungeon id from the files of fsys, and checks it.
 // The error lists every mistake found (errors.Join of *DungeonError).
 func LoadDungeon(fsys fs.FS, id string) (*Dungeon, error) {
-	l := &loader{fsys: fsys, d: &Dungeon{ID: id, Growth: map[string][]GrowthRow{}}}
+	own := fsys
+	if o, ok := fsys.(overlayFS); ok {
+		own = o.top
+	}
+	l := &loader{fsys: fsys, d: &Dungeon{ID: id, Growth: map[string][]GrowthRow{}, fsys: fsys, own: own, tables: &sync.Map{}}}
 	l.load()
 	if len(l.errs) > 0 {
 		return nil, errors.Join(l.errs...)
@@ -789,6 +799,9 @@ type loader struct {
 	// scale and lead are header.txt 縮尺 and 敵の先行 (scaled.go).
 	scale int
 	lead  float64
+	// floorsOver, if not 0, are the floors of the dungeon, over its header's
+	// (the tables of a course: courseTables).
+	floorsOver int
 }
 
 func (l *loader) errorf(file string, line int, format string, args ...any) {
@@ -975,6 +988,9 @@ func (l *loader) loadHeader() {
 		d.Description = ln.fields[1]
 	}
 	d.Floors = l.keyInt("header.txt", h, "階数", 1)
+	if l.floorsOver > 0 {
+		d.Floors = l.floorsOver
+	}
 	if ln, ok := h["調整中"]; ok {
 		d.Tuning = ln.fields[1]
 	}

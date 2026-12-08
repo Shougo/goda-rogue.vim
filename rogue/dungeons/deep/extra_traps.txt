@@ -1,6 +1,0 @@
-# The traps added to those of the cave (traps.txt, 元), of the same
-# columns: 物忘れの罠 (効果 物忘れ), so many kinds of item identified are
-# forgotten, as by 物忘れ草 (Shougo 2026-12-02). Only in 奈落 and 果て:
-# the cave keeps its traps (and the hash of its runs).
-ID	名前	効果	強さ
-wasurewana	物忘れの罠	物忘れ	1

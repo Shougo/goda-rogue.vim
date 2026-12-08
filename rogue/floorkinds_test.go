@@ -5,7 +5,7 @@ import "testing"
 // TestFloorKinds: the kinds of a floor are those of its rows, each once,
 // with their weights added up; 蜥 comes with the dragons, not on 1F.
 func TestFloorKinds(t *testing.T) {
-	d, err := LoadBuiltin("deep")
+	d, err := loadDeep()
 	if err != nil {
 		t.Fatal(err)
 	}

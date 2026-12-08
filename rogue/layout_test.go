@@ -53,7 +53,7 @@ func TestFloorTypes(t *testing.T) {
 	if c := cave(); len(c.LayoutRows) != 0 {
 		t.Errorf("the cave has %d kinds of floors", len(c.LayoutRows))
 	}
-	d, err := LoadBuiltin("deep")
+	d, err := loadDeep()
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,4 +1,4 @@
-# 物忘れの迷宮 (30 floors): deep/shop_table.txt, to the 30th floor.
+# 物忘れの迷宮 (30 floors): far/courses/50f/shop_table.txt, to the 30th floor.
 # As the cave's, to the 50th floor.
 # Which shops appear on which floors, by weight (頻度).
 開始	終了	ID	頻度

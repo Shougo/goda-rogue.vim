@@ -1,0 +1,8 @@
+# The 50 floors once 奈落の洞窟 (Shougo 2026-12-08: 奈落 and 果て were
+# one cave but for their tables; one dungeon now, with two courses).
+# Its tables are those 奈落 had (表 50f: courses/50f, over 果て's): the
+# monsters of ranks 3 and 4 from 31F.
+コース	50F
+説明	50階を目指す。深い階にはランク3・4の魔物が出る（もとの奈落の洞窟）。
+表	50f	50
+突破	50

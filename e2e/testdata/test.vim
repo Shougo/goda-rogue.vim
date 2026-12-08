@@ -143,7 +143,7 @@ function! s:start() abort
         \ 'ダンジョン（goda-rogue ' . goda_rogue#version() . '）')
   call s:check('version', goda_rogue#version() =~# '^\d\+\.\d\+\.\d\+$', 1)
   call s:check('dungeon choice', get(s:asked, 'choices', [''])[0], 'はじまりの洞窟（30F）')
-  call s:check('dungeon choice tuning', get(s:asked, 'choices', ['', ''])[1], '奈落の洞窟（50F・調整中）')
+  call s:check('dungeon choice tuning', get(s:asked, 'choices', ['', ''])[1], '果ての洞窟（99F・調整中）')
   call s:check('dungeon prompt cancel', get(s:asked, 'cancel', ''), 'quit')
   call s:answer(1)
   " Then what to do with it: its description, and back.

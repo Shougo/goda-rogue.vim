@@ -3,6 +3,7 @@
 # others are given, known and not cursed, a weapon and a shield worn.
 コース	やりくり
 説明	30F まで。床に道具は落ちていない。毎階、持ち物が入れ替わる。
+表	50f	50
 突破	30
 床の道具	0
 支給	毎階	武具	1	識別 呪いなし 装備 種類=武器

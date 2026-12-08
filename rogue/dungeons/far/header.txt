@@ -1,7 +1,9 @@
 # The longest dive: the cave over 99 floors, with all four ranks of the
-# monsters. The files not here are the cave's (元).
+# monsters; or 50, with the tables 奈落の洞窟 had (courses/50f.txt,
+# Shougo 2026-12-08: one dungeon of the two). The files not here are the
+# cave's (元).
 名前	果ての洞窟
-説明	99階を目指す、持ち込みなしの素潜りダンジョン。4つのランクすべての魔物が出る。
+説明	50階か99階を目指す、持ち込みなしの素潜りダンジョン。深い階ほど強い魔物が出る。
 階数	99
 元	cave
 # Not balanced yet: shown in the menu and the description.

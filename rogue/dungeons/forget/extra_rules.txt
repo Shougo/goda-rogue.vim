@@ -1,5 +1,5 @@
 # The rules that differ from the cave's (rules.txt): 奈落's
-# (deep/extra_rules.txt), and the forgetting on each floor.
+# (far/courses/50f/extra_rules.txt), and the forgetting on each floor.
 # The correction by depth (deep.go, Shougo 2026-11-29): from 26F, the
 # monsters born or ranking up there get 5% more attack, 5% more every
 # 5 floors (x1.25 at 50F, x1.5 at 75F, x1.75 at 99F): the upgrades of
