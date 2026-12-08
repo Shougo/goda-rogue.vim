@@ -1110,15 +1110,21 @@ func printSwaps(w io.Writer, rs []rogue.BotRun) {
 	var foodGiven [10][6]int
 	var fullSum [10]int
 	// herbForScroll counts the grasses of healing given for a scroll not
-	// known (Shougo 2026-12-07: the deck's score took them for more).
-	var herbForScroll [10]int
+	// known (Shougo 2026-12-07: the deck's score took them for more);
+	// back the trades that took back what the one before on the floor
+	// gave, giving what it took (Shougo 2026-12-08: DeckTrade swapped
+	// two items back and forth).
+	var herbForScroll, back [10]int
 	for _, r := range rs {
 		for _, f := range r.Floors {
 			k := (f.Depth - 1) / 10
 			if cats[k] == nil {
 				cats[k], kinds[k] = map[key]int{}, map[key]int{}
 			}
-			for _, t := range f.Swaps {
+			for i, t := range f.Swaps {
+				if i > 0 && f.Swaps[i-1].Gave == t.Took && f.Swaps[i-1].Took == t.Gave {
+					back[k]++
+				}
 				if t.GaveCat == rogue.CategoryGrass && t.Gave == "薬草" && t.TookCat == rogue.CategoryScroll && strings.HasSuffix(t.Took, "?") {
 					herbForScroll[k]++
 				}
@@ -1168,7 +1174,7 @@ func printSwaps(w io.Writer, rs []rogue.BotRun) {
 			fmt.Fprintf(w, " %s: %d", label, foodGiven[k][f])
 		}
 		fmt.Fprintf(w, "; fullness then, mean %.0f%%\n", float64(fullSum[k])/float64(max(foodGiven[k][0], 1)))
-		fmt.Fprintf(w, "    薬草 given for a scroll not known: %d\n", herbForScroll[k])
+		fmt.Fprintf(w, "    薬草 given for a scroll not known: %d; taken back: %d\n", herbForScroll[k], back[k])
 	}
 }
 

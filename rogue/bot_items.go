@@ -461,6 +461,14 @@ func (b *Bot) trade(g *Game) (string, []string) {
 		len(g.visibleEnemies()) == 0:
 		return atFoot(commandDrink)
 	}
+	// With DeckTrade, not one it gave up here (but food: its worth
+	// changes with what is carried): it took it back the turn after,
+	// back and forth, the scores of the two hands a hair apart either
+	// way (Shougo 2026-12-08, b: s3 of the far, 79 trades taken back in
+	// 100 runs; by the price, the margin keeps it from that).
+	if b.DeckTrade && b.gaveUpOn == g.Level && b.gaveUp[foot] && foot.Def.Category != CategoryFood {
+		return "", nil
+	}
 	low := b.least(g, foot)
 	switch {
 	case low == nil:

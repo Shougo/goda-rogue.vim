@@ -683,6 +683,28 @@ func TestBotTradesNotBack(t *testing.T) {
 	}
 }
 
+// TestBotDeckTradeNotBack: with DeckTrade, standing on an item it gave up
+// on the floor, the bot does not trade for it again; by the price, it
+// may (the margin keeps it from going back and forth).
+func TestBotDeckTradeNotBack(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X + 1, r.Y + 1}
+	full(g)
+	foot := &Item{Def: g.Dungeon.Item("senrigan"), Glyph: "巻", Pos: g.Player}
+	g.Items = append(g.Items, foot)
+	b := NewBot(BotCareful, 1)
+	b.gaveUp, b.gaveUpOn = map[*Item]bool{foot: true}, g.Level
+	if a, _ := b.trade(g); a != "inventory" {
+		t.Errorf("by the price: %s", a)
+	}
+	b = NewBot(BotCareful, 1)
+	b.DeckTrade = true
+	b.gaveUp, b.gaveUpOn = map[*Item]bool{foot: true}, g.Level
+	if a, _ := b.trade(g); a != "" {
+		t.Errorf("DeckTrade, given up: %s", a)
+	}
+}
+
 // TestFoodWorth: food is worth more to the bot the less fullness it
 // holds, in its belly, its bag and its pots: a lot below 200, little
 // above 300.
