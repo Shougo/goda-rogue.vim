@@ -136,6 +136,11 @@ var RLStats = []string{
 	"stairs_known", "stairs_dx", "stairs_dy", "on_stairs", "item_here",
 	// food: the foods carried that the player can eat (rlFoods).
 	"food",
+	// food_known: a food lies on the floor that the player can walk to
+	// (not the shop's; with Visible, one it sees), food_dx and food_dy the
+	// way to the nearest of them on foot (0 without one): the grid shows
+	// a part of the floor only (Shougo 2026-12-08).
+	"food_known", "food_dx", "food_dy",
 }
 
 // NewRLEnv returns an environment of d (a course of it, or all of it).
@@ -370,6 +375,11 @@ func (e *RLEnv) Stats(buf []float64) []float64 {
 		dx, dy = float64(g.Stairs.X-g.Player.X), float64(g.Stairs.Y-g.Player.Y)
 	}
 	_, here := g.ItemAt(g.Player)
+	food := e.nearestFood()
+	var fdx, fdy float64
+	if food != nil {
+		fdx, fdy = float64(food.Pos.X-g.Player.X), float64(food.Pos.Y-g.Player.Y)
+	}
 	return append(buf,
 		float64(g.Depth), float64(e.Dungeon.Floors), float64(g.HP), float64(g.MaxHP), float64(g.PlayerLevel),
 		float64(g.Strength), float64(g.MaxStrength), float64(g.Fullness), float64(g.MaxFullness),
@@ -377,7 +387,34 @@ func (e *RLEnv) Stats(buf []float64) []float64 {
 		float64(g.Confused), float64(g.Blind), float64(g.Asleep), float64(g.Slowed), float64(g.Stuck),
 		flag(known), dx, dy, flag(g.Player == g.Stairs), flag(here),
 		float64(len(rlFoods(g))),
+		flag(food != nil), fdx, fdy,
 	)
+}
+
+// nearestFood returns the food lying nearest to the player on foot (not
+// the shop's; with Visible, one shown), or nil.
+func (e *RLEnv) nearestFood() *Item {
+	g := e.Game
+	i, ok := g.index(g.Player)
+	if !ok {
+		return nil
+	}
+	var best *Item
+	bestD := 0
+	for _, it := range g.Items {
+		if it.Def.Category != CategoryFood || it.ForSale {
+			continue
+		}
+		if e.Config.Visible && (!g.IsSeen(it.Pos) || !g.itemShown(it.Pos)) && !g.senses(it.Pos) {
+			continue
+		}
+		d := g.distances(it.Pos, false)[i]
+		if d < 0 || (best != nil && d >= bestD) {
+			continue
+		}
+		best, bestD = it, d
+	}
+	return best
 }
 
 // RLRandom returns a random action of those m allows (RLEnv.Mask), by

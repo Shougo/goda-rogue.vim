@@ -234,3 +234,45 @@ func TestRLEnvFoodChannel(t *testing.T) {
 		t.Errorf("channel 11: %s", RLChannels[11])
 	}
 }
+
+// The stats tell the way to the nearest food on foot; none without one.
+func TestRLEnvNearestFood(t *testing.T) {
+	e, _ := NewRLEnv(rlCourse(t), DefaultRLConfig)
+	e.Reset("nearest")
+	g := e.Game
+	var food *ItemDef
+	for _, def := range g.Dungeon.Items {
+		if def.Category == CategoryFood {
+			food = def
+			break
+		}
+	}
+	at := slices.Index(RLStats, "food_known")
+	g.Items = nil
+	if s := e.Stats(nil); s[at] != 0 || s[at+1] != 0 || s[at+2] != 0 {
+		t.Fatalf("no food: %v", s[at:at+3])
+	}
+	// One far on the floor, one next to the player: the next one.
+	dist := g.distances(g.Player, false)
+	var far, near Point
+	for y := range g.Level.H {
+		for x := range g.Level.W {
+			p := Point{x, y}
+			i, _ := g.index(p)
+			if dist[i] > 5 && g.Level.At(p).Walkable() {
+				far = p
+			}
+			if dist[i] == 1 && g.Level.At(p).Walkable() && near == (Point{}) {
+				near = p
+			}
+		}
+	}
+	g.Items = []*Item{{Def: food, Glyph: food.Glyph, Pos: far}, {Def: food, Glyph: food.Glyph, Pos: near}}
+	s := e.Stats(nil)
+	if s[at] != 1 || s[at+1] != float64(near.X-g.Player.X) || s[at+2] != float64(near.Y-g.Player.Y) {
+		t.Errorf("the nearest: %v, want the way to %v from %v", s[at:at+3], near, g.Player)
+	}
+	if len(s) != len(RLStats) {
+		t.Errorf("%d stats for %d names", len(s), len(RLStats))
+	}
+}
