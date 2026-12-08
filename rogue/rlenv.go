@@ -25,6 +25,8 @@ type RLEnv struct {
 	// Stairs after the last step.
 	deepest   int
 	potential float64
+	// foods is how many foods earned the reward Food in the run.
+	foods int
 }
 
 // RLConfig is what an RLEnv shows and rewards.
@@ -38,29 +40,35 @@ type RLConfig struct {
 	Visible bool
 	// MaxSteps ends a run (truncated) after so many steps; 0 for none.
 	MaxSteps int
+	// FoodLimit is how many foods picked up a run earn the reward Food.
+	FoodLimit int
 	// Reward weighs the rewards.
 	Reward RLReward
 }
 
 // RLReward is a reward, by what it is for: a floor reached the first
 // time, the course cleared, the run over otherwise (a death, starving);
-// Stairs is the shaping by the way to the stairs (rlStairsWay). As a
+// Stairs is the shaping by the way to the stairs (rlStairsWay), Food a
+// food the player can eat picked up (the first RLConfig.FoodLimit of a
+// run: Shougo 2026-12-08, the learners starved never carrying one). As a
 // weight, what each is worth.
 type RLReward struct {
 	Floor  float64 `json:"floor"`
 	Clear  float64 `json:"clear"`
 	Death  float64 `json:"death"`
 	Stairs float64 `json:"stairs"`
+	Food   float64 `json:"food"`
 }
 
 // Sum is the reward.
-func (r RLReward) Sum() float64 { return r.Floor + r.Clear + r.Death + r.Stairs }
+func (r RLReward) Sum() float64 { return r.Floor + r.Clear + r.Death + r.Stairs + r.Food }
 
 func (r *RLReward) add(o RLReward) {
 	r.Floor += o.Floor
 	r.Clear += o.Clear
 	r.Death += o.Death
 	r.Stairs += o.Stairs
+	r.Food += o.Food
 }
 
 // rlStairsWay is the walk to the stairs that the shaping Stairs counts as
@@ -91,7 +99,7 @@ func (e *RLEnv) stairsPotential() float64 {
 }
 
 // DefaultRLConfig is the config of an RLEnv by default.
-var DefaultRLConfig = RLConfig{View: 21, MaxSteps: 3000, Reward: RLReward{Floor: 1, Clear: 1, Death: -1}}
+var DefaultRLConfig = RLConfig{View: 21, MaxSteps: 3000, FoodLimit: 3, Reward: RLReward{Floor: 1, Clear: 1, Death: -1}}
 
 // RLActions are the actions of an RLEnv, by number: the steps (as the
 // clock goes), an attack (facing the enemy next to the player, if one is:
@@ -154,7 +162,7 @@ func NewRLEnv(d *Dungeon, c RLConfig) (*RLEnv, error) {
 // Reset starts a run of seed.
 func (e *RLEnv) Reset(seed string) {
 	e.Game = NewGame(e.Dungeon, seed)
-	e.Steps, e.Total, e.deepest = 0, RLReward{}, e.Game.Depth
+	e.Steps, e.Total, e.deepest, e.foods = 0, RLReward{}, e.Game.Depth, 0
 	e.potential = e.stairsPotential()
 }
 
@@ -167,7 +175,7 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 	if g.Over != "" {
 		return r, true, false, fmt.Errorf("rlenv: the run is over")
 	}
-	depth := g.Depth
+	depth, foods := g.Depth, len(rlFoods(g))
 	switch {
 	case a >= 0 && a < len(clockwise):
 		err = g.Do("move", []string{clockwise[a]})
@@ -201,6 +209,12 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 		r.Stairs = potential - e.potential
 	}
 	e.potential = potential
+	if n := len(rlFoods(g)) - foods; n > 0 && w.Food != 0 {
+		// (Picked up, on foot or by stepping there.)
+		n = min(n, max(e.Config.FoodLimit-e.foods, 0))
+		r.Food = w.Food * float64(n)
+		e.foods += n
+	}
 	if g.Depth > e.deepest {
 		r.Floor = w.Floor * float64(g.Depth-e.deepest)
 		e.deepest = g.Depth

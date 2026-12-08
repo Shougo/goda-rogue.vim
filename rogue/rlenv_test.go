@@ -276,3 +276,40 @@ func TestRLEnvNearestFood(t *testing.T) {
 		t.Errorf("%d stats for %d names", len(s), len(RLStats))
 	}
 }
+
+// A food picked up earns Food, the first FoodLimit of a run; eating
+// none.
+func TestRLEnvFoodReward(t *testing.T) {
+	c := DefaultRLConfig
+	c.Reward.Food, c.FoodLimit = 0.2, 2
+	e, _ := NewRLEnv(rlCourse(t), c)
+	e.Reset("foodreward")
+	g := e.Game
+	var food *ItemDef
+	for _, def := range g.Dungeon.Items {
+		if def.Category == CategoryFood && def.Effect != EffectRotten {
+			food = def
+			break
+		}
+	}
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it.Def.Category == CategoryFood })
+	g.Fullness = 50
+	var got []float64
+	for range 3 {
+		g.Items = append(g.Items, &Item{Def: food, Glyph: food.Glyph, Pos: g.Player})
+		r, _, _, err := e.Step(rlPickup)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, r.Food)
+	}
+	if !slices.Equal(got, []float64{0.2, 0.2, 0}) {
+		t.Errorf("the rewards of 3 foods picked up, 2 at most: %v", got)
+	}
+	if r, _, _, _ := e.Step(rlEat); r.Food != 0 {
+		t.Errorf("eating: %v", r.Food)
+	}
+	if e.Total.Food != 0.4 {
+		t.Errorf("total: %v", e.Total.Food)
+	}
+}
