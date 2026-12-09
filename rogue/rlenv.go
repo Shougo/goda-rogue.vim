@@ -136,7 +136,10 @@ var RLChannels = []string{
 	"known",
 	// floor: one can walk there; water: a waterway.
 	"floor", "water",
-	"stairs", "trap", "item",
+	"stairs", "trap",
+	// shop: an item of a shop, for sale (Shougo 2026-12-09: the items
+	// lying are by their categories below, the player's to take).
+	"shop",
 	// enemy: the rank of an enemy there (1 to 4, 5 over), enemy_hp its
 	// HP, a percent of its max, enemy_asleep whether it sleeps or dozes.
 	"enemy", "enemy_hp", "enemy_asleep",
@@ -144,10 +147,20 @@ var RLChannels = []string{
 	"friend",
 	// safe: known to have no trap (walked on).
 	"safe",
-	// food: a food lying there (not the shop's): the item channel does
-	// not tell it from the others (Shougo 2026-12-08: the learners
-	// starved never carrying one).
+	// food: a food lying there (not the shop's): an item channel did not
+	// tell it from the others (Shougo 2026-12-08: the learners starved
+	// never carrying one).
 	"food",
+	// The other items lying there (not the shop's), by their categories
+	// (rlCategories), as food: the learners hardly took a grass that
+	// heals (Shougo 2026-12-09).
+	"weapon", "shield", "bracelet", "arrow", "grass", "scroll", "staff", "pot", "money",
+}
+
+// rlCategories are the channels of the items lying, by category.
+var rlCategories = map[Category]int{
+	CategoryFood: 11, CategoryWeapon: 12, CategoryShield: 13, CategoryBracelet: 14, CategoryArrow: 15,
+	CategoryGrass: 16, CategoryScroll: 17, CategoryStaff: 18, CategoryPot: 19, CategoryMoney: 20,
 }
 
 // RLStats are the numbers of Stats, by number.
@@ -497,11 +510,14 @@ func (e *RLEnv) Observe(buf []byte) []byte {
 		}
 	}
 	for _, it := range g.Items {
-		if i := at(it.Pos); i >= 0 && (!vis || g.itemShown(it.Pos)) {
+		i := at(it.Pos)
+		if i < 0 || (vis && !g.itemShown(it.Pos)) {
+			continue
+		}
+		if it.ForSale {
 			obs[5*n+i] = 1
-			if it.Def.Category == CategoryFood && !it.ForSale {
-				obs[11*n+i] = 1
-			}
+		} else if c, ok := rlCategories[it.Def.Category]; ok {
+			obs[c*n+i] = 1
 		}
 	}
 	for _, m := range g.Monsters {

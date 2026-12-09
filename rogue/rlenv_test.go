@@ -207,34 +207,47 @@ func TestRLEnvEat(t *testing.T) {
 	}
 }
 
-// A food lying on the floor shows in the channel food, an item in item.
-func TestRLEnvFoodChannel(t *testing.T) {
+// The items lying show by their categories (food in food, a grass in
+// grass), the shop's in shop only.
+func TestRLEnvItemChannels(t *testing.T) {
 	e, _ := NewRLEnv(rlCourse(t), DefaultRLConfig)
 	e.Reset("food")
 	g := e.Game
-	var food, other *ItemDef
+	var food, grass *ItemDef
 	for _, def := range g.Dungeon.Items {
 		switch {
 		case def.Category == CategoryFood && food == nil:
 			food = def
-		case def.Category == CategoryGrass && other == nil:
-			other = def
+		case def.Category == CategoryGrass && grass == nil:
+			grass = def
 		}
 	}
-	g.Items = nil
-	at := g.Player.Add(Point{1, 0})
-	g.Items = append(g.Items, &Item{Def: food, Glyph: food.Glyph, Pos: at}, &Item{Def: other, Glyph: other.Glyph, Pos: g.Player.Add(Point{-1, 0})})
+	g.Items, g.Monsters = nil, nil
+	g.Items = append(g.Items, &Item{Def: food, Glyph: food.Glyph, Pos: g.Player.Add(Point{1, 0})},
+		&Item{Def: grass, Glyph: grass.Glyph, Pos: g.Player.Add(Point{-1, 0})},
+		&Item{Def: grass, Glyph: grass.Glyph, Pos: g.Player.Add(Point{0, 1}), ForSale: true})
 	obs := e.Observe(nil)
 	v := e.Config.View
 	n, c := v*v, v/2*v+v/2
-	if obs[5*n+c+1] != 1 || obs[11*n+c+1] != 1 {
-		t.Errorf("the food: item %d, food %d", obs[5*n+c+1], obs[11*n+c+1])
+	ch := func(name string) int { return slices.Index(RLChannels, name) * n }
+	for _, tc := range []struct {
+		at   int
+		want string
+	}{{c + 1, "food"}, {c - 1, "grass"}, {c + v, "shop"}} {
+		for _, name := range RLChannels[5:] {
+			got := obs[ch(name)+tc.at]
+			if want := name == tc.want; (got == 1) != want {
+				t.Errorf("the %s item: channel %s is %d", tc.want, name, got)
+			}
+		}
 	}
-	if obs[5*n+c-1] != 1 || obs[11*n+c-1] != 0 {
-		t.Errorf("the grass: item %d, food %d", obs[5*n+c-1], obs[11*n+c-1])
+	for cat, k := range rlCategories {
+		if k < 11 || k >= len(RLChannels) {
+			t.Errorf("%s: channel %d", cat, k)
+		}
 	}
-	if RLChannels[11] != "food" {
-		t.Errorf("channel 11: %s", RLChannels[11])
+	if RLChannels[11] != "food" || RLChannels[16] != "grass" || rlCategories[CategoryGrass] != 16 {
+		t.Errorf("channels: %v", RLChannels)
 	}
 }
 
