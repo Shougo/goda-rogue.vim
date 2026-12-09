@@ -4,7 +4,7 @@ import "testing"
 
 // TestStrengths: strengths.txt changes the numbers of the monsters by
 // rates, by rank or by ID (ゴーゴー果て: rank 2, HP and attack 1.5 times; ゴーゴー果て・極 its
-// own, 1.3 times).
+// own, which keeps them as 果て's).
 func TestStrengths(t *testing.T) {
 	far, _ := LoadBuiltin("far")
 	d, err := LoadBuiltin("gogofar")
@@ -25,7 +25,7 @@ func TestStrengths(t *testing.T) {
 		t.Error("果て changed too")
 	}
 	d5, _ := LoadBuiltin("gogofar5")
-	if f := far.Monster("kuma2"); d5.Monster("kuma2").HP != (f.HP*13+5)/10 {
+	if f := far.Monster("kuma2"); d5.Monster("kuma2").HP != f.HP {
 		t.Errorf("ゴーゴー果て・極: kuma2 HP %d of %d", d5.Monster("kuma2").HP, f.HP)
 	}
 }
