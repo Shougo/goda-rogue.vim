@@ -66,6 +66,11 @@ const (
 	hlBare = "GodaRogueBare"
 	// hlTitle is the title of the result screen.
 	hlTitle = "GodaRogueTitle"
+	// hlRelicBlue and hlRelicGold are a relic on the floor (relic.go): a
+	// background, blue or gold, to find it (Shougo 2026-12-09). Its name
+	// tells it a relic before it is identified, so they tell nothing more.
+	hlRelicBlue = "GodaRogueRelicBlue"
+	hlRelicGold = "GodaRogueRelicGold"
 )
 
 // Size is the size of the window in cells.
@@ -527,8 +532,8 @@ func (g *Game) miniGlyph(p Point) (byte, string) {
 		}
 		return miniMonster, hlRank + string(rune('0'+m.Rank))
 	}
-	if _, ok := g.ItemAt(p); ok && g.itemShown(p) {
-		return miniItem, ""
+	if it, ok := g.ItemAt(p); ok && g.itemShown(p) {
+		return miniItem, relicGroup(it)
 	}
 	if g.stairsAt(p) {
 		return miniStairs, hlStairs
@@ -573,7 +578,7 @@ func (g *Game) glyph(p Point) (string, string) {
 		return m.Glyph, monsterGroup(m)
 	}
 	if it, ok := g.ItemAt(p); ok && g.itemShown(p) {
-		return it.Glyph, ""
+		return it.Glyph, relicGroup(it)
 	}
 	if g.stairsAt(p) {
 		return glyphStairs, hlStairs
@@ -594,6 +599,18 @@ func (g *Game) glyph(p Point) (string, string) {
 		return glyphFloor, hlFloor
 	}
 	return glyphWall, hlWall
+}
+
+// relicGroup is the highlight group of the glyph of it on the floor: the
+// background of a relic, or none.
+func relicGroup(it *Item) string {
+	switch it.Relic {
+	case RelicBlue:
+		return hlRelicBlue
+	case RelicGold:
+		return hlRelicGold
+	}
+	return ""
 }
 
 // monsterGroup is the highlight group of the glyph of m: by its rank, an

@@ -904,6 +904,10 @@ GodaRogueTrap		A trap the player has found.
 GodaRogueWater		The waterways.
 GodaRoguePillar		The pillars (柱).
 GodaRogueSparkle	The sparkling walls (＊).
+GodaRogueRelicBlue	A relic (神器) on the floor, on the map and the
+GodaRogueRelicGold	mini-map: a background, blue or gold, bold.  Its
+			name shows it a relic even unidentified, so this
+			tells nothing more.
 GodaRogueFacing		The tile the player faces: its background, over the
 			highlight of what is there.  After turning, the
 			whole line the player faces (|goda-rogue-turn|),

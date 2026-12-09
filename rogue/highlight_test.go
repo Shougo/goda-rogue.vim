@@ -17,6 +17,7 @@ func TestHighlightCommands(t *testing.T) {
 		"highlight GodaRogueHPDefault ctermbg=34 guibg=#00af00",
 		"highlight GodaRogueAlly2Default ctermfg=69 guifg=#5f87ff term=underline cterm=underline gui=underline",
 		"highlight GodaRogueRankOverDefault ctermfg=203 guifg=#ff5f5f term=reverse,bold cterm=reverse,bold gui=reverse,bold",
+		"highlight GodaRogueRelicGoldDefault ctermbg=94 guibg=#875f00 term=bold cterm=bold gui=bold",
 		"highlight default link GodaRogueTitle Title",
 		"highlight default GodaRoguePlayer term=bold cterm=bold gui=bold",
 	} {
@@ -27,7 +28,7 @@ func TestHighlightCommands(t *testing.T) {
 	all := strings.Join(dark, "\n")
 	for _, g := range []string{hlPlayer, hlWall, hlFloor, hlWater, hlPillar, hlSparkle, hlSafe, hlStairs, hlTrap,
 		hlRank + "4", hlOver, hlAlly + "1", hlKeeper + "3", hlKeeperAngry, hlFacing, hlFacingFar, hlOldMessage, hlHP, hlHPLow,
-		hlHPEmpty, hlHungry, hlBare, hlTitle} {
+		hlHPEmpty, hlHungry, hlBare, hlTitle, hlRelicBlue, hlRelicGold} {
 		if !strings.Contains(all, " "+g+" ") {
 			t.Errorf("%s not defined", g)
 		}

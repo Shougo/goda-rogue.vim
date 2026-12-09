@@ -21,7 +21,9 @@ type hlPalette struct {
 	facing, facingFar hlColor
 	// The HP bar: backgrounds.
 	hp, hpLow, hpEmpty hlColor
-	ranks              [4]hlColor
+	// relicBlue and relicGold are backgrounds: a relic on the floor.
+	relicBlue, relicGold hlColor
+	ranks                [4]hlColor
 	// asleep are the colors of the ranks for an enemy asleep: dimmer.
 	asleep [4]hlColor
 }
@@ -35,7 +37,8 @@ var palettes = map[string]hlPalette{
 		pillar: hlColor{"37", "#00afaf"}, sparkle: hlColor{"226", "#ffff00"},
 		facing: hlColor{"238", "#444444"}, facingFar: hlColor{"235", "#262626"},
 		hp: hlColor{"34", "#00af00"}, hpLow: hlColor{"160", "#d70000"},
-		hpEmpty: hlColor{"238", "#444444"},
+		hpEmpty:   hlColor{"238", "#444444"},
+		relicBlue: hlColor{"24", "#005f87"}, relicGold: hlColor{"94", "#875f00"},
 		ranks: [4]hlColor{{"77", "#5fd75f"}, {"69", "#5f87ff"},
 			{"170", "#d75fd7"}, {"203", "#ff5f5f"}},
 		asleep: [4]hlColor{{"28", "#008700"}, {"25", "#005faf"},
@@ -48,7 +51,8 @@ var palettes = map[string]hlPalette{
 		pillar: hlColor{"23", "#005f5f"}, sparkle: hlColor{"136", "#af8700"},
 		facing: hlColor{"253", "#dadada"}, facingFar: hlColor{"255", "#eeeeee"},
 		hp: hlColor{"71", "#5faf5f"}, hpLow: hlColor{"160", "#d70000"},
-		hpEmpty: hlColor{"252", "#d0d0d0"},
+		hpEmpty:   hlColor{"252", "#d0d0d0"},
+		relicBlue: hlColor{"153", "#afd7ff"}, relicGold: hlColor{"222", "#ffd787"},
 		ranks: [4]hlColor{{"28", "#008700"}, {"25", "#005faf"},
 			{"90", "#870087"}, {"160", "#d70000"}},
 		asleep: [4]hlColor{{"114", "#87d787"}, {"111", "#87afff"},
@@ -97,6 +101,8 @@ func highlightCommands(background string) []string {
 	define(hlHP, c.hp, "", "bg")
 	define(hlHPLow, c.hpLow, "", "bg")
 	define(hlHPEmpty, c.hpEmpty, "", "bg")
+	define(hlRelicBlue, c.relicBlue, "bold", "bg")
+	define(hlRelicGold, c.relicGold, "bold", "bg")
 	cmds = append(cmds, "highlight default "+hlPlayer+" term=bold cterm=bold gui=bold")
 	for i, rc := range c.ranks {
 		n := fmt.Sprint(i + 1)

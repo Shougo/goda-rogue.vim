@@ -341,6 +341,30 @@ func TestRelic(t *testing.T) {
 	}
 }
 
+// TestRelicHighlight: a relic on the floor has a background on the map
+// and on the mini-map, blue or gold; another item none (Shougo
+// 2026-12-09).
+func TestRelicHighlight(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Player = Point{r.X, r.Y}
+	plain := item(g, "katana", Point{r.X + 1, r.Y})
+	blue := item(g, "katana", Point{r.X + 2, r.Y})
+	gold := item(g, "katana", Point{r.X + 3, r.Y})
+	plain.Relic, blue.Relic, gold.Relic = 0, RelicBlue, RelicGold
+	g.look()
+	for _, c := range []struct {
+		it   *Item
+		want string
+	}{{plain, ""}, {blue, hlRelicBlue}, {gold, hlRelicGold}} {
+		if glyph, hl := g.glyph(c.it.Pos); glyph != c.it.Glyph || hl != c.want {
+			t.Errorf("relic %d: %s %q", c.it.Relic, glyph, hl)
+		}
+		if _, hl := g.miniGlyph(c.it.Pos); hl != c.want {
+			t.Errorf("relic %d on the mini-map: %q", c.it.Relic, hl)
+		}
+	}
+}
+
 // TestNewPots: the pots of 2026-11-28 change what is put in.
 func TestNewPots(t *testing.T) {
 	g, _ := roomGame(t, 6, 5)
