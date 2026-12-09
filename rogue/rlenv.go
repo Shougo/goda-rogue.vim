@@ -323,8 +323,11 @@ func (e *RLEnv) Deepest() int { return e.deepest }
 // one, it says it is there; into a shopkeeper, it talks); an attack with
 // an enemy next to the player (as the attack faces one: an attack into
 // the air takes a turn for nothing); going down where the stairs are;
-// picking up where an item lies; eating with a food; putting back with
-// an item of a shop not paid for and nothing under the player; healing
+// picking up where an item lies, not one of a shop (Shougo 2026-12-09:
+// with no action to pay, the learners took the shop's items and put them
+// back again and again, and starved in the shop, 9 runs of 100 in the
+// cave); eating with a food; putting back with an item of a shop not
+// paid for and nothing under the player; healing
 // with a grass that heals; eating and healing not with the mouth sealed
 // (it says so, no turn: a learner tried 185 times); waiting always.
 //
@@ -352,7 +355,7 @@ func (e *RLEnv) Mask() uint32 {
 	if g.Player == g.Stairs {
 		m |= 1 << rlStairs
 	}
-	if _, ok := g.ItemAt(g.Player); ok {
+	if it, ok := g.ItemAt(g.Player); ok && !it.ForSale {
 		m |= 1 << rlPickup
 	}
 	// (Sealed, the mouth can neither eat nor drink: no turn.)

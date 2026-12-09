@@ -443,6 +443,11 @@ func TestRLEnvPutBack(t *testing.T) {
 		t.Fatal("putting back with nothing of the shop")
 	}
 	g.Player = shop.Pos
+	if e.Mask()&(1<<rlPickup) != 0 {
+		t.Error("picking up an item of the shop")
+	}
+	// (Taken all the same, as an item of the shop may come to the
+	// inventory otherwise.)
 	if _, _, _, err := e.Step(rlPickup); err != nil || rlUnpaid(g) != shop || g.debt() == 0 {
 		t.Fatalf("picking up: %v, unpaid %v, owes %d", err, rlUnpaid(g), g.debt())
 	}
