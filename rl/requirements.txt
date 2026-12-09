@@ -6,3 +6,5 @@ stable-baselines3>=2.4
 sb3-contrib>=2.4
 gymnasium>=1.0
 numpy>=2.0
+# classify.py only: the Claude API.
+anthropic>=2.19
