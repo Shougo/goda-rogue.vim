@@ -538,3 +538,48 @@ func TestRLEnvHeal(t *testing.T) {
 		t.Errorf("%s drunk", heals[0].Name)
 	}
 }
+
+// The stats tell the way to the nearest grass that heals, on foot; not
+// to another grass, nor to one of a shop.
+func TestRLEnvNearestHeal(t *testing.T) {
+	e, _ := NewRLEnv(rlCourse(t), DefaultRLConfig)
+	e.Reset("nearestheal")
+	g := e.Game
+	var heal, other *ItemDef
+	for _, def := range g.Dungeon.Items {
+		switch {
+		case def.Category == CategoryGrass && def.Effect == EffectHeal && heal == nil:
+			heal = def
+		case def.Category == CategoryGrass && def.Effect != EffectHeal && other == nil:
+			other = def
+		}
+	}
+	g.identified[heal.ID] = true
+	at := slices.Index(RLStats, "heal_known")
+	dist := g.distances(g.Player, false)
+	var near, far Point
+	for y := range g.Level.H {
+		for x := range g.Level.W {
+			p := Point{x, y}
+			i, _ := g.index(p)
+			if dist[i] > 5 && g.Level.At(p).Walkable() {
+				far = p
+			}
+			if dist[i] == 1 && g.Level.At(p).Walkable() && near == (Point{}) {
+				near = p
+			}
+		}
+	}
+	g.Items = []*Item{{Def: other, Glyph: other.Glyph, Pos: near}, {Def: heal, Glyph: heal.Glyph, Pos: near, ForSale: true}}
+	if s := e.Stats(nil); s[at] != 0 || s[at+1] != 0 || s[at+2] != 0 {
+		t.Fatalf("no grass that heals but the shop's: %v", s[at:at+3])
+	}
+	g.Items = append(g.Items, &Item{Def: heal, Glyph: heal.Glyph, Pos: far})
+	s := e.Stats(nil)
+	if s[at] != 1 || s[at+1] != float64(far.X-g.Player.X) || s[at+2] != float64(far.Y-g.Player.Y) {
+		t.Errorf("the grass that heals: %v, want the way to %v from %v", s[at:at+3], far, g.Player)
+	}
+	if len(s) != len(RLStats) {
+		t.Errorf("%d stats for %d names", len(s), len(RLStats))
+	}
+}

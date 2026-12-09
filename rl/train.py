@@ -9,7 +9,8 @@ without the restriction). The learner trains on the seeds of the prefix train
 and is measured every --eval-every steps on the runs 0 to --eval-runs-1 of the
 prefix rl, those of `rlenv -baseline` (random 1.07 floors, careful 4.49 on
 ゴーゴー洞窟 5F): eval.csv, one line a measure; train.csv the runs of the
-training, as they end.
+training, as they end. The model is saved at each measure: --resume goes on
+from it after a stop.
 """
 
 import argparse
@@ -101,18 +102,23 @@ def summary(ends):
 class Measure(BaseCallback):
     """Logs the training runs as they end, measures every args.eval_every."""
 
-    def __init__(self, args, masked):
+    def __init__(self, args, masked, done=0):
+        """done: the steps already learned (a run resumed); the CSV files
+        go on then."""
         super().__init__()
         self.args, self.masked = args, masked
-        self.next = 0
+        # (Resumed, the next measure after the steps learned.)
+        self.next = (done // args.eval_every + 1) * args.eval_every if done else 0
         self.start = time.time()
         os.makedirs(args.out, exist_ok=True)
-        self.train = open(os.path.join(args.out, "train.csv"), "w", newline="")
+        mode = "a" if done else "w"
+        self.train = open(os.path.join(args.out, "train.csv"), mode, newline="")
         self.tw = csv.writer(self.train, lineterminator="\n")
-        self.tw.writerow(["timesteps", "seed", "deepest", "cleared", "truncated", "steps", "over"])
-        self.eval = open(os.path.join(args.out, "eval.csv"), "w", newline="")
+        self.eval = open(os.path.join(args.out, "eval.csv"), mode, newline="")
         self.ew = csv.writer(self.eval, lineterminator="\n")
-        self.ew.writerow(["timesteps", "seconds", "mean_depth", "cleared", "died", "cut", "mean_steps", "depths", "causes"])
+        if not done:
+            self.tw.writerow(["timesteps", "seed", "deepest", "cleared", "truncated", "steps", "over"])
+            self.ew.writerow(["timesteps", "seconds", "mean_depth", "cleared", "died", "cut", "mean_steps", "depths", "causes"])
 
     def _on_step(self):
         for info in self.locals["infos"]:
@@ -142,6 +148,8 @@ class Measure(BaseCallback):
         ])
         self.eval.flush()
         self.train.flush()
+        # (The model so far, for --resume after a stop.)
+        self.model.save(os.path.join(self.args.out, "model"))
         print(f"{self.num_timesteps}\t{time.time() - self.start:.0f}s\tdepth {s['mean_depth']:.2f}\tcleared {s['cleared']}\tcut {s['cut']}", flush=True)
 
     def _on_training_end(self):
@@ -169,6 +177,7 @@ def main():
     p.add_argument("--eval-envs", type=int, default=16)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--out", required=True)
+    p.add_argument("--resume", action="store_true", help="go on from the model of --out (saved at each measure) to --steps in all; the training runs start again from the first seed")
     args = p.parse_args()
     torch.set_num_threads(max(os.cpu_count() - 1, 1))
     env = RogueVecEnv(
@@ -178,13 +187,20 @@ def main():
     )
     masked = args.algo == "maskable"
     cls = MaskablePPO if masked else PPO
-    model = cls(
-        "MultiInputPolicy", env, n_steps=args.n_steps, batch_size=512, n_epochs=4,
-        learning_rate=3e-4, gamma=0.995, gae_lambda=0.95, ent_coef=0.01,
-        policy_kwargs={"features_extractor_class": RogueFeatures, "normalize_images": False},
-        seed=args.seed, verbose=0, device="cpu",
-    )
-    model.learn(args.steps, callback=Measure(args, masked))
+    saved = os.path.join(args.out, "model.zip")
+    if args.resume and os.path.exists(saved):
+        model = cls.load(saved, env=env, device="cpu")
+        done = model.num_timesteps
+        print(f"resumed at {done} steps", flush=True)
+    else:
+        model = cls(
+            "MultiInputPolicy", env, n_steps=args.n_steps, batch_size=512, n_epochs=4,
+            learning_rate=3e-4, gamma=0.995, gae_lambda=0.95, ent_coef=0.01,
+            policy_kwargs={"features_extractor_class": RogueFeatures, "normalize_images": False},
+            seed=args.seed, verbose=0, device="cpu",
+        )
+        done = 0
+    model.learn(max(args.steps - done, 0), callback=Measure(args, masked, done), reset_num_timesteps=done == 0)
     model.save(os.path.join(args.out, "model"))
     env.close()
 

@@ -185,6 +185,11 @@ var RLStats = []string{
 	"stairs_step_dx", "stairs_step_dy", "stairs_walk",
 	// heals: the grasses carried that heal the HP (rlHeals).
 	"heals",
+	// heal_known, heal_dx and heal_dy: as food_known, food_dx and
+	// food_dy, of a grass that heals the HP (identified): seen by their
+	// category, the learners did not take them more, and for the foods
+	// the way to the nearest is what did (Shougo 2026-12-09).
+	"heal_known", "heal_dx", "heal_dy",
 }
 
 // NewRLEnv returns an environment of d (a course of it, or all of it).
@@ -557,7 +562,7 @@ func (e *RLEnv) Stats(buf []float64) []float64 {
 		dx, dy = float64(g.Stairs.X-g.Player.X), float64(g.Stairs.Y-g.Player.Y)
 	}
 	_, here := g.ItemAt(g.Player)
-	food := e.nearestFood()
+	food := e.nearest(func(it *Item) bool { return it.Def.Category == CategoryFood })
 	var fdx, fdy float64
 	if food != nil {
 		fdx, fdy = float64(food.Pos.X-g.Player.X), float64(food.Pos.Y-g.Player.Y)
@@ -572,7 +577,15 @@ func (e *RLEnv) Stats(buf []float64) []float64 {
 		flag(food != nil), fdx, fdy,
 	)
 	step, walk := e.stairsStep(known)
-	return append(buf, float64(step.X), float64(step.Y), float64(walk), float64(len(rlHeals(g))))
+	buf = append(buf, float64(step.X), float64(step.Y), float64(walk), float64(len(rlHeals(g))))
+	heal := e.nearest(func(it *Item) bool {
+		return it.Def.Category == CategoryGrass && it.Def.Effect == EffectHeal && g.identified[it.Def.ID]
+	})
+	var hdx, hdy float64
+	if heal != nil {
+		hdx, hdy = float64(heal.Pos.X-g.Player.X), float64(heal.Pos.Y-g.Player.Y)
+	}
+	return append(buf, flag(heal != nil), hdx, hdy)
 }
 
 // stairsStep returns the first step of the way to the stairs on foot,
@@ -607,9 +620,9 @@ func (e *RLEnv) stairsStep(known bool) (Point, int) {
 	return blocked, d
 }
 
-// nearestFood returns the food lying nearest to the player on foot (not
-// the shop's; with Visible, one shown), or nil.
-func (e *RLEnv) nearestFood() *Item {
+// nearest returns the item lying nearest to the player on foot that want
+// accepts (not the shop's; with Visible, one shown), or nil.
+func (e *RLEnv) nearest(want func(*Item) bool) *Item {
 	g := e.Game
 	i, ok := g.index(g.Player)
 	if !ok {
@@ -618,7 +631,7 @@ func (e *RLEnv) nearestFood() *Item {
 	var best *Item
 	bestD := 0
 	for _, it := range g.Items {
-		if it.Def.Category != CategoryFood || it.ForSale {
+		if it.ForSale || !want(it) {
 			continue
 		}
 		if e.Config.Visible && (!g.IsSeen(it.Pos) || !g.itemShown(it.Pos)) && !g.senses(it.Pos) {
