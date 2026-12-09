@@ -116,8 +116,8 @@ var DefaultRLConfig = RLConfig{View: 21, MaxSteps: 3000, FoodLimit: 3, Reward: R
 // one rlFood chooses), putting back an item of a shop not paid for (so
 // that a player with no gold can leave: Shougo 2026-12-09, a learner
 // starved in a shop, asked to pay at its door), drinking a grass that
-// heals the HP (the one rlHeals chooses: Shougo 2026-12-09, the first of
-// the items to use, as the spec has it).
+// heals the HP (the one RLEnv.heals chooses: Shougo 2026-12-09, the
+// first of the items to use, as the spec has it).
 var RLActions = append(append([]string{}, clockwise...), "attack", "wait", "stairs", "pickup", "eat", "put_back", "heal")
 
 const (
@@ -183,10 +183,10 @@ var RLStats = []string{
 	// round (Shougo 2026-12-09). With Visible, once the stairs are seen,
 	// over all the floor, as the shaping Stairs.
 	"stairs_step_dx", "stairs_step_dy", "stairs_walk",
-	// heals: the grasses carried that heal the HP (rlHeals).
+	// heals: the grasses carried that heal the HP (RLEnv.heals).
 	"heals",
 	// heal_known, heal_dx and heal_dy: as food_known, food_dx and
-	// food_dy, of a grass that heals the HP (identified): seen by their
+	// food_dy, of a grass that heals the HP (RLEnv.knows): seen by their
 	// category, the learners did not take them more, and for the foods
 	// the way to the nearest is what did (Shougo 2026-12-09).
 	"heal_known", "heal_dx", "heal_dy",
@@ -269,7 +269,7 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 	case a == rlPutBack:
 		err = e.putBack()
 	case a == rlHeal:
-		if heals := rlHeals(e.Game); len(heals) > 0 {
+		if heals := e.heals(); len(heals) > 0 {
 			err = e.useCarried(heals[0], commandDrink)
 		}
 	default:
@@ -362,7 +362,7 @@ func (e *RLEnv) Mask() uint32 {
 	if rlUnpaid(g) != nil && g.foot() == nil {
 		m |= 1 << rlPutBack
 	}
-	if len(rlHeals(g)) > 0 && !g.Sealed {
+	if len(e.heals()) > 0 && !g.Sealed {
 		m |= 1 << rlHeal
 	}
 	return m
@@ -379,18 +379,28 @@ func rlEnemyNext(g *Game) bool {
 	return false
 }
 
-// rlHeals are the grasses carried that heal the HP, known to (the
-// player's own, identified): the least healing first (Shougo 2026-12-09:
+// heals are the grasses carried that heal the HP, known to (the
+// player's own, e.knows): the least healing first (Shougo 2026-12-09:
 // the cheapest answer first, the law of the value of the deck).
-func rlHeals(g *Game) []*Item {
+func (e *RLEnv) heals() []*Item {
+	g := e.Game
 	var heals []*Item
 	for _, it := range g.Inventory {
-		if it.Def.Category == CategoryGrass && it.Def.Effect == EffectHeal && !it.ForSale && g.identified[it.Def.ID] {
+		if it.Def.Category == CategoryGrass && it.Def.Effect == EffectHeal && !it.ForSale && e.knows(it.Def) {
 			heals = append(heals, it)
 		}
 	}
 	slices.SortStableFunc(heals, func(a, b *Item) int { return a.Def.Strength - b.Def.Strength })
 	return heals
+}
+
+// knows tells whether the kind of an item is known to the learner: all
+// of them with all the floor shown (Shougo 2026-12-09: in the cave the
+// grasses that heal are not identified at first, and nothing taught the
+// learners to identify them; with all the floor shown, what the grasses
+// are is shown too), the identified ones with Visible.
+func (e *RLEnv) knows(def *ItemDef) bool {
+	return !e.Config.Visible || e.Game.identified[def.ID]
 }
 
 // rlUnpaid returns the first item of a shop carried, not paid for, or
@@ -577,9 +587,9 @@ func (e *RLEnv) Stats(buf []float64) []float64 {
 		flag(food != nil), fdx, fdy,
 	)
 	step, walk := e.stairsStep(known)
-	buf = append(buf, float64(step.X), float64(step.Y), float64(walk), float64(len(rlHeals(g))))
+	buf = append(buf, float64(step.X), float64(step.Y), float64(walk), float64(len(e.heals())))
 	heal := e.nearest(func(it *Item) bool {
-		return it.Def.Category == CategoryGrass && it.Def.Effect == EffectHeal && g.identified[it.Def.ID]
+		return it.Def.Category == CategoryGrass && it.Def.Effect == EffectHeal && e.knows(it.Def)
 	})
 	var hdx, hdy float64
 	if heal != nil {

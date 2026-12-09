@@ -583,3 +583,32 @@ func TestRLEnvNearestHeal(t *testing.T) {
 		t.Errorf("%d stats for %d names", len(s), len(RLStats))
 	}
 }
+
+// A grass that heals, not identified (the cave), is known to a learner
+// shown all the floor, not to one shown only what the player knows.
+func TestRLEnvHealUnknown(t *testing.T) {
+	d, err := LoadBuiltin("cave")
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := slices.Index(RLStats, "heals")
+	for _, visible := range []bool{false, true} {
+		c := DefaultRLConfig
+		c.Visible = visible
+		e, _ := NewRLEnv(d, c)
+		e.Reset("healunknown")
+		g := e.Game
+		i := slices.IndexFunc(g.Dungeon.Items, func(def *ItemDef) bool {
+			return def.Category == CategoryGrass && def.Effect == EffectHeal
+		})
+		def := g.Dungeon.Items[i]
+		if g.identified[def.ID] {
+			t.Fatalf("%s identified at first", def.Name)
+		}
+		g.Inventory = append(g.Inventory, &Item{Def: def, Glyph: def.Glyph})
+		healing := e.Mask()&(1<<rlHeal) != 0
+		if n := e.Stats(nil)[at]; healing == visible || n != map[bool]float64{false: 1, true: 0}[visible] {
+			t.Errorf("Visible %v: heal in the mask %v, heals %v", visible, healing, n)
+		}
+	}
+}
