@@ -478,3 +478,50 @@ func TestRLEnvMaskMonsters(t *testing.T) {
 		t.Errorf("an ally there: mask %b", m)
 	}
 }
+
+// Healing drinks the grass that heals least first; the mask has it only
+// with one, the stats count them.
+func TestRLEnvHeal(t *testing.T) {
+	e, _ := NewRLEnv(rlCourse(t), DefaultRLConfig)
+	e.Reset("heal")
+	g := e.Game
+	var heals []*ItemDef
+	for _, def := range g.Dungeon.Items {
+		if def.Category == CategoryGrass && def.Effect == EffectHeal {
+			heals = append(heals, def)
+		}
+	}
+	if len(heals) < 2 {
+		t.Fatalf("%d grasses that heal", len(heals))
+	}
+	slices.SortFunc(heals, func(a, b *ItemDef) int { return b.Strength - a.Strength })
+	at := slices.Index(RLStats, "heals")
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it.Def.Effect == EffectHeal })
+	if e.Mask()&(1<<rlHeal) != 0 || e.Stats(nil)[at] != 0 {
+		t.Fatal("healing with no grass")
+	}
+	// The most healing first in the inventory: the least is drunk.
+	for _, def := range heals {
+		g.Inventory = append(g.Inventory, &Item{Def: def, Glyph: def.Glyph, Known: true})
+		g.identified[def.ID] = true
+	}
+	if e.Mask()&(1<<rlHeal) == 0 || e.Stats(nil)[at] != float64(len(heals)) {
+		t.Fatal("no healing with the grasses")
+	}
+	g.Sealed = true
+	if e.Mask()&(1<<rlHeal) != 0 || e.Mask()&(1<<rlEat) != 0 {
+		t.Error("healing or eating sealed")
+	}
+	g.Sealed = false
+	g.HP = 1
+	if _, _, _, err := e.Step(rlHeal); err != nil {
+		t.Fatal(err)
+	}
+	least := heals[len(heals)-1]
+	if slices.ContainsFunc(g.Inventory, func(it *Item) bool { return it.Def == least }) || g.HP <= 1 {
+		t.Errorf("drunk: HP %d, the inventory still has %s", g.HP, least.Name)
+	}
+	if !slices.ContainsFunc(g.Inventory, func(it *Item) bool { return it.Def == heals[0] }) {
+		t.Errorf("%s drunk", heals[0].Name)
+	}
+}

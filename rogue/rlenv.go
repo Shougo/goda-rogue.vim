@@ -115,8 +115,10 @@ var DefaultRLConfig = RLConfig{View: 21, MaxSteps: 3000, FoodLimit: 3, Reward: R
 // stairs, picking up what is under the player, eating a food carried (the
 // one rlFood chooses), putting back an item of a shop not paid for (so
 // that a player with no gold can leave: Shougo 2026-12-09, a learner
-// starved in a shop, asked to pay at its door).
-var RLActions = append(append([]string{}, clockwise...), "attack", "wait", "stairs", "pickup", "eat", "put_back")
+// starved in a shop, asked to pay at its door), drinking a grass that
+// heals the HP (the one rlHeals chooses: Shougo 2026-12-09, the first of
+// the items to use, as the spec has it).
+var RLActions = append(append([]string{}, clockwise...), "attack", "wait", "stairs", "pickup", "eat", "put_back", "heal")
 
 const (
 	rlAttack = 8 + iota // (after the steps of clockwise)
@@ -125,6 +127,7 @@ const (
 	rlPickup
 	rlEat
 	rlPutBack
+	rlHeal
 )
 
 // RLChannels are the channels of Observe, by number: each a byte by tile.
@@ -167,6 +170,8 @@ var RLStats = []string{
 	// round (Shougo 2026-12-09). With Visible, once the stairs are seen,
 	// over all the floor, as the shaping Stairs.
 	"stairs_step_dx", "stairs_step_dy", "stairs_walk",
+	// heals: the grasses carried that heal the HP (rlHeals).
+	"heals",
 }
 
 // NewRLEnv returns an environment of d (a course of it, or all of it).
@@ -245,6 +250,10 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 		err = e.eat()
 	case a == rlPutBack:
 		err = e.putBack()
+	case a == rlHeal:
+		if heals := rlHeals(e.Game); len(heals) > 0 {
+			err = e.useCarried(heals[0], commandDrink)
+		}
 	default:
 		return r, false, false, fmt.Errorf("rlenv: no action %d", a)
 	}
@@ -297,8 +306,9 @@ func (e *RLEnv) Deepest() int { return e.deepest }
 // an enemy next to the player (as the attack faces one: an attack into
 // the air takes a turn for nothing); going down where the stairs are;
 // picking up where an item lies; eating with a food; putting back with
-// an item of a shop not paid for and nothing under the player; waiting
-// always.
+// an item of a shop not paid for and nothing under the player; healing
+// with a grass that heals; eating and healing not with the mouth sealed
+// (it says so, no turn: a learner tried 185 times); waiting always.
 //
 // The monsters are as they are, seen or not: right with all the floor
 // shown, not with Visible, where a step into an invisible monster or an
@@ -327,11 +337,15 @@ func (e *RLEnv) Mask() uint32 {
 	if _, ok := g.ItemAt(g.Player); ok {
 		m |= 1 << rlPickup
 	}
-	if len(rlFoods(g)) > 0 {
+	// (Sealed, the mouth can neither eat nor drink: no turn.)
+	if len(rlFoods(g)) > 0 && !g.Sealed {
 		m |= 1 << rlEat
 	}
 	if rlUnpaid(g) != nil && g.foot() == nil {
 		m |= 1 << rlPutBack
+	}
+	if len(rlHeals(g)) > 0 && !g.Sealed {
+		m |= 1 << rlHeal
 	}
 	return m
 }
@@ -345,6 +359,20 @@ func rlEnemyNext(g *Game) bool {
 		}
 	}
 	return false
+}
+
+// rlHeals are the grasses carried that heal the HP, known to (the
+// player's own, identified): the least healing first (Shougo 2026-12-09:
+// the cheapest answer first, the law of the value of the deck).
+func rlHeals(g *Game) []*Item {
+	var heals []*Item
+	for _, it := range g.Inventory {
+		if it.Def.Category == CategoryGrass && it.Def.Effect == EffectHeal && !it.ForSale && g.identified[it.Def.ID] {
+			heals = append(heals, it)
+		}
+	}
+	slices.SortStableFunc(heals, func(a, b *Item) int { return a.Def.Strength - b.Def.Strength })
+	return heals
 }
 
 // rlUnpaid returns the first item of a shop carried, not paid for, or
@@ -528,7 +556,7 @@ func (e *RLEnv) Stats(buf []float64) []float64 {
 		flag(food != nil), fdx, fdy,
 	)
 	step, walk := e.stairsStep(known)
-	return append(buf, float64(step.X), float64(step.Y), float64(walk))
+	return append(buf, float64(step.X), float64(step.Y), float64(walk), float64(len(rlHeals(g))))
 }
 
 // stairsStep returns the first step of the way to the stairs on foot,
