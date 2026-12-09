@@ -6,8 +6,8 @@ replays, to watch one by one in Vim.
 --out gets replays/<seed>.replay for each run and runs.tsv: a line a run (its
 number, seed, the floor reached, whether cleared or cut, how it ended, the
 steps and turns, the steps on its last floor and the action it did most there,
-the times it ate and healed in the run, the replay). In Vim: :call goda_rogue#replay('<the replay>').
-The options of the model (--algo, --mask-obs, --stairs, --food) must be those
+the times it ate, healed and read in the run, the replay). In Vim: :call goda_rogue#replay('<the replay>').
+The options of the model (--algo, --mask-obs, --stairs, --food, --scroll) must be those
 it was trained with.
 """
 
@@ -35,6 +35,7 @@ def main():
     p.add_argument("--max-steps", type=int, default=3000)
     p.add_argument("--stairs", type=float, default=0)
     p.add_argument("--food", type=float, default=0)
+    p.add_argument("--scroll", type=float, default=0)
     p.add_argument("--runs", type=int, default=100)
     p.add_argument("--envs", type=int, default=16)
     p.add_argument("--seed", default="rl")
@@ -47,7 +48,7 @@ def main():
         args.rlenv, args.envs, mask_obs=args.mask_obs, seed=args.seed,
         course=args.course, dungeon=args.dungeon, visible=args.visible,
         max_steps=args.max_steps, replays=replays,
-        reward={"floor": 1, "clear": 1, "death": -1, "stairs": args.stairs, "food": args.food},
+        reward={"floor": 1, "clear": 1, "death": -1, "stairs": args.stairs, "food": args.food, "scroll": args.scroll},
     )
     depth = env.stat_names.index("depth")
     order = list(env.seeds)  # the seeds as handed out: run 0, 1, ...
@@ -82,10 +83,10 @@ def main():
     env.close()
     with open(os.path.join(args.out, "runs.tsv"), "w", newline="") as f:
         w = csv.writer(f, delimiter="\t", lineterminator="\n")
-        w.writerow(["run", "seed", "deepest", "cleared", "cut", "over", "steps", "turns", "steps_on_last_floor", "most_there", "eats", "heals", "replay"])
+        w.writerow(["run", "seed", "deepest", "cleared", "cut", "over", "steps", "turns", "steps_on_last_floor", "most_there", "eats", "heals", "reads", "replay"])
         for run in sorted(ends):
             e, n, (act, k), acts = ends[run]
-            w.writerow([run, e["seed"], e["deepest"], int(e["cleared"]), int(e["truncated"]), e["over"], e["steps"], e["turns"], n, f"{act} {k}", acts["eat"], acts["heal"], e["replay"]])
+            w.writerow([run, e["seed"], e["deepest"], int(e["cleared"]), int(e["truncated"]), e["over"], e["steps"], e["turns"], n, f"{act} {k}", acts["eat"], acts["heal"], acts["read"], e["replay"]])
     by = collections.Counter("（踏破）" if e["cleared"] else "（打ち切り）" if e["truncated"] else e["over"] for e, *_ in ends.values())
     print(f"{len(ends)} runs, mean floor {np.mean([e['deepest'] for e, *_ in ends.values()]):.2f}: " + ", ".join(f"{k} {n}" for k, n in by.most_common()))
     print("runs.tsv and replays/ in", args.out)

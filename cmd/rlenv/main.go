@@ -7,8 +7,8 @@
 //
 //	{"cmd":"reset","dungeon":"gogo","course":"5f","seed":"rl","n":8,
 //	 "view":21,"visible":false,"max_steps":3000,
-//	 "reward":{"floor":1,"clear":1,"death":-1,"stairs":0,"food":0},
-//	 "food_limit":3,"replays":""}
+//	 "reward":{"floor":1,"clear":1,"death":-1,"stairs":0,"food":0,"scroll":0},
+//	 "food_limit":3,"scroll_limit":3,"replays":""}
 //	{"cmd":"step","actions":[0,8,...]}
 //
 // reset starts n runs side by side (all but cmd may be left out: as
@@ -109,18 +109,19 @@ func load(id, course string) (*rogue.Dungeon, error) {
 
 // request is a request of the protocol.
 type request struct {
-	Cmd       string          `json:"cmd"`
-	Dungeon   string          `json:"dungeon"`
-	Course    *string         `json:"course"`
-	Seed      string          `json:"seed"`
-	N         int             `json:"n"`
-	View      int             `json:"view"`
-	Visible   bool            `json:"visible"`
-	MaxSteps  *int            `json:"max_steps"`
-	FoodLimit *int            `json:"food_limit"`
-	Replays   string          `json:"replays"`
-	Reward    *rogue.RLReward `json:"reward"`
-	Actions   []int           `json:"actions"`
+	Cmd         string          `json:"cmd"`
+	Dungeon     string          `json:"dungeon"`
+	Course      *string         `json:"course"`
+	Seed        string          `json:"seed"`
+	N           int             `json:"n"`
+	View        int             `json:"view"`
+	Visible     bool            `json:"visible"`
+	MaxSteps    *int            `json:"max_steps"`
+	FoodLimit   *int            `json:"food_limit"`
+	ScrollLimit *int            `json:"scroll_limit"`
+	Replays     string          `json:"replays"`
+	Reward      *rogue.RLReward `json:"reward"`
+	Actions     []int           `json:"actions"`
 }
 
 // observation is what a run shows the learner.
@@ -199,6 +200,9 @@ func (s *server) reset(r request) (any, error) {
 	if r.FoodLimit != nil {
 		c.FoodLimit = *r.FoodLimit
 	}
+	if r.ScrollLimit != nil {
+		c.ScrollLimit = *r.ScrollLimit
+	}
 	if r.Replays != "" {
 		if err := os.MkdirAll(r.Replays, 0o755); err != nil {
 			return nil, err
@@ -230,7 +234,7 @@ func (s *server) reset(r request) (any, error) {
 		obs[i] = s.observe(i)
 	}
 	return map[string]any{
-		"n": n, "view": c.View, "visible": c.Visible, "max_steps": c.MaxSteps, "food_limit": c.FoodLimit, "reward": c.Reward,
+		"n": n, "view": c.View, "visible": c.Visible, "max_steps": c.MaxSteps, "food_limit": c.FoodLimit, "scroll_limit": c.ScrollLimit, "reward": c.Reward,
 		"actions": rogue.RLActions, "channels": rogue.RLChannels, "stats": rogue.RLStats, "obs": obs,
 	}, nil
 }
@@ -306,6 +310,8 @@ func (rs stepAnswer) MarshalJSON() ([]byte, error) {
 		b = appendFloat(b, r.Parts.Stairs)
 		b = append(b, `,"food":`...)
 		b = appendFloat(b, r.Parts.Food)
+		b = append(b, `,"scroll":`...)
+		b = appendFloat(b, r.Parts.Scroll)
 		b = append(b, `},"done":`...)
 		b = strconv.AppendBool(b, r.Done)
 		b = append(b, `,"truncated":`...)

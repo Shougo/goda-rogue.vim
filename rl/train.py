@@ -57,9 +57,9 @@ class RogueFeatures(BaseFeaturesExtractor):
 
 
 def reward(args):
-    """The reward of rlenv: the spec's, with the shaping --stairs and
-    --food."""
-    return {"floor": 1, "clear": 1, "death": -1, "stairs": args.stairs, "food": args.food}
+    """The reward of rlenv: the spec's, with the shaping --stairs, --food
+    and --scroll."""
+    return {"floor": 1, "clear": 1, "death": -1, "stairs": args.stairs, "food": args.food, "scroll": args.scroll}
 
 
 def evaluate(model, args, masked):
@@ -168,6 +168,7 @@ def main():
     p.add_argument("--visible", action="store_true")
     p.add_argument("--max-steps", type=int, default=3000)
     p.add_argument("--food", type=float, default=0, help="the reward of a food picked up, for the first 3 of a run (rlenv's reward food)")
+    p.add_argument("--scroll", type=float, default=0, help="the reward of a scroll for the room picked up, for the first 3 of a run (rlenv's reward scroll)")
     p.add_argument("--stairs", type=float, default=0, help="the weight of the shaping by the way to the stairs (rlenv's reward stairs)")
     p.add_argument("--steps", type=int, default=1_000_000)
     p.add_argument("--envs", type=int, default=16)

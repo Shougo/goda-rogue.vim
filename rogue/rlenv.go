@@ -30,6 +30,8 @@ type RLEnv struct {
 	potential float64
 	// foods is how many foods earned the reward Food in the run.
 	foods int
+	// scrolls is how many scrolls earned the reward Scroll in the run.
+	scrolls int
 	// replay is the replay of the run so far, with Config.Record: its
 	// header, the events of its start, its actions (as a replay file).
 	replay strings.Builder
@@ -48,6 +50,9 @@ type RLConfig struct {
 	MaxSteps int
 	// FoodLimit is how many foods picked up a run earn the reward Food.
 	FoodLimit int
+	// ScrollLimit is how many scrolls for the room (rlRoomScroll) picked
+	// up a run earn the reward Scroll.
+	ScrollLimit int
 	// Record keeps the replay of the run (WriteReplay).
 	Record bool
 	// Reward weighs the rewards.
@@ -58,18 +63,22 @@ type RLConfig struct {
 // time, the course cleared, the run over otherwise (a death, starving);
 // Stairs is the shaping by the way to the stairs (rlStairsWay), Food a
 // food the player can eat picked up (the first RLConfig.FoodLimit of a
-// run: Shougo 2026-12-08, the learners starved never carrying one). As a
-// weight, what each is worth.
+// run: Shougo 2026-12-08, the learners starved never carrying one),
+// Scroll a scroll for the room known picked up (the first
+// RLConfig.ScrollLimit of a run: Shougo 2026-12-09, the learners that
+// wandered on a floor, the way to its stairs through a monster house,
+// carried none). As a weight, what each is worth.
 type RLReward struct {
 	Floor  float64 `json:"floor"`
 	Clear  float64 `json:"clear"`
 	Death  float64 `json:"death"`
 	Stairs float64 `json:"stairs"`
 	Food   float64 `json:"food"`
+	Scroll float64 `json:"scroll"`
 }
 
 // Sum is the reward.
-func (r RLReward) Sum() float64 { return r.Floor + r.Clear + r.Death + r.Stairs + r.Food }
+func (r RLReward) Sum() float64 { return r.Floor + r.Clear + r.Death + r.Stairs + r.Food + r.Scroll }
 
 func (r *RLReward) add(o RLReward) {
 	r.Floor += o.Floor
@@ -77,6 +86,7 @@ func (r *RLReward) add(o RLReward) {
 	r.Death += o.Death
 	r.Stairs += o.Stairs
 	r.Food += o.Food
+	r.Scroll += o.Scroll
 }
 
 // rlStairsWay is the walk to the stairs that the shaping Stairs counts as
@@ -107,7 +117,7 @@ func (e *RLEnv) stairsPotential() float64 {
 }
 
 // DefaultRLConfig is the config of an RLEnv by default.
-var DefaultRLConfig = RLConfig{View: 21, MaxSteps: 3000, FoodLimit: 3, Reward: RLReward{Floor: 1, Clear: 1, Death: -1}}
+var DefaultRLConfig = RLConfig{View: 21, MaxSteps: 3000, FoodLimit: 3, ScrollLimit: 3, Reward: RLReward{Floor: 1, Clear: 1, Death: -1}}
 
 // RLActions are the actions of an RLEnv, by number: the steps (as the
 // clock goes), an attack (facing the enemy next to the player, if one is:
@@ -117,8 +127,10 @@ var DefaultRLConfig = RLConfig{View: 21, MaxSteps: 3000, FoodLimit: 3, Reward: R
 // that a player with no gold can leave: Shougo 2026-12-09, a learner
 // starved in a shop, asked to pay at its door), drinking a grass that
 // heals the HP (the one RLEnv.heals chooses: Shougo 2026-12-09, the
-// first of the items to use, as the spec has it).
-var RLActions = append(append([]string{}, clockwise...), "attack", "wait", "stairs", "pickup", "eat", "put_back", "heal")
+// first of the items to use, as the spec has it), reading a scroll for
+// the room (the one RLEnv.roomScrolls chooses: Shougo 2026-12-09, the
+// learners stopped before the monster houses with no answer to them).
+var RLActions = append(append([]string{}, clockwise...), "attack", "wait", "stairs", "pickup", "eat", "put_back", "heal", "read")
 
 const (
 	rlAttack = 8 + iota // (after the steps of clockwise)
@@ -128,6 +140,7 @@ const (
 	rlEat
 	rlPutBack
 	rlHeal
+	rlRead
 )
 
 // RLChannels are the channels of Observe, by number: each a byte by tile.
@@ -190,6 +203,10 @@ var RLStats = []string{
 	// category, the learners did not take them more, and for the foods
 	// the way to the nearest is what did (Shougo 2026-12-09).
 	"heal_known", "heal_dx", "heal_dy",
+	// scrolls: the scrolls for the room carried (RLEnv.roomScrolls);
+	// scroll_known, scroll_dx and scroll_dy: as food_known, food_dx and
+	// food_dy, of a scroll for the room (RLEnv.knows).
+	"scrolls", "scroll_known", "scroll_dx", "scroll_dy",
 }
 
 // NewRLEnv returns an environment of d (a course of it, or all of it).
@@ -203,7 +220,7 @@ func NewRLEnv(d *Dungeon, c RLConfig) (*RLEnv, error) {
 // Reset starts a run of seed.
 func (e *RLEnv) Reset(seed string) {
 	e.Game = NewGame(e.Dungeon, seed)
-	e.Steps, e.Total, e.deepest, e.foods = 0, RLReward{}, e.Game.Depth, 0
+	e.Steps, e.Total, e.deepest, e.foods, e.scrolls = 0, RLReward{}, e.Game.Depth, 0, 0
 	e.potential = e.stairsPotential()
 	e.replay.Reset()
 	events := e.Game.takeEvents()
@@ -250,7 +267,7 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 	if g.Over != "" {
 		return r, true, false, fmt.Errorf("rlenv: the run is over")
 	}
-	depth, foods := g.Depth, len(rlFoods(g))
+	depth, foods, scrolls := g.Depth, len(rlFoods(g)), len(e.roomScrolls())
 	switch {
 	case a >= 0 && a < len(clockwise):
 		err = e.do("move", clockwise[a])
@@ -271,6 +288,10 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 	case a == rlHeal:
 		if heals := e.heals(); len(heals) > 0 {
 			err = e.useCarried(heals[0], commandDrink)
+		}
+	case a == rlRead:
+		if scrolls := e.roomScrolls(); len(scrolls) > 0 {
+			err = e.useCarried(scrolls[0], commandRead)
 		}
 	default:
 		return r, false, false, fmt.Errorf("rlenv: no action %d", a)
@@ -295,6 +316,11 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 		n = min(n, max(e.Config.FoodLimit-e.foods, 0))
 		r.Food = w.Food * float64(n)
 		e.foods += n
+	}
+	if n := len(e.roomScrolls()) - scrolls; n > 0 && w.Scroll != 0 {
+		n = min(n, max(e.Config.ScrollLimit-e.scrolls, 0))
+		r.Scroll = w.Scroll * float64(n)
+		e.scrolls += n
 	}
 	if g.Depth > e.deepest {
 		r.Floor = w.Floor * float64(g.Depth-e.deepest)
@@ -328,8 +354,9 @@ func (e *RLEnv) Deepest() int { return e.deepest }
 // back again and again, and starved in the shop, 9 runs of 100 in the
 // cave); eating with a food; putting back with an item of a shop not
 // paid for and nothing under the player; healing
-// with a grass that heals; eating and healing not with the mouth sealed
-// (it says so, no turn: a learner tried 185 times); waiting always.
+// with a grass that heals; reading with a scroll for the room; eating,
+// healing and reading not with the mouth sealed (it says so, no turn: a
+// learner tried 185 times); waiting always.
 //
 // The monsters are as they are, seen or not: right with all the floor
 // shown, not with Visible, where a step into an invisible monster or an
@@ -368,6 +395,9 @@ func (e *RLEnv) Mask() uint32 {
 	if len(e.heals()) > 0 && !g.Sealed {
 		m |= 1 << rlHeal
 	}
+	if len(e.roomScrolls()) > 0 && !g.Sealed {
+		m |= 1 << rlRead
+	}
 	return m
 }
 
@@ -395,6 +425,35 @@ func (e *RLEnv) heals() []*Item {
 	}
 	slices.SortStableFunc(heals, func(a, b *Item) int { return a.Def.Strength - b.Def.Strength })
 	return heals
+}
+
+// rlHolding are the effects of the bolts that hold an enemy back, which
+// a scroll has on the enemies of the room.
+var rlHolding = []MagicEffect{MagicWarp, MagicConfuse, MagicSlow, MagicSleep, MagicSeal, MagicHalf, MagicQuarter,
+	MagicLevel1, MagicLevel3, MagicBlind, MagicBind, MagicPoison, MagicDrain, MagicWhiff}
+
+// rlRoomScroll says whether def is a scroll for the room: one that works
+// on the enemies of the room (斬撃, 全滅, and the bolts that hold an enemy
+// back, as the bots count them: botitems.go).
+func rlRoomScroll(def *ItemDef) bool {
+	if def.Category != CategoryScroll {
+		return false
+	}
+	return def.Effect == EffectWipe || def.Effect == EffectSlash || slices.Contains(rlHolding, MagicEffect(def.Effect))
+}
+
+// roomScrolls are the scrolls for the room carried, known to (the
+// player's own, e.knows): the cheapest first (the law of the value of
+// the deck, as heals).
+func (e *RLEnv) roomScrolls() []*Item {
+	var scrolls []*Item
+	for _, it := range e.Game.Inventory {
+		if rlRoomScroll(it.Def) && !it.ForSale && e.knows(it.Def) {
+			scrolls = append(scrolls, it)
+		}
+	}
+	slices.SortStableFunc(scrolls, func(a, b *Item) int { return a.Def.Price - b.Def.Price })
+	return scrolls
 }
 
 // knows tells whether the kind of an item is known to the learner: all
@@ -598,7 +657,13 @@ func (e *RLEnv) Stats(buf []float64) []float64 {
 	if heal != nil {
 		hdx, hdy = float64(heal.Pos.X-g.Player.X), float64(heal.Pos.Y-g.Player.Y)
 	}
-	return append(buf, flag(heal != nil), hdx, hdy)
+	buf = append(buf, flag(heal != nil), hdx, hdy, float64(len(e.roomScrolls())))
+	scroll := e.nearest(func(it *Item) bool { return rlRoomScroll(it.Def) && e.knows(it.Def) })
+	var sdx, sdy float64
+	if scroll != nil {
+		sdx, sdy = float64(scroll.Pos.X-g.Player.X), float64(scroll.Pos.Y-g.Player.Y)
+	}
+	return append(buf, flag(scroll != nil), sdx, sdy)
 }
 
 // stairsStep returns the first step of the way to the stairs on foot,

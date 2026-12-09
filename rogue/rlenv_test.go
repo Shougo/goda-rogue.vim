@@ -617,3 +617,89 @@ func TestRLEnvHealUnknown(t *testing.T) {
 		}
 	}
 }
+
+// Reading reads the cheapest scroll for the room carried (not
+// identified: known with all the floor shown), a turn; the mask has it
+// only with one, not with the mouth sealed, nor with Visible before it
+// is identified; the stats count them and tell the way to the nearest
+// lying; picking one up earns Scroll, the first ScrollLimit of a run.
+func TestRLEnvRead(t *testing.T) {
+	d, err := LoadBuiltin("cave")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var room []*ItemDef
+	var other *ItemDef
+	for _, def := range d.Items {
+		switch {
+		case rlRoomScroll(def):
+			room = append(room, def)
+		case def.Category == CategoryScroll && other == nil:
+			other = def
+		}
+	}
+	if len(room) < 2 || other == nil {
+		t.Fatalf("%d scrolls for the room", len(room))
+	}
+	slices.SortFunc(room, func(a, b *ItemDef) int { return b.Price - a.Price })
+	if room[0].Price == room[len(room)-1].Price {
+		t.Fatal("the scrolls for the room at one price")
+	}
+	at := slices.Index(RLStats, "scrolls")
+	c := DefaultRLConfig
+	c.Reward.Scroll, c.ScrollLimit = 0.3, 1
+	e, _ := NewRLEnv(d, c)
+	e.Reset("read")
+	g := e.Game
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it.Def.Category == CategoryScroll })
+	g.Inventory = append(g.Inventory, &Item{Def: other, Glyph: other.Glyph})
+	if e.Mask()&(1<<rlRead) != 0 || e.Stats(nil)[at] != 0 {
+		t.Fatal("reading with no scroll for the room")
+	}
+	var got []float64
+	for _, def := range []*ItemDef{room[0], room[len(room)-1]} {
+		g.Items = append(g.Items, &Item{Def: def, Glyph: def.Glyph, Pos: g.Player})
+		r, _, _, err := e.Step(rlPickup)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, r.Scroll)
+	}
+	if !slices.Equal(got, []float64{0.3, 0}) {
+		t.Errorf("the rewards of 2 scrolls picked up, 1 at most: %v", got)
+	}
+	if g.identified[room[0].ID] || g.identified[room[len(room)-1].ID] {
+		t.Fatal("identified at first")
+	}
+	if e.Mask()&(1<<rlRead) == 0 || e.Stats(nil)[at] != 2 {
+		t.Fatalf("no reading with 2 scrolls for the room: stats %v", e.Stats(nil)[at])
+	}
+	g.Sealed = true
+	if e.Mask()&(1<<rlRead) != 0 {
+		t.Error("reading sealed")
+	}
+	g.Sealed = false
+	turn := g.Turn
+	if _, _, _, err := e.Step(rlRead); err != nil {
+		t.Fatal(err)
+	}
+	cheapest := room[len(room)-1]
+	if g.Turn == turn || slices.ContainsFunc(g.Inventory, func(it *Item) bool { return it.Def == cheapest }) {
+		t.Errorf("read: turns %d, the inventory still has %s", g.Turn-turn, cheapest.Name)
+	}
+	if !slices.ContainsFunc(g.Inventory, func(it *Item) bool { return it.Def == room[0] }) {
+		t.Errorf("%s read", room[0].Name)
+	}
+	// The way to the nearest lying; none with Visible, not identified.
+	g.Items = append(g.Items, &Item{Def: room[0], Glyph: room[0].Glyph, Pos: g.Player})
+	if s := e.Stats(nil); s[at+1] != 1 || s[at+2] != 0 || s[at+3] != 0 {
+		t.Errorf("the scroll underfoot: %v", s[at:at+4])
+	}
+	e.Config.Visible = true
+	if e.Mask()&(1<<rlRead) != 0 || e.Stats(nil)[at] != 0 {
+		t.Error("Visible: reading a scroll not identified")
+	}
+	if len(e.Stats(nil)) != len(RLStats) {
+		t.Errorf("%d stats for %d names", len(e.Stats(nil)), len(RLStats))
+	}
+}
