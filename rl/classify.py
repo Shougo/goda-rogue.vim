@@ -9,10 +9,10 @@ runs sorted by hand first, more runs only once it is good).
     python3 rl/classify.py --summaries runs/m1/summaries.jsonl --limit 10 --dry-run
 
 --dry-run only counts the tokens (free) and tells the cost to expect. Without
-it the summaries go to the Message Batches API (half the price; most batches end
-within the hour, the script waits) or, with --sync, one by one
-(--workers at once). --out gets a
-JSON line a run: the summary's fields, the model's answer and its tokens.
+it the summaries go one by one, --workers at once (done in minutes), or with
+--batch to the Message Batches API (half the price, but it may wait in the API
+for an hour or more: Shougo 2026-12-10, 400 runs waited 25 minutes undone; the
+credit is enough to pay the full price). --out gets a JSON line a run: the summary's fields, the model's answer and its tokens.
 Sign in first: `ant auth login`, or set ANTHROPIC_API_KEY.
 
 The labels: a summary may have "label", one of CATEGORIES (the hand sorting of
@@ -280,8 +280,9 @@ def main():
     p.add_argument("--labeled", action="store_true", help="only the runs with a label")
     p.add_argument("--set", help="only the runs of this set (the field set)")
     p.add_argument("--dry-run", action="store_true", help="count the tokens and tell the cost only")
-    p.add_argument("--sync", action="store_true", help="one by one, not a batch (twice the price, done in minutes)")
-    p.add_argument("--workers", type=int, default=8, help="with --sync, the runs sent at once")
+    p.add_argument("--batch", action="store_true", help="by the Message Batches API: half the price, may wait an hour or more")
+    p.add_argument("--sync", action="store_true", help="one by one, --workers at once (the default; kept for the commands before)")
+    p.add_argument("--workers", type=int, default=8, help="the runs sent at once, not with --batch")
     p.add_argument("--batch-id", help="the results of a batch sent before")
     args = p.parse_args()
     if args.starved:
@@ -308,7 +309,7 @@ def main():
     if args.dry_run:
         dry_run(client, args, runs)
         return
-    batch = not args.sync
+    batch = args.batch or args.batch_id is not None
     answers = run_batch(client, args, runs) if batch else run_sync(client, args, runs)
 
     rows = []

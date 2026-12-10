@@ -29,7 +29,8 @@ python3 rl/train.py --rlenv ./rlenv --algo maskable --steps 1000000 --out runs/m
 - `classify.py`: reads why the runs ended with a Claude model. `go run
   ./cmd/runsummary -over <replays>` sums up each replay (the floors, the
   last floor turn by turn, the last messages) as a JSON line; classify.py
-  sends them to the Claude API (the Message Batches API, or `--sync`) and
+  sends them to the Claude API (`--workers` at once, or the Message
+  Batches API with `--batch`) and
   prints the count of each category and, for the summaries with a label,
   how often the model agrees. Try `--limit 10 --dry-run` first: it counts
   the tokens (free) and tells the cost. Sign in with `ant auth login`, or
