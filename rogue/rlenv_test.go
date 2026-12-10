@@ -703,3 +703,82 @@ func TestRLEnvRead(t *testing.T) {
 		t.Errorf("%d stats for %d names", len(e.Stats(nil)), len(RLStats))
 	}
 }
+
+// Equipping: the strongest weapon carried first, then the shield; none
+// weaker than the one equipped, cursed, or of the shop; none over a
+// cursed one equipped.
+func TestRLEnvEquip(t *testing.T) {
+	d, err := LoadBuiltin("cave")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var weapons []*ItemDef
+	var shield *ItemDef
+	for _, def := range d.Items {
+		switch {
+		case def.Category == CategoryWeapon && def.Strength > 0:
+			weapons = append(weapons, def)
+		case def.Category == CategoryShield && def.Strength > 0 && shield == nil:
+			shield = def
+		}
+	}
+	slices.SortFunc(weapons, func(a, b *ItemDef) int { return a.Strength - b.Strength })
+	if len(weapons) < 2 || weapons[0].Strength == weapons[len(weapons)-1].Strength || shield == nil {
+		t.Fatal("no weapons of two strengths and a shield")
+	}
+	weak, strong := weapons[0], weapons[len(weapons)-1]
+	at := slices.Index(RLStats, "gear")
+	e, _ := NewRLEnv(d, DefaultRLConfig)
+	e.Reset("equip")
+	g := e.Game
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool {
+		return it.Def.Category == CategoryWeapon || it.Def.Category == CategoryShield
+	})
+	if e.Mask()&(1<<rlEquip) != 0 || e.Stats(nil)[at] != 0 {
+		t.Fatal("equipping with nothing")
+	}
+	add := func(def *ItemDef) *Item {
+		it := &Item{Def: def, Glyph: def.Glyph, Known: true}
+		g.Inventory = append(g.Inventory, it)
+		return it
+	}
+	w1, w2, s := add(weak), add(strong), add(shield)
+	sale := add(strong)
+	sale.Upgrade, sale.ForSale = 5, true
+	bad := add(strong)
+	bad.Upgrade, bad.Cursed = 5, true
+	if e.Mask()&(1<<rlEquip) == 0 || e.Stats(nil)[at] != 2 {
+		t.Fatalf("gear %v", e.Stats(nil)[at])
+	}
+	turn := g.Turn
+	if _, _, _, err := e.Step(rlEquip); err != nil {
+		t.Fatal(err)
+	}
+	if !w2.Equipped || w1.Equipped || g.Turn == turn {
+		t.Fatalf("equipped %v %v, turns %d", w1.Equipped, w2.Equipped, g.Turn-turn)
+	}
+	if _, _, _, err := e.Step(rlEquip); err != nil {
+		t.Fatal(err)
+	}
+	if !s.Equipped || sale.Equipped || bad.Equipped {
+		t.Fatalf("shield %v, of the shop %v, cursed %v", s.Equipped, sale.Equipped, bad.Equipped)
+	}
+	if e.Mask()&(1<<rlEquip) != 0 || e.Stats(nil)[at] != 0 {
+		t.Error("equipping still")
+	}
+	// Under a cursed weapon, none; with Visible, a curse not known.
+	w2.Equipped, s.Equipped = false, false
+	w1.Equipped, w1.Cursed = true, true
+	if gear := e.gear(); len(gear) != 1 || gear[0] != s {
+		t.Errorf("under a cursed weapon: %d", len(gear))
+	}
+	w1.Equipped, w1.Cursed = false, false
+	e.Config.Visible = true
+	if gear := e.gear(); len(gear) != 2 || gear[0] != bad {
+		t.Errorf("Visible: the cursed one not known first: %d", len(gear))
+	}
+	bad.CurseTold = true
+	if gear := e.gear(); len(gear) != 2 || gear[0] != w2 {
+		t.Errorf("Visible: the cursed one known: %d", len(gear))
+	}
+}

@@ -129,8 +129,11 @@ var DefaultRLConfig = RLConfig{View: 21, MaxSteps: 3000, FoodLimit: 3, ScrollLim
 // heals the HP (the one RLEnv.heals chooses: Shougo 2026-12-09, the
 // first of the items to use, as the spec has it), reading a scroll for
 // the room (the one RLEnv.roomScrolls chooses: Shougo 2026-12-09, the
-// learners stopped before the monster houses with no answer to them).
-var RLActions = append(append([]string{}, clockwise...), "attack", "wait", "stairs", "pickup", "eat", "put_back", "heal", "read")
+// learners stopped before the monster houses with no answer to them),
+// equipping a weapon or a shield stronger than the one equipped (the one
+// RLEnv.gear chooses: Shougo 2026-12-10, the learners fought
+// bare-handed).
+var RLActions = append(append([]string{}, clockwise...), "attack", "wait", "stairs", "pickup", "eat", "put_back", "heal", "read", "equip")
 
 const (
 	rlAttack = 8 + iota // (after the steps of clockwise)
@@ -141,6 +144,7 @@ const (
 	rlPutBack
 	rlHeal
 	rlRead
+	rlEquip
 )
 
 // RLChannels are the channels of Observe, by number: each a byte by tile.
@@ -207,6 +211,9 @@ var RLStats = []string{
 	// scroll_known, scroll_dx and scroll_dy: as food_known, food_dx and
 	// food_dy, of a scroll for the room (RLEnv.knows).
 	"scrolls", "scroll_known", "scroll_dx", "scroll_dy",
+	// gear: the weapons and shields carried that are stronger than
+	// those equipped (RLEnv.gear).
+	"gear",
 }
 
 // NewRLEnv returns an environment of d (a course of it, or all of it).
@@ -292,6 +299,10 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 	case a == rlRead:
 		if scrolls := e.roomScrolls(); len(scrolls) > 0 {
 			err = e.useCarried(scrolls[0], commandRead)
+		}
+	case a == rlEquip:
+		if gear := e.gear(); len(gear) > 0 {
+			err = e.useCarried(gear[0], commandEquip)
 		}
 	default:
 		return r, false, false, fmt.Errorf("rlenv: no action %d", a)
@@ -398,6 +409,9 @@ func (e *RLEnv) Mask() uint32 {
 	if len(e.roomScrolls()) > 0 && !g.Sealed {
 		m |= 1 << rlRead
 	}
+	if len(e.gear()) > 0 {
+		m |= 1 << rlEquip
+	}
 	return m
 }
 
@@ -454,6 +468,45 @@ func (e *RLEnv) roomScrolls() []*Item {
 	}
 	slices.SortStableFunc(scrolls, func(a, b *Item) int { return a.Def.Price - b.Def.Price })
 	return scrolls
+}
+
+// gear are the weapons and shields carried (the player's own) that are
+// stronger than the one of their kind equipped, the weapons first: the
+// learners had no action to equip, and all those killed by monsters
+// fought bare-handed (Shougo 2026-12-10). Not where the one equipped is
+// cursed (it does not come off), nor one known to be cursed (with all
+// the floor shown, any cursed one): it would stick. The strength is the
+// one the player knows: with Visible, the upgrade value once known.
+func (e *RLEnv) gear() []*Item {
+	g := e.Game
+	strength := func(it *Item) int {
+		if it == nil {
+			return -1
+		}
+		if !e.Config.Visible || it.Known {
+			return it.Strength()
+		}
+		return max(it.Def.Strength+it.RelicBonus, 0)
+	}
+	cursed := func(it *Item) bool { return it.Cursed && (!e.Config.Visible || it.CurseTold) }
+	var gear []*Item
+	for _, c := range []Category{CategoryWeapon, CategoryShield} {
+		worn := g.equipped(c)
+		if worn != nil && worn.Cursed {
+			continue
+		}
+		var best *Item
+		for _, it := range g.Inventory {
+			if it.Def.Category == c && !it.Equipped && !it.ForSale && !cursed(it) &&
+				strength(it) > strength(worn) && strength(it) > strength(best) {
+				best = it
+			}
+		}
+		if best != nil {
+			gear = append(gear, best)
+		}
+	}
+	return gear
 }
 
 // knows tells whether the kind of an item is known to the learner: all
@@ -663,7 +716,7 @@ func (e *RLEnv) Stats(buf []float64) []float64 {
 	if scroll != nil {
 		sdx, sdy = float64(scroll.Pos.X-g.Player.X), float64(scroll.Pos.Y-g.Player.Y)
 	}
-	return append(buf, flag(scroll != nil), sdx, sdy)
+	return append(buf, flag(scroll != nil), sdx, sdy, float64(len(e.gear())))
 }
 
 // stairsStep returns the first step of the way to the stairs on foot,
