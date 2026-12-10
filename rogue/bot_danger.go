@@ -714,6 +714,14 @@ func (b *Bot) danger(g *Game) (string, []string) {
 		// does not see: items only.
 		answers = slices.DeleteFunc(answers, func(a botAnswer) bool { return a.item == nil })
 	}
+	if g.Sealed {
+		// Its mouth sealed, it cannot drink nor read (refused): the
+		// grass picked was dropped, and the bot fought on, a grass to
+		// throw unused (2026-12-10).
+		answers = slices.DeleteFunc(answers, func(a botAnswer) bool {
+			return a.command == commandDrink || a.command == commandRead || a.command == commandEat
+		})
+	}
 	// What it knows first; an item it does not know only when nothing
 	// else helps.
 	b.losses = nil
