@@ -159,6 +159,9 @@ type Bot struct {
 	fledFrom   Point
 	pulledBack int
 	noFleeTill int
+	// pulledBy says a puller was in sight when it stopped fleeing: with
+	// none left (struck down), it flees again.
+	pulledBy bool
 	// noRest is till when the bot does not walk into a room to rest in
 	// (rest: an enemy seen there), on the floor noRestOn.
 	noRest   map[int]int

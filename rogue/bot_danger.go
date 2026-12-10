@@ -721,6 +721,10 @@ func (b *Bot) danger(g *Game) (string, []string) {
 	if len(near) == 0 && len(unreached(g)) == 0 && len(struck(g)) == 0 && len(ms) < swarm && !slices.ContainsFunc(ms, func(m *Monster) bool { return farHits(g, m) != nil }) {
 		return "", nil
 	}
+	if g.Turn < b.noFleeTill && b.pulledBy && puller(g) == nil {
+		// The puller struck down (pullerAnswer): it may flee again.
+		b.noFleeTill, b.pulledBy = 0, false
+	}
 	fight := fightDeath(g, ms, g.HP, 0)
 	if fight < b.risk() {
 		return "", nil
@@ -730,13 +734,17 @@ func (b *Bot) danger(g *Game) (string, []string) {
 	}
 	answers := b.answers(g, near, ms)
 	b.weighHands(g, near, ms, fight)
-	if g.Confused > 0 || g.Blind > 0 || g.Turn < b.noFleeTill {
+	if g.Confused > 0 || g.Blind > 0 {
 		// Confused, a step goes anywhere; blind, it may meet what it
-		// does not see; pulled back over and over, it stays (decide):
-		// items only (the step picked was dropped, and the bot fought
-		// on, the grass of healing next best unused: 3 of the deaths of
-		// 400 runs, 2026-12-10).
+		// does not see: items only.
 		answers = slices.DeleteFunc(answers, func(a botAnswer) bool { return a.item == nil })
+	}
+	if g.Turn < b.noFleeTill {
+		// Pulled back over and over, it stays (decide): no step (the
+		// step picked was dropped, and the bot fought on, the grass of
+		// healing next best unused: 3 of the deaths of 400 runs,
+		// 2026-12-10); a blow at the puller it may strike.
+		answers = slices.DeleteFunc(answers, func(a botAnswer) bool { return a.item == nil && a.command != commandAttack })
 	}
 	if g.Sealed {
 		// Its mouth sealed, it cannot drink nor read (refused): the
@@ -931,9 +939,69 @@ func (b *Bot) moveAnswers(g *Game, ms []*Monster) []botAnswer {
 				cost = leaveCost
 			}
 			answers = append(answers, botAnswer{cost, fleeDeath(g, ms, g.HP, dist, step), nil, "", nil, nil, false, ""})
+			if a, ok := b.pullerAnswer(g, ms, step, dist, cost); ok {
+				answers = append(answers, a)
+			}
 		}
 	}
 	return answers
+}
+
+// commandAttack is the command of the answer that strikes an enemy next
+// to the player (pullerAnswer).
+const commandAttack = "attack"
+
+// pullerAnswer is the answer of striking down the enemy next to the
+// player that would pull it back on its way to the stairs (step, dist
+// away), then walking there: the enemies hit it while it kills the
+// puller, and the walk is reckoned from the HP they likely leave, the
+// puller gone. The bots had no such answer: pulled back by a frog step
+// after step, they fought on only when every step was refused (2026-12-11).
+func (b *Bot) pullerAnswer(g *Game, ms []*Monster, step Point, dist int, cost float64) (botAnswer, bool) {
+	if !pulledBack(g, step) {
+		return botAnswer{}, false
+	}
+	var pick botAnswer
+	found := false
+	for _, m := range b.adjacent(g) {
+		if _, ok := m.ability(AbilityPull); !ok || outOfReach(g, m) || !slices.Contains(ms, m) {
+			continue
+		}
+		k := int(math.Ceil(killTurns(g, m)))
+		if k >= riskTurns {
+			continue
+		}
+		var foes []foe
+		lost := 0.0
+		for _, o := range ms {
+			first := arrival(g, o) + 1
+			if first > k {
+				continue
+			}
+			hits := hitDamages(g, o)
+			foes = append(foes, foe{hits, first, k, o, 0})
+			mean := 0.0
+			for d, q := range hits {
+				mean += float64(d) * q
+			}
+			lost += mean * float64(o.Speed.attacks(g.Turn+1)*(k-first+1))
+		}
+		kill := deathDP(g, g.HP, foes)
+		flee := 1.0
+		if hp := g.HP - int(math.Round(lost)); hp > 0 {
+			rest := slices.DeleteFunc(slices.Clone(ms), func(o *Monster) bool { return o == m })
+			// (Gone, it pulls no more: as if dozing, for pulledBack.)
+			was := m.Dozing
+			m.Dozing = true
+			flee = fleeDeath(g, rest, hp, dist, step)
+			m.Dozing = was
+		}
+		chance := 1 - (1-kill)*(1-flee)
+		if !found || chance < pick.chance {
+			pick, found = botAnswer{cost, chance, nil, commandAttack, m, nil, false, ""}, true
+		}
+	}
+	return pick, found
 }
 
 // take is the action that carries out the answer pick (nil for none: the
@@ -944,6 +1012,12 @@ func (b *Bot) take(g *Game, pick *botAnswer) (string, []string) {
 		return "", nil
 	case strings.HasPrefix(pick.command, "move "):
 		return "move", []string{strings.TrimPrefix(pick.command, "move ")}
+	case pick.command == commandAttack:
+		d := pick.target.Pos.Sub(g.Player)
+		if name := directionName(Point{sign(d.X), sign(d.Y)}); g.Facing != name {
+			return "turn", []string{name}
+		}
+		return "attack", nil
 	case pick.item == nil:
 		return b.toStairs(g)
 	case pick.target != nil:

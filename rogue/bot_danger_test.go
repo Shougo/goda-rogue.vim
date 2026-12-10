@@ -120,3 +120,39 @@ func TestBotDangerSelfAfflicting(t *testing.T) {
 		t.Errorf("thrown %d, want 4", thrown)
 	}
 }
+
+// TestBotDangerPuller: a frog next to the player would pull it back on
+// its way to the stairs: striking it down first is an answer, better
+// than walking on under its pulls, and the bot turns to it.
+func TestBotDangerPuller(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X + 3, r.Y + 1}
+	frog := place(g, kind("kaeru1"), Point{r.X + 4, r.Y + 1})
+	frog.Dozing = false
+	g.MaxHP, g.HP = 60, 40
+	g.Facing = "left"
+	ms := []*Monster{frog}
+	// A monster house coming at it, from the right.
+	for y := r.Y; y < r.Y+3; y++ {
+		ms = append(ms, place(g, kind("kuma1"), Point{r.X + 6, y}))
+	}
+	step := Point{r.X + 2, r.Y + 1}
+	if !pulledBack(g, step) {
+		t.Fatal("not pulled back")
+	}
+	b := NewBot(BotCareful, 1)
+	a, ok := b.pullerAnswer(g, ms, step, 6, leaveCost)
+	if !ok || a.target != frog || a.command != commandAttack {
+		t.Fatalf("no answer to strike the frog: %+v", a)
+	}
+	if walk := fleeDeath(g, ms, g.HP, 6, step); a.chance >= walk {
+		t.Errorf("striking %.3f, walking %.3f", a.chance, walk)
+	}
+	if act, args := b.take(g, &a); act != "turn" || len(args) != 1 || args[0] != "right" {
+		t.Errorf("%s %v", act, args)
+	}
+	g.Facing = "right"
+	if act, _ := b.take(g, &a); act != "attack" {
+		t.Errorf("facing it: %s", act)
+	}
+}

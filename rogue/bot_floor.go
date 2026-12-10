@@ -209,5 +209,16 @@ func (b *Bot) fled(g *Game) {
 	}
 	if b.pulledBack >= pulledBackMax {
 		b.noFleeTill, b.pulledBack = g.Turn+shutTurns, 0
+		b.pulledBy = puller(g) != nil
 	}
+}
+
+// puller returns an awake enemy in sight that pulls (a frog), or nil.
+func puller(g *Game) *Monster {
+	for _, m := range g.visibleEnemies() {
+		if _, ok := m.ability(AbilityPull); ok && !m.Dozing {
+			return m
+		}
+	}
+	return nil
 }
