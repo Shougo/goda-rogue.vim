@@ -34,6 +34,7 @@ const (
 // summaryFloor is what a summary keeps of a floor.
 type summaryFloor struct {
 	depth, arrive, full, hp, maxHP int
+	level, attack, defense         int
 	foodsPicked, eaten, picked     int
 	// Of the last floor only.
 	snaps   []string
@@ -87,7 +88,8 @@ func SummarizeReplay(path string) (*RunSummary, error) {
 	var fl *summaryFloor
 	next := 0
 	arriveFloor := func() {
-		fl = &summaryFloor{depth: g.Depth, arrive: g.Turn, full: g.percentFull(), hp: g.HP, maxHP: g.MaxHP, actions: map[string]int{}}
+		fl = &summaryFloor{depth: g.Depth, arrive: g.Turn, full: g.percentFull(), hp: g.HP, maxHP: g.MaxHP,
+			level: g.PlayerLevel, attack: g.Attack(), defense: g.Defense(), actions: map[string]int{}}
 		fl.facts = g.summaryFacts()
 		floors = append(floors, fl)
 		next = g.Turn
@@ -139,13 +141,14 @@ func SummarizeReplay(path string) (*RunSummary, error) {
 		fmt.Fprintf(&b, "Fullness falls 1 point of %d each %d turns (100%% lasts %d turns); at 0 the player loses HP each turn and starves.\n", r.Fullness, r.HungerTurns, r.Fullness*r.HungerTurns)
 	}
 	b.WriteString("\n")
-	b.WriteString("Floors (turn arrived, turns there, fullness and HP on arrival, own items picked up, of which food, food eaten):\n")
+	b.WriteString("Floors (turn arrived, turns there, on arrival: fullness, HP, level, attack, defense; own items picked up, of which food, food eaten):\n")
 	for i, f := range floors {
 		end := g.Turn
 		if i+1 < len(floors) {
 			end = floors[i+1].arrive
 		}
-		fmt.Fprintf(&b, "  %dF: T%d, %d turns, full %d%%, HP %d/%d, picked %d, food %d, ate %d\n", f.depth, f.arrive, end-f.arrive, f.full, f.hp, f.maxHP, f.picked, f.foodsPicked, f.eaten)
+		fmt.Fprintf(&b, "  %dF: T%d, %d turns, full %d%%, HP %d/%d, Lv %d, atk %d, def %d; picked %d, food %d, ate %d\n",
+			f.depth, f.arrive, end-f.arrive, f.full, f.hp, f.maxHP, f.level, f.attack, f.defense, f.picked, f.foodsPicked, f.eaten)
 	}
 	fmt.Fprintf(&b, "\nLast floor (%dF), on arrival: %s\n", fl.depth, fl.facts)
 	fmt.Fprintf(&b, "Last floor, a look each %d turns (turn, position, walk to the stairs, place, fullness, HP, own food held, unpaid shop items held, enemies within 2 tiles):\n", every)
@@ -178,6 +181,21 @@ func SummarizeReplay(path string) (*RunSummary, error) {
 		items = append(items, name)
 	}
 	fmt.Fprintf(&b, "Items held at the end: %s. Gold %d.\n", cmp.Or(strings.Join(items, ", "), "none"), g.Gold)
+	gear := func(c Category) string {
+		if it := g.equipped(c); it != nil {
+			return fmt.Sprintf("%s (strength %d)", it.Def.Name, it.Strength())
+		}
+		return "-"
+	}
+	fmt.Fprintf(&b, "Player at the end: Lv %d, HP %d/%d, attack %d, defense %d, weapon %s, shield %s.\n",
+		g.PlayerLevel, g.HP, g.MaxHP, g.Attack(), g.Defense(), gear(CategoryWeapon), gear(CategoryShield))
+	var near []string
+	for _, m := range g.Monsters {
+		if !m.Ally && abs(m.Pos.X-g.Player.X) <= 2 && abs(m.Pos.Y-g.Player.Y) <= 2 {
+			near = append(near, fmt.Sprintf("%s (HP %d/%d, attack %d, defense %d)", m.Name, m.HP, m.MaxHP, m.Attack, m.Defense))
+		}
+	}
+	fmt.Fprintf(&b, "Enemies within 2 tiles at the end: %s.\n", cmp.Or(strings.Join(near, ", "), "none"))
 	if len(messages) > summaryMessages {
 		messages = messages[len(messages)-summaryMessages:]
 	}

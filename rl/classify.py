@@ -34,7 +34,15 @@ CATEGORIES = {
     "without reaching the stairs (not stuck in a shop)",
     "starve_hungry": "starved, having arrived on the last floor already "
     "hungry; not on it for 600 turns",
-    "monster": "killed by a monster",
+    "monster_starving": "killed by a monster while starving (fullness 0, HP draining)",
+    "monster_house": "killed by a monster, in or at a monster house (its many enemies)",
+    "monster_surrounded": "killed by a monster with two or more enemies on the player at "
+    "once, not in a monster house",
+    "monster_strong": "killed by one enemy clearly stronger than the player: it would lose "
+    "even at full HP",
+    "monster_low_hp": "killed by a monster after going on (walking, fighting) with low HP "
+    "where resting, healing or keeping away would have saved it",
+    "monster_other": "killed by a monster, none of the monster_ categories above",
     "wind": "blown away by the wind (stayed too long on a floor)",
     "trap": "killed by a trap",
     "other": "none of the above",
@@ -51,19 +59,29 @@ FACTORS = [
     "low_hp",
     "hunger_trap",
     "other_trap",
+    "healing_unused",
+    "no_gear",
+    "low_level",
+    "special_attack",
 ]
 
 SYSTEM = (
     "You read how a run of a roguelike ended. The player is a reinforcement "
-    "learning agent; its actions are moves, attack, wait, pick up, put back, "
-    "eat, heal, read and stairs. It cannot pay in a shop. A summary gives the "
+    "learning agent; its only actions are the 8 moves, attack, wait, stairs, "
+    "pick up, put back (an unpaid shop item), eat (food), heal (drink the "
+    "healing grass with the least healing) and, in some runs, read (a scroll "
+    "that works on the enemies of the room). It cannot equip a weapon or a "
+    "shield, throw, swing a staff or pay in a shop. A summary gives the "
     "facts of the run from its replay: the floors, the last floor turn by turn "
     "and the last messages (in Japanese). Answer with the category of the end "
-    "and why, from those facts only.\n\nCategories (for a starved run, the "
+    "and why, from those facts only.\n\nCategories (for a starved run or one killed by a monster, the "
     "first that fits):\n"
     + "\n".join(f"- {k}: {v}" for k, v in CATEGORIES.items())
     + "\n\nFactors: the conditions that led to the end, any of "
     + ", ".join(FACTORS)
+    + " (healing_unused: healing grass held and not used; no_gear: no weapon or "
+    "shield equipped; low_level: level, HP or attack low for the floor; "
+    "special_attack: the enemy's magic, poison, theft or the like)"
     + ".\nreason: two or three sentences in Japanese: what the player did on "
     "the last floor and why it ended so, naming the facts (turns, fullness, "
     "the walk to the stairs, enemies, items)."
@@ -187,6 +205,10 @@ def agreement(rows):
     labeled = [r for r in rows if r.get("label") and "category" in r]
     if not labeled:
         return
+    for r in labeled:
+        # The label monster (by the message of the end) is any of the monster_ ones.
+        if r["label"] == "monster" and r["category"].startswith("monster_"):
+            r["label"] = r["category"]
     same = sum(r["label"] == r["category"] for r in labeled)
     print(f"\nAgreement with the labels: {same}/{len(labeled)} ({100 * same / len(labeled):.0f}%)")
     labels = sorted({r["label"] for r in labeled} | {r["category"] for r in labeled})
@@ -200,6 +222,17 @@ def agreement(rows):
             print(f"  differs: {r['key']} label {r['label']}, model {r['category']}: {r['reason']}")
 
 
+def kind(over):
+    """The kind of the end of a run, by its message."""
+    if over == "飢え死にした":
+        return "starved"
+    if over.endswith("に倒された"):
+        return "monster"
+    if "風" in over:
+        return "wind"
+    return "other"
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--summaries", required=True, help="JSON lines of cmd/runsummary")
@@ -208,20 +241,24 @@ def main():
     p.add_argument("--effort", default="low", choices=["low", "medium", "high", "xhigh", "max"])
     p.add_argument("--max-tokens", type=int, default=8000)
     p.add_argument("--limit", type=int, help="only the first N runs (10 to try)")
-    p.add_argument("--starved", action="store_true", help="only the runs that starved")
+    p.add_argument("--kind", choices=["starved", "monster", "wind"],
+                   help="only the runs that starved, were killed by a monster, or blown away")
+    p.add_argument("--starved", action="store_true", help="the same as --kind starved")
     p.add_argument("--labeled", action="store_true", help="only the runs with a label")
     p.add_argument("--set", help="only the runs of this set (the field set)")
     p.add_argument("--dry-run", action="store_true", help="count the tokens and tell the cost only")
     p.add_argument("--sync", action="store_true", help="one by one, not a batch")
     p.add_argument("--batch-id", help="the results of a batch sent before")
     args = p.parse_args()
+    if args.starved:
+        args.kind = "starved"
 
     runs = []
     with open(args.summaries, encoding="utf-8") as f:
         for line in f:
             s = json.loads(line)
             s["key"] = f"{s['set']}/{s['seed']}" if s.get("set") else s["seed"]
-            if args.starved and s["over"] != "飢え死にした":
+            if args.kind and kind(s["over"]) != args.kind:
                 continue
             if args.labeled and not s.get("label"):
                 continue

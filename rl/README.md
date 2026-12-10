@@ -34,6 +34,9 @@ python3 rl/train.py --rlenv ./rlenv --algo maskable --steps 1000000 --out runs/m
   how often the model agrees. Try `--limit 10 --dry-run` first: it counts
   the tokens (free) and tells the cost. Sign in with `ant auth login`, or
   set `ANTHROPIC_API_KEY`.
+- `pick.py`: picks a few runs of each category from the answers of
+  classify.py, at random, to watch by eye: the reason the model gave and the
+  Vim command that plays the replay.
 
 The attack of rlenv faces the enemy next to the player, if one is: a player
 turns first, and a step toward an enemy is no attack.
