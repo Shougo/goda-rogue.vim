@@ -202,13 +202,15 @@ def table(title, counter):
 
 
 def agreement(rows):
-    labeled = [r for r in rows if r.get("label") and "category" in r]
+    # A label monster is the kind of the end only (by its message), not a
+    # category: it checks that the answer is a monster_ one, and no more.
+    kinds = [r for r in rows if r.get("label") == "monster" and "category" in r]
+    if kinds:
+        same = sum(r["category"].startswith("monster_") for r in kinds)
+        print(f"\nKilled by a monster (the label tells the kind only): {same}/{len(kinds)} answered monster_")
+    labeled = [r for r in rows if r.get("label") in CATEGORIES and "category" in r]
     if not labeled:
         return
-    for r in labeled:
-        # The label monster (by the message of the end) is any of the monster_ ones.
-        if r["label"] == "monster" and r["category"].startswith("monster_"):
-            r["label"] = r["category"]
     same = sum(r["label"] == r["category"] for r in labeled)
     print(f"\nAgreement with the labels: {same}/{len(labeled)} ({100 * same / len(labeled):.0f}%)")
     labels = sorted({r["label"] for r in labeled} | {r["category"] for r in labeled})
