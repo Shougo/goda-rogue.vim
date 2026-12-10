@@ -56,3 +56,21 @@ func TestBotDangerNoFlee(t *testing.T) {
 		t.Errorf("no flight: %s %v [%s] %+v", a, args, b.rule, b.plan)
 	}
 }
+
+// TestFleeDeathSlowed: slowed, the player walking away is kept up with
+// by an enemy of normal speed, which hits it on the way.
+func TestFleeDeathSlowed(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Player = Point{r.X + 2, r.Y + 1}
+	m := place(g, kind("kuma1"), Point{r.X + 3, r.Y + 1})
+	step := Point{r.X + 1, r.Y + 1}
+	g.MaxHP, g.HP = 60, 12
+	ms := []*Monster{m}
+	if d := fleeDeath(g, ms, g.HP, 5, step); d != 0 {
+		t.Fatalf("not slowed: %v", d)
+	}
+	g.Slowed = 10
+	if d := fleeDeath(g, ms, g.HP, 5, step); d < 0.5 {
+		t.Errorf("slowed: %v", d)
+	}
+}

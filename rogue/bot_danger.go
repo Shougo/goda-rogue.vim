@@ -423,7 +423,28 @@ func fleeDeath(g *Game, ms []*Monster, hp, turns int, step Point) float64 {
 		}
 		return deathDP(g, hp, foes)
 	}
+	// Slowed, the player takes a step while the monsters act twice: one
+	// of normal speed keeps up, and hits once a step, from when it has
+	// closed in (a tile a step), on to the end of the walk; a fast one
+	// hits twice a step, at least, while it lasts (the bots walked to the
+	// stairs slowed under the blows of crabs, reckoned safe: 2026-12-10).
+	slowed := min(turns, g.Slowed, riskTurns)
 	for _, m := range ms {
+		if slowed > 0 && !m.still() {
+			if m.Speed.fast() {
+				foes = append(foes, foe{hitDamages(g, m), 0, slowed, m, 0})
+				normal := *m
+				normal.Speed = SpeedNormal
+				if slowed < min(turns, riskTurns) {
+					foes = append(foes, foe{hitDamages(g, m), slowed + 1, min(turns, riskTurns), &normal, 0})
+				}
+				continue
+			}
+			if first := max(chebyshev(m.Pos, step)-1, 1); m.Speed != SpeedSlow && first <= slowed {
+				foes = append(foes, foe{hitDamages(g, m), first, min(turns, riskTurns), m, 0})
+				continue
+			}
+		}
 		if f, ok := farFoe(g, m, turns); ok {
 			// It keeps attacking from afar while the player walks in
 			// its reach (botfar.go).
