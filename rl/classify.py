@@ -31,7 +31,7 @@ import anthropic
 
 CATEGORIES = {
     "starve_shop": "starved while stuck in a shop: holding unpaid shop items, "
-    "it could not leave (there is no paying action)",
+    "it could not leave",
     "starve_wander": "starved after 600 turns or more on the last floor "
     "without reaching the stairs (not stuck in a shop)",
     "starve_hungry": "starved, having arrived on the last floor already "
@@ -67,27 +67,40 @@ FACTORS = [
     "special_attack",
 ]
 
-SYSTEM = (
-    "You read how a run of a roguelike ended. The player is a reinforcement "
-    "learning agent; its only actions are the 8 moves, attack, wait, stairs, "
-    "pick up, put back (an unpaid shop item), eat (food), heal (drink the "
-    "healing grass with the least healing) and, in some runs, read (a scroll "
-    "that works on the enemies of the room). It cannot equip a weapon or a "
-    "shield, throw, swing a staff or pay in a shop. A summary gives the "
-    "facts of the run from its replay: the floors, the last floor turn by turn "
-    "and the last messages (in Japanese). Answer with the category of the end "
-    "and why, from those facts only.\n\nCategories (for a starved run or one killed by a monster, the "
-    "first that fits):\n"
-    + "\n".join(f"- {k}: {v}" for k, v in CATEGORIES.items())
-    + "\n\nFactors: the conditions that led to the end, any of "
-    + ", ".join(FACTORS)
-    + " (healing_unused: healing grass held and not used; no_gear: no weapon or "
-    "shield equipped; low_level: level, HP or attack low for the floor; "
-    "special_attack: the enemy's magic, poison, theft or the like)"
-    + ".\nreason: two or three sentences in Japanese: what the player did on "
-    "the last floor and why it ended so, naming the facts (turns, fullness, "
-    "the walk to the stairs, enemies, items)."
-)
+# The players, as the model is told of them.
+PLAYERS = {
+    "rl": "The player is a reinforcement learning agent; its only actions are "
+    "the 8 moves, attack, wait, stairs, pick up, put back (an unpaid shop "
+    "item), eat (food), heal (drink the healing grass with the least "
+    "healing), read (a scroll that works on the enemies of the room), equip "
+    "(the strongest weapon or shield carried) and fetch (a step toward the "
+    "nearest item it wants); runs before 2026-12-10 lack equip and fetch, and "
+    "some read. It cannot throw, swing a staff or pay in a shop.",
+    "bot": "The player is a hand-written bot that plays carefully: it uses all "
+    "the actions of the game (equipping, throwing, scrolls, staffs, pots, "
+    "paying in a shop, resting, fleeing) by its rules.",
+}
+
+
+def system(player):
+    """The system prompt for the runs of the player (PLAYERS)."""
+    return (
+        "You read how a run of a roguelike ended. " + PLAYERS[player] + " A summary "
+        "gives the facts of the run from its replay: the floors, the last floor "
+        "turn by turn and the last messages (in Japanese). Answer with the "
+        "category of the end and why, from those facts only.\n\nCategories (for "
+        "a starved run or one killed by a monster, the first that fits):\n"
+        + "\n".join(f"- {k}: {v}" for k, v in CATEGORIES.items())
+        + "\n\nFactors: the conditions that led to the end, any of "
+        + ", ".join(FACTORS)
+        + " (healing_unused: healing grass held and not used; no_gear: no weapon "
+        "or shield equipped; low_level: level, HP or attack low for the floor; "
+        "special_attack: the enemy's magic, poison, theft or the like)"
+        + ".\nreason: two or three sentences in Japanese: what the player did on "
+        "the last floor and why it ended so, naming the facts (turns, fullness, "
+        "the walk to the stairs, enemies, items)."
+    )
+
 
 SCHEMA = {
     "type": "object",
@@ -115,7 +128,7 @@ def params(args, s):
     return {
         "model": args.model,
         "max_tokens": args.max_tokens,
-        "system": SYSTEM,
+        "system": system(args.player),
         "messages": [{"role": "user", "content": s["text"]}],
         "output_config": {"effort": args.effort, "format": {"type": "json_schema", "schema": SCHEMA}},
     }
@@ -274,6 +287,8 @@ def main():
     p.add_argument("--effort", default="low", choices=["low", "medium", "high", "xhigh", "max"])
     p.add_argument("--max-tokens", type=int, default=8000)
     p.add_argument("--limit", type=int, help="only the first N runs (10 to try)")
+    p.add_argument("--player", choices=list(PLAYERS), default="rl",
+                   help="who played the runs: the learner (rl), or the careful bot (bot; analyze -replays)")
     p.add_argument("--kind", choices=["starved", "monster", "wind"],
                    help="only the runs that starved, were killed by a monster, or blown away")
     p.add_argument("--starved", action="store_true", help="the same as --kind starved")

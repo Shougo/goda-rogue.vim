@@ -5,6 +5,7 @@ package rogue
 import (
 	"fmt"
 	"strings"
+	"time"
 )
 
 // BotRun is what a bot did in a run, for cmd/analyze.
@@ -148,6 +149,11 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	r := BotRun{Seed: seed, Style: b.Style, Picked: map[Category]int{}, Used: map[Category]int{}}
 	b.upgradeGear(g)
 	b.wearUnknown(g)
+	if b.Replay != nil {
+		b.Replay.Reset()
+		writeReplayHeader(b.Replay, g, nil)
+		writeEvents(b.Replay, g.publicEvents(g.takeEvents()))
+	}
 	r.Floors = append(r.Floors, b.arriving(g))
 	for r.Actions < maxActions && g.Over == "" {
 		hp, depth, pots := g.HP, g.Depth, potHeals(g)
@@ -169,8 +175,14 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 			}
 			b.tradeOn = r.Actions + 1
 		}
+		records := g.Records(action)
 		if err := g.Do(action, args); err != nil {
 			return r, fmt.Errorf("%s %s: action %d %s %v: %w", d.ID, seed, r.Actions, action, args, err)
+		}
+		events := g.takeEvents()
+		if b.Replay != nil && records {
+			// (The play time: an action a tenth of a second.)
+			writeAction(b.Replay, time.Duration(r.Actions)*100*time.Millisecond, action, args, g.publicEvents(events))
 		}
 		r.Actions++
 		b.noteLost(g)
@@ -184,7 +196,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 			}
 		}
 		b.bigHouseDid = ""
-		r.count(d, g.takeEvents())
+		r.count(d, events)
 		if potHeals(g) < pots {
 			r.Heals++
 		}

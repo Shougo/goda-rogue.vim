@@ -72,6 +72,24 @@ func TestPlayBot(t *testing.T) {
 	if !reflect.DeepEqual(a, b) {
 		t.Errorf("%+v\n%+v", a, b)
 	}
+	// Its replay plays to the same end (the events checked), and does not
+	// change the run.
+	rb := NewBot(BotReckless, 7)
+	rb.Replay = &strings.Builder{}
+	if r, err := PlayBot(d, seed, rb, 1500); err != nil || !reflect.DeepEqual(a, r) {
+		t.Fatalf("with a replay: %v\n%+v\n%+v", err, a, r)
+	}
+	rp, err := ParseReplay(strings.NewReader(rb.Replay.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := rp.Play(d, len(rp.Actions))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.Depth != a.Depth || g.Turn != a.Turns {
+		t.Errorf("replayed: depth %d turn %d, played depth %d turn %d", g.Depth, g.Turn, a.Depth, a.Turns)
+	}
 	if a.Kills == 0 || a.Damage == 0 || len(a.Floors) != a.Depth || a.Depth < 2 ||
 		a.Floors[0].Depth != 1 || a.Floors[0].Turn != 0 {
 		t.Errorf("%+v", a)

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"slices"
+	"strings"
 )
 
 // BotStyle is how a bot plays.
@@ -41,6 +42,10 @@ type Bot struct {
 	// careful bot cleared the cave 86% of the time with it, 82% without);
 	// rollout says it plays one: it does not look ahead itself.
 	LookAhead, rollout bool
+	// Replay, if set, gets the replay of the run PlayBot plays, as the
+	// game writes one (Shougo 2026-12-10: the deaths of the careful bot
+	// read as those of the learners are, cmd/runsummary).
+	Replay *strings.Builder
 	// Trace, if set, gets a line on each of its choices: the rule that
 	// gave the action, and the answers to a danger it weighed (analyze
 	// -trace).

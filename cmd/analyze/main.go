@@ -18,6 +18,7 @@ import (
 	"math"
 	"math/rand/v2"
 	"os"
+	"path/filepath"
 	"runtime"
 	"runtime/pprof"
 	"slices"
@@ -49,6 +50,7 @@ func main() {
 	compare := flag.String("compare", "", "a replay file: print where the first of the bots would have done another kind of thing than its player, instead of playing")
 	gear := flag.String("gear", "", "the upgrade of the weapon and the shield worn, at least, by floor: floor:upgrade pairs separated by commas, in between by a straight line from 0 at 1F (Bot.GearAt); \"25:3,50:8,99:20\" is what a player merges (2026-11-29)")
 	unknown := flag.Bool("unknown", false, "the bots wear a bracelet of 未知力 from the first floor and do not identify (Bot.Unknown)")
+	flag.StringVar(&replays, "replays", "", "a directory: write the replay of each run there, as <seed>.replay (of the last of the bots, when more), to read with cmd/runsummary or watch in Vim")
 	cpuprofile := flag.String("cpuprofile", "", "write a CPU profile of the runs to the file, to see where the time goes (go tool pprof)")
 	flag.Parse()
 	gearAt, err := parseGear(*gear)
@@ -172,6 +174,9 @@ func main() {
 	}
 }
 
+// replays is the directory -replays: the replays of the runs go there.
+var replays string
+
 // play plays n runs of d by bots of style s, set up by setup, jobs at
 // once.
 func play(d *rogue.Dungeon, s rogue.BotStyle, seed string, n, actions, jobs int, setup func(*rogue.Bot)) ([]rogue.BotRun, error) {
@@ -184,7 +189,13 @@ func play(d *rogue.Dungeon, s rogue.BotStyle, seed string, n, actions, jobs int,
 			for i := range next {
 				b := rogue.NewBot(s, uint64(i))
 				setup(b)
+				if replays != "" {
+					b.Replay = &strings.Builder{}
+				}
 				rs[i], errs[i] = rogue.PlayBot(d, runSeed(seed, i), b, actions)
+				if replays != "" && errs[i] == nil {
+					errs[i] = os.WriteFile(filepath.Join(replays, runSeed(seed, i)+".replay"), []byte(b.Replay.String()), 0o644)
+				}
 			}
 		})
 	}
