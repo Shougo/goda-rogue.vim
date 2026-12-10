@@ -10,7 +10,8 @@ runs sorted by hand first, more runs only once it is good).
 
 --dry-run only counts the tokens (free) and tells the cost to expect. Without
 it the summaries go to the Message Batches API (half the price; most batches end
-within the hour, the script waits) or, with --sync, one by one. --out gets a
+within the hour, the script waits) or, with --sync, one by one
+(--workers at once). --out gets a
 JSON line a run: the summary's fields, the model's answer and its tokens.
 Sign in first: `ant auth login`, or set ANTHROPIC_API_KEY.
 
@@ -21,6 +22,7 @@ the end, else wander after 600 turns on the last floor, else hungry).
 
 import argparse
 import collections
+import concurrent.futures
 import json
 import sys
 import time
@@ -159,12 +161,38 @@ def dry_run(client, args, runs):
               f"${cost(model, False, total_in, total_out):.3f} one by one")
 
 
+def progress(start, done, total, note=""):
+    """Writes over one line of stderr how far the runs are: done of
+    total, the time gone and, once some are done, the time left."""
+    gone = time.monotonic() - start
+    left = f", about {fmt(gone / done * (total - done))} left" if 0 < done < total else ""
+    pct = 100 * done // total if total else 100
+    bar = "#" * (pct // 5) + "." * (20 - pct // 5)
+    print(f"\r  [{bar}] {done}/{total} ({pct}%) {fmt(gone)} gone{left}{note}   ",
+          end="", file=sys.stderr, flush=True)
+
+
+def fmt(seconds):
+    m, s = divmod(int(seconds), 60)
+    return f"{m}m{s:02d}s" if m else f"{s}s"
+
+
 def run_sync(client, args, runs):
-    out = {}
-    for i, s in enumerate(runs):
-        out[s["key"]] = answer(client.messages.create(**params(args, s)))
-        print(f"{i + 1}/{len(runs)} {s['key']}: {out[s['key']].get('category', out[s['key']].get('error'))}",
-              file=sys.stderr)
+    """Sends the runs one by one, --workers at once."""
+    def one(s):
+        try:
+            return s["key"], answer(client.messages.create(**params(args, s)))
+        except anthropic.APIError as e:
+            return s["key"], {"error": f"{type(e).__name__}: {e}"}
+
+    out, errors, start = {}, 0, time.monotonic()
+    progress(start, 0, len(runs))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
+        for key, a in pool.map(one, runs):
+            out[key] = a
+            errors += "error" in a
+            progress(start, len(out), len(runs), f", errors {errors}" if errors else "")
+    print(file=sys.stderr)
     return out
 
 
@@ -175,16 +203,19 @@ def run_batch(client, args, runs):
         batch = client.messages.batches.create(requests=[
             {"custom_id": f"r{i}", "params": params(args, s)} for i, s in enumerate(runs)])
         batch_id = batch.id
-        print(f"batch {batch_id} sent ({len(runs)} runs); if this stops, go on with "
-              f"--batch-id {batch_id} and the same other options", file=sys.stderr)
+        print(f"batch {batch_id} sent ({len(runs)} runs). The API works on it by itself: Ctrl-C "
+              f"is safe, and --batch-id {batch_id} with the same other options takes the "
+              f"results later. Most batches end within the hour.", file=sys.stderr)
+    start = time.monotonic()
     while True:
         batch = client.messages.batches.retrieve(batch_id)
+        c = batch.request_counts
+        done = c.succeeded + c.errored + c.canceled + c.expired
+        progress(start, done, len(runs), f", {batch.processing_status}")
         if batch.processing_status == "ended":
             break
-        c = batch.request_counts
-        print(f"  {time.strftime('%H:%M:%S')} processing {c.processing}, done {c.succeeded}, "
-              f"errored {c.errored}", file=sys.stderr)
-        time.sleep(30)
+        time.sleep(15)
+    print(file=sys.stderr)
     out = {}
     for r in client.messages.batches.results(batch_id):
         key = runs[int(r.custom_id[1:])]["key"]
@@ -249,7 +280,8 @@ def main():
     p.add_argument("--labeled", action="store_true", help="only the runs with a label")
     p.add_argument("--set", help="only the runs of this set (the field set)")
     p.add_argument("--dry-run", action="store_true", help="count the tokens and tell the cost only")
-    p.add_argument("--sync", action="store_true", help="one by one, not a batch")
+    p.add_argument("--sync", action="store_true", help="one by one, not a batch (twice the price, done in minutes)")
+    p.add_argument("--workers", type=int, default=8, help="with --sync, the runs sent at once")
     p.add_argument("--batch-id", help="the results of a batch sent before")
     args = p.parse_args()
     if args.starved:
@@ -271,7 +303,8 @@ def main():
     if not runs:
         sys.exit("no runs")
 
-    client = anthropic.Anthropic()
+    # (Many sent at once may meet the rate limit: the SDK waits and tries again.)
+    client = anthropic.Anthropic(max_retries=8)
     if args.dry_run:
         dry_run(client, args, runs)
         return
