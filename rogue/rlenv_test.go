@@ -782,3 +782,64 @@ func TestRLEnvEquip(t *testing.T) {
 		t.Errorf("Visible: the cursed one known: %d", len(gear))
 	}
 }
+
+// Fetching: steps toward the nearest item wanted, and picks it up there;
+// not a weapon weaker than one carried, nothing with the inventory full.
+func TestRLEnvFetch(t *testing.T) {
+	d, err := LoadBuiltin("cave")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var food, weapon *ItemDef
+	for _, def := range d.Items {
+		switch {
+		case def.Category == CategoryFood && food == nil:
+			food = def
+		case def.Category == CategoryWeapon && def.Strength > 0 && weapon == nil:
+			weapon = def
+		}
+	}
+	at := slices.Index(RLStats, "fetch_walk")
+	e, _ := NewRLEnv(d, DefaultRLConfig)
+	e.Reset("fetch")
+	g := e.Game
+	g.Items, g.Monsters = nil, nil
+	if e.Mask()&(1<<rlFetch) != 0 || e.Stats(nil)[at] != 0 {
+		t.Fatal("fetching nothing")
+	}
+	dist := g.distances(g.Player, false)
+	var p Point
+	for i, n := range dist {
+		if n == 3 {
+			p = Point{i % g.Level.W, i / g.Level.W}
+			break
+		}
+	}
+	// A weapon no stronger than one carried is not wanted.
+	held := &Item{Def: weapon, Glyph: weapon.Glyph, Known: true}
+	g.Inventory = append(g.Inventory, held)
+	g.Items = append(g.Items, &Item{Def: weapon, Glyph: weapon.Glyph, Pos: p, Known: true})
+	if e.Mask()&(1<<rlFetch) != 0 {
+		t.Fatal("fetching a weapon as strong as one carried")
+	}
+	g.Items = []*Item{{Def: food, Glyph: food.Glyph, Pos: p}}
+	carried := len(g.Inventory)
+	for k := 3; k > 0; k-- {
+		if s := e.Stats(nil); s[at] != float64(k) || e.Mask()&(1<<rlFetch) == 0 {
+			t.Fatalf("%d steps away: walk %v", k, s[at])
+		}
+		if _, _, _, err := e.Step(rlFetch); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if g.Player != p || len(g.Inventory) != carried+1 {
+		t.Fatalf("at %v (the food at %v), carried %d of %d", g.Player, p, len(g.Inventory), carried+1)
+	}
+	g.Items = []*Item{{Def: food, Glyph: food.Glyph, Pos: g.Player.Add(Directions["left"])}}
+	for len(g.Inventory) < g.Dungeon.Rules.Capacity {
+		g.Inventory = append(g.Inventory, &Item{Def: food, Glyph: food.Glyph})
+	}
+	if e.Mask()&(1<<rlFetch) != 0 {
+		t.Error("fetching with the inventory full")
+	}
+}

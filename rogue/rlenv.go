@@ -132,8 +132,11 @@ var DefaultRLConfig = RLConfig{View: 21, MaxSteps: 3000, FoodLimit: 3, ScrollLim
 // learners stopped before the monster houses with no answer to them),
 // equipping a weapon or a shield stronger than the one equipped (the one
 // RLEnv.gear chooses: Shougo 2026-12-10, the learners fought
-// bare-handed).
-var RLActions = append(append([]string{}, clockwise...), "attack", "wait", "stairs", "pickup", "eat", "put_back", "heal", "read", "equip")
+// bare-handed), a step toward the nearest item the player wants (the one
+// RLEnv.wanted accepts: Shougo 2026-12-10, they took 6 to 7% of the
+// items lying, and fell bare-handed and hungry; rewards for picking up
+// did not change it, the way to the nearest food did a little).
+var RLActions = append(append([]string{}, clockwise...), "attack", "wait", "stairs", "pickup", "eat", "put_back", "heal", "read", "equip", "fetch")
 
 const (
 	rlAttack = 8 + iota // (after the steps of clockwise)
@@ -145,6 +148,7 @@ const (
 	rlHeal
 	rlRead
 	rlEquip
+	rlFetch
 )
 
 // RLChannels are the channels of Observe, by number: each a byte by tile.
@@ -214,6 +218,10 @@ var RLStats = []string{
 	// gear: the weapons and shields carried that are stronger than
 	// those equipped (RLEnv.gear).
 	"gear",
+	// fetch_step_dx and fetch_step_dy: the first step of the way to the
+	// nearest item wanted (RLEnv.wanted) on foot, fetch_walk its length (0
+	// without one): the action fetch takes that step.
+	"fetch_step_dx", "fetch_step_dy", "fetch_walk",
 }
 
 // NewRLEnv returns an environment of d (a course of it, or all of it).
@@ -303,6 +311,10 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 	case a == rlEquip:
 		if gear := e.gear(); len(gear) > 0 {
 			err = e.useCarried(gear[0], commandEquip)
+		}
+	case a == rlFetch:
+		if step, _, ok := e.fetchStep(); ok {
+			err = e.do("move", directionName(step))
 		}
 	default:
 		return r, false, false, fmt.Errorf("rlenv: no action %d", a)
@@ -412,6 +424,9 @@ func (e *RLEnv) Mask() uint32 {
 	if len(e.gear()) > 0 {
 		m |= 1 << rlEquip
 	}
+	if _, _, ok := e.fetchStep(); ok {
+		m |= 1 << rlFetch
+	}
 	return m
 }
 
@@ -483,10 +498,7 @@ func (e *RLEnv) gear() []*Item {
 		if it == nil {
 			return -1
 		}
-		if !e.Config.Visible || it.Known {
-			return it.Strength()
-		}
-		return max(it.Def.Strength+it.RelicBonus, 0)
+		return e.strength(it)
 	}
 	cursed := func(it *Item) bool { return it.Cursed && (!e.Config.Visible || it.CurseTold) }
 	var gear []*Item
@@ -507,6 +519,15 @@ func (e *RLEnv) gear() []*Item {
 		}
 	}
 	return gear
+}
+
+// strength is the strength of a weapon or a shield as the player knows
+// it: with Visible, the upgrade value once known.
+func (e *RLEnv) strength(it *Item) int {
+	if !e.Config.Visible || it.Known {
+		return it.Strength()
+	}
+	return max(it.Def.Strength+it.RelicBonus, 0)
 }
 
 // knows tells whether the kind of an item is known to the learner: all
@@ -716,7 +737,9 @@ func (e *RLEnv) Stats(buf []float64) []float64 {
 	if scroll != nil {
 		sdx, sdy = float64(scroll.Pos.X-g.Player.X), float64(scroll.Pos.Y-g.Player.Y)
 	}
-	return append(buf, flag(scroll != nil), sdx, sdy, float64(len(e.gear())))
+	fstep, fwalk, _ := e.fetchStep()
+	return append(buf, flag(scroll != nil), sdx, sdy, float64(len(e.gear())),
+		float64(fstep.X), float64(fstep.Y), float64(fwalk))
 }
 
 // stairsStep returns the first step of the way to the stairs on foot,
@@ -724,12 +747,22 @@ func (e *RLEnv) Stats(buf []float64) []float64 {
 // reached. A step the player can take first (not into a monster), in
 // the order of clockwise.
 func (e *RLEnv) stairsStep(known bool) (Point, int) {
-	g := e.Game
-	i, ok := g.index(g.Player)
-	if !known || !ok {
+	if !known {
 		return Point{}, 0
 	}
-	dist := g.distances(g.Stairs, false)
+	return e.stepToward(e.Game.Stairs)
+}
+
+// stepToward returns the first step of the way to to on foot (one the
+// player can take, if one is), and its length; none when to is not
+// reached on foot, or is where the player is.
+func (e *RLEnv) stepToward(to Point) (Point, int) {
+	g := e.Game
+	i, ok := g.index(g.Player)
+	if !ok {
+		return Point{}, 0
+	}
+	dist := g.distances(to, false)
 	d := dist[i]
 	if d <= 0 {
 		return Point{}, 0
@@ -749,6 +782,48 @@ func (e *RLEnv) stairsStep(known bool) (Point, int) {
 		}
 	}
 	return blocked, d
+}
+
+// wanted says whether the player wants the item lying it: a food, a
+// grass that heals the HP or a scroll for the room (known to, e.knows), a
+// weapon or a shield stronger than the strongest of its kind carried (as
+// RLEnv.gear counts them, not one known to be cursed). Nothing with the
+// inventory full.
+func (e *RLEnv) wanted(it *Item) bool {
+	g := e.Game
+	if len(g.Inventory) >= g.Dungeon.Rules.Capacity {
+		return false
+	}
+	switch c := it.Def.Category; {
+	case c == CategoryFood:
+		return true
+	case c == CategoryGrass && it.Def.Effect == EffectHeal, rlRoomScroll(it.Def):
+		return e.knows(it.Def)
+	case c == CategoryWeapon || c == CategoryShield:
+		if it.Cursed && (!e.Config.Visible || it.CurseTold) {
+			return false
+		}
+		best := -1
+		for _, held := range g.Inventory {
+			if held.Def.Category == c && !held.ForSale {
+				best = max(best, e.strength(held))
+			}
+		}
+		return e.strength(it) > best
+	}
+	return false
+}
+
+// fetchStep returns the first step of the way to the nearest item wanted
+// (RLEnv.wanted) on foot, and its length; ok says whether there is one
+// the player can take (not into an enemy).
+func (e *RLEnv) fetchStep() (step Point, walk int, ok bool) {
+	it := e.nearest(e.wanted)
+	if it == nil {
+		return Point{}, 0, false
+	}
+	step, walk = e.stepToward(it.Pos)
+	return step, walk, walk > 0 && e.Game.canStep(step) && e.Game.MonsterAt(e.Game.Player.Add(step)) == nil
 }
 
 // nearest returns the item lying nearest to the player on foot that want
