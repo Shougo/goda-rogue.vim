@@ -168,7 +168,7 @@ def progress(start, done, total, note=""):
     left = f", about {fmt(gone / done * (total - done))} left" if 0 < done < total else ""
     pct = 100 * done // total if total else 100
     bar = "#" * (pct // 5) + "." * (20 - pct // 5)
-    print(f"\r  [{bar}] {done}/{total} ({pct}%) {fmt(gone)} gone{left}{note}   ",
+    print(f"\r  [{bar}] {done}/{total} ({pct}%) {fmt(gone)} gone{left}{note}\033[K",
           end="", file=sys.stderr, flush=True)
 
 
