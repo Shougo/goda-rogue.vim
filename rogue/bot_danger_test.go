@@ -91,3 +91,32 @@ func TestBotDangerNoFleeHopeless(t *testing.T) {
 		t.Errorf("used an item: %s %v %+v", a, args, b.plan)
 	}
 }
+
+// TestBotDangerSelfAfflicting: a grass the bot knows to put itself to
+// sleep (or confuse, blind, seal it) is no answer to drink, whatever the
+// look-ahead makes of it; it is still one to throw.
+func TestBotDangerSelfAfflicting(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Player = Point{r.X + 2, r.Y + 1}
+	m := place(g, kind("ryu4"), Point{r.X + 3, r.Y + 1})
+	g.MaxHP, g.HP = 60, 30
+	for _, id := range []string{"suimin", "konran", "metsubushi", "kuchinashisou"} {
+		carry(g, id, 0)
+	}
+	b := NewBot(BotCareful, 1)
+	thrown := 0
+	for _, a := range b.answers(g, []*Monster{m}, []*Monster{m}) {
+		if a.item == nil {
+			continue
+		}
+		switch a.command {
+		case commandDrink:
+			t.Errorf("drinks %s", a.item.Def.Name)
+		case commandThrow:
+			thrown++
+		}
+	}
+	if thrown != 4 {
+		t.Errorf("thrown %d, want 4", thrown)
+	}
+}

@@ -815,8 +815,16 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 	cost := b.itemCost(g, it, kinds)
 	switch it.Def.Category {
 	case CategoryGrass:
-		chance := meanOf(g, kinds, func(def *ItemDef) float64 { return drinkDeath(g, ms, def) })
-		answers := []botAnswer{{cost, chance, it, commandDrink, nil, nil, false, ""}}
+		var answers []botAnswer
+		// Not a grass it knows to put itself to sleep, confuse, blind or
+		// seal: no answer to a danger, and left in the answers, the
+		// look-ahead took one on a small lead of its few tries when all
+		// were hopeless (a bot drank a grass of sleep in a monster house,
+		// 2026-12-10).
+		if len(kinds) > 1 || !selfAfflicting(kinds[0]) {
+			chance := meanOf(g, kinds, func(def *ItemDef) float64 { return drinkDeath(g, ms, def) })
+			answers = append(answers, botAnswer{cost, chance, it, commandDrink, nil, nil, false, ""})
+		}
 		// A known grass that is better thrown.
 		if g.identified[it.Def.ID] {
 			if target, chance := b.best(near, func(m *Monster) float64 { return throwDeath(g, ms, m, it.Def) }); target != nil {
@@ -865,6 +873,16 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 		return answers
 	}
 	return nil
+}
+
+// selfAfflicting says whether drinking a grass of the kind def puts the
+// player in a bad state that leaves it worse off in a fight.
+func selfAfflicting(def *ItemDef) bool {
+	switch MagicEffect(def.Effect) {
+	case MagicSleep, MagicConfuse, MagicBlind, MagicSeal:
+		return true
+	}
+	return false
 }
 
 // throwAt are the monsters of near an item is thrown at: not one that
