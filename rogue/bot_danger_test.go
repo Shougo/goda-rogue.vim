@@ -74,3 +74,20 @@ func TestFleeDeathSlowed(t *testing.T) {
 		t.Errorf("slowed: %v", d)
 	}
 }
+
+// TestBotDangerNoFleeHopeless: pulled back, with every answer reckoned
+// hopeless, the bot fights on: it uses no item on the look-ahead's
+// small lead.
+func TestBotDangerNoFleeHopeless(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Player = Point{r.X + 2, r.Y + 1}
+	place(g, kind("ryu4"), Point{r.X + 3, r.Y + 1})
+	g.MaxHP, g.HP = 60, 30
+	carry(g, "onigiri", 0)
+	g.Facing = "right"
+	b := NewBot(BotCareful, 1)
+	b.noFleeTill = g.Turn + shutTurns
+	if a, args := b.Next(g); b.rule == "危険に答える" {
+		t.Errorf("used an item: %s %v %+v", a, args, b.plan)
+	}
+}
