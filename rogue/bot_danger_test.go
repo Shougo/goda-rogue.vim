@@ -28,3 +28,31 @@ func TestBotDangerSealed(t *testing.T) {
 		t.Errorf("sealed: %s [%s] %+v", a, b.rule, b.plan)
 	}
 }
+
+// TestBotDangerNoFlee: pulled back over and over, the bot does not flee
+// for a while (decide); it answers the danger with an item then, not by
+// fighting on (it died so, a grass of healing unused, 2026-12-10).
+func TestBotDangerNoFlee(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Player = Point{r.X + 2, r.Y + 1}
+	place(g, kind("kuma1"), Point{r.X + 3, r.Y + 1})
+	g.Stairs = Point{r.X, r.Y + 1}
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	g.MaxHP, g.HP = 60, 8
+	carry(g, "yakusou", 0)
+	g.Facing = "right"
+	b := NewBot(BotCareful, 1)
+	b.LookAhead = false
+	a, args := b.Next(g)
+	if a != "move" || len(args) != 1 || args[0] != "left" {
+		t.Fatalf("free: %s %v [%s] %+v", a, args, b.rule, b.plan)
+	}
+	b.plan = nil
+	b.noFleeTill = g.Turn + shutTurns
+	a, args = b.Next(g)
+	if b.rule != "危険に答える" || a != "inventory" || len(b.plan) != 2 || b.plan[1].label != commandDrink {
+		t.Errorf("no flight: %s %v [%s] %+v", a, args, b.rule, b.plan)
+	}
+}

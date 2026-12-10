@@ -709,9 +709,12 @@ func (b *Bot) danger(g *Game) (string, []string) {
 	}
 	answers := b.answers(g, near, ms)
 	b.weighHands(g, near, ms, fight)
-	if g.Confused > 0 || g.Blind > 0 {
+	if g.Confused > 0 || g.Blind > 0 || g.Turn < b.noFleeTill {
 		// Confused, a step goes anywhere; blind, it may meet what it
-		// does not see: items only.
+		// does not see; pulled back over and over, it stays (decide):
+		// items only (the step picked was dropped, and the bot fought
+		// on, the grass of healing next best unused: 3 of the deaths of
+		// 400 runs, 2026-12-10).
 		answers = slices.DeleteFunc(answers, func(a botAnswer) bool { return a.item == nil })
 	}
 	if g.Sealed {
