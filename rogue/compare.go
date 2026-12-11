@@ -153,7 +153,13 @@ func chosen(g *Game, a ReplayAction) (label, item string) {
 	if _, err := fmt.Sscan(a.Args[0], &c); err != nil || c < 0 || c >= len(p.Choices) {
 		return "", ""
 	}
-	if (p.kind == promptInventory || p.kind == promptPutIn) && c < len(p.items) && p.items[c] >= 0 && p.items[c] < len(g.Inventory) {
+	switch {
+	case p.kind == promptPutIn && c < len(p.items) && p.items[c] == footIndex:
+		// The item under the player, put in the pot.
+		if it := g.foot(); it != nil {
+			item = g.Name(it)
+		}
+	case (p.kind == promptInventory || p.kind == promptPutIn) && c < len(p.items) && p.items[c] >= 0 && p.items[c] < len(g.Inventory):
 		item = g.Name(g.Inventory[p.items[c]])
 	}
 	return p.Choices[c], item

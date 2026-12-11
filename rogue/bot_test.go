@@ -488,11 +488,13 @@ func TestBotRestsInRoom(t *testing.T) {
 	if a, _ := b.rest(g); a != "move" {
 		t.Fatalf("in a corridor: %s", a)
 	}
-	// (A plain tile of a room: not water, nor by a shop.)
+	// (A plain tile of a room next to its way out, where the bot rests:
+	// not water, nor by a shop.)
 	for _, r := range g.Level.Rooms {
 		for y := r.Y + 1; y < r.Y+r.H-1; y++ {
 			for x := r.X + 1; x < r.X+r.W-1; x++ {
-				if p := (Point{x, y}); g.Level.At(p) == TileRoom && !g.inShop(p) && !b.keepersNear(g)[p] {
+				if p := (Point{x, y}); g.Level.At(p) == TileRoom && !g.inShop(p) && !b.keepersNear(g)[p] &&
+					!g.entrance(p) && nextToEntrance(g, p) {
 					g.Player = p
 				}
 			}

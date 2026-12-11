@@ -803,7 +803,7 @@ func TestRLEnvFetch(t *testing.T) {
 	e, _ := NewRLEnv(d, DefaultRLConfig)
 	e.Reset("fetch")
 	g := e.Game
-	g.Items, g.Monsters = nil, nil
+	g.Items, g.Monsters, g.Traps = nil, nil, nil
 	if e.Mask()&(1<<rlFetch) != 0 || e.Stats(nil)[at] != 0 {
 		t.Fatal("fetching nothing")
 	}
