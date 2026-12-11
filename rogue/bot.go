@@ -332,7 +332,7 @@ func (b *Bot) Next(g *Game) (string, []string) {
 func (b *Bot) decide(g *Game) (string, []string) {
 	for i, rule := range []func(*Game) (string, []string){
 		b.stealDown, b.outOfRock, b.holdSanctuary, b.heal, b.afflicted, b.fused, b.danger, b.leaveBigHouse, b.feedSynth, b.shoot, b.probeStaff, b.fight, b.guard, b.chase, b.await, b.arrive, b.eat, b.unstore, b.boost, b.equip, b.stripTrap, b.synthesize, b.usePot, b.probePot, b.purseFoot, b.identify, b.steal, b.buy, b.pay, b.returnGoods, b.toShop, b.light,
-		b.store, b.bank, b.unkeep, b.tidy, b.trade, b.rest, b.breakHidden, b.leave, b.pick, b.explore,
+		b.store, b.bank, b.unkeep, b.tidy, b.trade, b.rest, b.breakHidden, b.fallDown, b.leave, b.pick, b.explore,
 	} {
 		if b.challengeSkips(g, i) {
 			continue
@@ -498,7 +498,7 @@ var ruleDanger = slices.Index(botRules, "危険に答える")
 // bot is doing, for a reader (compare.go).
 var botRules = []string{
 	"盗んで降りる", "壁から出る", "聖域にとどまる", "回復する", "状態異常の敵や状態に答える", "爆発から離れる", "危険に答える", "大部屋ハウスから降りる", "合成の敵に投げる", "矢を撃つ", "杖を試す", "戦う", "仲間を守る", "離れて打つ敵を追う", "敵を待つ", "降りて待つ", "食べる", "壺を割って食料を出す", "強化する", "装備する",
-	"装備外しの罠を踏む", "合成する", "壺を使う", "壺を試す", "お金を財布に入れる", "識別する", "盗む", "品物を買う", "代金を払う", "品物を戻す", "店で値段を見る", "あかりを使う", "壺にしまう", "保存の壺に食料を入れる", "保存の壺から出す", "不要品を置く", "入れ替える", "休む", "柱やキラキラ壁を壊す", "階段へ向かう", "拾いに行く", "探索する",
+	"装備外しの罠を踏む", "合成する", "壺を使う", "壺を試す", "お金を財布に入れる", "識別する", "盗む", "品物を買う", "代金を払う", "品物を戻す", "店で値段を見る", "あかりを使う", "壺にしまう", "保存の壺に食料を入れる", "保存の壺から出す", "不要品を置く", "入れ替える", "休む", "柱やキラキラ壁を壊す", "落とし穴から降りる", "階段へ向かう", "拾いに行く", "探索する",
 }
 
 // answer answers the prompt of g by the plan, or cancels it.

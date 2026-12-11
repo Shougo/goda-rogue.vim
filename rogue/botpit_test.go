@@ -1,0 +1,53 @@
+package rogue
+
+import "testing"
+
+// TestFallDown: the careful bot that would leave, the stairs not found,
+// steps on a pit it has found next to it, then on it on purpose; with
+// no pit but a pot of 底抜け known, it breaks the pot at its feet and
+// falls. Not with an enemy in sight, nor with HP low.
+func TestFallDown(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	g.probePots = true
+	b := NewBot(BotCareful, 0)
+	pit := &Trap{Def: g.Dungeon.Trap("otoshiana"), Pos: Point{r.X + 1, r.Y + 1}, Found: true}
+	if pit.Def == nil || pit.Def.Effect != TrapPit {
+		t.Fatalf("trap %+v", pit.Def)
+	}
+	g.Traps = []*Trap{pit}
+	if action, args := b.fallDown(g); action != "move" || len(args) != 1 || args[0] != "downright" {
+		t.Fatalf("next to the pit: %s %v", action, args)
+	}
+	g.Player = pit.Pos
+	if action, _ := b.fallDown(g); action != "foot" || len(b.plan) != 1 || b.plan[0].label != commandStep {
+		t.Fatalf("on the pit: %s %+v", action, b.plan)
+	}
+	place(g, kind("nezumi1"), Point{r.X + 4, r.Y + 2})
+	if action, _ := b.fallDown(g); action != "" {
+		t.Errorf("an enemy in sight: %s", action)
+	}
+	g.Monsters = nil
+	g.HP = g.MaxHP / 2
+	if action, _ := b.fallDown(g); action != "" {
+		t.Errorf("HP low: %s", action)
+	}
+	g.HP = g.MaxHP
+
+	// No pit: a pot of 底抜け, broken at its feet (in a corner).
+	g.Traps, g.Player = nil, Point{r.X, r.Y}
+	pot := carry(g, "sokonuke", 0)
+	g.identified[pot.Def.ID] = true
+	dir, _, _ := pitFall(g)
+	g.Facing = dir
+	if action, _ := b.fallDown(g); action != "inventory" || len(b.plan) != 2 || b.plan[0].item != pot || b.plan[1].label != commandThrow {
+		t.Fatalf("the pot: %s %+v", action, b.plan)
+	}
+	depth := g.Depth
+	g.throwItem(pot)
+	if g.Depth != depth+1 {
+		t.Errorf("depth %d, was %d: %q", g.Depth, depth, g.Message)
+	}
+}

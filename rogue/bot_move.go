@@ -102,19 +102,36 @@ func (b *Bot) leave(g *Game) (string, []string) {
 	// Once on its way, it keeps on for a few turns: a reason that holds
 	// on one tile and not on the next (an enemy in sight from there)
 	// would send it back and forth.
-	going := b.leaving.depth == g.Depth && g.Turn < b.leaving.until
-	if !going && !last && !b.windNear(g) && !g.Sealed && b.lowOnFood(g) && b.foodNear(g) {
-		// Food first, for the reckless bot too (pick).
+	if !last && !b.wantsDown(g) {
 		return "", nil
 	}
-	if b.Style == BotCareful && !going && !last && !b.windNear(g) && !b.hungry(g) &&
-		!b.threatened(g) && !b.dangerousFloor(g) && !b.costlyFloor(g) && !b.exploredEnough(g) {
-		return "", nil
+	b.goDown(g)
+	return b.toStairs(g)
+}
+
+// wantsDown says whether the bot would leave the floor, the way down
+// found: on its way already (goDown), else not with food near and little
+// carried (food first, for the reckless bot too: pick); the reckless bot
+// then, the careful one with a reason (the wind near, hungry, threatened,
+// a dangerous or a costly floor) or the floor explored as far as it is
+// worth (exploredNear).
+func (b *Bot) wantsDown(g *Game) bool {
+	if b.leaving.depth == g.Depth && g.Turn < b.leaving.until {
+		return true
 	}
-	if !going {
+	if !b.windNear(g) && !g.Sealed && b.lowOnFood(g) && b.foodNear(g) {
+		return false
+	}
+	return b.Style != BotCareful || b.windNear(g) || b.hungry(g) || b.threatened(g) ||
+		b.dangerousFloor(g) || b.costlyFloor(g) || b.exploredNear(g)
+}
+
+// goDown marks the bot on its way down, for leaveTurns turns, unless it
+// is already.
+func (b *Bot) goDown(g *Game) {
+	if !(b.leaving.depth == g.Depth && g.Turn < b.leaving.until) {
 		b.leaving.depth, b.leaving.until = g.Depth, g.Turn+leaveTurns
 	}
-	return b.toStairs(g)
 }
 
 // alliesAlong says whether the bot may go down for 仲間を失わない: every
@@ -511,13 +528,11 @@ func frontier(g *Game, p Point) bool {
 // (and the food, and the wind). An item it wants is worth twice the walk.
 const exploreReach = 12
 
-// exploredEnough says whether the floor is explored enough to leave: the
-// stairs known, and no item it wants nor tile to explore worth the steps
-// (the article "シレン5で上達するための思考法": no step without a reason).
-func (b *Bot) exploredEnough(g *Game) bool {
-	if !b.seesStairs(g) {
-		return false
-	}
+// exploredNear says whether the floor is explored enough to leave: no
+// item the bot wants nor tile to explore worth the steps within its
+// reach (the article "シレン5で上達するための思考法": no step without a
+// reason), the stairs found or not.
+func (b *Bot) exploredNear(g *Game) bool {
 	reach := b.reach(g)
 	if _, n, ok := b.route(g, func(p Point) bool { return b.wants(g, p) }); ok && n <= 2*reach {
 		return false

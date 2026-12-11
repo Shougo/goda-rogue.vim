@@ -90,14 +90,7 @@ func pitFall(g *Game) (dir string, chance float64, ok bool) {
 	if !pitOpens(g, g.Player) || g.Confused > 0 {
 		return "", 0, false
 	}
-	n := 0
-	for _, d := range g.Dungeon.Traps {
-		if d.Effect == TrapPit {
-			n = d.Strength
-			break
-		}
-	}
-	if g.HP <= g.weakened(n) {
+	if g.HP <= g.weakened(pitHurt(g)) {
 		chance = 1
 	}
 	for _, name := range []string{g.Facing, "up", "right", "down", "left", "upleft", "upright", "downleft", "downright"} {
