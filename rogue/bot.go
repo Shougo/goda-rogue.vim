@@ -93,6 +93,13 @@ type Bot struct {
 	// identified, to measure against the bots that identify (analyze
 	// -unknown; 物忘れの迷宮, Shougo 2026-12-02).
 	Unknown bool
+	// SynthKnown, if set, knows the pots of synthesis from the start (as
+	// identified), and SealWorth adds so much to the worth of a weapon
+	// or a shield (gearWorth) by seal it has, the ability born with too:
+	// to measure how much of the bots' few seals is their merging
+	// (analyze -synthknown, -sealworth; Shougo 2026-12-11).
+	SynthKnown bool
+	SealWorth  float64
 	// probed are the staffs it waved to learn them (probeStaff): once
 	// each, as a staff waved may not tell what it is.
 	probed map[*Item]bool

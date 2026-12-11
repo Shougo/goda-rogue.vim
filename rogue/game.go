@@ -109,6 +109,8 @@ type Game struct {
 	// of the player, reckoning what more would do (bot_hands.go): 0 in
 	// play.
 	asIfAttack, asIfDefense int
+	// sealWorth is Bot.SealWorth, for gearWorth: 0 in play.
+	sealWorth float64
 	// distQueue is the queue of workOutDistances, kept for the next one.
 	distQueue []int
 	// Stuck is how many more turns the player is caught in a snare;

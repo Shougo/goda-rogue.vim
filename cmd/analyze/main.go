@@ -52,6 +52,9 @@ func main() {
 	unknown := flag.Bool("unknown", false, "the bots wear a bracelet of 未知力 from the first floor and do not identify (Bot.Unknown)")
 	flag.StringVar(&replays, "replays", "", "a directory: write the replay of each run there, as <seed>.replay (of the last of the bots, when more), to read with cmd/runsummary or watch in Vim")
 	curve := flag.Bool("curve", false, "print, tab-separated, by floor, the runs on arriving on it: the level, the strength, the gear, the deck, the food; the quartiles of the runs that cleared and the median of all, and the deaths by band of 5 floors, instead of the summary")
+	synth := flag.Bool("synth", false, "print how the runs merged: the merges, the pots of synthesis and the weapons and shields carried at death, and by band of 5 floors, the pots carried and the weapons and shields with seals left, instead of the summary")
+	synthKnown := flag.Bool("synthknown", false, "the bots know the pots of synthesis from the start (Bot.SynthKnown)")
+	sealWorth := flag.Float64("sealworth", 0, "the bots count a weapon or a shield so much stronger by seal (Bot.SealWorth)")
 	cpuprofile := flag.String("cpuprofile", "", "write a CPU profile of the runs to the file, to see where the time goes (go tool pprof)")
 	flag.Parse()
 	gearAt, err := parseGear(*gear)
@@ -136,12 +139,19 @@ func main() {
 		for prefix := range strings.SplitSeq(*seed, ",") {
 			more, err := play(d, s, prefix, *runs, *actions, *jobs, func(b *rogue.Bot) {
 				b.LookAhead, b.GearAt, b.Unknown, b.Hands, b.DeckTrade, b.DeckUse = *look, gearAt, *unknown, *hands, *deckTrade, *deckUse
+				b.SynthKnown, b.SealWorth = *synthKnown, *sealWorth
 			})
 			if err != nil {
 				fmt.Fprintln(os.Stderr, "analyze:", err)
 				os.Exit(1)
 			}
 			rs = append(rs, more...)
+		}
+		if *synth {
+			printSynth(os.Stdout, d, rs)
+			if !*curve {
+				continue
+			}
 		}
 		if *curve {
 			printCurve(os.Stdout, d, rs)

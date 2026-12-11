@@ -165,3 +165,84 @@ func num(v float64) string {
 	}
 	return fmt.Sprintf("%.2f", v)
 }
+
+// printSynth prints how the runs merged (Shougo 2026-12-11: the bots
+// merge little; for want of pots and materials, or by what they do?):
+// the merges and the throws at a monster of synthesis; the pot of
+// synthesis carried at the end of the runs that died, and the weapons
+// and shields not worn then; by band of curveBand floors, the share of
+// the floors arrived on with a pot known or not known, and the weapons
+// and shields with seals (an ability born with too), and the pots of
+// synthesis, seen and left on them, by run arriving.
+func printSynth(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
+	var cleared, merged, merges, feeds int
+	var died, endKnown, endUnknown, endBoth, materials int
+	// The seals worn (weapon and shield, the abilities born with too): the
+	// most on arriving on a floor, and on the last floor arrived on.
+	var most, last int
+	for _, r := range rs {
+		top := 0
+		for _, f := range r.Floors {
+			top = max(top, f.Weapon.Seals+f.Armor.Seals)
+		}
+		if n := len(r.Floors); n > 0 {
+			most += top
+			last += r.Floors[n-1].Weapon.Seals + r.Floors[n-1].Armor.Seals
+		}
+		merges += r.Merges
+		feeds += r.Feeds
+		if r.Merges > 0 {
+			merged++
+		}
+		if r.Cleared {
+			cleared++
+			continue
+		}
+		died++
+		materials += r.EndMaterials
+		switch r.EndPot {
+		case rogue.PotKnown:
+			endKnown++
+			if r.EndMaterials > 0 {
+				endBoth++
+			}
+		case rogue.PotUnknown:
+			endUnknown++
+		}
+	}
+	n := float64(max(len(rs), 1))
+	dn := float64(max(died, 1))
+	fmt.Fprintf(w, "# %s, %d runs, %d cleared\n", d.Name, len(rs), cleared)
+	fmt.Fprintf(w, "merges a run\t%.2f\nruns with a merge\t%.1f%%\nactions throwing at a monster of synthesis a run\t%.2f\n", float64(merges)/n, 100*float64(merged)/n, float64(feeds)/n)
+	fmt.Fprintf(w, "seals worn, the most of a run\t%.2f\nseals worn, on the last floor\t%.2f\n", float64(most)/n, float64(last)/n)
+	fmt.Fprintf(w, "died\t%d\ndied with a pot known\t%.1f%%\ndied with a pot not known\t%.1f%%\ndied with a pot known and a weapon or shield not worn\t%.1f%%\nweapons and shields not worn at death\t%.2f\n",
+		died, 100*float64(endKnown)/dn, 100*float64(endUnknown)/dn, 100*float64(endBoth)/dn, float64(materials)/dn)
+	fmt.Fprintln(w, "band\tarrived\tpot_known\tpot_unknown\tleft_sealed\tleft_sealed_pot_known\tleft_synth\tleft_synth_unknown")
+	deepest := 0
+	for _, r := range rs {
+		deepest = max(deepest, r.Depth)
+	}
+	for lo := 1; lo <= deepest; lo += curveBand {
+		var arrived, known, unknown, sealed, sealedKnown, synth, synthUnknown int
+		for _, r := range rs {
+			for _, f := range r.Floors {
+				if f.Depth < lo || f.Depth >= lo+curveBand {
+					continue
+				}
+				arrived++
+				switch f.SynthPot {
+				case rogue.PotKnown:
+					known++
+					sealedKnown += f.LeftSealed
+				case rogue.PotUnknown:
+					unknown++
+				}
+				sealed += f.LeftSealed
+				synth += f.LeftSynth
+				synthUnknown += f.LeftSynthUnknown
+			}
+		}
+		a := float64(max(arrived, 1))
+		fmt.Fprintf(w, "%d-%d\t%d\t%.1f%%\t%.1f%%\t%.2f\t%.2f\t%.3f\t%.3f\n", lo, lo+curveBand-1, arrived, 100*float64(known)/a, 100*float64(unknown)/a, float64(sealed)/a, float64(sealedKnown)/float64(max(known, 1)), float64(synth)/a, float64(synthUnknown)/a)
+	}
+}

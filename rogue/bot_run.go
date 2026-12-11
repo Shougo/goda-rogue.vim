@@ -38,6 +38,14 @@ type BotRun struct {
 	// in a pot of healing; HealsLeft those left at the end (the grasses,
 	// and the room left in pots of healing).
 	Heals, HealsLeft int
+	// Merges are the pots of synthesis the bot broke merging (合成する),
+	// Feeds the items it threw at a monster of synthesis; EndPot is the
+	// pot of synthesis it carried at the end (PotNone, PotUnknown: not
+	// known to be one, PotKnown), and EndMaterials the weapons and
+	// shields not worn (Shougo 2026-12-11: does the bot not merge for
+	// want of pots and materials, or by what it does?).
+	Merges, Feeds        int
+	EndPot, EndMaterials int
 	// Risk is the chance of dying the bot reckoned at its last choice,
 	// of the fight with the enemies that can attack the player (0 with
 	// none: a death by surprise); FightRisk at the first choice of that
@@ -86,8 +94,14 @@ type BotFloor struct {
 	// (ID "" for none); Fed the fullness then, and Food and FoodFull the
 	// food carried: how many, and the fullness they bring back (Shougo
 	// 2026-12-11: the curves of a run by floor, analyze -curve).
-	Weapon, Armor GearWorn
-	Fed           int
+	// SynthPot is the pot of synthesis carried on arriving (PotNone...).
+	// LeftSealed are the weapons and shields with an ability or seals it
+	// saw on leaving and did not take, LeftSynth the pots of synthesis
+	// (LeftSynthUnknown those of them the player did not know to be).
+	SynthPot                                int
+	LeftSealed, LeftSynth, LeftSynthUnknown int
+	Weapon, Armor                           GearWorn
+	Fed                                     int
 	// MaxStrength is the player's max strength then, as the status line
 	// shows it (the bracelet, curses and the like counted as in Strength).
 	MaxStrength    int
@@ -159,6 +173,38 @@ func newBotFloor(g *Game) BotFloor {
 	}
 }
 
+// What pot of synthesis the player carries (BotFloor.SynthPot,
+// BotRun.EndPot): none, one not known to be (the kind not identified),
+// one known.
+const (
+	PotNone = iota
+	PotUnknown
+	PotKnown
+)
+
+// synthPotHeld is the pot of synthesis g's player carries (PotNone...).
+func synthPotHeld(g *Game) int {
+	held := PotNone
+	for _, it := range g.Inventory {
+		if it.ForSale || it.Def.Category != CategoryPot || it.Def.Effect != EffectSynthesis {
+			continue
+		}
+		if !g.identified[it.Def.ID] {
+			held = max(held, PotUnknown)
+			continue
+		}
+		held = PotKnown
+	}
+	return held
+}
+
+// sealedGear says whether it is a weapon or a shield with an ability
+// born with or seals: a material that brings seals to a merge.
+func sealedGear(it *Item) bool {
+	c := it.Def.Category
+	return (c == CategoryWeapon || c == CategoryShield) && (it.Def.Seal != "" || len(it.Seals) > 0)
+}
+
 // noShield is BotFloor.Shield with no shield worn.
 const noShield = -100
 
@@ -181,6 +227,7 @@ func (b *Bot) arriving(g *Game) BotFloor {
 	// (The hand always: analyze -curve scores it.)
 	f.Hand, f.Regen, f.DefenseK = b.handCards(g), g.regenRate(), g.Dungeon.Rules.DefenseK
 	f.MaxStrength = g.MaxStrength + s - g.Strength
+	f.SynthPot = synthPotHeld(g)
 	f.Weapon, f.Armor, f.Fed = gearWorn(g, CategoryWeapon), gearWorn(g, CategoryShield), g.Fullness
 	for _, it := range g.Inventory {
 		if !it.ForSale && it.Def.Category == CategoryFood {
@@ -201,6 +248,14 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	r := BotRun{Seed: seed, Style: b.Style, Picked: map[Category]int{}, Used: map[Category]int{}}
 	b.upgradeGear(g)
 	b.wearUnknown(g)
+	g.sealWorth = b.SealWorth
+	if b.SynthKnown {
+		for _, def := range g.Dungeon.Items {
+			if def.Category == CategoryPot && def.Effect == EffectSynthesis {
+				g.identified[def.ID] = true
+			}
+		}
+	}
 	if b.Replay != nil {
 		b.Replay.Reset()
 		writeReplayHeader(b.Replay, g, nil)
@@ -212,6 +267,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 		items, seen, full, fullness := g.Items, g.Seen, len(g.Inventory) >= g.Dungeon.Rules.Capacity, g.Fullness
 		w, h := g.Level.W, g.Level.H
 		b.potProbed, b.traded = nil, nil
+		synths := synthPots(g)
 		action, args := b.Next(g)
 		if b.rule == "壺を試す" && b.potProbed != nil {
 			fl := &r.Floors[len(r.Floors)-1]
@@ -237,6 +293,12 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 			writeAction(b.Replay, time.Duration(r.Actions)*100*time.Millisecond, action, args, g.publicEvents(events))
 		}
 		r.Actions++
+		switch {
+		case b.rule == "合成する" && synthPots(g) < synths:
+			r.Merges++
+		case b.rule == "合成の敵に投げる":
+			r.Feeds++
+		}
 		b.noteLost(g)
 		if b.rule == "大部屋ハウスから降りる" && len(r.Floors) > 0 {
 			fl := &r.Floors[len(r.Floors)-1]
@@ -265,6 +327,15 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 				p := it.Pos
 				if p.X >= 0 && p.Y >= 0 && p.X < w && p.Y < h && seen[p.Y*w+p.X] && !it.ForSale && it.Def.Category != CategoryMoney {
 					fl.Left[it.Def.Category]++
+					if sealedGear(it) {
+						fl.LeftSealed++
+					}
+					if it.Def.Category == CategoryPot && it.Def.Effect == EffectSynthesis {
+						fl.LeftSynth++
+						if !g.identified[it.Def.ID] {
+							fl.LeftSynthUnknown++
+						}
+					}
 				}
 			}
 		}
@@ -284,6 +355,12 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	// The run ended in its last fight if killed a few turns after.
 	if n := len(r.Hands); n > 0 && r.Cause == "monster" && g.Turn-r.Hands[n-1].last <= 3 {
 		r.Hands[n-1].Died = true
+	}
+	r.EndPot = synthPotHeld(g)
+	for _, it := range g.Inventory {
+		if c := it.Def.Category; !it.ForSale && !it.Equipped && (c == CategoryWeapon || c == CategoryShield) {
+			r.EndMaterials++
+		}
 	}
 	r.Left = map[Category]int{}
 	for _, it := range g.Inventory {
@@ -414,4 +491,15 @@ func reachesNow(g *Game, m *Monster) bool {
 		}
 	}
 	return false
+}
+
+// synthPots is how many pots of synthesis g's player carries.
+func synthPots(g *Game) int {
+	n := 0
+	for _, it := range g.Inventory {
+		if it.Def.Category == CategoryPot && it.Def.Effect == EffectSynthesis {
+			n++
+		}
+	}
+	return n
 }

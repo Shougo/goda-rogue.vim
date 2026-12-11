@@ -298,11 +298,11 @@ func gearWorth(g *Game, it *Item) float64 {
 		w += slotWorth * float64(max(it.slots()-len(it.Seals), 0))
 	}
 	if s := g.Dungeon.SealOn(it.Def.Seal, it.Def.Category); s != nil {
-		w += abilityWorth(s.Effect, s.Strength)
+		w += abilityWorth(s.Effect, s.Strength) + g.sealWorth
 	}
 	for _, glyph := range it.Seals {
 		if s := g.Dungeon.SealOn(glyph, it.Def.Category); s != nil {
-			w += abilityWorth(s.Effect, s.AsSeal)
+			w += abilityWorth(s.Effect, s.AsSeal) + g.sealWorth
 		}
 	}
 	return w

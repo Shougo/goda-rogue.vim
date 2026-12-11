@@ -2046,3 +2046,24 @@ func TestGearWorn(t *testing.T) {
 		t.Errorf("shield: %+v, want %+v", s, want)
 	}
 }
+
+// TestSynthPotHeld: the pot of synthesis carried, known or not (analyze
+// -synth); a weapon or shield with an ability is a sealed one.
+func TestSynthPotHeld(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	if synthPotHeld(g) != PotNone {
+		t.Error("a pot with none")
+	}
+	g.Inventory = append(g.Inventory, &Item{Def: g.Dungeon.Item("gousei"), Charges: 3})
+	g.identified["gousei"] = false
+	if synthPotHeld(g) != PotUnknown {
+		t.Error("not a pot not known")
+	}
+	g.identified["gousei"] = true
+	if synthPotHeld(g) != PotKnown {
+		t.Error("not a pot known")
+	}
+	if !sealedGear(&Item{Def: g.Dungeon.Item("seme")}) || sealedGear(&Item{Def: g.Dungeon.Item("tetsuken")}) {
+		t.Error("sealedGear")
+	}
+}
