@@ -38,6 +38,7 @@ func (g *Game) swallow(m *Monster, it *Item) bool {
 // be.
 func (g *Game) digest(m *Monster, it *Item) {
 	m.swallowed++
+	m.rise()
 	g.event("swallowed %s", it.Def.ID)
 	for _, base := range m.belly {
 		if g.merge(base, it, true) {
@@ -45,6 +46,20 @@ func (g *Game) digest(m *Monster, it *Item) {
 		}
 	}
 	m.belly = append(m.belly, it)
+}
+
+// synthAttackRate is how much the attack of a monster of synthesis
+// rises for each item it has swallowed, a percent of its attack without
+// them (Shougo 2026-12-12: feeding it more makes it more dangerous; the
+// look screen tells the damage).
+const synthAttackRate = 25
+
+// rise sets the attack of m risen by the items it has swallowed
+// (synthAttackRate), from its attack without them.
+func (m *Monster) rise() {
+	m.Attack -= m.risen
+	m.risen = m.Attack * m.swallowed * synthAttackRate / 100
+	m.Attack += m.risen
 }
 
 // suck is m, next to the player, sucking a weapon or a shield the player

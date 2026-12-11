@@ -218,6 +218,9 @@ func (g *Game) monsterLines(m *Monster) []string {
 			}
 		}
 	}
+	if m.swallowed > 0 {
+		msg += trf("（飲み込んだ %d 個 攻撃 +%d）", m.swallowed, m.risen)
+	}
 	if names := m.States.names(phrase("封印"), m.Ally); len(names) > 0 {
 		msg += tr("  状態：") + strings.Join(names, " ")
 	}

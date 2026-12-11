@@ -127,6 +127,9 @@ type Monster struct {
 	// how many items it took in (synth.go).
 	belly     []*Item
 	swallowed int
+	// risen is what its attack rose by the items swallowed
+	// (synthAttackRate).
+	risen int
 }
 
 func newMonster(def *MonsterDef) *Monster {
@@ -838,7 +841,8 @@ func (g *Game) rankUp(m *Monster) {
 	}
 	m.Def, m.Name, m.Rank, m.Speed, m.Enraged = next, next.Name, next.Rank, next.Speed, false
 	m.HP = max(m.HP*next.HP/m.MaxHP, 1)
-	m.MaxHP, m.Attack, m.Defense, m.Deep = next.HP, next.Attack, next.Defense, 0
+	m.MaxHP, m.Attack, m.Defense, m.Deep, m.risen = next.HP, next.Attack, next.Defense, 0, 0
+	m.rise()
 	g.deepen(m)
 }
 

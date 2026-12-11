@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -168,5 +169,30 @@ func TestSwallowSure(t *testing.T) {
 	command(t, g, grass, commandThrow)
 	if !strings.Contains(g.Message, "当たらなかった") {
 		t.Errorf("full: %q", g.Message)
+	}
+}
+
+// TestSynthAttack: each item a monster of synthesis swallows raises its
+// attack by synthAttackRate % of its own, the look screen says so, and
+// a change of rank keeps the rise.
+func TestSynthAttack(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	m := place(g, kind("gou1"), Point{r.X + 2, r.Y})
+	base := m.Attack
+	lo, _ := g.hitRange(m)
+	g.digest(m, carry(g, "katana", 0))
+	g.digest(m, carry(g, "kaishin", 0))
+	if want := base + base*2*synthAttackRate/100; m.Attack != want || m.risen != want-base {
+		t.Errorf("attack %d (risen %d), want %d", m.Attack, m.risen, want)
+	}
+	if lo2, _ := g.hitRange(m); lo2 <= lo {
+		t.Errorf("damage %d, was %d", lo2, lo)
+	}
+	m.rise()
+	if want := base + base*2*synthAttackRate/100; m.Attack != want {
+		t.Errorf("risen twice: %d", m.Attack)
+	}
+	if lines := g.monsterLines(m); !strings.Contains(lines[0], fmt.Sprintf("（飲み込んだ 2 個 攻撃 +%d）", m.risen)) {
+		t.Errorf("look: %q", lines[0])
 	}
 }

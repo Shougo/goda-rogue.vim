@@ -1007,3 +1007,4 @@ HP %d/%d  与 %s（%d発）  受 %s（%d発）	HP %d/%d  deal %s (%d blows)  tak
 持ち物がいっぱい：入れ替えをあきらめた	full: gave up trading for it
 持ち物がいっぱい：入れ替えるほどの値打ちがない（%.0f）	full: not worth a trade (%.0f)
 持ち物がいっぱい：%sと入れ替える（%.0f と %.0f）	full: trades %s for it (%.0f for %.0f)
+（飲み込んだ %d 個 攻撃 +%d）	 (%d swallowed, attack +%d)

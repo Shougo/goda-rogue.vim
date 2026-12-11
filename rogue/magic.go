@@ -315,7 +315,8 @@ func (g *Game) rankDown(m *Monster) {
 	}
 	m.Def, m.Name, m.Rank, m.Speed, m.Enraged = prev, prev.Name, prev.Rank, prev.Speed, false
 	m.HP = max(m.HP*prev.HP/m.MaxHP, 1)
-	m.MaxHP, m.Attack, m.Defense = prev.HP, prev.Attack, prev.Defense
+	m.MaxHP, m.Attack, m.Defense, m.risen = prev.HP, prev.Attack, prev.Defense, 0
+	m.rise()
 }
 
 // mouthBlocks says whether the player's sealed mouth keeps it from the
