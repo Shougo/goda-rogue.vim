@@ -56,6 +56,8 @@ func main() {
 	synthKnown := flag.Bool("synthknown", false, "the bots know the pots of synthesis from the start (Bot.SynthKnown)")
 	sealWorth := flag.Float64("sealworth", 0, "the bots count a weapon or a shield so much stronger by seal (Bot.SealWorth)")
 	probePots := flag.Bool("probepots", false, "the bots keep the empty pots of a kind not known, to try them (Bot.ProbePots)")
+	dropTried := flag.Bool("droptried", false, "the bots have no use for a pot known but of synthesis, incense or healing, even holding something (Bot.DropTried)")
+	noArrowFuel := flag.Bool("noarrowfuel", false, "the bots try no pot with an arrow (Bot.NoArrowFuel)")
 	cpuprofile := flag.String("cpuprofile", "", "write a CPU profile of the runs to the file, to see where the time goes (go tool pprof)")
 	flag.Parse()
 	gearAt, err := parseGear(*gear)
@@ -140,7 +142,7 @@ func main() {
 		for prefix := range strings.SplitSeq(*seed, ",") {
 			more, err := play(d, s, prefix, *runs, *actions, *jobs, func(b *rogue.Bot) {
 				b.LookAhead, b.GearAt, b.Unknown, b.Hands, b.DeckTrade, b.DeckUse = *look, gearAt, *unknown, *hands, *deckTrade, *deckUse
-				b.SynthKnown, b.SealWorth, b.ProbePots = *synthKnown, *sealWorth, *probePots
+				b.SynthKnown, b.SealWorth, b.ProbePots, b.DropTried, b.NoArrowFuel = *synthKnown, *sealWorth, *probePots, *dropTried, *noArrowFuel
 			})
 			if err != nil {
 				fmt.Fprintln(os.Stderr, "analyze:", err)

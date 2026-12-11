@@ -217,6 +217,40 @@ func printSynth(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
 	fmt.Fprintf(w, "seals worn, the most of a run\t%.2f\nseals worn, on the last floor\t%.2f\n", float64(most)/n, float64(last)/n)
 	fmt.Fprintf(w, "died\t%d\ndied with a pot known\t%.1f%%\ndied with a pot not known\t%.1f%%\ndied with a pot known and a weapon or shield not worn\t%.1f%%\nweapons and shields not worn at death\t%.2f\n",
 		died, 100*float64(endKnown)/dn, 100*float64(endUnknown)/dn, 100*float64(endBoth)/dn, float64(materials)/dn)
+	// What the pots not known cost (Bot.ProbePots): the pots tried, by
+	// how and by kind; the floors left with the inventory full; the pots
+	// and the items carried on arriving; the turns a floor; the causes.
+	hows, kinds, causes := map[string]int{}, map[string]int{}, map[string]int{}
+	var floors, full, pots, carried, turns int
+	for _, r := range rs {
+		causes[r.Cause]++
+		for i, f := range r.Floors {
+			floors++
+			pots += f.Pots
+			carried += f.Carried
+			if f.LeftFull {
+				full++
+			}
+			if i+1 < len(r.Floors) {
+				turns += r.Floors[i+1].Turn - f.Turn
+			}
+			for _, p := range f.Probes {
+				hows[p.How]++
+				kinds[p.Pot]++
+			}
+		}
+	}
+	fl := float64(max(floors, 1))
+	fmt.Fprintf(w, "pots on arriving a floor\t%.2f\nitems on arriving a floor\t%.2f\nfloors left full\t%.1f%%\nturns a floor\t%.0f\n", float64(pots)/fl, float64(carried)/fl, 100*float64(full)/fl, float64(turns)/fl)
+	for _, k := range top(hows, 10) {
+		fmt.Fprintf(w, "pots tried with %s a run\t%.2f\n", k, float64(hows[k])/n)
+	}
+	for _, k := range top(kinds, 20) {
+		fmt.Fprintf(w, "pots tried: %s a run\t%.3f\n", k, float64(kinds[k])/n)
+	}
+	for _, k := range top(causes, 10) {
+		fmt.Fprintf(w, "cause %s\t%d\n", k, causes[k])
+	}
 	fmt.Fprintln(w, "band\tarrived\tpot_known\tpot_unknown\tleft_sealed\tleft_sealed_pot_known\tleft_synth\tleft_synth_unknown")
 	deepest := 0
 	for _, r := range rs {

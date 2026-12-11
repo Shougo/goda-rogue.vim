@@ -104,6 +104,13 @@ type Bot struct {
 	// them (probePot), as the bots did before keptPot: a player's way to
 	// find a pot of synthesis not identified (analyze -probepots).
 	ProbePots bool
+	// DropTried, if set, has no use for a pot known (not of synthesis,
+	// incense nor healing), even holding something: what ProbePots costs
+	// by the room of the pots tried and kept (analyze -droptried).
+	DropTried bool
+	// NoArrowFuel, if set, tries no pot with an arrow (probePot): what
+	// ProbePots costs by the arrows (analyze -noarrowfuel).
+	NoArrowFuel bool
 	// probed are the staffs it waved to learn them (probeStaff): once
 	// each, as a staff waved may not tell what it is.
 	probed map[*Item]bool

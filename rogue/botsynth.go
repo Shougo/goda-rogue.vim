@@ -249,7 +249,7 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 		fuel = b.cheapFuel(g)
 		if fuel != nil {
 			how = string(fuel.Def.Category)
-		} else if a, args := b.shootFuel(g); a != "" {
+		} else if a, args := b.shootFuel(g); a != "" && !b.NoArrowFuel {
 			return a, args
 		}
 	}
@@ -357,6 +357,12 @@ func (b *Bot) purseFoot(g *Game) (string, []string) {
 // player, or a lone arrow carried (one of many is shot first:
 // shootFuel); nil when none.
 func (b *Bot) cheapFuel(g *Game) *Item {
+	if b.NoArrowFuel {
+		if it := g.foot(); it != nil && !it.ForSale && !it.Stuck && !g.NoPickup && it.Def.Category == CategoryMoney {
+			return it
+		}
+		return nil
+	}
 	if it := g.foot(); it != nil && !it.ForSale && !it.Stuck && !g.NoPickup &&
 		(it.Def.Category == CategoryMoney || it.Def.Category == CategoryArrow && it.Count == 1) {
 		return it

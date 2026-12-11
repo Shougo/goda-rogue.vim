@@ -2068,6 +2068,15 @@ func TestSynthPotHeld(t *testing.T) {
 	if synthPotHeld(g) != PotKnown {
 		t.Error("not a pot known")
 	}
+	// DropTried: a pot known but of synthesis (incense, healing), holding
+	// something, is of no use.
+	plain := &Item{Def: g.Dungeon.Item("futsuu"), Charges: 3, Contents: []*Item{{Def: g.Dungeon.Item("tetsuken")}}}
+	g.identified["futsuu"] = true
+	if useless(g, plain) {
+		t.Error("a pot holding something of no use")
+	} else if g.dropTried = true; !useless(g, plain) || useless(g, g.Inventory[len(g.Inventory)-1]) {
+		t.Error("DropTried")
+	}
 	if !sealedGear(&Item{Def: g.Dungeon.Item("seme")}) || sealedGear(&Item{Def: g.Dungeon.Item("tetsuken")}) {
 		t.Error("sealedGear")
 	}

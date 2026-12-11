@@ -98,7 +98,10 @@ type BotFloor struct {
 	// LeftSealed are the weapons and shields with an ability or seals it
 	// saw on leaving and did not take, LeftSynth the pots of synthesis
 	// (LeftSynthUnknown those of them the player did not know to be).
-	SynthPot                                int
+	SynthPot int
+	// Pots are the pots carried on arriving, and Carried the items
+	// (Shougo 2026-12-11: what do the pots not known cost? their room).
+	Pots, Carried                           int
 	LeftSealed, LeftSynth, LeftSynthUnknown int
 	Weapon, Armor                           GearWorn
 	Fed                                     int
@@ -228,6 +231,14 @@ func (b *Bot) arriving(g *Game) BotFloor {
 	f.Hand, f.Regen, f.DefenseK = b.handCards(g), g.regenRate(), g.Dungeon.Rules.DefenseK
 	f.MaxStrength = g.MaxStrength + s - g.Strength
 	f.SynthPot = synthPotHeld(g)
+	for _, it := range g.Inventory {
+		if !it.ForSale {
+			f.Carried++
+			if it.Def.Category == CategoryPot {
+				f.Pots++
+			}
+		}
+	}
 	f.Weapon, f.Armor, f.Fed = gearWorn(g, CategoryWeapon), gearWorn(g, CategoryShield), g.Fullness
 	for _, it := range g.Inventory {
 		if !it.ForSale && it.Def.Category == CategoryFood {
@@ -248,7 +259,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	r := BotRun{Seed: seed, Style: b.Style, Picked: map[Category]int{}, Used: map[Category]int{}}
 	b.upgradeGear(g)
 	b.wearUnknown(g)
-	g.sealWorth, g.probePots = b.SealWorth, b.ProbePots
+	g.sealWorth, g.probePots, g.dropTried = b.SealWorth, b.ProbePots, b.DropTried
 	if b.SynthKnown {
 		for _, def := range g.Dungeon.Items {
 			if def.Category == CategoryPot && def.Effect == EffectSynthesis {
