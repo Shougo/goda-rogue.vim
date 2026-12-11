@@ -1,6 +1,9 @@
 package rogue
 
-import "slices"
+import (
+	"math"
+	"slices"
+)
 
 // The pots tried, used as a player uses them (Shougo 2026-12-11: rules
 // nearer a human's). With Bot.ProbePots, the bots pick the pots not known
@@ -17,6 +20,9 @@ import "slices"
 //   - 眠り and 煙: thrown at an enemy, an answer to a danger (cloudDeath),
 //     as a scroll of the room: the cloud spares the player (Shougo
 //     2026-12-11).
+//   - 底抜け: an answer to a danger, thrown at an enemy (pitDeath): it
+//     falls through the pit; or broken at the player's feet (pitFall):
+//     the player falls to the next floor.
 //   - 合成, お香, 回復: as before (botsynth.go, botheal.go).
 //   - The others are of no use to the bots (useless): dropped when the
 //     room is wanted, what is in them with them.
@@ -34,7 +40,7 @@ func changingPot(g *Game, it *Item) bool {
 		return false
 	}
 	switch it.Def.Effect {
-	case EffectAppraise, EffectStronger, EffectClearPot:
+	case EffectAppraise, EffectStronger, EffectClearPot, EffectBlessPot, EffectSlotPot, EffectMendPot, EffectChange, EffectCash:
 		return true
 	}
 	return false
@@ -49,6 +55,64 @@ func cloudPot(g *Game, it *Item) bool {
 	return it.Def.Effect == EffectSleepPot || it.Def.Effect == EffectSmokePot
 }
 
+// pitPot says whether it is a pot of 底抜け known to the player: thrown
+// at an enemy, it breaks there into a pit, and the enemy falls (pitAt).
+func pitPot(g *Game, it *Item) bool {
+	return it.Def.Category == CategoryPot && it.Def.Effect == EffectBottomless && g.identified[it.Def.ID] &&
+		!slices.Contains(g.skipPots, it.Def.Effect)
+}
+
+// pitDeath is the chance of dying after throwing a pot of 底抜け at m:
+// hit or missed, it breaks at m's feet (Game.missed), a pit opens and m
+// falls through, gone; none where no pit opens under it (pitAt: water,
+// stairs, a trap, a shop, the last floor) or a monster of synthesis
+// swallows the pot.
+func pitDeath(g *Game, ms []*Monster, m *Monster) float64 {
+	if m.room() > 0 || m.Keeper || !pitOpens(g, m.Pos) {
+		return 1
+	}
+	return fightDeath(g, affected(g, ms, m, MagicWarp), g.HP, 1)
+}
+
+// pitOpens says whether a pot of 底抜け broken on p opens a pit there
+// (pitAt).
+func pitOpens(g *Game, p Point) bool {
+	return g.Level.At(p).Walkable() && !g.stairsAt(p) && g.TrapAt(p) == nil && !g.inShop(p) && g.Depth < g.Dungeon.Floors
+}
+
+// pitFall is the answer of falling through a pot of 底抜け broken at the
+// player's feet: thrown at a wall next to it, it breaks where the player
+// stands (Game.throw), and the player falls to the next floor, a stairs
+// it carries (Shougo 2026-12-11: an escape, strong against many). The
+// face to throw at: none where no pit opens, or no wall is next to it.
+// The chance is that of the fall killing it.
+func pitFall(g *Game) (dir string, chance float64, ok bool) {
+	if !pitOpens(g, g.Player) || g.Confused > 0 {
+		return "", 0, false
+	}
+	n := 0
+	for _, d := range g.Dungeon.Traps {
+		if d.Effect == TrapPit {
+			n = d.Strength
+			break
+		}
+	}
+	if g.HP <= g.weakened(n) {
+		chance = 1
+	}
+	for _, name := range []string{g.Facing, "up", "right", "down", "left", "upleft", "upright", "downleft", "downright"} {
+		d, found := Directions[name]
+		if !found {
+			continue
+		}
+		q := g.Player.Add(d)
+		if (!g.clearFrom(g.Player, d) || !g.Level.At(q).Open()) && g.MonsterAt(q) == nil {
+			return name, chance, true
+		}
+	}
+	return "", 0, false
+}
+
 // fullPot says whether it, a pot, is known to have no room left.
 func fullPot(it *Item) bool {
 	return it.Known && len(it.Contents) >= it.Charges
@@ -57,14 +121,37 @@ func fullPot(it *Item) bool {
 // keptTried says whether the bots with ProbePots keep it, a pot known
 // (useless): one they use, with room left.
 func keptTried(g *Game, it *Item) bool {
-	return cloudPot(g, it) || changingPot(g, it)
+	return cloudPot(g, it) || pitPot(g, it) || changingPot(g, it) || len(it.Contents) > 0 || spareBag(g, it)
+}
+
+// spareBag says whether it is the one empty pot the bots keep as a bag
+// (store) of those of no other use: the one that holds most. (Kept all,
+// the empty pots took the room of the rest: 2.2 pots carried on
+// arriving on a floor of far, 3.6 with all, 2026-12-11.)
+func spareBag(g *Game, it *Item) bool {
+	bag := func(p *Item) bool {
+		return len(p.Contents) == 0 && storePot(g, p, nil) && !changingPot(g, p) && !cloudPot(g, p) && !pitPot(g, p)
+	}
+	if it.ForSale || !bag(it) || !slices.Contains(g.Inventory, it) {
+		return false
+	}
+	for _, p := range g.Inventory {
+		if p != it && bag(p) && (p.Charges > it.Charges || p.Charges == it.Charges && slices.Index(g.Inventory, p) < slices.Index(g.Inventory, it)) {
+			return false
+		}
+	}
+	return true
 }
 
 // usePot is a step of using a pot tried (ProbePots), with no enemy in
-// sight and half the HP or more: it puts in the weapon or shield taken
-// off for a pot of 強化, an item it is unsure of (識別) or a cursed one
-// (解呪); takes off the weapon, then the shield, for a pot of 強化; and
-// breaks a pot with something in it and nothing more to put in.
+// sight and half the HP or more: it puts in the weapon, shield or
+// bracelet taken off for a pot of 強化, 印 or 修理; an item it is unsure
+// of (識別), a cursed one (解呪), the grasses, scrolls, staffs and food
+// worth most (祝福, Shougo 2026-12-11: a staff keeps its charges while
+// blessed), what it has no use for (変化: another item at random; 換金:
+// money); takes off the weapon, then the shield, for a pot of 強化 or 印,
+// a cracked bracelet for one of 修理; and breaks a pot with something put
+// in to use and nothing more to put in.
 func (b *Bot) usePot(g *Game) (string, []string) {
 	if !b.ProbePots || len(g.visibleEnemies()) > 0 || keeperInSight(g) || g.HP*2 < g.MaxHP {
 		return "", nil
@@ -81,40 +168,212 @@ func (b *Bot) usePot(g *Game) (string, []string) {
 		b.putForUse[it] = true
 		return b.putIn(p, it)
 	}
-	up := pot(EffectStronger)
+	free := func(it *Item) bool {
+		return !it.Equipped && !it.ForSale && it.Def.Category != CategoryPot && it.Def.Category != CategoryMoney
+	}
+	up, slot, mend := pot(EffectStronger), pot(EffectSlotPot), pot(EffectMendPot)
+	slotted := func(it *Item) bool { return it.upgradable() && it.slots() < maxSlots }
 	if base := b.offForPot; base != nil {
 		b.offForPot = nil
-		if up != nil && !base.Equipped && slices.Contains(g.Inventory, base) {
-			return putIn(up, base)
+		if !base.Equipped && slices.Contains(g.Inventory, base) {
+			switch {
+			case base.Def.Category == CategoryBracelet:
+				if mend != nil {
+					return putIn(mend, base)
+				}
+			case up != nil:
+				return putIn(up, base)
+			case slot != nil && slotted(base):
+				return putIn(slot, base)
+			}
 		}
 	}
 	if p := pot(EffectAppraise); p != nil {
-		if it := carried(g, func(it *Item) bool {
-			return !it.Equipped && it.Def.Category != CategoryPot && b.unsure(g, it)
-		}); it != nil {
+		if it := carried(g, func(it *Item) bool { return free(it) && b.unsure(g, it) }); it != nil {
 			return putIn(p, it)
 		}
 	}
 	if p := pot(EffectClearPot); p != nil {
 		// (Not a pot: no pot goes in a pot.)
-		if it := carried(g, func(it *Item) bool {
-			return !it.Equipped && it.Def.Category != CategoryPot && it.curseKnown() && it.Cursed
-		}); it != nil {
+		if it := carried(g, func(it *Item) bool { return free(it) && it.curseKnown() && it.Cursed }); it != nil {
 			return putIn(p, it)
 		}
 	}
-	if up != nil {
+	if p := pot(EffectBlessPot); p != nil {
+		if it := b.toBless(g); it != nil {
+			return putIn(p, it)
+		}
+	}
+	for _, e := range []Effect{EffectChange, EffectCash} {
+		if p := pot(e); p != nil {
+			if it := carried(g, func(it *Item) bool { return free(it) && useless(g, it) }); it != nil {
+				return putIn(p, it)
+			}
+		}
+	}
+	if up != nil || slot != nil {
 		for _, c := range []Category{CategoryWeapon, CategoryShield} {
-			if worn := g.equipped(c); worn != nil && !worn.Cursed {
+			if worn := g.equipped(c); worn != nil && !worn.Cursed && (up != nil || slotted(worn)) {
 				b.offForPot = worn
 				return b.use(worn, commandUnequip)
 			}
+		}
+	}
+	if mend != nil {
+		if worn := carried(g, func(it *Item) bool {
+			return it.Equipped && it.Def.Category == CategoryBracelet && it.Cracks > 0 && !it.Cursed
+		}); worn != nil {
+			b.offForPot = worn
+			return b.use(worn, commandUnequip)
 		}
 	}
 	// Nothing more to put in: what it put in comes out of the pot
 	// broken (not a pot holding only what tried it: kept for later).
 	if p := carried(g, func(it *Item) bool {
 		return changingPot(g, it) && slices.ContainsFunc(it.Contents, func(x *Item) bool { return b.putForUse[x] })
+	}); p != nil {
+		return b.breakPot(g, p)
+	}
+	return "", nil
+}
+
+// toBless is the grass, scroll, staff or food the bot carries that a
+// blessing is worth most on (usePot): by what it is worth (Bot.worth),
+// twice for a staff (blessed, it keeps its charges, and loses the
+// blessing half of the times it is waved: blessedStaff).
+func (b *Bot) toBless(g *Game) *Item {
+	var best *Item
+	most := 0.0
+	for _, it := range g.Inventory {
+		switch it.Def.Category {
+		case CategoryGrass, CategoryScroll, CategoryStaff, CategoryFood:
+		default:
+			continue
+		}
+		if it.Equipped || it.ForSale || it.Blessed || spoiled(it) || it.Def.Effect == EffectRotten || useless(g, it) {
+			continue
+		}
+		w := b.worth(g, it, false)
+		if it.Def.Category == CategoryStaff {
+			if it.Known && it.Charges == 0 {
+				continue
+			}
+			w *= 2
+		}
+		if w > most && !math.IsInf(w, 1) {
+			best, most = it, w
+		}
+	}
+	return best
+}
+
+// storePot says whether pot is a pot known to the bot with room, to keep
+// it in (it nil: anything) as in a bag (store): one that leaves it as it
+// is, or better (Shougo 2026-12-11: any pot holds what is rarely used;
+// it comes out by breaking it). Not one it uses to change items, of
+// those it has something to put in, nor one of synthesis, healing,
+// incense, 底抜け, 変化 or 換金 (they take what is put in).
+func storePot(g *Game, pot, it *Item) bool {
+	if pot.Def.Category != CategoryPot || !g.identified[pot.Def.ID] || !pot.Known && pot.Charges <= len(pot.Contents) ||
+		len(pot.Contents) >= pot.Charges || pot.curseKnown() || pot.ForSale {
+		return false
+	}
+	var c Category
+	if it != nil {
+		c = it.Def.Category
+	}
+	switch pot.Def.Effect {
+	case EffectKeep, EffectPlain, EffectSleepPot, EffectSmokePot, EffectAppraise, EffectClearPot, EffectMendPot,
+		EffectBlessPot, EffectStronger, EffectSlotPot:
+		return true
+	case EffectWeaker:
+		return it == nil || c != CategoryWeapon && c != CategoryShield && c != CategoryStaff
+	case EffectCursePot:
+		return it == nil || !it.cursable()
+	}
+	return false
+}
+
+// storable says whether the bot keeps it in a pot when the inventory is
+// full (store): what it rarely uses. Food but the last one (it comes out
+// when the bot is hungry: unstore), a bracelet not worn. (Not a weapon
+// nor a shield: in a pot, they were not merged, 0.36 merges a run of
+// far 50F -> 0.29, 2026-12-11.)
+func (b *Bot) storable(g *Game, it *Item) bool {
+	if it.Equipped || it.ForSale || useless(g, it) {
+		return false
+	}
+	switch it.Def.Category {
+	case CategoryFood:
+		n := 0
+		for _, o := range g.Inventory {
+			if o.Def.Category == CategoryFood && !o.ForSale && !spoiled(o) {
+				n++
+			}
+		}
+		return n > 1 && !spoiled(it)
+	case CategoryBracelet:
+		return !math.IsInf(b.worth(g, it, false), 1)
+	}
+	return false
+}
+
+// store puts what the bot rarely uses in a pot kept as a bag (storePot),
+// when the inventory is full and something it wants is in sight, with
+// no enemy in sight: a slot for it, before dropping anything (tidy). The
+// pot of keeping first, then those it does not use otherwise.
+func (b *Bot) store(g *Game) (string, []string) {
+	if !b.ProbePots || len(g.Inventory) < g.Dungeon.Rules.Capacity || g.inShop(g.Player) || len(g.visibleEnemies()) > 0 {
+		return "", nil
+	}
+	if !slices.ContainsFunc(g.Items, func(it *Item) bool {
+		return g.IsSeen(it.Pos) && !it.ForSale && it.Def.Category != CategoryMoney && !useless(g, it)
+	}) {
+		return "", nil
+	}
+	rank := func(p *Item) int {
+		switch {
+		case p.Def.Effect == EffectKeep:
+			return 0
+		case !changingPot(g, p) && !cloudPot(g, p):
+			return 1
+		case cloudPot(g, p):
+			return 3
+		}
+		return 2
+	}
+	var pick, into *Item
+	for _, it := range g.Inventory {
+		if !b.storable(g, it) {
+			continue
+		}
+		for _, p := range g.Inventory {
+			if storePot(g, p, it) && (into == nil || rank(p) < rank(into)) {
+				pick, into = it, p
+			}
+		}
+	}
+	if pick == nil {
+		return "", nil
+	}
+	return b.putIn(into, pick)
+}
+
+// unstore breaks a pot the bot stored food in (store) when it is hungry
+// with no food out of pots, no enemy in sight: the food comes out, to
+// pick up and eat. (A pot of keeping too: taking out is a step the bot
+// does not take yet.)
+func (b *Bot) unstore(g *Game) (string, []string) {
+	if !b.ProbePots || g.Fullness*100 > g.Dungeon.Rules.Fullness*15 || len(g.visibleEnemies()) > 0 || g.inShop(g.Player) {
+		return "", nil
+	}
+	if slices.ContainsFunc(g.Inventory, func(it *Item) bool { return it.Def.Category == CategoryFood && !it.ForSale && !spoiled(it) }) {
+		return "", nil
+	}
+	if p := carried(g, func(p *Item) bool {
+		return p.Def.Category == CategoryPot && slices.ContainsFunc(p.Contents, func(x *Item) bool {
+			return x.Def.Category == CategoryFood && !spoiled(x)
+		})
 	}); p != nil {
 		return b.breakPot(g, p)
 	}
@@ -130,11 +389,9 @@ func (b *Bot) potting(g *Game, c Category) bool {
 }
 
 // cloudDeath is the chance of dying after throwing a pot of the cloud e
-// at m: it breaks on m, or past it where it falls (Game.throw), and the
+// at m: hit or missed, it breaks at m's feet (Game.missed), and the
 // cloud comes on the enemies of the room (in a corridor, those next to
-// where it breaks, potCloud); not on the player (Shougo 2026-12-11). In
-// a room, the cloud comes whether the pot hits or not; in a corridor,
-// only on a hit.
+// m, potCloud); not on the player (Shougo 2026-12-11).
 func cloudDeath(g *Game, ms []*Monster, m *Monster, e MagicEffect) float64 {
 	if m.room() > 0 {
 		// Swallowed by a monster of synthesis.
@@ -153,9 +410,5 @@ func cloudDeath(g *Game, ms []*Monster, m *Monster, e MagicEffect) float64 {
 			in = affected(g, in, o, e)
 		}
 	}
-	if room >= 0 {
-		return fightDeath(g, in, g.HP, 1)
-	}
-	hit := throwHit(g)
-	return hit*fightDeath(g, in, g.HP, 1) + (1-hit)*fightDeath(g, ms, g.HP, 1)
+	return fightDeath(g, in, g.HP, 1)
 }

@@ -46,9 +46,12 @@ type BotRun struct {
 	// want of pots and materials, or by what it does?).
 	Merges, Feeds int
 	// PotSteps are the actions of the rule 壺を使う (botpots.go), Clouds
-	// the pots of 眠り and 煙 thrown.
-	PotSteps, Clouds     int
-	EndPot, EndMaterials int
+	// the pots of 眠り and 煙 thrown, Pits those of 底抜け, PitFalls those
+	// the player fell through; Stores the actions keeping an item in a pot
+	// as in a bag, Unstores those breaking a pot for the food in it.
+	PotSteps, Clouds, Pits, PitFalls int
+	Stores, Unstores                 int
+	EndPot, EndMaterials             int
 	// Risk is the chance of dying the bot reckoned at its last choice,
 	// of the fight with the enemies that can attack the player (0 with
 	// none: a death by surprise); FightRisk at the first choice of that
@@ -281,7 +284,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 		items, seen, full, fullness := g.Items, g.Seen, len(g.Inventory) >= g.Dungeon.Rules.Capacity, g.Fullness
 		w, h := g.Level.W, g.Level.H
 		b.potProbed, b.traded = nil, nil
-		synths, clouds := synthPots(g), cloudPots(g)
+		synths, clouds, pits := synthPots(g), carriedPots(g, cloudPot), carriedPots(g, pitPot)
 		action, args := b.Next(g)
 		if b.rule == "壺を試す" && b.potProbed != nil {
 			fl := &r.Floors[len(r.Floors)-1]
@@ -314,9 +317,19 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 			r.Feeds++
 		case b.rule == "壺を使う":
 			r.PotSteps++
+		case b.rule == "壺にしまう":
+			r.Stores++
+		case b.rule == "壺を割って食料を出す":
+			r.Unstores++
 		}
-		if cloudPots(g) < clouds {
+		if carriedPots(g, cloudPot) < clouds {
 			r.Clouds++
+		}
+		if carriedPots(g, pitPot) < pits {
+			r.Pits++
+			if g.Depth > depth {
+				r.PitFalls++
+			}
 		}
 		b.noteLost(g)
 		if b.rule == "大部屋ハウスから降りる" && len(r.Floors) > 0 {
@@ -523,11 +536,12 @@ func synthPots(g *Game) int {
 	return n
 }
 
-// cloudPots is how many pots of 眠り and 煙 known g's player carries.
-func cloudPots(g *Game) int {
+// carriedPots is how many pots of the kind of is (cloudPot, pitPot) g's
+// player carries.
+func carriedPots(g *Game, is func(*Game, *Item) bool) int {
 	n := 0
 	for _, it := range g.Inventory {
-		if cloudPot(g, it) {
+		if is(g, it) {
 			n++
 		}
 	}

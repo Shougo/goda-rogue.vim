@@ -860,6 +860,22 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 				return []botAnswer{{cost, chance, it, commandThrow, target, nil, false, ""}}
 			}
 		}
+		// A pot of 底抜け thrown: the enemy falls through, or the player,
+		// broken at its feet (botpots.go).
+		if g.probePots && pitPot(g, it) {
+			var answers []botAnswer
+			if target, chance := b.best(throwAt(near), func(m *Monster) float64 { return pitDeath(g, ms, m) }); target != nil && chance < 1 {
+				answers = append(answers, botAnswer{cost, chance, it, commandThrow, target, nil, false, ""})
+			}
+			if dir, chance, ok := pitFall(g); ok {
+				leave := 0.0
+				if b.Style == BotCareful {
+					leave = leaveCost
+				}
+				answers = append(answers, botAnswer{cost + leave, chance, it, commandThrow, nil, nil, false, dir})
+			}
+			return answers
+		}
 	case CategoryFood:
 		// At a hungry ghost: it eats it and is gone.
 		if target, chance := b.best(near, func(m *Monster) float64 { return feedDeath(g, ms, m) }); target != nil {

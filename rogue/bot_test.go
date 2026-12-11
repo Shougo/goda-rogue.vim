@@ -2136,10 +2136,124 @@ func TestUsePot(t *testing.T) {
 	if a, args := b.usePot(g); a == "" {
 		t.Errorf("no break: %s %v", a, args)
 	}
-	if !useless(g, &Item{Def: g.Dungeon.Item("futsuu"), Charges: 2}) {
-		t.Error("a plain pot known kept")
+	// A plain pot known: one with room is a bag (store), the one that
+	// holds most; not one with no room, nor a second.
+	bag := carry(g, "futsuu", 0)
+	bag.Charges = 3
+	small := carry(g, "futsuu", 0)
+	small.Charges = 2
+	if useless(g, bag) || !useless(g, small) {
+		t.Errorf("bag of no use %v, second kept %v", useless(g, bag), !useless(g, small))
+	}
+	bag.Contents = make([]*Item, 3)
+	if !useless(g, &Item{Def: g.Dungeon.Item("futsuu"), Known: true}) {
+		t.Error("a plain pot known with no room kept")
 	}
 	if useless(g, p) {
 		t.Error("a pot of 識別 of no use")
+	}
+}
+
+// TestPitPot: a pot of 底抜け known is an answer to a danger, thrown at
+// the enemy, which falls through the pit where it breaks.
+func TestPitPot(t *testing.T) {
+	g, _ := roomGame(t, 8, 5)
+	b := NewBot(BotCareful, 0)
+	g.probePots = true
+	m := place(g, kind("nezumi1"), g.Player.Add(Point{1, 0}))
+	pot := carry(g, "sokonuke", 0)
+	g.identified[pot.Def.ID] = false
+	// (Too tough for a pot to hurt much.)
+	m.HP, m.MaxHP = 100, 100
+	ms := []*Monster{m}
+	g.HP = 1
+	fight := fightDeath(g, ms, g.HP, 1)
+	best := func() float64 {
+		least := 1.0
+		for _, a := range b.itemAnswers(g, ms, ms, pot, []*ItemDef{pot.Def}) {
+			if a.command == commandThrow && a.target == m {
+				least = min(least, a.chance)
+			}
+		}
+		return least
+	}
+	// (Not known, a pot thrown only hurts a little.)
+	pit := (1 - throwHit(g)) * fight
+	if c := best(); c <= pit {
+		t.Fatalf("not known: %v, fighting %v", c, fight)
+	}
+	g.identified[pot.Def.ID] = true
+	if c := best(); c > pit+1e-9 {
+		t.Fatalf("known: %v, want %v", c, pit)
+	}
+	g.smash(pot, m.Pos)
+	if slices.Contains(g.Monsters, m) {
+		t.Errorf("not fallen: %q", g.Message)
+	}
+}
+
+// TestPitFall: a pot of 底抜け known, broken at the player's feet by a
+// throw at the wall next to it, takes the player to the next floor: an
+// answer to a danger.
+func TestPitFall(t *testing.T) {
+	// (At the corner of the room: walls next to it.)
+	g, _ := roomGame(t, 8, 5)
+	g.probePots = true
+	b := NewBot(BotCareful, 0)
+	pot := carry(g, "sokonuke", 0)
+	g.identified[pot.Def.ID] = true
+	dir, chance, ok := pitFall(g)
+	if !ok || chance != 0 {
+		t.Fatalf("pitFall %q %v %v", dir, chance, ok)
+	}
+	m := place(g, kind("nezumi1"), g.Player.Add(Point{1, 0}))
+	ms := []*Monster{m}
+	if !slices.ContainsFunc(b.itemAnswers(g, ms, ms, pot, []*ItemDef{pot.Def}), func(a botAnswer) bool {
+		return a.target == nil && a.dir == dir && a.command == commandThrow
+	}) {
+		t.Fatal("no answer of falling")
+	}
+	depth := g.Depth
+	g.Facing = dir
+	g.throwItem(pot)
+	if g.Depth != depth+1 {
+		t.Errorf("depth %d, was %d: %q", g.Depth, depth, g.Message)
+	}
+}
+
+// TestStorePot: with the inventory full and an item wanted in sight, the
+// bot keeps its second onigiri in a plain pot, not in a pot of 変化;
+// hungry with no food out, it breaks the pot.
+func TestStorePot(t *testing.T) {
+	g, _ := roomGame(t, 8, 5)
+	b := NewBot(BotCareful, 0)
+	g.probePots = true
+	g.Inventory = nil
+	change := carry(g, "henka", 0)
+	change.Charges = 3
+	plain := carry(g, "futsuu", 0)
+	plain.Charges = 2
+	food := carry(g, "onigiri", 0)
+	carry(g, "onigiri", 0)
+	for len(g.Inventory) < g.Dungeon.Rules.Capacity {
+		carry(g, "yakusou", 0)
+	}
+	def := g.Dungeon.Item("ookiionigiri")
+	g.Items = append(g.Items, &Item{Def: def, Glyph: def.Glyph, Pos: g.Player.Add(Point{3, 0})})
+	if i, ok := g.index(g.Player.Add(Point{3, 0})); ok {
+		g.Seen[i] = true
+	}
+	if a, _ := b.store(g); a != "inventory" || len(b.plan) != 3 || b.plan[0].item != plain || b.plan[2].item.Def != food.Def {
+		t.Fatalf("store: %s %+v", a, b.plan)
+	}
+	if storePot(g, change, food) {
+		t.Error("food kept in a pot of 変化")
+	}
+	plain.Contents = []*Item{food}
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it.Def.Category == CategoryFood })
+	g.Fullness = 0
+	b.plan = nil
+	if a, _ := b.unstore(g); a == "" {
+		t.Error("hungry, the food left in the pot")
 	}
 }
