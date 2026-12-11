@@ -137,3 +137,43 @@ func TestSynthWorn(t *testing.T) {
 		t.Errorf("base %s, the monster not held", g.Name(base))
 	}
 }
+
+// TestSynthHold: the sword worn stronger than the one carried, the bot
+// waves a staff of 目つぶし it knows at the monster of synthesis first;
+// the monster blind, it throws the sword worn, the base; without the
+// staff, nothing with one sword not worn, the better of two.
+func TestSynthHold(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Inventory = nil
+	worn := carry(g, "katana", 1)
+	g.equip(worn)
+	carry(g, "kaishin", 0)
+	other := carry(g, "tetsuken", 0)
+	staff := carry(g, "metsubushizue", 0)
+	g.identified[staff.Def.ID] = true
+	staff.Charges = 3
+	g.Player, g.Facing = Point{r.X, r.Y}, "right"
+	m := place(g, kind("gou1"), Point{r.X + 3, r.Y})
+	b := NewBot(BotCareful, 0)
+	if action, _ := b.feedSynth(g); action != "inventory" || len(b.plan) != 2 || b.plan[0].item != staff || b.plan[1].label != commandWave {
+		t.Fatalf("not held: %s %+v", action, b.plan)
+	}
+	m.Blind = 5
+	b.plan = nil
+	if action, _ := b.feedSynth(g); action != "inventory" || b.plan[0].item != worn || b.plan[1].label != commandThrow {
+		t.Fatalf("held: %s %+v", action, b.plan)
+	}
+
+	// No staff, the monster not held: one sword not worn is no merge.
+	m.Blind = 0
+	g.discard(staff)
+	b = NewBot(BotCareful, 0)
+	if action, _ := b.feedSynth(g); action != "" {
+		t.Errorf("no staff: %s %+v", action, b.plan)
+	}
+	// Another material not worn: the best of those.
+	other.Upgrade = 1
+	if action, _ := b.feedSynth(g); action != "inventory" || b.plan[0].item != other {
+		t.Errorf("two not worn: %s %+v", action, b.plan)
+	}
+}

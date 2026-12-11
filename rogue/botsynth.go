@@ -438,10 +438,21 @@ func (b *Bot) feedSynth(g *Game) (string, []string) {
 	}
 	base, fed := b.feeding[m]
 	var it *Item
-	// The gear worn, only with the monster held (asleep, confused,
-	// blind, bound, fighting the others): it cannot hit the bot fighting
-	// on bare-handed.
-	worn := max(m.Asleep, m.Confused, m.Blind, m.Bound, m.Zowa) > 0
+	// The gear worn, only with the monster held (synthHeld): it cannot hit
+	// the bot fighting on bare-handed so well.
+	worn := synthHeld(m)
+	if !worn && b.wantsWorn(g, m, base, fed) {
+		// The gear worn would make a better merge: a staff that holds
+		// the monster first, as the player of issue #6 blinded its 混ぜ虫
+		// (Shougo 2026-12-12: staffs, not scrolls, too dear for it).
+		if staff := holdStaff(g); staff != nil {
+			d := m.Pos.Sub(g.Player)
+			if name := directionName(Point{sign(d.X), sign(d.Y)}); g.Facing != name {
+				return "turn", []string{name}
+			}
+			return b.use(staff, commandWave)
+		}
+	}
 	if fed {
 		it = synthFeed(g, base, worn)
 	} else if m.swallowed == 0 {
@@ -462,6 +473,34 @@ func (b *Bot) feedSynth(g *Game) (string, []string) {
 		base.guess += upgradeOf(it)
 	}
 	return b.use(it, commandThrow)
+}
+
+// synthHeld says whether m is held, for feeding it the gear worn: asleep,
+// confused, blind, bound, slowed or fighting the others.
+func synthHeld(m *Monster) bool {
+	return max(m.Asleep, m.Confused, m.Blind, m.Bound, m.Slowed, m.Zowa) > 0
+}
+
+// holdStaffs are the effects of the staffs that hold a monster (synthHeld).
+var holdStaffs = []MagicEffect{MagicBlind, MagicBind, MagicSlow, MagicSleep, MagicConfuse}
+
+// holdStaff is a staff the player knows, with charges left as far as it
+// knows, that holds a monster (holdStaffs); nil if it carries none.
+func holdStaff(g *Game) *Item {
+	return carried(g, func(o *Item) bool {
+		return o.Def.Category == CategoryStaff && g.identified[o.Def.ID] && !(o.Known && o.Charges == 0) &&
+			slices.Contains(holdStaffs, MagicEffect(o.Def.Effect))
+	})
+}
+
+// wantsWorn says whether feedSynth would feed m the gear worn, were m
+// held: as the base (stronger than the best not worn), or as the next
+// material when nothing else is left to feed.
+func (b *Bot) wantsWorn(g *Game, m *Monster, base *Item, fed bool) bool {
+	if fed {
+		return synthFeed(g, base, false) == nil && synthFeed(g, base, true) != nil
+	}
+	return m.swallowed == 0 && synthBase(g, true) != synthBase(g, false)
 }
 
 // synthTarget is the monster feedSynth throws at: the first enemy awake
