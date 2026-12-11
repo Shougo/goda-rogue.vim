@@ -451,10 +451,16 @@ goda_rogue#compare_bot([{file} [, {style}]])
 		decision is listed, with the floor, the turn, HP, the
 		enemies in sight and next to the player, the items carried,
 		and the rule of the bot that chose.  Before the list: how
-		often each pair of kinds came.  It tells where a bot plays
-		another way than a player, to make the bots better; the
-		replay must be of this version of the dungeon.  The same
-		from a shell: >
+		often each pair of kinds came.  With an enemy in sight, a
+		step is named by the nearest enemy: nearer (近づく), away
+		(離れる) or neither (横に動く); a blow at nothing on the
+		floor is a turn waited.  The chores of the bot (equipping,
+		identifying, tidying, pots) are left out of the comparison
+		and counted apart after the list, and the traps found that
+		the player stepped on are listed last.  It tells where a
+		bot plays another way than a player, to make the bots
+		better; the replay must be of this version of the dungeon.
+		The same from a shell: >
 			go run ./cmd/analyze -compare {file} -bots careful
 <
                                                       *goda_rogue#watch_bot()*

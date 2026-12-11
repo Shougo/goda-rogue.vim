@@ -30,6 +30,8 @@ type Difference struct {
 	// Times is how many decisions in a row were alike (the same floor,
 	// kinds and rule), from Turn to Last.
 	Times, Last int
+	// Trap is the trap found that the player stepped on, if it did.
+	Trap string
 }
 
 // decision is a thing done: its kind, and what with.
@@ -51,49 +53,176 @@ var actionKinds = map[string]string{
 	"wait": "足踏み", "pickup": "拾う", "turn": "向きを変える",
 }
 
-// CompareBot plays the replay rp in the dungeon d, and returns the
-// decisions where a bot of style would have done a thing of another kind
-// than the player, and how many decisions there were. A decision is an
-// action that takes a turn, with the answers to the prompts it opens;
-// those that take none (looking, turning, a prompt cancelled) are not
-// compared.
-func CompareBot(rp *Replay, d *Dungeon, style BotStyle) ([]Difference, int, error) {
+// Comparison is a replay compared with a bot (CompareBot).
+type Comparison struct {
+	// Diffs are the decisions where the bot would have done a thing of
+	// another kind; Decisions how many decisions there were.
+	Diffs     []Difference
+	Decisions int
+	// Chores are what the bot would have done first, by a chore
+	// (choreRules), how often: left out of the comparison.
+	Chores map[string]int
+	// Traps are the decisions where the player stepped on a trap it had
+	// found, whatever the bot would have done.
+	Traps []Difference
+}
+
+// choreRules are the rules of the bot that do what nothing presses
+// (equipping, identifying, tidying, pots): the bot keeps choosing them
+// (the careful bot of 2026-12-02 would have equipped arrows at 3302 of
+// the 6015 decisions of the player of issue #6, who never did), and
+// hid what it would have done otherwise. The comparison asks the bot
+// without them, and counts them apart.
+var choreRules = map[string]bool{
+	"強化する": true, "装備する": true, "合成する": true, "壺を使う": true, "壺を試す": true,
+	"お金を財布に入れる": true, "識別する": true, "店で値段を見る": true, "あかりを使う": true,
+	"壺にしまう": true, "保存の壺に食料を入れる": true, "保存の壺から出す": true,
+	"不要品を置く": true, "入れ替える": true,
+}
+
+// CompareBot plays the replay rp in the dungeon d, and compares each
+// decision of the player with what a bot of style would have done there.
+// A decision is an action that takes a turn, with the answers to the
+// prompts it opens; those that take none (looking, turning, a prompt
+// cancelled) are not compared.
+func CompareBot(rp *Replay, d *Dungeon, style BotStyle) (*Comparison, error) {
 	g, err := rp.NewReplayGame(d)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
+	c := &Comparison{Chores: map[string]int{}}
 	b := NewBot(style, 0)
-	var diffs []Difference
-	n := 0
+	var chore decision
+	var choreRule string
+	b.Skip = func(rule, action string) bool {
+		if !choreRules[rule] {
+			return false
+		}
+		if choreRule == "" {
+			chore, choreRule = botDecision(g, b, action), rule
+		}
+		return true
+	}
 	for i := 0; i < len(rp.Actions) && g.Over == ""; {
 		if rp.Actions[i].Action == replaySuspend || g.Prompt != nil {
 			// (A prompt left open by the floor: not a decision.)
 			if err := g.replayAction(rp.Actions[i]); err != nil {
-				return nil, 0, err
+				return nil, err
 			}
 			i++
 			continue
 		}
 		df := newDifference(g)
+		// (Where the enemies stand before the decision: they move.)
+		var enemies []Point
+		for _, m := range g.visibleEnemies() {
+			enemies = append(enemies, m.Pos)
+		}
 		// What the bot would do, before the player does its thing.
-		action, _ := b.Next(g)
+		choreRule = ""
+		action, args := b.Next(g)
 		df.Bot, df.Rule = botDecision(g, b, action), b.rule
+		df.Bot = sideOf(df.Bot, enemies, g.Player, botStepTo(g, action, args))
 		b.plan = nil
 
-		turn, depth := g.Turn, g.Depth
+		turn, depth, from := g.Turn, g.Depth, g.Player
+		first := rp.Actions[i]
+		to := botStepTo(g, first.Action, first.Args)
+		trap := trapAhead(g, first)
 		if df.Player, i, err = playerDecision(g, rp.Actions, i); err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 		if g.Turn == turn && g.Depth == depth {
 			// No turn passed: looking, turning, a prompt cancelled.
 			continue
 		}
-		n++
-		if df.Player.Kind != df.Bot.Kind || df.Player.With != df.Bot.With && df.Player.With != "" && df.Bot.With != "" {
-			diffs = addDifference(diffs, df)
+		df.Player = sideOf(df.Player, enemies, from, to)
+		c.Decisions++
+		if choreRule != "" {
+			if same(df.Player, chore) {
+				// The chore the bot would have done first: the same.
+				continue
+			}
+			c.Chores[fmt.Sprintf("%s［%s］", chore, choreRule)]++
+		}
+		if trap != nil && (g.Depth != depth || g.Player == trap.Pos) {
+			df.Trap = trap.Def.Name
+			c.Traps = append(c.Traps, df)
+		}
+		if !same(df.Player, df.Bot) {
+			c.Diffs = addDifference(c.Diffs, df)
 		}
 	}
-	return diffs, n, nil
+	return c, nil
+}
+
+// same says whether the decisions a and b are of the same kind: the
+// same action, with the same item if both name one.
+func same(a, b decision) bool {
+	return a.Kind == b.Kind && (a.With == b.With || a.With == "" || b.With == "")
+}
+
+// botStepTo is where the action (of the bot, or the first of the
+// player's decision) takes the player first: a step its way, else where
+// it stands.
+func botStepTo(g *Game, action string, args []string) Point {
+	if (action == "move" || action == "dash") && len(args) == 1 {
+		if d, ok := Directions[args[0]]; ok {
+			return g.Player.Add(d)
+		}
+	}
+	return g.Player
+}
+
+// sideOf names a step dc from from to to, with enemies in sight there, by
+// whether it nears the nearest of them (近づく), leaves it (離れる) or
+// neither (横に動く): with an enemy in sight, a step its way and one
+// away are not the same decision.
+func sideOf(dc decision, enemies []Point, from, to Point) decision {
+	if dc.Kind != "移動" || len(enemies) == 0 || to == from {
+		return dc
+	}
+	near := func(p Point) int {
+		n := -1
+		for _, e := range enemies {
+			if d := chebyshev(e, p); n < 0 || d < n {
+				n = d
+			}
+		}
+		return n
+	}
+	switch a, b := near(from), near(to); {
+	case b < a:
+		dc.Kind = "近づく"
+	case b > a:
+		dc.Kind = "離れる"
+	default:
+		dc.Kind = "横に動く"
+	}
+	return dc
+}
+
+// trapAhead is the trap the player has found that the action a would
+// step on: the tile a step goes to, or under the player (踏む).
+func trapAhead(g *Game, a ReplayAction) *Trap {
+	switch {
+	case (a.Action == "move" || a.Action == "dash") && len(a.Args) == 1:
+		if d, ok := Directions[a.Args[0]]; ok {
+			return g.foundTrapAt(g.Player.Add(d))
+		}
+	case a.Action == "foot":
+		return g.foundTrapAt(g.Player)
+	}
+	return nil
+}
+
+// whiff says whether a blow where the player faces strikes nothing: no
+// monster there and a floor (not a wall to break). It is a turn waited,
+// as a player swings at an enemy two tiles away for it to come
+// (issue #6: 33 times).
+func whiff(g *Game) bool {
+	p := g.Player.Add(Directions[g.Facing])
+	return g.MonsterAt(p) == nil && g.Level.At(p).Walkable()
 }
 
 // newDifference is the state of g before a decision, for a difference.
@@ -118,6 +247,9 @@ func playerDecision(g *Game, actions []ReplayAction, i int) (decision, int, erro
 	dc := decision{Kind: actionKinds[a.Action]}
 	if dc.Kind == "" {
 		dc.Kind = a.Action
+	}
+	if a.Action == "attack" && whiff(g) {
+		dc.Kind = actionKinds["wait"]
 	}
 	for {
 		label, item := chosen(g, a)
@@ -203,50 +335,74 @@ func botDecision(g *Game, b *Bot, action string) decision {
 			return decision{Kind: b.plan[0].label, With: with}
 		}
 	}
+	if action == "attack" && whiff(g) {
+		action = "wait"
+	}
 	if k := actionKinds[action]; k != "" {
 		return decision{Kind: k}
 	}
 	return decision{Kind: action}
 }
 
-// compareLines returns the report of the differences diffs of a replay
-// of n decisions: how many, which kinds how often, and each one.
-func compareLines(rp *Replay, name string, style BotStyle, diffs []Difference, n int) []string {
+// compareLines returns the report of the comparison c of a replay: how
+// many differences, which kinds how often, each one, the chores of the
+// bot left out, and the traps the player stepped on.
+func compareLines(rp *Replay, name string, style BotStyle, c *Comparison) []string {
 	total := 0
 	kinds := map[string]int{}
-	for _, d := range diffs {
+	for _, d := range c.Diffs {
 		total += d.Times
 		kinds[fmt.Sprintf("%s → %s［%s］", d.Player.Kind, d.Bot.Kind, d.Rule)] += d.Times
 	}
 	lines := []string{
 		fmt.Sprintf("リプレイと Bot（%s）の比較  %s  シード %s", style, name, rp.Seed),
-		fmt.Sprintf("判断 %d 回のうち、Bot なら違う種類の行動をした場面 %d 回（%d 件）。移動の向きの違いは数えない。", n, total, len(diffs)),
+		fmt.Sprintf("判断 %d 回のうち、Bot なら違う種類の行動をした場面 %d 回（%d 件）。移動の向きの違いは数えない。", c.Decisions, total, len(c.Diffs)),
+		"敵が見えている時の移動は、一番近い敵に近づく・離れる・横に動くで分ける。何もない所への空振りは足踏みと数える。",
 		"",
 		"■ 内訳（プレイヤーの行動 → Bot の行動［Bot のルール］）",
 	}
+	lines = append(lines, countLines(kinds)...)
+	lines = append(lines, "", "■ 一覧（階、ターン、HP、見えている敵（うち隣）、持ち物）")
+	for _, d := range c.Diffs {
+		lines = append(lines, differenceLine(d, true))
+	}
+	lines = append(lines, "", "■ Bot の家事（装備・識別・壺など。比較から外し、Bot がまずそれを選んだ回数だけ数える）")
+	lines = append(lines, countLines(c.Chores)...)
+	lines = append(lines, "", "■ プレイヤーが見つけた罠を踏んだ手")
+	for _, d := range c.Traps {
+		lines = append(lines, differenceLine(d, false)+"  罠: "+d.Trap)
+	}
+	return lines
+}
+
+// countLines are the lines of counts, the most first.
+func countLines(counts map[string]int) []string {
 	var ks []string
-	for k := range kinds {
+	for k := range counts {
 		ks = append(ks, k)
 	}
 	sort.Slice(ks, func(i, j int) bool {
-		if kinds[ks[i]] != kinds[ks[j]] {
-			return kinds[ks[i]] > kinds[ks[j]]
+		if counts[ks[i]] != counts[ks[j]] {
+			return counts[ks[i]] > counts[ks[j]]
 		}
 		return ks[i] < ks[j]
 	})
+	var lines []string
 	for _, k := range ks {
-		lines = append(lines, fmt.Sprintf("%6d  %s", kinds[k], k))
-	}
-	lines = append(lines, "", "■ 一覧（階、ターン、HP、見えている敵（うち隣）、持ち物）")
-	for _, d := range diffs {
-		at := fmt.Sprintf("T%d", d.Turn)
-		if d.Times > 1 {
-			at = fmt.Sprintf("T%d-%d ×%d", d.Turn, d.Last, d.Times)
-		}
-		lines = append(lines, strings.TrimRight(fmt.Sprintf("%2dF  %-16s HP %3d/%-3d  敵 %d(%d)  持 %2d  プレイヤー: %s  /  Bot: %s［%s］",
-			d.Depth, at, d.HP, d.MaxHP, d.Enemies, d.Adjacent, d.Carried, d.Player, d.Bot, d.Rule), " "))
+		lines = append(lines, fmt.Sprintf("%6d  %s", counts[k], k))
 	}
 	return lines
+}
+
+// differenceLine is the line of the decision d; with times, the turns it
+// lasted.
+func differenceLine(d Difference, times bool) string {
+	at := fmt.Sprintf("T%d", d.Turn)
+	if times && d.Times > 1 {
+		at = fmt.Sprintf("T%d-%d ×%d", d.Turn, d.Last, d.Times)
+	}
+	return strings.TrimRight(fmt.Sprintf("%2dF  %-16s HP %3d/%-3d  敵 %d(%d)  持 %2d  プレイヤー: %s  /  Bot: %s［%s］",
+		d.Depth, at, d.HP, d.MaxHP, d.Enemies, d.Adjacent, d.Carried, d.Player, d.Bot, d.Rule), " ")
 }
 
 // CompareReport reads the replay file path, and returns the report of
@@ -260,9 +416,9 @@ func CompareReport(path string, style BotStyle) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("dungeon %q: %w", rp.Dungeon, err)
 	}
-	diffs, n, err := CompareBot(rp, d, style)
+	c, err := CompareBot(rp, d, style)
 	if err != nil {
 		return nil, err
 	}
-	return compareLines(rp, d.Name, style, diffs, n), nil
+	return compareLines(rp, d.Name, style, c), nil
 }

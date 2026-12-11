@@ -24,23 +24,28 @@ func TestCompareBot(t *testing.T) {
 		seed = fmt.Sprintf("compare%d", i)
 		path = filepath.Join(t.TempDir(), "run.replay")
 		rp = botRun(t, d, seed, path)
-		diffs, _, err := CompareBot(rp, d, BotCareful)
+		c, err := CompareBot(rp, d, BotCareful)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if slices.ContainsFunc(diffs, func(df Difference) bool { return df.Player.Kind == "階段を降りる" }) {
+		if slices.ContainsFunc(c.Diffs, func(df Difference) bool { return df.Player.Kind == "階段を降りる" }) {
 			break
 		}
 	}
 
-	diffs, n, err := CompareBot(rp, d, BotReckless)
-	if err != nil || n < 50 || len(diffs) != 0 {
-		t.Fatalf("with itself: %d differences in %d decisions (%v): %+v", len(diffs), n, err, diffs)
+	self, err := CompareBot(rp, d, BotReckless)
+	if err != nil {
+		t.Fatal(err)
 	}
-	diffs, m, err := CompareBot(rp, d, BotCareful)
-	if err != nil || m != n {
-		t.Fatalf("with the careful bot: %d decisions, want %d (%v)", m, n, err)
+	n := self.Decisions
+	if n < 50 || len(self.Diffs) != 0 || len(self.Chores) != 0 {
+		t.Fatalf("with itself: %d differences in %d decisions: %+v, chores %v", len(self.Diffs), n, self.Diffs, self.Chores)
 	}
+	c, err := CompareBot(rp, d, BotCareful)
+	if err != nil || c.Decisions != n {
+		t.Fatalf("with the careful bot: %+v, want %d decisions (%v)", c, n, err)
+	}
+	diffs := c.Diffs
 	if !slices.ContainsFunc(diffs, func(df Difference) bool {
 		return df.Player.Kind == "階段を降りる" && df.Bot.Kind == "移動" && df.Depth >= 1 && df.MaxHP > 0
 	}) {
@@ -57,7 +62,7 @@ func TestCompareBot(t *testing.T) {
 
 	// A replay of another version of the dungeon is refused.
 	rp.Hash = "0"
-	if _, _, err := CompareBot(rp, d, BotCareful); err == nil {
+	if _, err := CompareBot(rp, d, BotCareful); err == nil {
 		t.Error("a replay of another dungeon is compared")
 	}
 }
@@ -103,5 +108,61 @@ func TestBotDecisionPot(t *testing.T) {
 	d := botDecision(g, b, action)
 	if d.Kind != commandPutIn || d.With != g.Name(pot)+"に"+g.Name(grass) {
 		t.Errorf("%+v", d)
+	}
+}
+
+// TestCompareKinds: a step with an enemy in sight is named by the way it
+// goes; a blow at nothing on the floor is a turn waited, one at a monster
+// or a wall a blow; a step onto a trap found, or 踏む, is on a trap.
+func TestCompareKinds(t *testing.T) {
+	g, r := roomGame(t, 5, 5)
+	enemy := []Point{{r.X + 4, r.Y}}
+	from := g.Player
+	for to, want := range map[Point]string{
+		{r.X + 1, r.Y}:     "近づく",
+		{r.X + 1, r.Y + 1}: "近づく",
+		{r.X, r.Y + 1}:     "横に動く",
+		{r.X - 1, r.Y}:     "離れる",
+		from:               "移動",
+	} {
+		if got := sideOf(decision{Kind: "移動"}, enemy, from, to).Kind; got != want {
+			t.Errorf("step to %v: %s, want %s", to, got, want)
+		}
+	}
+	if got := sideOf(decision{Kind: "移動"}, nil, from, Point{r.X + 1, r.Y}).Kind; got != "移動" {
+		t.Errorf("no enemy: %s", got)
+	}
+	if got := sideOf(decision{Kind: "攻撃"}, enemy, from, from).Kind; got != "攻撃" {
+		t.Errorf("a blow: %s", got)
+	}
+
+	g.Player, g.Facing = Point{r.X + 1, r.Y + 1}, "right"
+	if !whiff(g) {
+		t.Error("a blow at the floor is not a whiff")
+	}
+	place(g, g.Dungeon.Monster("nezumi1"), Point{r.X + 2, r.Y + 1})
+	if whiff(g) {
+		t.Error("a blow at a monster is a whiff")
+	}
+	g.Player, g.Facing = Point{r.X, r.Y}, "up"
+	if whiff(g) {
+		t.Error("a blow at a wall is a whiff")
+	}
+
+	trap := &Trap{Def: g.Dungeon.Trap("sabi"), Pos: Point{r.X + 1, r.Y}, Found: true}
+	g.Traps = []*Trap{trap}
+	if trapAhead(g, ReplayAction{Action: "move", Args: []string{"right"}}) != trap {
+		t.Error("a step onto a trap found")
+	}
+	if trapAhead(g, ReplayAction{Action: "move", Args: []string{"down"}}) != nil {
+		t.Error("a step beside it")
+	}
+	g.Player = trap.Pos
+	if trapAhead(g, ReplayAction{Action: "foot"}) != trap {
+		t.Error("踏む")
+	}
+	trap.Found = false
+	if trapAhead(g, ReplayAction{Action: "foot"}) != nil {
+		t.Error("a trap not found")
 	}
 }

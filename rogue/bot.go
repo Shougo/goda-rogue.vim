@@ -50,6 +50,11 @@ type Bot struct {
 	// gave the action, and the answers to a danger it weighed (analyze
 	// -trace).
 	Trace func(string)
+	// Skip, if set, is asked of each rule that answers (by its name,
+	// botRules, and its action): true leaves the rule out of the
+	// decision, its plan dropped (compare.go: the chores of the bot are
+	// not what a player is compared with).
+	Skip func(rule, action string) bool
 	// GearAt, if set, is the upgrade the weapon and the shield worn get
 	// at least on arriving on each floor (PlayBot): to measure the later
 	// floors with the gear a player has there (analyze -gear). The bots
@@ -338,6 +343,10 @@ func (b *Bot) decide(g *Game) (string, []string) {
 		}
 		if i == ruleDanger && action == "move" && g.Turn < b.noFleeTill {
 			// Pulled back (fled): stay.
+			continue
+		}
+		if b.Skip != nil && b.Skip(botRules[i], action) {
+			b.plan = nil
 			continue
 		}
 		b.rule = botRules[i]
