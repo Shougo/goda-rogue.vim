@@ -189,6 +189,11 @@ func botDecision(g *Game, b *Bot, action string) decision {
 		if len(b.plan) == 3 && b.plan[0].item != nil && b.plan[2].item != nil {
 			return decision{Kind: b.plan[1].label, With: g.Name(b.plan[0].item) + "に" + g.Name(b.plan[2].item)}
 		}
+		// What is in a pot of keeping, taken out or used (takeOutOf):
+		// the pot and the command, as the player's.
+		if len(b.plan) == 4 && b.plan[0].item != nil && b.plan[2].item != nil {
+			return decision{Kind: b.plan[3].label, With: g.Name(b.plan[0].item)}
+		}
 	case "foot":
 		if len(b.plan) == 1 {
 			with := "足元の物"

@@ -527,16 +527,11 @@ func (b *Bot) exploredEnough(g *Game) bool {
 }
 
 // reach returns how far a tile to explore is worth walking to, by the
-// food: half as far with food for fewer than three floors, half again as
-// far with food for five or more.
+// food, in pots too (bank; not rotten): half as far with food for fewer
+// than three floors, half again as far with food for five or more.
 func (b *Bot) reach(g *Game) int {
 	r := g.Dungeon.Rules
-	food := g.Fullness
-	for _, it := range g.Inventory {
-		if !it.ForSale && it.Def.Category == CategoryFood {
-			food += it.Def.Strength
-		}
-	}
+	food := foodTotal(g)
 	switch floors := food * r.HungerTurns / hungerRate(g) / max(b.floorTurns(), 1); {
 	case floors < 3:
 		return exploreReach / 2

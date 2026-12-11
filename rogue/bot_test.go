@@ -2257,3 +2257,64 @@ func TestStorePot(t *testing.T) {
 		t.Error("hungry, the food left in the pot")
 	}
 }
+
+// TestUnstoreKeep: hungry, the bot eats its food in a pot of keeping, the
+// pot kept; with two onigiri out, it puts one in (bank).
+func TestUnstoreKeep(t *testing.T) {
+	g, _ := roomGame(t, 8, 5)
+	b := NewBot(BotCareful, 0)
+	g.probePots = true
+	g.Inventory = nil
+	pot := carry(g, "hozon", 0)
+	pot.Charges = 3
+	def := g.Dungeon.Item("onigiri")
+	food := &Item{Def: def, Glyph: def.Glyph, Known: true}
+	pot.Contents = []*Item{food}
+	g.Fullness = 0
+	a, args := b.unstore(g)
+	for range 6 {
+		if a == "" {
+			break
+		}
+		if err := g.Do(a, args); err != nil {
+			t.Fatal(err)
+		}
+		if g.Prompt == nil {
+			break
+		}
+		a, args = b.answer(g)
+	}
+	if slices.Contains(g.Inventory, food) || !slices.Contains(g.Inventory, pot) || len(pot.Contents) != 0 || g.Fullness == 0 {
+		t.Errorf("food out %v, pot kept %v, in it %d, fullness %d: %q", slices.Contains(g.Inventory, food), slices.Contains(g.Inventory, pot), len(pot.Contents), g.Fullness, g.Message)
+	}
+	big := carry(g, "ookiionigiri", 0)
+	carry(g, "onigiri", 0)
+	b.plan = nil
+	if a, _ := b.bank(g); a != "inventory" || len(b.plan) != 3 || b.plan[2].item != big {
+		t.Errorf("bank: %s %+v", a, b.plan)
+	}
+}
+
+// TestUnkeep: with room, the bot takes out of a pot of keeping what it
+// stored there, not only food.
+func TestUnkeep(t *testing.T) {
+	g, _ := roomGame(t, 8, 5)
+	b := NewBot(BotCareful, 0)
+	g.probePots = true
+	g.Inventory = nil
+	pot := carry(g, "hozon", 0)
+	pot.Charges = 3
+	def := g.Dungeon.Item("yakusou")
+	grass := &Item{Def: def, Glyph: def.Glyph, Known: true}
+	pot.Contents = []*Item{grass}
+	if a, _ := b.unkeep(g); a != "inventory" || len(b.plan) != 4 || b.plan[2].item != grass || b.plan[3].label != commandTakeOut {
+		t.Fatalf("unkeep: %s %+v", a, b.plan)
+	}
+	for len(g.Inventory) < g.Dungeon.Rules.Capacity-1 {
+		carry(g, "onigiri", 0)
+	}
+	b.plan = nil
+	if a, _ := b.unkeep(g); a != "" {
+		t.Errorf("one slot left: %s %+v", a, b.plan)
+	}
+}

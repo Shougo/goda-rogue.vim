@@ -72,12 +72,12 @@ func (b *Bot) hungry(g *Game) bool {
 }
 
 // lowOnFood says whether the player is hungry, but for food on the floor:
-// not for two floors' turns, and no food carried (or none that it can
-// eat, its mouth sealed).
+// not for two floors' turns, and no food carried, in pots too (bank; or
+// none that it can eat, its mouth sealed).
 func (b *Bot) lowOnFood(g *Game) bool {
 	r := g.Dungeon.Rules
 	return g.Fullness*r.HungerTurns/hungerRate(g) < 2*b.floorTurns() &&
-		(g.Sealed || carried(g, func(it *Item) bool { return it.Def.Category == CategoryFood }) == nil)
+		(g.Sealed || foodTotal(g) == g.Fullness && carried(g, func(it *Item) bool { return it.Def.Category == CategoryFood }) == nil)
 }
 
 // foodNear says whether food the bot would pick up is seen not far off

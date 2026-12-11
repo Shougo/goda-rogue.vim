@@ -359,10 +359,9 @@ func (b *Bot) store(g *Game) (string, []string) {
 	return b.putIn(into, pick)
 }
 
-// unstore breaks a pot the bot stored food in (store) when it is hungry
-// with no food out of pots, no enemy in sight: the food comes out, to
-// pick up and eat. (A pot of keeping too: taking out is a step the bot
-// does not take yet.)
+// unstore takes the food the bot stored in a pot (store, bank) when it
+// is hungry with no food out of pots, no enemy in sight: eaten in a pot
+// of keeping, the others broken, to pick it up and eat.
 func (b *Bot) unstore(g *Game) (string, []string) {
 	if !b.ProbePots || g.Fullness*100 > g.Dungeon.Rules.Fullness*15 || len(g.visibleEnemies()) > 0 || g.inShop(g.Player) {
 		return "", nil
@@ -370,14 +369,82 @@ func (b *Bot) unstore(g *Game) (string, []string) {
 	if slices.ContainsFunc(g.Inventory, func(it *Item) bool { return it.Def.Category == CategoryFood && !it.ForSale && !spoiled(it) }) {
 		return "", nil
 	}
+	food := func(x *Item) bool { return x.Def.Category == CategoryFood && !spoiled(x) }
+	// (A pot of keeping first: it stays.)
 	if p := carried(g, func(p *Item) bool {
-		return p.Def.Category == CategoryPot && slices.ContainsFunc(p.Contents, func(x *Item) bool {
-			return x.Def.Category == CategoryFood && !spoiled(x)
-		})
+		return p.Def.Category == CategoryPot && p.Def.Effect == EffectKeep && g.identified[p.Def.ID] && slices.ContainsFunc(p.Contents, food)
+	}); p != nil {
+		// Eaten in the pot, as a player does (issue #6: a pot of
+		// keeping of four onigiri, eaten from 16F on, none taken out).
+		return b.takeOutOf(p, p.Contents[slices.IndexFunc(p.Contents, food)], commandEat)
+	}
+	if p := carried(g, func(p *Item) bool {
+		return p.Def.Category == CategoryPot && slices.ContainsFunc(p.Contents, food)
 	}); p != nil {
 		return b.breakPot(g, p)
 	}
 	return "", nil
+}
+
+// bank puts food in a pot of keeping, with no enemy in sight, the
+// inventory full or not: all but the food that fills least, the most
+// filling first (issue #6: a player kept four big onigiri in one from 3F
+// to the end, and swapped an onigiri in it for a big one). The bot eats
+// from it in the pot (unstore).
+func (b *Bot) bank(g *Game) (string, []string) {
+	if !b.ProbePots || len(g.visibleEnemies()) > 0 || g.inShop(g.Player) {
+		return "", nil
+	}
+	pot := carried(g, func(p *Item) bool {
+		return p.Def.Category == CategoryPot && p.Def.Effect == EffectKeep && storePot(g, p, nil)
+	})
+	if pot == nil {
+		return "", nil
+	}
+	var foods []*Item
+	for _, it := range g.Inventory {
+		if it.Def.Category == CategoryFood && !it.ForSale && !spoiled(it) && it.Def.Effect != EffectRotten {
+			foods = append(foods, it)
+		}
+	}
+	if len(foods) < 2 {
+		return "", nil
+	}
+	slices.SortStableFunc(foods, func(x, y *Item) int { return y.Def.Strength - x.Def.Strength })
+	return b.putIn(pot, foods[0])
+}
+
+// unkeep takes out of a pot of keeping what the bot stored in it (store),
+// with no enemy in sight: anything but food (bank), with room for it and
+// one more (store puts in with the inventory full only); a bracelet with
+// none worn, with room for it. (Shougo 2026-12-11.)
+func (b *Bot) unkeep(g *Game) (string, []string) {
+	room := g.Dungeon.Rules.Capacity - len(g.Inventory)
+	if !b.ProbePots || room < 1 || len(g.visibleEnemies()) > 0 || g.inShop(g.Player) {
+		return "", nil
+	}
+	worn := slices.ContainsFunc(g.Inventory, func(it *Item) bool { return it.Equipped && it.Def.Category == CategoryBracelet })
+	for _, p := range g.Inventory {
+		if p.Def.Category != CategoryPot || p.Def.Effect != EffectKeep || p.ForSale || !g.identified[p.Def.ID] {
+			continue
+		}
+		for _, x := range p.Contents {
+			if x.Def.Category == CategoryFood {
+				continue
+			}
+			if room >= 2 || !worn && x.Def.Category == CategoryBracelet {
+				return b.takeOutOf(p, x, commandTakeOut)
+			}
+		}
+	}
+	return "", nil
+}
+
+// takeOutOf plans to do command (出す, or a use) with it in pot, a pot of
+// keeping: the inventory, the pot, 見る, it, command.
+func (b *Bot) takeOutOf(pot, it *Item, command string) (string, []string) {
+	b.plan = []botStep{{item: pot}, {label: commandLook}, {item: it}, {label: command}}
+	return "inventory", nil
 }
 
 // potting says whether the bot took off the weapon or the shield of the
