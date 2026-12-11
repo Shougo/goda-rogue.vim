@@ -100,10 +100,14 @@ type Bot struct {
 	// (analyze -synthknown, -sealworth; Shougo 2026-12-11).
 	SynthKnown bool
 	SealWorth  float64
-	// ProbePots, if set, keeps the empty pots of a kind not known to try
-	// them (probePot), as the bots did before keptPot: a player's way to
-	// find a pot of synthesis not identified (analyze -probepots).
+	// ProbePots, set by NewBot, keeps the empty pots of a kind not known
+	// to try them (probePot), and uses those tried as a player does
+	// (botpots.go; Shougo 2026-12-11: rules nearer a human's; the bots did
+	// not keep them from keptPot to then, analyze -probepots=false).
 	ProbePots bool
+	// SkipPots are the effects of the pots tried the bot does not use
+	// (botpots.go), to measure each use (analyze -skippots).
+	SkipPots []Effect
 	// DropTried, if set, has no use for a pot known (not of synthesis,
 	// incense nor healing), even holding something: what ProbePots costs
 	// by the room of the pots tried and kept (analyze -droptried).
@@ -190,6 +194,12 @@ type Bot struct {
 	// unworn is the weapon or shield the bot took off to put in a pot of
 	// synthesis, as the base of a merge (botsynth.go).
 	unworn *Item
+	// offForPot is the weapon or shield the bot took off to put in a pot
+	// of 強化 (botpots.go).
+	offForPot *Item
+	// putForUse are the items it put in such a pot, to have them back by
+	// breaking it.
+	putForUse map[*Item]bool
 	// lastRisk is the chance of dying of the fight with the enemies
 	// that can attack the player (attackers) at its last choice (0 with
 	// none); fightRisk at the first choice of this fight (since the
@@ -248,7 +258,7 @@ type botStep struct {
 func NewBot(style BotStyle, seed uint64) *Bot {
 	return &Bot{Style: style, LookAhead: true, rng: rand.New(rand.NewPCG(seed, 0x60da)), risks: map[riskKey]bool{}, worst: map[worstKey]int{},
 		floorDangers: map[floorDangerKey]float64{}, leasts: map[*Item]*Item{},
-		kinds: map[*ItemDef]kindCount{}}
+		kinds: map[*ItemDef]kindCount{}, ProbePots: true, SkipPots: defaultSkipPots}
 }
 
 // Next returns the next action of the bot in g, and its arguments.
@@ -316,7 +326,7 @@ func (b *Bot) Next(g *Game) (string, []string) {
 // none), and its arguments; b.rule its name.
 func (b *Bot) decide(g *Game) (string, []string) {
 	for i, rule := range []func(*Game) (string, []string){
-		b.stealDown, b.outOfRock, b.holdSanctuary, b.heal, b.afflicted, b.fused, b.danger, b.leaveBigHouse, b.feedSynth, b.shoot, b.probeStaff, b.fight, b.guard, b.chase, b.await, b.arrive, b.eat, b.boost, b.equip, b.stripTrap, b.synthesize, b.probePot, b.purseFoot, b.identify, b.steal, b.buy, b.pay, b.returnGoods, b.toShop, b.light,
+		b.stealDown, b.outOfRock, b.holdSanctuary, b.heal, b.afflicted, b.fused, b.danger, b.leaveBigHouse, b.feedSynth, b.shoot, b.probeStaff, b.fight, b.guard, b.chase, b.await, b.arrive, b.eat, b.boost, b.equip, b.stripTrap, b.synthesize, b.usePot, b.probePot, b.purseFoot, b.identify, b.steal, b.buy, b.pay, b.returnGoods, b.toShop, b.light,
 		b.tidy, b.trade, b.rest, b.breakHidden, b.leave, b.pick, b.explore,
 	} {
 		if b.challengeSkips(g, i) {
@@ -479,7 +489,7 @@ var ruleDanger = slices.Index(botRules, "危険に答える")
 // bot is doing, for a reader (compare.go).
 var botRules = []string{
 	"盗んで降りる", "壁から出る", "聖域にとどまる", "回復する", "状態異常の敵や状態に答える", "爆発から離れる", "危険に答える", "大部屋ハウスから降りる", "合成の敵に投げる", "矢を撃つ", "杖を試す", "戦う", "仲間を守る", "離れて打つ敵を追う", "敵を待つ", "降りて待つ", "食べる", "強化する", "装備する",
-	"装備外しの罠を踏む", "合成する", "壺を試す", "お金を財布に入れる", "識別する", "盗む", "品物を買う", "代金を払う", "品物を戻す", "店で値段を見る", "あかりを使う", "不要品を置く", "入れ替える", "休む", "柱やキラキラ壁を壊す", "階段へ向かう", "拾いに行く", "探索する",
+	"装備外しの罠を踏む", "合成する", "壺を使う", "壺を試す", "お金を財布に入れる", "識別する", "盗む", "品物を買う", "代金を払う", "品物を戻す", "店で値段を見る", "あかりを使う", "不要品を置く", "入れ替える", "休む", "柱やキラキラ壁を壊す", "階段へ向かう", "拾いに行く", "探索する",
 }
 
 // answer answers the prompt of g by the plan, or cancels it.

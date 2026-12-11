@@ -817,8 +817,8 @@ func (b *Bot) answers(g *Game, near, ms []*Monster) []botAnswer {
 }
 
 // itemAnswers are the answers of the item it, which may be of kinds: a
-// grass drunk or (known) thrown, a scroll read, food thrown at a hungry
-// ghost, a staff waved.
+// grass drunk or (known) thrown, a scroll read, a pot of a cloud thrown,
+// food thrown at a hungry ghost, a staff waved.
 func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemDef) []botAnswer {
 	cost := b.itemCost(g, it, kinds)
 	switch it.Def.Category {
@@ -849,6 +849,17 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 			answers = append(answers, botAnswer{cost, 0, it, commandDrop, nil, nil, false, ""})
 		}
 		return answers
+	case CategoryPot:
+		// A pot of 眠り or 煙 thrown (botpots.go).
+		if g.probePots && cloudPot(g, it) {
+			e := MagicSleep
+			if it.Def.Effect == EffectSmokePot {
+				e = MagicBlind
+			}
+			if target, chance := b.best(throwAt(near), func(m *Monster) float64 { return cloudDeath(g, ms, m, e) }); target != nil && chance < 1 {
+				return []botAnswer{{cost, chance, it, commandThrow, target, nil, false, ""}}
+			}
+		}
 	case CategoryFood:
 		// At a hungry ghost: it eats it and is gone.
 		if target, chance := b.best(near, func(m *Monster) float64 { return feedDeath(g, ms, m) }); target != nil {

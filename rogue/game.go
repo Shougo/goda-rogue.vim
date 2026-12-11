@@ -113,6 +113,8 @@ type Game struct {
 	sealWorth float64
 	// probePots is Bot.ProbePots, for useless: false in play.
 	probePots, dropTried bool
+	// skipPots is Bot.SkipPots, for changingPot and cloudPot.
+	skipPots []Effect
 	// distQueue is the queue of workOutDistances, kept for the next one.
 	distQueue []int
 	// Stuck is how many more turns the player is caught in a snare;

@@ -660,8 +660,10 @@ inventory                                               *goda-rogue-inventory*
 		and 入れる).  A scroll of identification can
 		identify it too.  A found trap under the player is listed too:
 		踏む sets it off on purpose.  見る lists the items in a pot:
-		one of them can be taken out (出す), and in a pot of keeping
-		(保存の壺) also used or thrown where it is.  An item equipped
+		from a pot of keeping (保存の壺) one of them can be taken out
+		(出す), used or thrown where it is; from the other pots,
+		they come out only when the pot breaks (thrown) or by a
+		scroll of 吸い出し.  An item equipped
 		does not go in a pot: take it off first (one turn).  A pot of
 		synthesis (合成の壺) gives nothing back: a weapon or a shield
 		put in it first gets the seals and upgrades of another of its

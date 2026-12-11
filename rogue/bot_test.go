@@ -2072,6 +2072,7 @@ func TestSynthPotHeld(t *testing.T) {
 	// something, is of no use.
 	plain := &Item{Def: g.Dungeon.Item("futsuu"), Charges: 3, Contents: []*Item{{Def: g.Dungeon.Item("tetsuken")}}}
 	g.identified["futsuu"] = true
+	g.probePots = false
 	if useless(g, plain) {
 		t.Error("a pot holding something of no use")
 	} else if g.dropTried = true; !useless(g, plain) || useless(g, g.Inventory[len(g.Inventory)-1]) {
@@ -2079,5 +2080,64 @@ func TestSynthPotHeld(t *testing.T) {
 	}
 	if !sealedGear(&Item{Def: g.Dungeon.Item("seme")}) || sealedGear(&Item{Def: g.Dungeon.Item("tetsuken")}) {
 		t.Error("sealedGear")
+	}
+}
+
+// TestUsePot: the bots with ProbePots put the items they are unsure of in
+// a pot of 識別 known, then break it to have them back (botpots.go).
+func TestUsePot(t *testing.T) {
+	g, _ := roomGame(t, 6, 5)
+	b := NewBot(BotCareful, 0)
+	g.probePots = true
+	p := carry(g, "shikibetsutsubo", 0)
+	p.Charges = 3
+	g.identified[p.Def.ID] = true
+	// A grass the player does not know.
+	var grass *Item
+	for _, def := range g.Dungeon.Items {
+		if def.Category != CategoryGrass {
+			continue
+		}
+		it := &Item{Def: def, Glyph: def.Glyph}
+		g.identified[def.ID] = false
+		if b.unsure(g, it) {
+			g.Inventory = append(g.Inventory, it)
+			g.sortInventory()
+			grass = it
+			break
+		}
+	}
+	if grass == nil {
+		t.Fatal("no grass not known")
+	}
+	if a, _ := b.usePot(g); a != "inventory" || len(b.plan) != 3 || b.plan[2].item != grass {
+		t.Fatalf("put in: %s %+v", a, b.plan)
+	}
+	for g.Prompt == nil || len(b.plan) > 0 {
+		if g.Prompt == nil {
+			if err := g.Do("inventory", nil); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		pa, args := b.Next(g)
+		if err := g.Do(pa, args); err != nil {
+			t.Fatal(err)
+		}
+		if len(b.plan) == 0 {
+			break
+		}
+	}
+	if len(p.Contents) != 1 || !g.identified[grass.Def.ID] {
+		t.Fatalf("contents %d, known %v", len(p.Contents), g.identified[grass.Def.ID])
+	}
+	if a, args := b.usePot(g); a == "" {
+		t.Errorf("no break: %s %v", a, args)
+	}
+	if !useless(g, &Item{Def: g.Dungeon.Item("futsuu"), Charges: 2}) {
+		t.Error("a plain pot known kept")
+	}
+	if useless(g, p) {
+		t.Error("a pot of 識別 of no use")
 	}
 }

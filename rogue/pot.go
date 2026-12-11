@@ -239,8 +239,8 @@ func (g *Game) lookIn(i int) {
 }
 
 // inPotCommands returns what can be done with an item in pot: in a pot of
-// keeping, it is used (or thrown) where it is; from any pot, it can be
-// taken out.
+// keeping, it is used (or thrown) where it is, or taken out; from the
+// others, taking it out is refused (doInPot), the pot told.
 func inPotCommands(pot, it *Item) []string {
 	var cs []string
 	if pot.Def.Effect == EffectKeep {
@@ -277,7 +277,11 @@ func (g *Game) doInPot(i, n int, c string) bool {
 		g.showInfo(it)
 		return false
 	case commandTakeOut:
-		if pot.Def.Effect == EffectSynthesis || pot.Def.Effect == EffectPlain {
+		// Only a pot of keeping gives back what is in it (Shougo
+		// 2026-12-11: from the others, it comes out by breaking the pot
+		// or by a scroll of 吸い出し; taken out, a pot of 強化 raised an
+		// item again and again).
+		if pot.Def.Effect != EffectKeep {
 			g.learn(pot)
 			g.sayf("%sからは出せない。", g.Name(pot))
 			return true

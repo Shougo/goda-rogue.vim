@@ -44,7 +44,10 @@ type BotRun struct {
 	// known to be one, PotKnown), and EndMaterials the weapons and
 	// shields not worn (Shougo 2026-12-11: does the bot not merge for
 	// want of pots and materials, or by what it does?).
-	Merges, Feeds        int
+	Merges, Feeds int
+	// PotSteps are the actions of the rule 壺を使う (botpots.go), Clouds
+	// the pots of 眠り and 煙 thrown.
+	PotSteps, Clouds     int
 	EndPot, EndMaterials int
 	// Risk is the chance of dying the bot reckoned at its last choice,
 	// of the fight with the enemies that can attack the player (0 with
@@ -259,7 +262,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	r := BotRun{Seed: seed, Style: b.Style, Picked: map[Category]int{}, Used: map[Category]int{}}
 	b.upgradeGear(g)
 	b.wearUnknown(g)
-	g.sealWorth, g.probePots, g.dropTried = b.SealWorth, b.ProbePots, b.DropTried
+	g.sealWorth, g.probePots, g.dropTried, g.skipPots = b.SealWorth, b.ProbePots, b.DropTried, b.SkipPots
 	if b.SynthKnown {
 		for _, def := range g.Dungeon.Items {
 			if def.Category == CategoryPot && def.Effect == EffectSynthesis {
@@ -278,7 +281,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 		items, seen, full, fullness := g.Items, g.Seen, len(g.Inventory) >= g.Dungeon.Rules.Capacity, g.Fullness
 		w, h := g.Level.W, g.Level.H
 		b.potProbed, b.traded = nil, nil
-		synths := synthPots(g)
+		synths, clouds := synthPots(g), cloudPots(g)
 		action, args := b.Next(g)
 		if b.rule == "壺を試す" && b.potProbed != nil {
 			fl := &r.Floors[len(r.Floors)-1]
@@ -309,6 +312,11 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 			r.Merges++
 		case b.rule == "合成の敵に投げる":
 			r.Feeds++
+		case b.rule == "壺を使う":
+			r.PotSteps++
+		}
+		if cloudPots(g) < clouds {
+			r.Clouds++
 		}
 		b.noteLost(g)
 		if b.rule == "大部屋ハウスから降りる" && len(r.Floors) > 0 {
@@ -509,6 +517,17 @@ func synthPots(g *Game) int {
 	n := 0
 	for _, it := range g.Inventory {
 		if it.Def.Category == CategoryPot && it.Def.Effect == EffectSynthesis {
+			n++
+		}
+	}
+	return n
+}
+
+// cloudPots is how many pots of 眠り and 煙 known g's player carries.
+func cloudPots(g *Game) int {
+	n := 0
+	for _, it := range g.Inventory {
+		if cloudPot(g, it) {
 			n++
 		}
 	}

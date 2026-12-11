@@ -76,7 +76,7 @@ func (b *Bot) tryAnswer(g *Game, a *botAnswer, k uint64) float64 {
 	pcg := rand.NewPCG(uint64(g.Turn)*7919+k, k)
 	c.pcg, c.rng = pcg, rand.New(pcg)
 	r := NewBot(b.Style, k)
-	r.rollout = true
+	r.rollout, r.ProbePots, r.SkipPots = true, b.ProbePots, b.SkipPots
 	start := c.Turn
 	var ca *botAnswer
 	if a != nil {

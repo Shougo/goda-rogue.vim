@@ -175,7 +175,7 @@ func num(v float64) string {
 // and shields with seals (an ability born with too), and the pots of
 // synthesis, seen and left on them, by run arriving.
 func printSynth(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
-	var cleared, merged, merges, feeds int
+	var cleared, merged, merges, feeds, potSteps, clouds int
 	var died, endKnown, endUnknown, endBoth, materials int
 	// The seals worn (weapon and shield, the abilities born with too): the
 	// most on arriving on a floor, and on the last floor arrived on.
@@ -190,6 +190,8 @@ func printSynth(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
 			last += r.Floors[n-1].Weapon.Seals + r.Floors[n-1].Armor.Seals
 		}
 		merges += r.Merges
+		potSteps += r.PotSteps
+		clouds += r.Clouds
 		feeds += r.Feeds
 		if r.Merges > 0 {
 			merged++
@@ -214,6 +216,7 @@ func printSynth(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
 	dn := float64(max(died, 1))
 	fmt.Fprintf(w, "# %s, %d runs, %d cleared\n", d.Name, len(rs), cleared)
 	fmt.Fprintf(w, "merges a run\t%.2f\nruns with a merge\t%.1f%%\nactions throwing at a monster of synthesis a run\t%.2f\n", float64(merges)/n, 100*float64(merged)/n, float64(feeds)/n)
+	fmt.Fprintf(w, "actions using a pot tried a run\t%.2f\npots of a cloud thrown a run\t%.2f\n", float64(potSteps)/n, float64(clouds)/n)
 	fmt.Fprintf(w, "seals worn, the most of a run\t%.2f\nseals worn, on the last floor\t%.2f\n", float64(most)/n, float64(last)/n)
 	fmt.Fprintf(w, "died\t%d\ndied with a pot known\t%.1f%%\ndied with a pot not known\t%.1f%%\ndied with a pot known and a weapon or shield not worn\t%.1f%%\nweapons and shields not worn at death\t%.2f\n",
 		died, 100*float64(endKnown)/dn, 100*float64(endUnknown)/dn, 100*float64(endBoth)/dn, float64(materials)/dn)

@@ -543,8 +543,16 @@ func useless(g *Game, it *Item) bool {
 		if g.dropTried && g.identified[it.Def.ID] && !keptPot(g, it) {
 			return true
 		}
-		// (With Bot.ProbePots, those not known, to try.)
-		return len(it.Contents) == 0 && !keptPot(g, it) && !(g.probePots && potToProbe(g, it))
+		if g.probePots {
+			// Those not known, to try; those known, to use (botpots.go):
+			// the others, even holding something (what was put in to try
+			// them), are of no use.
+			if !g.identified[it.Def.ID] {
+				return !potToProbe(g, it)
+			}
+			return !keptPot(g, it) && !keptTried(g, it)
+		}
+		return len(it.Contents) == 0 && !keptPot(g, it)
 	case CategoryStaff:
 		// Waved empty: kept to throw (game: staffHits), but a kind
 		// known to do nothing thrown.

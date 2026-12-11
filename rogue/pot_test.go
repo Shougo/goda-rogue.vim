@@ -447,3 +447,24 @@ func TestFootPot(t *testing.T) {
 		t.Errorf("taken out: contents %v", p.Contents)
 	}
 }
+
+// TestTakeOutKeepOnly: only a pot of keeping gives back what is in it
+// (Shougo 2026-12-11): a pot of 強化 put in and taken out again raised an
+// item again and again.
+func TestTakeOutKeepOnly(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	p := pot(g, "kyoukatsubo", 2)
+	g.identified[p.Def.ID] = true
+	w := carry(g, "tetsuken", 0)
+	command(t, g, p, commandPutIn)
+	chooseLabel(t, g, g.Entry(w))
+	if w.Upgrade != 1 || len(p.Contents) != 1 {
+		t.Fatalf("upgrade %d, contents %d", w.Upgrade, len(p.Contents))
+	}
+	command(t, g, p, commandLook)
+	chooseLabel(t, g, g.Entry(w))
+	chooseLabel(t, g, commandTakeOut)
+	if len(p.Contents) != 1 || slices.Contains(g.Inventory, w) || !strings.Contains(g.Message, "からは出せない。") {
+		t.Errorf("taken out: contents %d, message %q", len(p.Contents), g.Message)
+	}
+}
