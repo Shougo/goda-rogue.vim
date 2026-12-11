@@ -109,3 +109,26 @@ func TestUpgradeGear(t *testing.T) {
 		t.Errorf("worn %+d, want +5", katana.Upgrade)
 	}
 }
+
+// TestSynthWorn: the bots feed a monster of synthesis the weapon they
+// wear too, as the player of issue #6 did: the strongest first (the base,
+// worn here), then another; a sword known to be cursed is no material.
+func TestSynthWorn(t *testing.T) {
+	g, _ := roomGame(t, 3, 3)
+	g.Inventory = nil
+	worn := carry(g, "katana", 1)
+	g.equip(worn)
+	other := carry(g, "kaishin", 0)
+	cursed := carry(g, "tetsuken", 2)
+	cursed.Cursed, cursed.Known = true, true
+	if !worn.Equipped {
+		t.Fatal("not worn")
+	}
+	base := synthBase(g)
+	if base != worn {
+		t.Fatalf("base %v, want the sword worn", base)
+	}
+	if feed := synthFeed(g, base); feed != other {
+		t.Errorf("fed %v, want %s", feed, g.Name(other))
+	}
+}

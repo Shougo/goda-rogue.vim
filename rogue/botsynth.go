@@ -418,11 +418,13 @@ func (b *Bot) breakPot(g *Game, pot *Item) (string, []string) {
 // feedSynth throws materials at a monster of synthesis in sight on one of
 // the player's lines, with no other enemy near and HP to spare: first
 // the base of the merge (synthBase, swallowed first), then the others of
-// its category while it has room. Not the weapon nor the shield worn:
-// the monsters of synthesis hit hard, and the bot fights them with what
-// it wears; it picks up what they drop (the base, merged), and wears it
-// when it is worth more (strength: guess). A player feeds them so, for
-// merges no pot would give.
+// its category while it has room, the weapon and the shield worn too
+// (Shougo 2026-12-12: the player of issue #6 fed the sword it wore to a
+// 混ぜ虫, after the strongest it carried, and fought on bare-handed;
+// before, the bots kept what they wore, to fight the monster with). It
+// picks up what they drop (the base, merged), and wears it when it is
+// worth more (strength: guess). A player feeds them so, for merges no
+// pot would give.
 func (b *Bot) feedSynth(g *Game) (string, []string) {
 	if g.HP*3 < g.MaxHP*2 {
 		return "", nil
@@ -486,12 +488,12 @@ func synthTarget(g *Game) *Monster {
 
 // synthBase is the material feedSynth throws first, the base of the
 // merge: of the first category (weapons, then shields) with two
-// materials at least not worn, the best (strength and upgrade).
+// materials at least (worn or not), the best (strength and upgrade).
 func synthBase(g *Game) *Item {
 	for _, c := range []Category{CategoryWeapon, CategoryShield} {
 		var ms []*Item
 		for _, o := range g.Inventory {
-			if !o.ForSale && !o.Equipped && o.Def.Category == c && isMaterial(o) {
+			if !o.ForSale && o.Def.Category == c && isMaterial(o) {
 				ms = append(ms, o)
 			}
 		}
@@ -510,10 +512,10 @@ func synthBase(g *Game) *Item {
 }
 
 // synthFeed is the material feedSynth throws after the base: another of
-// its category, not worn.
+// its category, worn or not.
 func synthFeed(g *Game, base *Item) *Item {
 	return carried(g, func(o *Item) bool {
-		return !o.Equipped && o != base && o.Def.Category == base.Def.Category && isMaterial(o)
+		return o != base && o.Def.Category == base.Def.Category && isMaterial(o)
 	})
 }
 
