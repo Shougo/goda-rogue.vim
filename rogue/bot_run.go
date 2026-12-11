@@ -82,6 +82,51 @@ type BotFloor struct {
 	Left     map[Category]int
 	LeftFull bool
 	Fullness int
+	// Weapon and Armor are the weapon and the shield worn on arriving
+	// (ID "" for none); Fed the fullness then, and Food and FoodFull the
+	// food carried: how many, and the fullness they bring back (Shougo
+	// 2026-12-11: the curves of a run by floor, analyze -curve).
+	Weapon, Armor GearWorn
+	Fed           int
+	// MaxStrength is the player's max strength then, as the status line
+	// shows it (the bracelet, curses and the like counted as in Strength).
+	MaxStrength    int
+	Food, FoodFull int
+}
+
+// GearWorn is a weapon or a shield worn: its kind, the strength of its
+// kind, its upgrade value and the bonus of a relic; Added the abilities
+// of 攻撃 (a weapon) or 防御 (a shield) on it, innate and seals; Seals
+// how many it has (the innate one counted), and Slots its slots.
+type GearWorn struct {
+	ID                   string
+	Base, Upgrade, Relic int
+	Added, Seals, Slots  int
+}
+
+// gearWorn returns the item of the category c g's player wears.
+func gearWorn(g *Game, c Category) GearWorn {
+	it := g.equipped(c)
+	if it == nil {
+		return GearWorn{}
+	}
+	w := GearWorn{ID: it.Def.ID, Base: it.Def.Strength, Upgrade: it.Upgrade, Relic: it.RelicBonus, Seals: len(it.Seals), Slots: it.slots()}
+	e := SealAttack
+	if c == CategoryShield {
+		e = SealDefense
+	}
+	if s := g.Dungeon.SealOn(it.Def.Seal, c); s != nil {
+		w.Seals++
+		if s.Effect == e {
+			w.Added += anAbility{s, true}.strength()
+		}
+	}
+	for _, glyph := range it.Seals {
+		if s := g.Dungeon.SealOn(glyph, c); s != nil && s.Effect == e {
+			w.Added += anAbility{s, false}.strength()
+		}
+	}
+	return w
 }
 
 // Trade is what the bot gave for what, trading an item carried for one
@@ -133,8 +178,15 @@ func (b *Bot) arriving(g *Game) BotFloor {
 	f.BigHouse = g.House >= 0 && g.Level.big()
 	s := g.CurrentStrength()
 	f.Strength, f.Weaker = s, [2]int{g.attackWith(s - 1), g.attackWith(s - 3)}
-	if b.Hands {
-		f.Hand, f.Regen, f.DefenseK = b.handCards(g), g.regenRate(), g.Dungeon.Rules.DefenseK
+	// (The hand always: analyze -curve scores it.)
+	f.Hand, f.Regen, f.DefenseK = b.handCards(g), g.regenRate(), g.Dungeon.Rules.DefenseK
+	f.MaxStrength = g.MaxStrength + s - g.Strength
+	f.Weapon, f.Armor, f.Fed = gearWorn(g, CategoryWeapon), gearWorn(g, CategoryShield), g.Fullness
+	for _, it := range g.Inventory {
+		if !it.ForSale && it.Def.Category == CategoryFood {
+			f.Food++
+			f.FoodFull += it.Def.Strength
+		}
 	}
 	return f
 }

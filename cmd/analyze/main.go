@@ -34,7 +34,7 @@ func main() {
 	course := flag.String("course", "", "a course of the dungeon to play, by its ID (rogue/course.go)")
 	runs := flag.Int("runs", 100, "the runs of each bot")
 	bots := flag.String("bots", "careful,reckless", "the bots, by style, separated by commas")
-	seed := flag.String("seed", "analyze", "the prefix of the seeds of the runs")
+	seed := flag.String("seed", "analyze", "the prefix of the seeds of the runs; several separated by commas play -runs runs of each")
 	actions := flag.Int("actions", 50000, "the most actions of a run")
 	jobs := flag.Int("j", runtime.NumCPU(), "the runs played at once")
 	tsv := flag.Bool("tsv", false, "print one line a run, tab-separated, instead of the summary")
@@ -51,6 +51,7 @@ func main() {
 	gear := flag.String("gear", "", "the upgrade of the weapon and the shield worn, at least, by floor: floor:upgrade pairs separated by commas, in between by a straight line from 0 at 1F (Bot.GearAt); \"25:3,50:8,99:20\" is what a player merges (2026-11-29)")
 	unknown := flag.Bool("unknown", false, "the bots wear a bracelet of 未知力 from the first floor and do not identify (Bot.Unknown)")
 	flag.StringVar(&replays, "replays", "", "a directory: write the replay of each run there, as <seed>.replay (of the last of the bots, when more), to read with cmd/runsummary or watch in Vim")
+	curve := flag.Bool("curve", false, "print, tab-separated, by floor, the runs on arriving on it: the level, the strength, the gear, the deck, the food; the quartiles of the runs that cleared and the median of all, and the deaths by band of 5 floors, instead of the summary")
 	cpuprofile := flag.String("cpuprofile", "", "write a CPU profile of the runs to the file, to see where the time goes (go tool pprof)")
 	flag.Parse()
 	gearAt, err := parseGear(*gear)
@@ -131,12 +132,20 @@ func main() {
 		fmt.Println("bot\tseed\tdepth\tcause\tover\tturns\tlevel\tkills\tdamage\tunfair\tfight_risk\trisk")
 	}
 	for _, s := range styles {
-		rs, err := play(d, s, *seed, *runs, *actions, *jobs, func(b *rogue.Bot) {
-			b.LookAhead, b.GearAt, b.Unknown, b.Hands, b.DeckTrade, b.DeckUse = *look, gearAt, *unknown, *hands, *deckTrade, *deckUse
-		})
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "analyze:", err)
-			os.Exit(1)
+		var rs []rogue.BotRun
+		for prefix := range strings.SplitSeq(*seed, ",") {
+			more, err := play(d, s, prefix, *runs, *actions, *jobs, func(b *rogue.Bot) {
+				b.LookAhead, b.GearAt, b.Unknown, b.Hands, b.DeckTrade, b.DeckUse = *look, gearAt, *unknown, *hands, *deckTrade, *deckUse
+			})
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "analyze:", err)
+				os.Exit(1)
+			}
+			rs = append(rs, more...)
+		}
+		if *curve {
+			printCurve(os.Stdout, d, rs)
+			continue
 		}
 		if *blows {
 			printBlows(os.Stdout, d, s, rs)

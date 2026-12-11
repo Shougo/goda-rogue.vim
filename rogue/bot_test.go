@@ -2025,3 +2025,24 @@ func TestBotStrikesSupporter(t *testing.T) {
 		t.Errorf("%s %v: not at the 僧", a, args)
 	}
 }
+
+// TestGearWorn: the strength of the gear worn on arriving (analyze
+// -curve, Shougo 2026-12-11, D) counts 攻撃 and 防御 innate and as seals,
+// and the seals, the innate one too.
+func TestGearWorn(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	if w := gearWorn(g, CategoryWeapon); w != (GearWorn{}) {
+		t.Errorf("no weapon: %+v", w)
+	}
+	g.Inventory = append(g.Inventory,
+		&Item{Def: g.Dungeon.Item("seme"), Upgrade: 2, Seals: []string{"攻", "会"}, Equipped: true},
+		&Item{Def: g.Dungeon.Item("tetsutate"), Upgrade: -1, Seals: []string{"防"}, Equipped: true})
+	w := gearWorn(g, CategoryWeapon)
+	if want := (GearWorn{ID: "seme", Base: 5, Upgrade: 2, Added: 4 + 2, Seals: 3, Slots: 3}); w != want {
+		t.Errorf("weapon: %+v, want %+v", w, want)
+	}
+	s := gearWorn(g, CategoryShield)
+	if want := (GearWorn{ID: "tetsutate", Base: 7, Upgrade: -1, Added: 2, Seals: 1, Slots: 3}); s != want {
+		t.Errorf("shield: %+v, want %+v", s, want)
+	}
+}

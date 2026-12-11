@@ -231,19 +231,33 @@ func (r *DeckRates) handScore(g *Game, cards []DeckCard) float64 {
 	// The mean of deckRows rows of draws (Shougo 2026-12-07: with the HP
 	// carried, the order the fights come in counts; a row of 100 draws
 	// put a card of healing at 0.14 ± 0.04 fights, at half the HP).
+	one, many := r.scores(hand, g.Depth)
+	return min(one, many)
+}
+
+// HandScores are the scores of hand against one enemy and against many,
+// as the bots score a hand (handScore: deckRows rows of deckDraws draws,
+// the same for every hand of a floor): what analyze -curve prints.
+func (r *DeckRates) HandScores(hand DeckHand) (one, many float64) {
+	return r.scores(hand, hand.Depth)
+}
+
+// scores is HandScores, the draws seeded by the floor depth.
+func (r *DeckRates) scores(hand DeckHand, depth int) (one, many float64) {
 	score := func(against int) float64 {
 		hand.Against = against
 		t := 0.0
 		for k := range deckRows {
-			t += r.Pool.Score(hand, deckDraws, rand.New(rand.NewPCG(uint64(g.Depth), uint64(7+k))))
+			t += r.Pool.Score(hand, deckDraws, rand.New(rand.NewPCG(uint64(depth), uint64(7+k))))
 		}
 		return t / deckRows
 	}
 	// The lesser of the scores against one enemy and against many
 	// (Shougo 2026-12-08, b: a deck needs cards for both; the weaker side
 	// is what it lacks). With no fights of one, against all.
-	if len(r.Pool.near(g.Depth, AgainstOne)) == 0 || len(r.Pool.near(g.Depth, AgainstMany)) == 0 {
-		return score(AgainstAll)
+	if len(r.Pool.near(depth, AgainstOne)) == 0 || len(r.Pool.near(depth, AgainstMany)) == 0 {
+		all := score(AgainstAll)
+		return all, all
 	}
-	return min(score(AgainstOne), score(AgainstMany))
+	return score(AgainstOne), score(AgainstMany)
 }
