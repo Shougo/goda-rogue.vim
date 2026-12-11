@@ -1,6 +1,9 @@
 package rogue
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // TestBotRestsOutOfSight: a careful bot hurt, in a room where an enemy
 // that does not come is seen, cannot rest there; stepped out to the
@@ -108,5 +111,33 @@ func TestBotNoRestFromDoorway(t *testing.T) {
 	}
 	if b.noRest[room] <= g.Turn {
 		t.Errorf("the room is not left out: %v", b.noRest)
+	}
+}
+
+// TestRestToFull: the careful bot that began resting rests on to full
+// HP, past 70%, as the player of issue #6 did; an enemy in sight stops
+// it, and it does not begin again above 70%.
+func TestRestToFull(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	g.Player = Point{r.X + 2, r.Y + 2}
+	b := NewBot(BotCareful, 0)
+	g.HP = g.MaxHP / 2
+	if action, _ := b.rest(g); action == "" || !b.resting {
+		t.Fatalf("hurt: %q, resting %v", action, b.resting)
+	}
+	g.HP = g.MaxHP * 8 / 10
+	if action, _ := b.rest(g); action == "" {
+		t.Error("stopped at 80%")
+	}
+	m := place(g, kind("nezumi1"), Point{r.X + 4, r.Y + 2})
+	if action, _ := b.rest(g); action != "" || b.resting {
+		t.Errorf("an enemy in sight: %q, resting %v", action, b.resting)
+	}
+	g.Monsters = slices.DeleteFunc(g.Monsters, func(o *Monster) bool { return o == m })
+	if action, _ := b.rest(g); action != "" {
+		t.Errorf("began again at 80%%: %q", action)
 	}
 }

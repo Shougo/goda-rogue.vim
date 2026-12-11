@@ -193,6 +193,9 @@ type Bot struct {
 	// (rest: an enemy seen there), on the floor noRestOn.
 	noRest   map[int]int
 	noRestOn *Level
+	// resting says that the careful bot rests to full HP: it began
+	// (rest), and nothing stopped it.
+	resting bool
 	// thief is the floor where the bot waved the staff of 入れ替え at the
 	// shopkeeper on the stairs: it goes down at once (stealDown).
 	thief *Level

@@ -14,7 +14,11 @@ import (
 func (b *Bot) rest(g *Game) (string, []string) {
 	// (For a hurt ally too, whatever the bot.)
 	hurtAlly := slices.ContainsFunc(g.allies(), allyHurt)
-	if !hurtAlly && (b.Style != BotCareful || g.HP*10 >= g.MaxHP*7) {
+	// Once it began, the careful bot rests to full HP, as the player of
+	// issue #6 did (Shougo 2026-12-12; it stopped at 70% before, and
+	// went on hurt).
+	b.resting = b.resting && g.HP < g.MaxHP && b.canRest(g)
+	if !hurtAlly && (b.Style != BotCareful || g.HP*10 >= g.MaxHP*7 && !b.resting) {
 		return "", nil
 	}
 	if b.noRestOn != g.Level {
@@ -36,6 +40,7 @@ func (b *Bot) rest(g *Game) (string, []string) {
 	if action, args := b.keepOff(g); action != "" {
 		return action, args
 	}
+	b.resting = b.Style == BotCareful
 	// Rest in a room, not in a corridor, where whatever comes is seen
 	// coming (the articles on 浜辺の魔洞, shiren2424), and next to its
 	// way out, not in the open (Brogue, Shougo 2026-12-08: in the open,
