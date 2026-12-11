@@ -15,17 +15,17 @@ import "slices"
 //     thrown at a wall (breakPot), and the rules to pick up and to equip
 //     do the rest.
 //   - 眠り and 煙: thrown at an enemy, an answer to a danger (cloudDeath),
-//     where the cloud does not reach the player.
+//     as a scroll of the room: the cloud spares the player (Shougo
+//     2026-12-11).
 //   - 合成, お香, 回復: as before (botsynth.go, botheal.go).
 //   - The others are of no use to the bots (useless): dropped when the
 //     room is wanted, what is in them with them.
 
 // defaultSkipPots are the pots tried the bots do not use (Bot.SkipPots):
-// those of a cloud thrown as an answer to a danger cost far's careful bot
-// 11 of 400 clears (2026-12-11: 43 -> 32; the cave 321 -> 327), kept and
-// thrown as cloudDeath reckons them. Of no use to them, until better
-// reckoned.
-var defaultSkipPots = []Effect{EffectSleepPot, EffectSmokePot}
+// none. (When the cloud reached the player too, the pots of a cloud were
+// skipped: thrown only where it did not, they cost far's careful bot 11
+// of 400 clears, 2026-12-11.)
+var defaultSkipPots []Effect
 
 // changingPot says whether it is a pot known to the player of a kind the
 // bots put items in to change them and take them out (usePot).
@@ -130,12 +130,16 @@ func (b *Bot) potting(g *Game, c Category) bool {
 }
 
 // cloudDeath is the chance of dying after throwing a pot of the cloud e
-// at m: on a hit, it breaks there, and the cloud comes on the enemies of
-// the room of m (in a corridor, those next to it, potCloud); none where
-// the cloud reaches the player too (it would be asleep or blind among
-// them).
+// at m: it breaks on m, or past it where it falls (Game.throw), and the
+// cloud comes on the enemies of the room (in a corridor, those next to
+// where it breaks, potCloud); not on the player (Shougo 2026-12-11). In
+// a room, the cloud comes whether the pot hits or not; in a corridor,
+// only on a hit.
 func cloudDeath(g *Game, ms []*Monster, m *Monster, e MagicEffect) float64 {
-	miss := fightDeath(g, ms, g.HP, 1)
+	if m.room() > 0 {
+		// Swallowed by a monster of synthesis.
+		return 1
+	}
 	room := g.Level.RoomAt(m.Pos)
 	near := func(q Point) bool {
 		if room >= 0 {
@@ -143,15 +147,15 @@ func cloudDeath(g *Game, ms []*Monster, m *Monster, e MagicEffect) float64 {
 		}
 		return chebyshev(q, m.Pos) <= 1
 	}
-	if near(g.Player) || m.room() > 0 {
-		return 1
-	}
 	in := ms
 	for _, o := range ms {
 		if near(o.Pos) && !magicProof(o) {
 			in = affected(g, in, o, e)
 		}
 	}
+	if room >= 0 {
+		return fightDeath(g, in, g.HP, 1)
+	}
 	hit := throwHit(g)
-	return hit*fightDeath(g, in, g.HP, 1) + (1-hit)*miss
+	return hit*fightDeath(g, in, g.HP, 1) + (1-hit)*fightDeath(g, ms, g.HP, 1)
 }

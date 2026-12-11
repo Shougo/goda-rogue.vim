@@ -58,7 +58,7 @@ func main() {
 	probePots := flag.Bool("probepots", true, "the bots keep the empty pots of a kind not known, to try them, and use those tried (Bot.ProbePots; -probepots=false: as before 2026-12-11)")
 	dropTried := flag.Bool("droptried", false, "the bots have no use for a pot known but of synthesis, incense or healing, even holding something (Bot.DropTried)")
 	noArrowFuel := flag.Bool("noarrowfuel", false, "the bots try no pot with an arrow (Bot.NoArrowFuel)")
-	skipPots := flag.String("skippots", "眠りの壺,煙", "the effects of the pots tried the bots do not use, separated by commas: 鑑定, 強化, 解呪, 眠りの壺, 煙 (Bot.SkipPots)")
+	skipPots := flag.String("skippots", "", "the effects of the pots tried the bots do not use, separated by commas: 鑑定, 強化, 解呪, 眠りの壺, 煙 (Bot.SkipPots)")
 	cpuprofile := flag.String("cpuprofile", "", "write a CPU profile of the runs to the file, to see where the time goes (go tool pprof)")
 	flag.Parse()
 	gearAt, err := parseGear(*gear)

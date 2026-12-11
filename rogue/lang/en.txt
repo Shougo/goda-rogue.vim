@@ -605,8 +605,8 @@ HP が %d 回復する。HP が満タンなら最大 HP が上がる。	You reco
 入れた道具の呪いが解ける。割らないと取り出せない。	What you put in is uncursed. It comes out only by breaking the pot.
 入れた武器か盾の印の枠が 1 増える（10 まで）。割らないと取り出せない。	A weapon or a shield put in gets one more seal slot (up to 10). It comes out only by breaking the pot.
 入れた腕輪のひびが直る。割らないと取り出せない。	A bracelet put in has its crack mended. It comes out only by breaking the pot.
-入れた物はそのまま入る。割れると、その部屋（通路では隣）にいる者が眠る。	What you put in stays as it is. Broken, it puts those in the room (next to it in a corridor) to sleep.
-入れた物はそのまま入る。割れると、その部屋（通路では隣）にいる者が目つぶしになる。	What you put in stays as it is. Broken, it blinds those in the room (next to it in a corridor).
+入れた物はそのまま入る。割れると、その部屋（通路では隣）にいる者が眠る（自分には効かない）。	What you put in stays as it is. Broken, it puts those in the room (next to it in a corridor) to sleep, but not you.
+入れた物はそのまま入る。割れると、その部屋（通路では隣）にいる者が目つぶしになる（自分には効かない）。	What you put in stays as it is. Broken, it blinds those in the room (next to it in a corridor), but not you.
 入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、フロアの全員の与えるダメージと受けるダメージが半分になる。	What you put in burns away: for 150 turns (until you leave the floor), everyone on the floor does and takes half damage.
 入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、フロアの全員の与えるダメージと受けるダメージが 2 倍になる。	What you put in burns away: for 150 turns (until you leave the floor), everyone on the floor does and takes double damage.
 入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、フロアの誰も炎と爆発のダメージを受けない。	What you put in burns away: for 150 turns (until you leave the floor), no one on the floor takes damage from fire or explosions.

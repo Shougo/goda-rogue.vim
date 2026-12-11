@@ -340,8 +340,8 @@ func (g *Game) smash(pot *Item, p Point) {
 }
 
 // potCloud brings the bolt e on the monsters of the room where a pot
-// broke on p (in a corridor, those next to p), and on the player if it is
-// there.
+// broke on p (in a corridor, those next to p), the allies too; not on
+// the player (Shougo 2026-12-11: as a scroll, to be of use).
 func (g *Game) potCloud(p Point, e MagicEffect) {
 	room := g.Level.RoomAt(p)
 	near := func(q Point) bool {
@@ -359,9 +359,6 @@ func (g *Game) potCloud(p Point, e MagicEffect) {
 		if near(m.Pos) && m.HP > 0 {
 			g.magicOn(m, e, Point{})
 		}
-	}
-	if near(g.Player) {
-		g.afflict(e)
 	}
 }
 

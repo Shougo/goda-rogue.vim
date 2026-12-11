@@ -404,14 +404,19 @@ func TestNewPots(t *testing.T) {
 }
 
 // TestSleepPot: a pot of 眠り broken puts the monsters of its room to
-// sleep.
+// sleep, not the player; a pot of 煙 blinds them, not the player.
 func TestSleepPot(t *testing.T) {
 	g, _ := roomGame(t, 8, 5)
 	m := place(g, kind("nezumi1"), g.Player.Add(Point{3, 0}))
 	pot := carry(g, "nemuritsubo", 0)
-	g.smash(pot, m.Pos)
-	if m.Asleep == 0 {
-		t.Errorf("not asleep: %q", g.Message)
+	g.smash(pot, g.Player.Add(Point{1, 0}))
+	if m.Asleep == 0 || g.Asleep > 0 {
+		t.Errorf("monster asleep %d, player %d: %q", m.Asleep, g.Asleep, g.Message)
+	}
+	m.Asleep = 0
+	g.smash(carry(g, "kemuritsubo", 0), g.Player.Add(Point{1, 0}))
+	if m.Blind == 0 || g.Blind > 0 {
+		t.Errorf("monster blind %d, player %d: %q", m.Blind, g.Blind, g.Message)
 	}
 }
 
