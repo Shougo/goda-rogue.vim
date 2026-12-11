@@ -124,11 +124,16 @@ func TestSynthWorn(t *testing.T) {
 	if !worn.Equipped {
 		t.Fatal("not worn")
 	}
-	base := synthBase(g)
+	base := synthBase(g, true)
 	if base != worn {
 		t.Fatalf("base %v, want the sword worn", base)
 	}
-	if feed := synthFeed(g, base); feed != other {
+	if feed := synthFeed(g, base, true); feed != other {
 		t.Errorf("fed %v, want %s", feed, g.Name(other))
+	}
+	// The monster not held: not the gear worn (a sword alone is no
+	// merge).
+	if base := synthBase(g, false); base != nil {
+		t.Errorf("base %s, the monster not held", g.Name(base))
 	}
 }

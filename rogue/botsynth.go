@@ -438,10 +438,14 @@ func (b *Bot) feedSynth(g *Game) (string, []string) {
 	}
 	base, fed := b.feeding[m]
 	var it *Item
+	// The gear worn, only with the monster held (asleep, confused,
+	// blind, bound, fighting the others): it cannot hit the bot fighting
+	// on bare-handed.
+	worn := max(m.Asleep, m.Confused, m.Blind, m.Bound, m.Zowa) > 0
 	if fed {
-		it = synthFeed(g, base)
+		it = synthFeed(g, base, worn)
 	} else if m.swallowed == 0 {
-		it = synthBase(g)
+		it = synthBase(g, worn)
 		if it != nil {
 			b.feeding[m] = it
 		}
@@ -489,11 +493,11 @@ func synthTarget(g *Game) *Monster {
 // synthBase is the material feedSynth throws first, the base of the
 // merge: of the first category (weapons, then shields) with two
 // materials at least (worn or not), the best (strength and upgrade).
-func synthBase(g *Game) *Item {
+func synthBase(g *Game, worn bool) *Item {
 	for _, c := range []Category{CategoryWeapon, CategoryShield} {
 		var ms []*Item
 		for _, o := range g.Inventory {
-			if !o.ForSale && o.Def.Category == c && isMaterial(o) {
+			if !o.ForSale && (worn || !o.Equipped) && o.Def.Category == c && isMaterial(o) {
 				ms = append(ms, o)
 			}
 		}
@@ -513,9 +517,9 @@ func synthBase(g *Game) *Item {
 
 // synthFeed is the material feedSynth throws after the base: another of
 // its category, worn or not.
-func synthFeed(g *Game, base *Item) *Item {
+func synthFeed(g *Game, base *Item, worn bool) *Item {
 	return carried(g, func(o *Item) bool {
-		return o != base && o.Def.Category == base.Def.Category && isMaterial(o)
+		return o != base && (worn || !o.Equipped) && o.Def.Category == base.Def.Category && isMaterial(o)
 	})
 }
 
