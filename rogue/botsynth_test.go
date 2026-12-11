@@ -177,3 +177,47 @@ func TestSynthHold(t *testing.T) {
 		t.Errorf("two not worn: %s %+v", action, b.plan)
 	}
 }
+
+// TestSynthFinish: a monster of synthesis the bot fed, full, next to
+// it, is blown away by a staff it knows (then shot by the rule of
+// arrows); an ally fed full is shot where it stands; one with room is
+// not shot (it would swallow the arrow). A staff of 仲間 holds it too.
+func TestSynthFinish(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Inventory = nil
+	arrows := carry(g, "kiya", 0)
+	arrows.Count = 9
+	g.equip(arrows)
+	blow := carry(g, "fukitobashi", 0)
+	g.identified[blow.Def.ID] = true
+	blow.Charges = 3
+	g.Player, g.Facing = Point{r.X, r.Y}, "up"
+	m := place(g, kind("gou1"), Point{r.X + 1, r.Y})
+	b := NewBot(BotCareful, 0)
+	b.feeding = map[*Monster]*Item{m: carry(g, "katana", 0)}
+	g.discard(b.feeding[m])
+	if action, _ := b.finishSynth(g); action != "" {
+		t.Errorf("with room: %s", action)
+	}
+	m.swallowed = 2
+	if action, args := b.finishSynth(g); action != "turn" || args[0] != "right" {
+		t.Fatalf("full: %s %v", action, args)
+	}
+	g.Facing = "right"
+	if action, _ := b.finishSynth(g); action != "inventory" || b.plan[0].item != blow || b.plan[1].label != commandWave {
+		t.Fatalf("full, faced: %s %+v", action, b.plan)
+	}
+	b.plan = nil
+	m.Ally = true
+	if action, _ := b.finishSynth(g); action != "shoot" {
+		t.Errorf("an ally full: %s", action)
+	}
+
+	recruit := carry(g, "nakama", 0)
+	g.identified[recruit.Def.ID] = true
+	recruit.Charges = 3
+	g.discard(blow)
+	if staff := holdStaff(g); staff != recruit {
+		t.Errorf("holdStaff %v", staff)
+	}
+}

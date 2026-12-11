@@ -426,6 +426,9 @@ func (b *Bot) breakPot(g *Game, pot *Item) (string, []string) {
 // worth more (strength: guess). A player feeds them so, for merges no
 // pot would give.
 func (b *Bot) feedSynth(g *Game) (string, []string) {
+	if action, args := b.finishSynth(g); action != "" {
+		return action, args
+	}
 	if g.HP*3 < g.MaxHP*2 {
 		return "", nil
 	}
@@ -476,21 +479,77 @@ func (b *Bot) feedSynth(g *Game) (string, []string) {
 }
 
 // synthHeld says whether m is held, for feeding it the gear worn: asleep,
-// confused, blind, bound, slowed or fighting the others.
+// confused, blind, bound, slowed or fighting the others, or an ally.
 func synthHeld(m *Monster) bool {
-	return max(m.Asleep, m.Confused, m.Blind, m.Bound, m.Slowed, m.Zowa) > 0
+	return m.Ally || max(m.Asleep, m.Confused, m.Blind, m.Bound, m.Slowed, m.Zowa) > 0
 }
 
 // holdStaffs are the effects of the staffs that hold a monster (synthHeld).
 var holdStaffs = []MagicEffect{MagicBlind, MagicBind, MagicSlow, MagicSleep, MagicConfuse}
 
 // holdStaff is a staff the player knows, with charges left as far as it
-// knows, that holds a monster (holdStaffs); nil if it carries none.
+// knows, that holds a monster (holdStaffs), or makes it an ally (仲間:
+// safe to feed, Shougo 2026-12-12); nil if it carries none.
 func holdStaff(g *Game) *Item {
-	return carried(g, func(o *Item) bool {
-		return o.Def.Category == CategoryStaff && g.identified[o.Def.ID] && !(o.Known && o.Charges == 0) &&
-			slices.Contains(holdStaffs, MagicEffect(o.Def.Effect))
+	return knownStaff(g, func(e Effect) bool {
+		return e == EffectRecruit || slices.Contains(holdStaffs, MagicEffect(e))
 	})
+}
+
+// knownStaff is a staff the player knows of an effect ok, with charges
+// left as far as it knows; nil if it carries none.
+func knownStaff(g *Game, ok func(Effect) bool) *Item {
+	return carried(g, func(o *Item) bool {
+		return o.Def.Category == CategoryStaff && g.identified[o.Def.ID] && !(o.Known && o.Charges == 0) && ok(o.Def.Effect)
+	})
+}
+
+// finishSynth kills a monster of synthesis the bot fed, full (or held
+// as an ally, with nothing left to feed it), with arrows (Shougo
+// 2026-12-12: it hits harder for what it swallowed, synthAttackRate): an
+// enemy next to the player blown away first by a staff it knows, an ally
+// (not to be struck) shot where it stands. Arrows it would swallow are
+// not shot while it has room.
+func (b *Bot) finishSynth(g *Game) (string, []string) {
+	arrows := g.equipped(CategoryArrow)
+	if arrows == nil || arrows.ForSale {
+		return "", nil
+	}
+	for m, base := range b.feeding {
+		if !slices.Contains(g.Monsters, m) || m.HP <= 0 {
+			delete(b.feeding, m)
+			continue
+		}
+		if m.room() > 0 && !(m.Ally && synthFeed(g, base, true) == nil) {
+			continue
+		}
+		d := m.Pos.Sub(g.Player)
+		if _, ok := throwLine(g, m.Pos); !ok {
+			continue
+		}
+		name := directionName(Point{sign(d.X), sign(d.Y)})
+		if m.Ally {
+			if m.room() > 0 {
+				// (It would swallow the arrow.)
+				continue
+			}
+			if g.Facing != name {
+				return "turn", []string{name}
+			}
+			return "shoot", nil
+		}
+		if chebyshev(m.Pos, g.Player) > 1 {
+			// (Shot by the rule of arrows: shoot.)
+			continue
+		}
+		if staff := knownStaff(g, func(e Effect) bool { return e == EffectBlowAway }); staff != nil {
+			if g.Facing != name {
+				return "turn", []string{name}
+			}
+			return b.use(staff, commandWave)
+		}
+	}
+	return "", nil
 }
 
 // wantsWorn says whether feedSynth would feed m the gear worn, were m
@@ -503,13 +562,15 @@ func (b *Bot) wantsWorn(g *Game, m *Monster, base *Item, fed bool) bool {
 	return m.swallowed == 0 && synthBase(g, true) != synthBase(g, false)
 }
 
-// synthTarget is the monster feedSynth throws at: the first enemy awake
-// in a room the player throws at along a line, with nothing in the way;
-// nil with another enemy near (no time for it).
+// synthTarget is the monster feedSynth throws at: the first enemy not
+// dozing (asleep too) with room the player throws at along a line, else
+// an ally with room so, with nothing in the way; nil with another enemy
+// near (no time for it).
 func synthTarget(g *Game) *Monster {
 	var m *Monster
 	for _, e := range g.visibleEnemies() {
-		if e.room() > 0 && !e.Dozing && e.Asleep == 0 {
+		// (Asleep too: put to sleep to feed it, synthHeld.)
+		if e.room() > 0 && !e.Dozing {
 			if _, ok := throwLine(g, e.Pos); ok && m == nil {
 				m = e
 				continue
@@ -517,6 +578,15 @@ func synthTarget(g *Game) *Monster {
 		}
 		if chebyshev(e.Pos, g.Player) <= comeReach && !e.Dozing {
 			return nil
+		}
+	}
+	if m == nil {
+		// An ally (made one to feed it: holdStaff).
+		for _, a := range g.allies() {
+			if _, ok := throwLine(g, a.Pos); ok && a.room() > 0 {
+				m = a
+				break
+			}
 		}
 	}
 	if m == nil {
