@@ -458,7 +458,7 @@ func TestTakeOutKeepOnly(t *testing.T) {
 	w := carry(g, "tetsuken", 0)
 	command(t, g, p, commandPutIn)
 	chooseLabel(t, g, g.Entry(w))
-	if w.Upgrade != 1 || len(p.Contents) != 1 {
+	if w.Upgrade < 1 || len(p.Contents) != 1 {
 		t.Fatalf("upgrade %d, contents %d", w.Upgrade, len(p.Contents))
 	}
 	command(t, g, p, commandLook)

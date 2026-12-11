@@ -183,8 +183,10 @@
 #               a pit where it breaks
 #   (these keep what is put in, to take out, changed:)
 #     鑑定      identified (its upgrade value or charges, and its curse)
-#     強化      a weapon or a shield: its upgrade value up by 強さ
-#     弱化      a weapon or a shield: its upgrade value down by 強さ
+#     強化      a weapon or a shield: its upgrade value up by 1 to 強さ
+#               at random (a staff: its charges)
+#     弱化      a weapon or a shield: its upgrade value down by 1 to
+#               強さ at random (a staff: its charges)
 #     換金      money: what a shop would pay for it
 #     変化      another item, of the item table 変化 (item_tables.txt)
 # 回数 is how many times a staff can be waved, how many arrows there are,
@@ -411,8 +413,8 @@ kaifukutsubo	壺	回復の壺	壺	0	全回復	0	2-3	-	0	800
 futsuu	壺	普通の壺	壺	0	普通	0	2-3	-	0	50
 sokonuke	壺	底抜けの壺	壺	0	底抜け	0	3-5	-	0	300
 shikibetsutsubo	壺	識別の壺	壺	0	鑑定	0	3-5	-	0	600
-kyoukatsubo	壺	強化の壺	壺	1	強化	0	2-3	-	0	1000
-jakkatsubo	壺	弱化の壺	壺	1	弱化	0	2-3	-	0	300
+kyoukatsubo	壺	強化の壺	壺	3	強化	0	2-3	-	0	1000
+jakkatsubo	壺	弱化の壺	壺	3	弱化	0	2-3	-	0	300
 kankin	壺	換金の壺	壺	0	換金	0	3-5	-	0	500
 henka	壺	変化の壺	壺	0	変化	0	2-4	-	0	800
 shukufukutsubo	壺	祝福の壺	壺	0	祝福の壺	0	2-3	-	0	2000

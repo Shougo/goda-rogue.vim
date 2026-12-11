@@ -392,7 +392,8 @@ func (g *Game) pitAt(p Point) {
 
 // changedIn is what it becomes in pot, a pot of 鑑定 (identified, its
 // curse told), 強化 or 弱化 (a weapon or a shield: its upgrade value by
-// the pot's strength; a staff: its charges, Shougo 2026-11-29), 換金 (money: what a shop would pay for it) or 変化
+// 1 to the pot's strength at random; a staff: its charges,
+// Shougo 2026-11-29), 換金 (money: what a shop would pay for it) or 変化
 // (an item of the item table 変化, Shougo 2026-11-27: some items come
 // only of it, some never).
 func (g *Game) changedIn(pot, it *Item) *Item {
@@ -402,6 +403,9 @@ func (g *Game) changedIn(pot, it *Item) *Item {
 		g.learn(it)
 		it.CurseTold = true
 	case EffectStronger, EffectWeaker:
+		// 1 to its strength at random (Shougo 2026-12-11: 1-3), down
+		// for 弱化.
+		n = 1 + g.rng.IntN(max(n, 1))
 		if pot.Def.Effect == EffectWeaker {
 			n = -n
 		}

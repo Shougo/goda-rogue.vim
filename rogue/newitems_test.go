@@ -217,14 +217,34 @@ func TestChangingPots(t *testing.T) {
 	p = pot(g, "jakkatsubo", 3)
 	shield := carry(g, "kitate", 2)
 	g.putIn(p, shield)
-	if sword.Upgrade != 3 || shield.Upgrade != 1 {
+	if sword.Upgrade < 3 || sword.Upgrade > 5 || shield.Upgrade < -1 || shield.Upgrade > 1 {
 		t.Errorf("upgrade %d, %d", sword.Upgrade, shield.Upgrade)
+	}
+	// 強化: by 1 to 3 at random (Shougo 2026-12-11).
+	got := map[int]bool{}
+	for range 60 {
+		w := carry(g, "tetsuken", 0)
+		g.putIn(pot(g, "kyoukatsubo", 3), w)
+		got[w.Upgrade] = true
+	}
+	if len(got) != 3 || !got[1] || !got[2] || !got[3] {
+		t.Errorf("強化 by %v, want 1 to 3", got)
+	}
+	// 弱化: as much down.
+	got = map[int]bool{}
+	for range 60 {
+		w := carry(g, "tetsuken", 0)
+		g.putIn(pot(g, "jakkatsubo", 3), w)
+		got[w.Upgrade] = true
+	}
+	if len(got) != 3 || !got[-1] || !got[-2] || !got[-3] {
+		t.Errorf("弱化 by %v, want -1 to -3", got)
 	}
 	// A staff: its charges (not under 0).
 	staff := carry(g, "fukitobashi", 0)
 	staff.Charges = 2
 	g.putIn(pot(g, "kyoukatsubo", 3), staff)
-	if staff.Charges != 3 {
+	if staff.Charges < 3 || staff.Charges > 5 {
 		t.Errorf("stronger: charges %d", staff.Charges)
 	}
 	staff.Charges = 0
