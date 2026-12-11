@@ -98,8 +98,9 @@ type BotFloor struct {
 	Fullness int
 	// Weapon and Armor are the weapon and the shield worn on arriving
 	// (ID "" for none); Fed the fullness then, and Food and FoodFull the
-	// food carried: how many, and the fullness they bring back (Shougo
-	// 2026-12-11: the curves of a run by floor, analyze -curve).
+	// food carried, in pots too: how many, and the fullness they bring
+	// back (Shougo 2026-12-11: the curves of a run by floor, analyze
+	// -curve).
 	// SynthPot is the pot of synthesis carried on arriving (PotNone...).
 	// LeftSealed are the weapons and shields with an ability or seals it
 	// saw on leaving and did not take, LeftSynth the pots of synthesis
@@ -246,12 +247,18 @@ func (b *Bot) arriving(g *Game) BotFloor {
 		}
 	}
 	f.Weapon, f.Armor, f.Fed = gearWorn(g, CategoryWeapon), gearWorn(g, CategoryShield), g.Fullness
-	for _, it := range g.Inventory {
-		if !it.ForSale && it.Def.Category == CategoryFood {
-			f.Food++
-			f.FoodFull += it.Def.Strength
+	// (In pots too: the bots keep food in a pot of keeping, bank.)
+	var count func(its []*Item)
+	count = func(its []*Item) {
+		for _, it := range its {
+			if !it.ForSale && it.Def.Category == CategoryFood {
+				f.Food++
+				f.FoodFull += it.Def.Strength
+			}
+			count(it.Contents)
 		}
 	}
+	count(g.Inventory)
 	return f
 }
 
