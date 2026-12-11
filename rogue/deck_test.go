@@ -135,8 +135,13 @@ func TestDeckValue(t *testing.T) {
 	if r := deckRatesOf("cave"); r == nil || r.Many <= 0 || len(r.One) == 0 {
 		t.Errorf("rates of the cave %+v", r)
 	}
-	if deckRatesOf("gogo") != deckRatesOf("cave") {
-		t.Error("gogo has not those of its base")
+	// (forget has none of its own: those of far, its base; gogo its
+	// own, 2026-12-11.)
+	if deckRatesOf("forget") != deckRatesOf("far") {
+		t.Error("forget has not those of its base")
+	}
+	if r := deckRatesOf("gogo"); r == nil || r == deckRatesOf("cave") {
+		t.Error("gogo has not its own")
 	}
 }
 
