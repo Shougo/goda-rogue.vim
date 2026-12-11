@@ -248,7 +248,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	r := BotRun{Seed: seed, Style: b.Style, Picked: map[Category]int{}, Used: map[Category]int{}}
 	b.upgradeGear(g)
 	b.wearUnknown(g)
-	g.sealWorth = b.SealWorth
+	g.sealWorth, g.probePots = b.SealWorth, b.ProbePots
 	if b.SynthKnown {
 		for _, def := range g.Dungeon.Items {
 			if def.Category == CategoryPot && def.Effect == EffectSynthesis {

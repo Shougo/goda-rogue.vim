@@ -2059,6 +2059,11 @@ func TestSynthPotHeld(t *testing.T) {
 	if synthPotHeld(g) != PotUnknown {
 		t.Error("not a pot not known")
 	}
+	if pot := g.Inventory[len(g.Inventory)-1]; !useless(g, pot) {
+		t.Error("a pot not known kept")
+	} else if g.probePots = true; useless(g, pot) {
+		t.Error("with ProbePots, a pot not known not kept")
+	}
 	g.identified["gousei"] = true
 	if synthPotHeld(g) != PotKnown {
 		t.Error("not a pot known")

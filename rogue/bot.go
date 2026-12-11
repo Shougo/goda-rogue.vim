@@ -100,6 +100,10 @@ type Bot struct {
 	// (analyze -synthknown, -sealworth; Shougo 2026-12-11).
 	SynthKnown bool
 	SealWorth  float64
+	// ProbePots, if set, keeps the empty pots of a kind not known to try
+	// them (probePot), as the bots did before keptPot: a player's way to
+	// find a pot of synthesis not identified (analyze -probepots).
+	ProbePots bool
 	// probed are the staffs it waved to learn them (probeStaff): once
 	// each, as a staff waved may not tell what it is.
 	probed map[*Item]bool

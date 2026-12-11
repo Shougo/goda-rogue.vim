@@ -540,7 +540,8 @@ func useless(g *Game, it *Item) bool {
 		}
 		// The pots of synthesis, of incense, and those not known yet
 		// (botsynth.go) are kept; the others when they hold something.
-		return len(it.Contents) == 0 && !keptPot(g, it)
+		// (With Bot.ProbePots, those not known, to try.)
+		return len(it.Contents) == 0 && !keptPot(g, it) && !(g.probePots && potToProbe(g, it))
 	case CategoryStaff:
 		// Waved empty: kept to throw (game: staffHits), but a kind
 		// known to do nothing thrown.
