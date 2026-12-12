@@ -156,3 +156,33 @@ func TestBotDangerPuller(t *testing.T) {
 		t.Errorf("facing it: %s", act)
 	}
 }
+
+// TestBotDangerTrap: with nothing else to answer a danger, the bot steps
+// onto a trap of warp it has found next to it, then on it on purpose, as
+// the player of issue #6 used traps (TrapEscape).
+func TestBotDangerTrap(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Player = Point{r.X + 2, r.Y + 1}
+	bear := place(g, kind("kuma1"), Point{r.X + 3, r.Y + 1})
+	warp := &Trap{Def: g.Dungeon.Trap("warp"), Pos: Point{r.X + 1, r.Y + 1}, Found: true}
+	g.Traps = []*Trap{warp}
+	g.MaxHP, g.HP = 60, 8
+	g.Facing = "right"
+	b := NewBot(BotCareful, 1)
+	b.LookAhead = false
+	b.TrapEscape = true
+	a, args := b.Next(g)
+	if b.rule != "危険に答える" || a != "move" || len(args) != 1 || args[0] != "left" {
+		t.Fatalf("next to it: %s %v [%s]", a, args, b.rule)
+	}
+	g.Player, bear.Pos = warp.Pos, Point{r.X + 2, r.Y + 1}
+	b.plan = nil
+	if a, _ = b.Next(g); b.rule != "危険に答える" || a != "foot" || len(b.plan) != 1 || b.plan[0].label != commandStep {
+		t.Fatalf("on it: %s [%s] %+v", a, b.rule, b.plan)
+	}
+	b.TrapEscape = false
+	b.plan = nil
+	if a, args = b.Next(g); a == "foot" {
+		t.Errorf("without TrapEscape: %s %v [%s]", a, args, b.rule)
+	}
+}

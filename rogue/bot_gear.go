@@ -624,9 +624,10 @@ func seenReach(g *Game, shut Point) int {
 const earlyFloors = 3
 
 // identify reads a scroll of identification on an unknown item, and with
-// no enemy in sight, reads unknown scrolls (on the stairs, or anywhere on
-// the first floors) and drinks unknown grasses (at full HP, or at 70% on
-// the first floors), to learn them; not b.Unknown.
+// no enemy in sight, reads unknown scrolls (anywhere with ReadAnywhere,
+// else on the stairs, or anywhere on the first floors) and drinks unknown
+// grasses (at DrinkAt% of HP, else at full HP, or at 70% on the first
+// floors), to learn them; not b.Unknown.
 func (b *Bot) identify(g *Game) (string, []string) {
 	if b.Unknown || len(g.visibleEnemies()) > 0 || keeperInSight(g) {
 		return "", nil
@@ -643,7 +644,7 @@ func (b *Bot) identify(g *Game) (string, []string) {
 	// what it does not know as soon as it is safe: a known healing grass
 	// is worth more than an unknown one when it matters.
 	early := g.Depth*earlyFloors <= g.Dungeon.Floors
-	if s := unknown(CategoryScroll); s != nil && g.Player == g.Stairs {
+	if s := unknown(CategoryScroll); s != nil && (g.Player == g.Stairs || b.ReadAnywhere) {
 		// On the stairs only, on every floor: a scroll may not be undone
 		// (the article "原始に続く穴 安定攻略への道"), and some bring the
 		// monsters of the floor round the player (引き寄せ, 魔物部屋):
@@ -664,11 +665,17 @@ func (b *Bot) identify(g *Game) (string, []string) {
 		}
 		b.readTripOn = g.Level
 	}
-	if s := unknown(CategoryGrass); s != nil && (g.HP == g.MaxHP || early && g.HP*10 >= g.MaxHP*7) {
+	if s := unknown(CategoryGrass); s != nil && (g.HP == g.MaxHP || early && g.HP*10 >= g.MaxHP*7 || b.DrinkAt > 0 && g.HP*100 >= g.MaxHP*b.DrinkAt) {
 		return b.use(s, commandDrink)
 	}
 	return "", nil
 }
+
+// drinkAt is DrinkAt as NewBot sets it: the player of issue #6 drank
+// unknown grasses a little hurt (11F, 52 of 57 HP). With ReadAnywhere,
+// careful, 1200 runs (GoFor and TrapEscape on): cave 959 -> 927 cleared,
+// far 50F 112 -> 127; alone, 928 -> 922, 118 -> 113.
+const drinkAt = 70
 
 // readTrip is how many steps off the stairs the careful bot walks there
 // to read a scroll it does not know (identify).

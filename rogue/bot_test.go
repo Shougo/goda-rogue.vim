@@ -1728,7 +1728,7 @@ func TestBotAway(t *testing.T) {
 }
 
 // TestBotReadTrip: the careful bot with a scroll it does not know walks
-// to the stairs near to read it, once a floor.
+// to the stairs near to read it, once a floor (not ReadAnywhere).
 func TestBotReadTrip(t *testing.T) {
 	g, r := roomGame(t, 8, 3)
 	g.Player = Point{r.X, r.Y + 1}
@@ -1743,6 +1743,7 @@ func TestBotReadTrip(t *testing.T) {
 		}
 	}
 	b := NewBot(BotCareful, 1)
+	b.ReadAnywhere = false
 	if !b.unsure(g, s) {
 		t.Fatal("the scroll known")
 	}

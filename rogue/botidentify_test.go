@@ -40,14 +40,24 @@ func TestBotPriceIdentify(t *testing.T) {
 	}
 }
 
-// TestBotEarlyIdentify: on the first floors the bot tries an unknown
-// grass at 70% of its HP, deeper only at full HP; it reads an unknown
-// scroll on the stairs only, on every floor (2026-11-28).
+// TestBotEarlyIdentify: without ReadAnywhere and DrinkAt, on the first
+// floors the bot tries an unknown grass at 70% of its HP, deeper only at
+// full HP; it reads an unknown scroll on the stairs only, on every floor
+// (2026-11-28). With them (NewBot), deep and off the stairs too.
 func TestBotEarlyIdentify(t *testing.T) {
 	g, _ := roomGame(t, 4, 3)
 	forget(g, CategoryGrass)
 	forget(g, CategoryScroll)
 	b := NewBot(BotCareful, 1)
+	g.Inventory = nil
+	carry(g, "konran", 0)
+	carry(g, "akari", 0)
+	g.MaxHP, g.HP = 100, 80
+	g.Depth = g.Dungeon.Floors
+	if a, _ := b.identify(g); a != "inventory" {
+		t.Errorf("NewBot, deep, 80%%, off the stairs: %s %+v", a, b.plan)
+	}
+	b.ReadAnywhere, b.DrinkAt = false, 0
 	g.Inventory = nil
 	grass := carry(g, "konran", 0)
 	g.MaxHP, g.HP = 100, 80

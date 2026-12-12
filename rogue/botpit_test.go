@@ -76,3 +76,31 @@ func TestQuickFloor(t *testing.T) {
 		t.Error("QuickDown 0: quick")
 	}
 }
+
+// TestGoForFoe: the careful bot walks to the only enemy in sight, awake,
+// that it would beat, three tiles off or more (GoFor); not to one asleep,
+// nor with two in sight.
+func TestGoForFoe(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	g.Player = Point{r.X, r.Y + 2}
+	b := NewBot(BotCareful, 0)
+	b.GoFor = true
+	m := place(g, kind("nezumi1"), Point{r.X + 4, r.Y + 2})
+	m.Dozing = false
+	if a, args := b.goForFoe(g); a != "move" || len(args) != 1 || args[0] != "right" {
+		t.Fatalf("to it: %s %v", a, args)
+	}
+	m.Dozing = true
+	if a, _ := b.goForFoe(g); a != "" {
+		t.Errorf("asleep: %s", a)
+	}
+	m.Dozing = false
+	o := place(g, kind("nezumi1"), Point{r.X + 4, r.Y + 4})
+	o.Dozing = false
+	if a, _ := b.goForFoe(g); a != "" {
+		t.Errorf("two: %s", a)
+	}
+}

@@ -959,6 +959,7 @@ func (b *Bot) moveAnswers(g *Game, ms []*Monster) []botAnswer {
 	if a, ok := b.awayAnswer(g, ms); ok {
 		answers = append(answers, a)
 	}
+	answers = append(answers, b.trapAnswers(g, ms)...)
 	if b.seesStairs(g) {
 		if step, dist, ok := b.route(g, func(p Point) bool { return b.stairs(g, p) }); ok && g.MonsterAt(step) == nil {
 			cost := 0.0
@@ -973,6 +974,71 @@ func (b *Bot) moveAnswers(g *Game, ms []*Monster) []botAnswer {
 	}
 	return answers
 }
+
+// trapAnswers are the answers of a trap of warp or a pit the bot has
+// found, with no item on it, as the player of issue #6 used them: stepped
+// on on purpose (commandStep) where the player stands on one, away at
+// once (a pit: down, hurt, at the cost of leaving the floor), else a
+// step onto one next to it, the enemies next to the player striking once
+// (warpDeath), to step on it at the next choice, or walking to one
+// farther; with TrapEscape. Rare: in 400 runs of the cave, 47 dangers had
+// one, 5 were answered so.
+func (b *Bot) trapAnswers(g *Game, ms []*Monster) []botAnswer {
+	if !b.TrapEscape {
+		return nil
+	}
+	escape := func(p Point) *Trap {
+		t := g.foundTrapAt(p)
+		if _, item := g.ItemAt(p); t == nil || item || t.Def.Effect != TrapWarp && (t.Def.Effect != TrapPit || g.Depth >= g.Dungeon.Floors) {
+			return nil
+		}
+		return t
+	}
+	cost := func(t *Trap) float64 {
+		if t.Def.Effect == TrapPit && b.Style == BotCareful {
+			return leaveCost
+		}
+		return 0
+	}
+	if t := escape(g.Player); t != nil {
+		chance := 0.0
+		if t.Def.Effect == TrapPit && g.HP <= t.Def.Strength {
+			chance = 1
+		}
+		return []botAnswer{{cost(t), chance, nil, commandStep, nil, nil, false, ""}}
+	}
+	var answers []botAnswer
+	for _, name := range clockwise {
+		d := Directions[name]
+		p := g.Player.Add(d)
+		if t := escape(p); t != nil && g.canStep(d) && g.MonsterAt(p) == nil {
+			answers = append(answers, botAnswer{cost(t), warpDeath(g, ms), nil, "move " + name, nil, nil, false, ""})
+		}
+	}
+	if len(answers) > 0 {
+		return answers
+	}
+	// Farther: walked to as to the stairs (fleeDeath), to next to it, then
+	// onto it.
+	var to *Trap
+	step, n, ok := b.route(g, func(p Point) bool {
+		for _, d := range around {
+			if t := escape(p.Add(d)); t != nil && g.MonsterAt(p.Add(d)) == nil {
+				to = t
+				return true
+			}
+		}
+		return false
+	})
+	if !ok || chebyshev(step, g.Player) != 1 || n > trapReach || g.MonsterAt(step) != nil {
+		return nil
+	}
+	return []botAnswer{{cost(to), fleeDeath(g, ms, g.HP, n+1, step), nil, "move " + directionName(step.Sub(g.Player)), nil, nil, false, ""}}
+}
+
+// trapReach is how far a trap of warp or a pit may be for the bot to walk
+// there from a danger (trapAnswers).
+const trapReach = 8
 
 // commandAttack is the command of the answer that strikes an enemy next
 // to the player (pullerAnswer).
@@ -1039,6 +1105,9 @@ func (b *Bot) take(g *Game, pick *botAnswer) (string, []string) {
 		return "", nil
 	case strings.HasPrefix(pick.command, "move "):
 		return "move", []string{strings.TrimPrefix(pick.command, "move ")}
+	case pick.command == commandStep:
+		b.plan = []botStep{{label: commandStep}}
+		return "foot", nil
 	case pick.command == commandAttack:
 		d := pick.target.Pos.Sub(g.Player)
 		if name := directionName(Point{sign(d.X), sign(d.Y)}); g.Facing != name {

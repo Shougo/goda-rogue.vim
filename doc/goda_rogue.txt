@@ -1875,9 +1875,10 @@ monsters, items and counts, levels go in order.
 To see how a dungeon plays, let bots play it, from this repository: >
 	go run ./cmd/analyze -dungeon cave -runs 200
 <	Bots play the runs through the actions, like a player, with what a
-player knows.  The careful one explores, rests, and leaves a floor when
-the wind comes, when its food runs short, or when an enemy would likely
-beat it, and on the last quarter of the floors as soon as it finds the
+player knows.  The careful one explores, reads and drinks what it does not
+know to learn it, walks to a lone enemy it would beat, rests, and leaves a
+floor when the wind comes, when its food runs short, or when an enemy would
+likely beat it, and on the last quarter of the floors as soon as it finds the
 stairs, but for the items in reach (-quickdown sets how deep, in percent);
 the reckless one goes down as soon as it finds the stairs
 (-bots chooses them; with -unknown, they wear 未知の腕輪 from the first floor

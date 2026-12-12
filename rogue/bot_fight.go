@@ -151,6 +151,36 @@ func (b *Bot) await(g *Game) (string, []string) {
 	return "", nil
 }
 
+// goForReach is how far the careful bot walks to an enemy (goForFoe).
+const goForReach = 10
+
+// goForFoe walks to the enemy in sight, the only one, awake, three tiles
+// away or more and in reach, that the bot would beat one on one, to
+// strike it, rather than explore or pick up on with it about, as the
+// player of issue #6 did (66 times in the run; thieves the most): not to
+// one that does not come (chase), flees, or is a shopkeeper; the
+// careful bot, with GoFor. Careful, 1200 runs: cave 928 -> 956 cleared,
+// far 50F 118 -> 115.
+func (b *Bot) goForFoe(g *Game) (string, []string) {
+	if !b.GoFor || b.Style != BotCareful {
+		return "", nil
+	}
+	ms := g.visibleEnemies()
+	if len(ms) != 1 {
+		return "", nil
+	}
+	m := ms[0]
+	_, flees := m.ability(AbilityFlee)
+	if m.Dozing || m.Keeper || flees || m.Fled || strikesFromAfar(m) || m.still() || chebyshev(m.Pos, g.Player) < 3 || b.dangerous(g, ms) {
+		return "", nil
+	}
+	next := func(p Point) bool { return chebyshev(p, m.Pos) == 1 && g.clearFrom(p, m.Pos.Sub(p)) }
+	if _, n, ok := b.route(g, next); !ok || n > goForReach {
+		return "", nil
+	}
+	return b.walk(g, next)
+}
+
 // arriveTurns is how many turns the bots wait on a floor they have come
 // down to, in a room.
 const arriveTurns = 5
