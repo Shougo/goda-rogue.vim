@@ -128,7 +128,23 @@ func (b *Bot) wantsDown(g *Game) bool {
 		return false
 	}
 	return b.Style != BotCareful || b.windNear(g) || b.hungry(g) || b.threatened(g) ||
-		b.dangerousFloor(g) || b.costlyFloor(g) || b.exploredNear(g)
+		b.dangerousFloor(g) || b.costlyFloor(g) || b.exploredNear(g) || b.quickFloor(g)
+}
+
+// quickDown is QuickDown as NewBot sets it. From 23F of 30 in the cave,
+// the floors took the bot 165 turns, not 270 (the player of issue #6
+// 182), for as many cleared (1200 runs: 936, 928; far 50F 93, 118).
+const quickDown = 75
+
+// quickFloor says whether the floor is deep enough to go down once the
+// stairs are seen (QuickDown), and none of the items the bot wants is in
+// reach. Leaving those too made no odds (cave 932).
+func (b *Bot) quickFloor(g *Game) bool {
+	if b.QuickDown <= 0 || g.Depth*100 < g.Dungeon.Floors*b.QuickDown {
+		return false
+	}
+	_, n, ok := b.route(g, func(p Point) bool { return b.wants(g, p) })
+	return !ok || n > 2*b.reach(g)
 }
 
 // goDown marks the bot on its way down, for leaveTurns turns, unless it

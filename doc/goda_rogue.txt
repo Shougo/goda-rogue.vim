@@ -1877,7 +1877,9 @@ To see how a dungeon plays, let bots play it, from this repository: >
 <	Bots play the runs through the actions, like a player, with what a
 player knows.  The careful one explores, rests, and leaves a floor when
 the wind comes, when its food runs short, or when an enemy would likely
-beat it; the reckless one goes down as soon as it finds the stairs
+beat it, and on the last quarter of the floors as soon as it finds the
+stairs, but for the items in reach (-quickdown sets how deep, in percent);
+the reckless one goes down as soon as it finds the stairs
 (-bots chooses them; with -unknown, they wear 未知の腕輪 from the first floor
 and never identify, to measure that way of playing).  In a fight they reckon
 the chance of dying and

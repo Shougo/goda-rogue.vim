@@ -120,6 +120,12 @@ type Bot struct {
 	// NoArrowFuel, if set, tries no pot with an arrow (probePot): what
 	// ProbePots costs by the arrows (analyze -noarrowfuel).
 	NoArrowFuel bool
+	// QuickDown, if above 0, sends the careful bot down from the floors
+	// that deep, in percent of the course, once it sees the stairs: no
+	// more exploring, the items it wants in reach still picked up, as the
+	// player of issue #6 did from 23F of 30 (Shougo 2026-12-12). NewBot
+	// sets quickDown (analyze -quickdown).
+	QuickDown int
 	// probed are the staffs it waved to learn them (probeStaff): once
 	// each, as a staff waved may not tell what it is.
 	probed map[*Item]bool
@@ -266,7 +272,7 @@ type botStep struct {
 func NewBot(style BotStyle, seed uint64) *Bot {
 	return &Bot{Style: style, LookAhead: true, rng: rand.New(rand.NewPCG(seed, 0x60da)), risks: map[riskKey]bool{}, worst: map[worstKey]int{},
 		floorDangers: map[floorDangerKey]float64{}, leasts: map[*Item]*Item{},
-		kinds: map[*ItemDef]kindCount{}, ProbePots: true, SkipPots: defaultSkipPots}
+		kinds: map[*ItemDef]kindCount{}, ProbePots: true, SkipPots: defaultSkipPots, QuickDown: quickDown}
 }
 
 // Next returns the next action of the bot in g, and its arguments.

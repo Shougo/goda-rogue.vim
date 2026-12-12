@@ -51,3 +51,28 @@ func TestFallDown(t *testing.T) {
 		t.Errorf("depth %d, was %d: %q", g.Depth, depth, g.Message)
 	}
 }
+
+// TestQuickFloor: on the deep floors (QuickDown), the careful bot leaves
+// once it sees the stairs, the floor not explored; not with an item it
+// wants in reach, nor on the floors above.
+func TestQuickFloor(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	b := NewBot(BotCareful, 0)
+	g.Depth = g.Dungeon.Floors * quickDown / 100
+	if b.quickFloor(g) {
+		t.Errorf("%dF of %d: quick", g.Depth, g.Dungeon.Floors)
+	}
+	g.Depth++
+	if !b.quickFloor(g) {
+		t.Errorf("%dF of %d: not quick", g.Depth, g.Dungeon.Floors)
+	}
+	g.Items = append(g.Items, &Item{Def: g.Dungeon.Item("yakusou"), Glyph: "草", Pos: Point{r.X + 2, r.Y + 1}})
+	if b.quickFloor(g) {
+		t.Error("an item it wants in reach: quick")
+	}
+	b.QuickDown = 0
+	g.Items = nil
+	if b.quickFloor(g) {
+		t.Error("QuickDown 0: quick")
+	}
+}

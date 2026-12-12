@@ -59,6 +59,7 @@ func main() {
 	dropTried := flag.Bool("droptried", false, "the bots have no use for a pot known but of synthesis, incense or healing, even holding something (Bot.DropTried)")
 	noArrowFuel := flag.Bool("noarrowfuel", false, "the bots try no pot with an arrow (Bot.NoArrowFuel)")
 	skipPots := flag.String("skippots", "", "the effects of the pots tried the bots do not use, separated by commas: 鑑定, 強化, 解呪, 眠りの壺, 煙 (Bot.SkipPots)")
+	quickDown := flag.Int("quickdown", 75, "the careful bot goes down once it sees the stairs from the floors that deep, in percent of the course; 0: never (Bot.QuickDown)")
 	cpuprofile := flag.String("cpuprofile", "", "write a CPU profile of the runs to the file, to see where the time goes (go tool pprof)")
 	flag.Parse()
 	gearAt, err := parseGear(*gear)
@@ -150,6 +151,7 @@ func main() {
 					}
 				}
 				b.SynthKnown, b.SealWorth, b.ProbePots, b.DropTried, b.NoArrowFuel = *synthKnown, *sealWorth, *probePots, *dropTried, *noArrowFuel
+				b.QuickDown = *quickDown
 			})
 			if err != nil {
 				fmt.Fprintln(os.Stderr, "analyze:", err)
