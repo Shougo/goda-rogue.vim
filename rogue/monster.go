@@ -220,7 +220,7 @@ func (g *Game) monstersAct() {
 			from := m.Pos
 			attacked := g.act(m)
 			if t := g.TrapAt(m.Pos); t != nil && m.Pos != from && g.wears(EffectTrapper) && slices.Contains(g.Monsters, m) {
-				g.monsterSprings(m, t)
+				g.monsterWalksOn(m, t)
 			}
 			if attacked && m.Speed == SpeedMoveDouble {
 				break

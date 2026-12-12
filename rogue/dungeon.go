@@ -251,6 +251,10 @@ type Rules struct {
 	// FoundTrapsSafe says whether a trap the player has found never goes
 	// off.
 	FoundTrapsSafe bool
+	// TrapIdle is the chance, a percent, that a trap walked onto does not
+	// go off (rules.txt 罠の不発率, optional: 0); TrapVanish that a trap
+	// that went off is gone (罠の消える率, optional: 0).
+	TrapIdle, TrapVanish int
 	// Fullness is the max fullness; HungerTurns how many turns make the
 	// player 1 hungrier.
 	Fullness, HungerTurns int
@@ -1022,7 +1026,7 @@ func (l *loader) loadRules() {
 		"持ち物の数", "ひびの段階", "腕輪の傷みやすさ", "神器", "満腹度", "腹減りターン", "見つけた罠", "デバッグ",
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
 		"超過攻撃", "超過防御", "特殊モンスターハウス", "特殊モンスターハウス（巻物）",
-		"深さ補正開始", "深さ補正", "深さ補正の間隔", "深さ補正の対象",
+		"深さ補正開始", "深さ補正", "深さ補正の間隔", "深さ補正の対象", "罠の不発率", "罠の消える率",
 		"隠れた道具", "隠れた罠", "階で物忘れ", "道具の識別", "草の満腹度", "経験値の倍率", "修正値",
 	}
 	rk := l.keys("rules.txt", known)
@@ -1081,6 +1085,8 @@ func (l *loader) loadRules() {
 		}
 	}
 	r.FoundTrapsSafe = l.keyFlag(rk, "見つけた罠", "安全", "発動", true)
+	r.TrapIdle = l.optPercent(rk, "罠の不発率")
+	r.TrapVanish = l.optPercent(rk, "罠の消える率")
 	r.HungerTurns = l.keyInt("rules.txt", rk, "腹減りターン", 1)
 	if ln, ok := rk["成長"]; ok {
 		r.Growth = ln.fields[1]
@@ -1267,6 +1273,16 @@ func (l *loader) readMonster(r row) *MonsterDef {
 		l.errorf(r.file, r.n, "no growth table %q", m.Growth)
 	}
 	return m
+}
+
+// optPercent is the percent of the optional key of rules.txt (0 to 100),
+// or 0 without it.
+func (l *loader) optPercent(rk map[string]line, key string) int {
+	n := l.optInt(rk, key, 0, 0)
+	if n > 100 {
+		l.errorf("rules.txt", rk[key].n, "%s: %d above 100", key, n)
+	}
+	return n
 }
 
 // percentCol is the percent of the optional column col of r (0 to 100),

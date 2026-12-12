@@ -1266,7 +1266,13 @@ The built-in dungeons:
 				grows says so),
 				whether a trap the
 				player has found goes off (見つけた罠: 安全 or
-				発動), and, optional, whether runs may use
+				発動), and, optional, the chance (%) that a
+				trap walked onto does not go off (罠の不発率,
+				default 0; found then, and stepping on it on
+				purpose always sets it off; for a monster
+				with a bracelet of the trapper too) and that
+				a trap that went off is gone (罠の消える率,
+				default 0), and whether runs may use
 				the debug mode (デバッグ: 可 or 不可, the
 				default; |goda-rogue-debug|), for the makers
 				of a dungeon, and what money thrown deals

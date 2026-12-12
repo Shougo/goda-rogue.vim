@@ -207,9 +207,22 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		g.sayf("%sがある。", t.Def.Name)
 		return false
 	}
+	if !force && g.idles() {
+		t.Found = true
+		g.sayf("%sを踏んだが、何も起こらなかった。", t.Def.Name)
+		return false
+	}
 	t.Found = true
 	g.sprung = true
 	g.sayf("%sだ！", t.Def.Name)
+	if g.vanishes(t) {
+		depth := g.Depth
+		defer func() {
+			if g.Over == "" && g.Depth == depth {
+				g.sayf("%sは消えた。", t.Def.Name)
+			}
+		}()
+	}
 	n := t.Def.Strength
 	switch t.Def.Effect {
 	case TrapPit:
@@ -314,9 +327,29 @@ func (g *Game) onigiriTrap() {
 	g.toOnigiri(can[g.rng.IntN(len(can))])
 }
 
-// mayBreak breaks the trap t, with the chance of its strength.
+// idles says whether a trap walked onto does not go off, by the chance
+// of the dungeon (rules.txt 罠の不発率; no roll without one).
+func (g *Game) idles() bool {
+	n := g.Dungeon.Rules.TrapIdle
+	return n > 0 && g.rng.IntN(100) < n
+}
+
+// vanishes takes the trap t that went off away, by the chance of the
+// dungeon (rules.txt 罠の消える率; no roll without one), and says whether
+// it did.
+func (g *Game) vanishes(t *Trap) bool {
+	n := g.Dungeon.Rules.TrapVanish
+	if n == 0 || g.rng.IntN(100) >= n {
+		return false
+	}
+	g.Traps = slices.DeleteFunc(g.Traps, func(x *Trap) bool { return x == t })
+	return true
+}
+
+// mayBreak breaks the trap t, with the chance of its strength (not one
+// gone already).
 func (g *Game) mayBreak(t *Trap) {
-	if g.rng.IntN(100) >= t.Def.Strength {
+	if !slices.Contains(g.Traps, t) || g.rng.IntN(100) >= t.Def.Strength {
 		return
 	}
 	g.Traps = slices.DeleteFunc(g.Traps, func(x *Trap) bool { return x == t })
@@ -363,6 +396,13 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		t.Found = true
 	}
 	say("%sは%sを踏んだ！", m.Name, t.Def.Name)
+	if g.vanishes(t) {
+		defer func() {
+			if g.Visible(t.Pos) {
+				g.sayf("%sは消えた。", t.Def.Name)
+			}
+		}()
+	}
 	n := t.Def.Strength
 	switch t.Def.Effect {
 	case TrapPit:
@@ -411,6 +451,25 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 	default:
 		say("しかし何も起こらなかった。")
 	}
+}
+
+// monsterWalksOn is the monster m walking onto the trap t while the
+// player wears a bracelet of the trapper: it may not go off (rules.txt
+// 罠の不発率), as for the player.
+func (g *Game) monsterWalksOn(m *Monster, t *Trap) {
+	if m.Ally || m.Keeper && !m.Angry {
+		return
+	}
+	if g.idles() {
+		if g.Visible(t.Pos) {
+			t.Found = true
+		}
+		if g.sees(g.Player, m.Pos) {
+			g.sayf("%sは%sを踏んだが、何も起こらなかった。", m.Name, t.Def.Name)
+		}
+		return
+	}
+	g.monsterSprings(m, t)
 }
 
 // mineLeft is what is left of hp after a mine (e): a half, a quarter for

@@ -473,6 +473,8 @@ HPが全回復した。	Your HP came all back.
 持ち物が 1 つおにぎりになる（装備中の物、壺、食料はならない。敵が踏むと、その敵がおにぎりになる）。踏むと壊れることがある。	Turns an item into a rice ball (not what you wear, pots or food; a monster stepping on it becomes a rice ball). It may break when stepped on.
 %sがある。	There is %s.
 %sを踏んだが、盾が守った。	You stepped on %s, but your shield protected you.
+%sを踏んだが、何も起こらなかった。	You stepped on %s, but nothing happened.
+%sは%sを踏んだが、何も起こらなかった。	%s stepped on %s, but nothing happened.
 落とし穴に落ちた。	You fell into a pit.
 爆発に巻き込まれた！	You were caught in an explosion!
 %dのダメージを受けた。	You took %d damage.

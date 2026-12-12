@@ -353,3 +353,46 @@ func TestUnseenSpring(t *testing.T) {
 		t.Error("found unseen")
 	}
 }
+
+// TestTrapIdleVanish: rules.txt 罠の不発率 keeps a trap walked onto from
+// going off (found then), not one stepped on on purpose; 罠の消える率
+// takes a trap that went off away, on the player and on a monster.
+func TestTrapIdleVanish(t *testing.T) {
+	g, r := trapGame(t)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.TrapIdle = 100 })
+	tr := trap(g, "harahe", Point{r.X + 1, r.Y})
+	full := g.Fullness
+	move(t, g, "right")
+	if !tr.Found || g.Fullness != full || !strings.Contains(g.Message, "腹減りの罠を踏んだが、何も起こらなかった。") {
+		t.Errorf("idle: found %v, fullness %d, message %q", tr.Found, g.Fullness, g.Message)
+	}
+	if !g.spring(tr, true) || g.Fullness >= full {
+		t.Errorf("on purpose: fullness %d", g.Fullness)
+	}
+	if len(g.Traps) != 1 {
+		t.Errorf("%d traps, want 1", len(g.Traps))
+	}
+
+	g, r = trapGame(t)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.TrapVanish = 100 })
+	tr = trap(g, "harahe", Point{r.X + 1, r.Y})
+	move(t, g, "right")
+	if g.TrapAt(tr.Pos) != nil || !strings.Contains(g.Message, "腹減りの罠は消えた。") {
+		t.Errorf("not vanished: message %q", g.Message)
+	}
+	m := place(g, kind("nezumi1"), Point{r.X + 3, r.Y})
+	g.monsterSprings(m, trap(g, "dokuya", m.Pos))
+	if g.TrapAt(m.Pos) != nil {
+		t.Error("not vanished under the monster")
+	}
+
+	// A monster walking onto it with the bracelet of the trapper.
+	g, r = trapGame(t)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.TrapIdle = 100 })
+	m = place(g, kind("nezumi1"), Point{r.X + 3, r.Y})
+	m.HP = 40
+	g.monsterWalksOn(m, trap(g, "oogatajirai", m.Pos))
+	if m.HP != 40 {
+		t.Errorf("monster HP %d, want 40", m.HP)
+	}
+}
