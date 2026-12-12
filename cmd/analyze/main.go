@@ -64,6 +64,7 @@ func main() {
 	drinkAt := flag.Int("drinkat", 70, "the bots drink an unknown grass at this percent of HP or more; 0: at full HP (Bot.DrinkAt)")
 	goFor := flag.Bool("gofor", true, "the careful bot walks to the only enemy in sight it would beat (Bot.GoFor)")
 	trapEscape := flag.Bool("trapescape", true, "the bots step on a trap of warp or a pit found to get away from a danger (Bot.TrapEscape)")
+	lure := flag.Bool("lure", true, "the bots wearing a bracelet of the trapper lure enemies onto traps (Bot.Lure)")
 	cpuprofile := flag.String("cpuprofile", "", "write a CPU profile of the runs to the file, to see where the time goes (go tool pprof)")
 	flag.Parse()
 	gearAt, err := parseGear(*gear)
@@ -157,7 +158,7 @@ func main() {
 				b.SynthKnown, b.SealWorth, b.ProbePots, b.DropTried, b.NoArrowFuel = *synthKnown, *sealWorth, *probePots, *dropTried, *noArrowFuel
 				b.QuickDown = *quickDown
 				b.ReadAnywhere, b.DrinkAt, b.GoFor = *readAnywhere, *drinkAt, *goFor
-				b.TrapEscape = *trapEscape
+				b.TrapEscape, b.Lure = *trapEscape, *lure
 			})
 			if err != nil {
 				fmt.Fprintln(os.Stderr, "analyze:", err)

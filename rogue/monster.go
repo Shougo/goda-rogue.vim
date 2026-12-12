@@ -537,11 +537,22 @@ func (g *Game) stepToward(m *Monster, to Point) bool {
 	if g.knightStep(m, to) || g.throughWalls(m, to) {
 		return true
 	}
+	p, ok := g.stepFor(m, to)
+	if ok {
+		m.Pos = p
+	}
+	return ok
+}
+
+// stepFor is the step of stepToward without the knight's moves and the
+// steps through walls: where m goes on a shortest way to to, around other
+// creatures, if anywhere (the bots ask it, to lure a monster onto a trap).
+func (g *Game) stepFor(m *Monster, to Point) (Point, bool) {
 	dist := g.distances(to, m.swims())
 	best, bestDist := Point{}, -1
 	here, ok := g.index(m.Pos)
 	if !ok || dist[here] < 0 {
-		return false
+		return Point{}, false
 	}
 	for _, d := range around {
 		p := m.Pos.Add(d)
@@ -553,11 +564,7 @@ func (g *Game) stepToward(m *Monster, to Point) bool {
 			best, bestDist = p, dist[i]
 		}
 	}
-	if bestDist < 0 {
-		return false
-	}
-	m.Pos = best
-	return true
+	return best, bestDist >= 0
 }
 
 // crow is the square of the distance from a to b as the crow flies.

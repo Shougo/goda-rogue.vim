@@ -77,6 +77,8 @@ func (b *Bot) tryAnswer(g *Game, a *botAnswer, k uint64) float64 {
 	c.pcg, c.rng = pcg, rand.New(pcg)
 	r := NewBot(b.Style, k)
 	r.rollout, r.ProbePots, r.SkipPots = true, b.ProbePots, b.SkipPots
+	// (The ways of playing set on b, as analyze sets them.)
+	r.QuickDown, r.ReadAnywhere, r.DrinkAt, r.GoFor, r.TrapEscape, r.Lure = b.QuickDown, b.ReadAnywhere, b.DrinkAt, b.GoFor, b.TrapEscape, b.Lure
 	start := c.Turn
 	var ca *botAnswer
 	if a != nil {
