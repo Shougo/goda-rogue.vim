@@ -851,6 +851,7 @@ HPが%d%%以下になると、次の行動で爆発する。周りのHPを%d%%�
 隣にいると%d%%で、持ち物の%s（盗みよけで防げる）	Next to you, at %d%%, %s of your items (theft-proofing keeps it away)
 隣にいると	Next to you,\s
 見えていると	In sight,\s
+%dマス以内で見えていると	In sight within %d tiles,\s
 %s%d%%で、口を封じる（その階のあいだ）	%sat %d%%, seals your mouth (for the floor)
 目つぶし（隣しか見えない）にする	blinds you (you see only next to you)
 眠らせる	puts you to sleep

@@ -174,7 +174,8 @@ const (
 	// AbilityAfflict: by a chance (a percent), it brings a state to the
 	// player (what: 0 blind, 1 asleep, 2 confused, 3 its attack or its
 	// defense down) for so many turns: next to it, instead of a blow, or
-	// (with sight: 1) from anywhere it sees the player (afflict.go).
+	// with sight from afar: 1 from anywhere it sees the player, 2 or more
+	// that many tiles at most (afflict.go).
 	AbilityAfflict AbilityName = "状態"
 	// AbilityBreath: by a chance (a percent), it breathes fire on the
 	// player for so much damage, defense aside (龍, Shougo 2026-11-21):
@@ -327,7 +328,7 @@ var abilityDefs = map[AbilityName]abilityDef{
 	AbilityReflect:    {[]string{"chance %", "what"}, []int{1, reflectStaffs}, []int{100, reflectAll}, 0},
 	AbilityRuin:       {[]string{"chance %", "what"}, []int{1, ruinStaff}, []int{100, ruinAny}, 0},
 	AbilityRust:       {[]string{"chance %", "rust", "how"}, []int{1, 1, rustOne}, []int{100, 9, rustOrSeal}, 0},
-	AbilityAfflict:    {[]string{"chance %", "sight", "what", "turns"}, []int{1, 0, afflictBlind, 1}, []int{100, 1, afflictMute, 99}, 0},
+	AbilityAfflict:    {[]string{"chance %", "sight", "what", "turns"}, []int{1, 0, afflictBlind, 1}, []int{100, 9, afflictMute, 99}, 0},
 	AbilityTrap:       {[]string{"chance %"}, []int{1}, []int{100}, 0},
 	AbilityForget:     {[]string{"chance %", "kinds"}, []int{1, 1}, []int{100, 9}, 0},
 	AbilityStrip:      {[]string{"chance %", "items", "bracelets"}, []int{1, stripAll, 0}, []int{100, 9, 1}, 0},
@@ -564,7 +565,7 @@ func (g *Game) reachAbility(m *Monster) bool {
 	if a, ok := m.ability(AbilityThrow); ok && g.throwAt(m, a) {
 		return true
 	}
-	if a, ok := m.ability(AbilityAfflict); ok && a.Values[1] == 1 && g.afflictBy(m, a) {
+	if a, ok := m.ability(AbilityAfflict); ok && a.Values[1] >= 1 && g.afflictBy(m, a) {
 		return true
 	}
 	if a, ok := m.ability(AbilityMagic); ok && g.castAt(m, a) {

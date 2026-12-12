@@ -17,7 +17,9 @@ func TestBotAfflicters(t *testing.T) {
 	}{
 		{"an owl next to it", "fukurou1", 1, 0, true},
 		{"an owl two tiles off", "fukurou1", 2, 0, false},
-		{"an owl of reach, seeing it", "fukurou3", 4, 0, true},
+		{"an owl of reach 3, seeing it 3 tiles off", "fukurou3", 3, 0, true},
+		{"an owl of reach 3, seeing it 4 tiles off", "fukurou3", 4, 0, false},
+		{"an owl of sight, seeing it 4 tiles off", "fukurou4", 4, 0, true},
 		{"an owl asleep next to it", "fukurou1", 1, 5, false},
 		{"a rat next to it", "nezumi1", 1, 0, false},
 	} {

@@ -149,7 +149,7 @@ func heldShare(g *Game, ms []*Monster) float64 {
 			continue
 		}
 		near := chebyshev(m.Pos, g.Player) <= 1
-		if a, ok := m.ability(AbilityAfflict); ok && (near || a.Values[1] == 1 && g.sees(m.Pos, g.Player)) {
+		if a, ok := m.ability(AbilityAfflict); ok && g.afflictReaches(m, a) {
 			lost := 0.0
 			switch a.Values[2] {
 			case afflictSleep:

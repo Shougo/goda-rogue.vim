@@ -3,8 +3,9 @@ package rogue
 import "testing"
 
 // TestAfflict: the monsters of states blind, put to sleep, confuse and
-// weaken; ranks 1 and 2 next to the player only; the bracelets ward
-// sleep and confusion off.
+// weaken; ranks 1 and 2 next to the player only, rank 3 within its
+// reach, rank 4 anywhere it sees; the bracelets ward sleep and confusion
+// off.
 func TestAfflict(t *testing.T) {
 	g, r := roomGame(t, 8, 4)
 	g.Player = Point{r.X, r.Y}
@@ -16,6 +17,13 @@ func TestAfflict(t *testing.T) {
 	if g.afflictBy(far, a(afflictBlind, 0)) || g.Blind != 0 {
 		t.Error("blinded from afar at rank 1")
 	}
+	if g.afflictBy(far, a(afflictBlind, 2)) || g.Blind != 0 {
+		t.Error("blinded from 3 tiles off with a reach of 2")
+	}
+	if !g.afflictBy(far, a(afflictBlind, 3)) || g.Blind != 7 {
+		t.Errorf("blind %d with a reach of 3", g.Blind)
+	}
+	g.Blind = 0
 	if !g.afflictBy(far, a(afflictBlind, 1)) || g.Blind != 7 {
 		t.Errorf("blind %d", g.Blind)
 	}

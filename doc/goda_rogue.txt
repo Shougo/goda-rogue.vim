@@ -1527,7 +1527,9 @@ The built-in dungeons:
 				             the floor, T unused): next to
 				             it instead of a blow, or with S
 				             1 from anywhere it sees the
-				             player; the bracelets
+				             player, with S 2 or more from
+				             S tiles at most that it sees;
+				             the bracelets
 				             of 睡眠よけ, 混乱よけ,
 				             目つぶしよけ and 弱りよけ ward
 				             them off

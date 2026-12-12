@@ -24,7 +24,7 @@ func (b *Bot) afflicters(g *Game) []*Monster {
 		if !ok || m.Dozing || m.Asleep > 0 || m.Blind > 0 || m.Confused > 0 {
 			continue
 		}
-		if chebyshev(m.Pos, g.Player) == 1 || a.Values[1] == 1 && g.sees(m.Pos, g.Player) {
+		if g.afflictReaches(m, a) {
 			ms = append(ms, m)
 		}
 	}

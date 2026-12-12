@@ -119,12 +119,27 @@ func (g *Game) weakening(n int) int {
 	return n
 }
 
+// afflictReaches says whether m, of the ability a (AbilityAfflict),
+// reaches the player now: next to it, or by its sight (Values[1]): 1
+// anywhere it sees the player, 2 or more (Shougo 2026-12-12: rank 3,
+// short of rank 4's whole room) within that many tiles it sees.
+func (g *Game) afflictReaches(m *Monster, a Ability) bool {
+	d := chebyshev(m.Pos, g.Player)
+	if d == 1 {
+		return true
+	}
+	s := a.Values[1]
+	if s == 0 || s >= 2 && d > s {
+		return false
+	}
+	return g.sees(m.Pos, g.Player)
+}
+
 // afflictBy is m bringing its state to the player, by its ability a
 // (AbilityAfflict): next to it instead of a blow, or (with sight) from
 // anywhere it sees the player, by its chance. It says whether it did.
 func (g *Game) afflictBy(m *Monster, a Ability) bool {
-	near := chebyshev(m.Pos, g.Player) == 1
-	if !near && (a.Values[1] == 0 || !g.sees(m.Pos, g.Player)) || g.rng.IntN(100) >= a.Values[0] {
+	if !g.afflictReaches(m, a) || g.rng.IntN(100) >= a.Values[0] {
 		return false
 	}
 	turns := a.Values[3]

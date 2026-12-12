@@ -414,8 +414,11 @@ func (g *Game) abilityText(a Ability) string {
 		return trf("隣にいると%d%%で、持ち物の%s（盗みよけで防げる）", v[0], what)
 	case AbilityAfflict:
 		where := tr("隣にいると")
-		if v[1] == 1 {
+		switch {
+		case v[1] == 1:
 			where = tr("見えていると")
+		case v[1] >= 2:
+			where = trf("%dマス以内で見えていると", v[1])
 		}
 		if v[2] == afflictMute {
 			return trf("%s%d%%で、口を封じる（その階のあいだ）", where, v[0])
