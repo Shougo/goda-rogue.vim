@@ -20,7 +20,7 @@ func (g *Game) nameItems() {
 			if it.Category != c {
 				continue
 			}
-			if len(names) == 0 || d.Rules.AllKnown {
+			if len(names) == 0 || d.Rules.AllKnown || it.Known {
 				g.identified[it.ID] = true
 				continue
 			}
@@ -85,6 +85,8 @@ func (g *Game) curses(it *Item) bool {
 		return false
 	case r.Bless > 0:
 		return true
+	case it.Def.CurseRate >= 0:
+		return it.Def.CurseRate > 0
 	case it.upgradable():
 		return r.CurseGear > 0
 	case it.Def.Category == CategoryBracelet:

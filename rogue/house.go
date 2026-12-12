@@ -54,7 +54,7 @@ func (g *Game) newItemOf(rng *rand.Rand, def *ItemDef, pos Point) *Item {
 	}
 	g.rollCurse(rng, it)
 	g.rollBless(rng, it)
-	if g.Dungeon.Rules.AllKnown {
+	if g.Dungeon.Rules.AllKnown || def.Known {
 		it.Known = true
 	}
 	return it

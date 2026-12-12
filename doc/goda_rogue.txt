@@ -1750,7 +1750,15 @@ The built-in dungeons:
 				one arrow); a shop buys for half of it.
 				増加率, optional, is how much (%) an
 				upgrade value, a charge or a room of a pot
-				adds to it (- for 5).
+				adds to it (- for 5).  呪い, optional, is
+				the chance (%) that one is born cursed, over
+				rules.txt's by its kind (- for those; not
+				arrows nor money).  識別, optional, 済み
+				makes the kind known from the start (no
+				fake name of fake_names.txt for it) and
+				each of its items known as it is made, as
+				rules.txt 道具の識別 済み does for all (- or
+				未識別 for not).
 	floor_types.txt		The kinds of the floors of rooms (optional:
 				通常 only), a table: the floors, 型 and how
 				often (頻度).  通常 (3x3 sections, a room

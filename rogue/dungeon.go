@@ -379,6 +379,12 @@ type ItemDef struct {
 	// Charges are how many times a staff can be waved, how many arrows
 	// there are, how many items a pot holds: from, to.
 	Charges [2]int
+	// CurseRate is the chance, a percent, that one is born cursed
+	// (items.txt 呪い, optional: -1 for the rules' by its kind); Known
+	// says that the kind is identified from the start, and each of its
+	// items known as it is made (識別 済み, optional).
+	CurseRate int
+	Known     bool
 }
 
 // Effect is what an item does: a bracelet while it is worn, another item
@@ -1419,6 +1425,14 @@ func (l *loader) readItem(r row) *ItemDef {
 	if v, ok := r.cols["増加率"]; ok && v != "-" {
 		it.UnitRate = l.int(r, "増加率", 0)
 	}
+	it.CurseRate = l.percentCol(r, "呪い", -1)
+	switch v := r.cols["識別"]; v {
+	case "", "-", "未識別":
+	case "済み":
+		it.Known = true
+	default:
+		l.errorf(r.file, r.n, "識別: want 済み, 未識別 or -, not %q", v)
+	}
 	return it
 }
 
@@ -1435,6 +1449,9 @@ func (l *loader) checkItem(r row, it *ItemDef) {
 	}
 	if s := d.Seal(it.Seal); s != nil && equipment && d.SealOn(it.Seal, c) == nil {
 		l.errorf(r.file, r.n, "印: the seal %q goes on a %s, not a %s", it.Seal, s.For, c)
+	}
+	if it.CurseRate >= 0 && (c == CategoryArrow || c == CategoryMoney) {
+		l.errorf(r.file, r.n, "呪い: %s is never cursed", c)
 	}
 	if (c == CategoryStaff || c == CategoryArrow || c == CategoryPot) && it.Charges[1] == 0 {
 		l.errorf(r.file, r.n, "回数: %s needs some", c)
@@ -1490,7 +1507,7 @@ func (l *loader) loadFakeNames() {
 		names := d.FakeNames[c]
 		n := 0
 		for _, it := range d.Items {
-			if it.Category == c {
+			if it.Category == c && !it.Known {
 				n++
 			}
 		}

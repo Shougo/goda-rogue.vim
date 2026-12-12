@@ -63,10 +63,18 @@ func (g *Game) curseStops(it *Item) bool {
 	return true
 }
 
-// rollCurse curses the new item it, by the chance of the dungeon (no roll
-// without one: the floors of a dungeon without curses stay as they were).
+// rollCurse curses the new item it, by its own chance (items.txt 呪い) or
+// else the dungeon's (no roll without one: the floors of a dungeon
+// without curses stay as they were).
 func (g *Game) rollCurse(rng *rand.Rand, it *Item) {
 	if !it.cursable() {
+		return
+	}
+	if n := it.Def.CurseRate; n >= 0 {
+		// Its own chance, a percent (items.txt 呪い).
+		if n > 0 && rng.IntN(100) < n {
+			cursedBorn(it)
+		}
 		return
 	}
 	r := g.Dungeon.Rules
@@ -82,6 +90,11 @@ func (g *Game) rollCurse(rng *rand.Rand, it *Item) {
 	if in == 0 || rng.IntN(in) != 0 {
 		return
 	}
+	cursedBorn(it)
+}
+
+// cursedBorn makes the new item it cursed: no upgrade value above 0.
+func cursedBorn(it *Item) {
 	it.Cursed = true
 	if it.Upgrade > 0 {
 		it.Upgrade = -it.Upgrade
