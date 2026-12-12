@@ -663,7 +663,7 @@ func (g *Game) hitPlayer(m *Monster) {
 		g.levelDown(a.Values[1])
 		return
 	}
-	if !hits(g.rng, int(math.Round(float64(r.MonsterHitRate)*(1-g.sealShare(SealDodge))))) {
+	if !hits(g.rng, int(math.Round(float64(r.monsterHitRate(m))*(1-g.sealShare(SealDodge))))) {
 		if g.sealShare(SealDodge) > 0 {
 			g.useSeal(SealDodge)
 		}
@@ -722,14 +722,11 @@ func (g *Game) drainPlayer(m *Monster, name string, n int) {
 
 // hitMonster is an attack of a monster on another (an ally and an enemy).
 func (g *Game) hitMonster(a, m *Monster) {
+	asleep := m.asleep()
 	m.Dozing = false
 	shown := g.sees(g.Player, a.Pos) || g.sees(g.Player, m.Pos)
 	r := g.Dungeon.Rules
-	rate := r.MonsterHitRate
-	if a.Ally {
-		rate = r.AllyHitRate
-	}
-	if !hits(g.rng, rate) {
+	if !hits(g.rng, evaded(r.monsterHitRate(a), m, asleep)) {
 		if shown {
 			g.sayf("%sの攻撃は外れた。", a.Name)
 		}

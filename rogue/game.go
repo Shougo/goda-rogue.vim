@@ -1064,6 +1064,7 @@ func (g *Game) strike(m *Monster, share float64) { g.blow(m, share, share >= 1) 
 // blow is strike, with the states of the seals of the weapon (sealBolts)
 // when ahead says so: the blow ahead, once a turn.
 func (g *Game) blow(m *Monster, share float64, ahead bool) {
+	asleep := m.asleep()
 	m.Dozing = false
 	g.provoke(m)
 	r := g.Dungeon.Rules
@@ -1071,7 +1072,7 @@ func (g *Game) blow(m *Monster, share float64, ahead bool) {
 		g.say("攻撃は空振りした。")
 		return
 	}
-	if !hits(g.rng, r.PlayerHitRate) && !g.sealChance(SealSure) {
+	if !hits(g.rng, evaded(r.PlayerHitRate, m, asleep)) && !g.sealChance(SealSure) {
 		g.sayf("%sにかわされた。", m.Name)
 		return
 	}

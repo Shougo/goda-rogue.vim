@@ -1633,15 +1633,22 @@ The built-in dungeons:
 				optional, are the chances (%) that one
 				asleep wakes as the player enters or
 				leaves its room, and on its turn next to
-				the player (- for 50).  落とし物, optional, is
-				what it drops when the player kills it, and
-				how often: 道具:P (P% an item of the floor's
-				item table), お金:P, a kind of items:P (矢:P:
-				an arrow of the floor's item table), the ID of
-				an item:P, なし, or - (rules.txt 落とし物: the
-				percent of an item of the floor's item table,
-				0 without it).  A monster of the floors that
-				defeats another ranks up.  説明, optional, is
+				the player (- for 50).  命中, optional, is
+				the hit rate (%) of its blows (- for
+				rules.txt 敵の命中, or 仲間の命中 as an
+				ally); 回避, optional, how much (%) of the
+				blows that would hit it it dodges, awake:
+				the player's and other monsters' (- for 0;
+				not what is thrown: 投げ避け).  落とし物,
+				optional, is what it drops when the player
+				kills it, and how often: 道具:P (P% an item
+				of the floor's item table), お金:P, a kind of
+				items:P (矢:P: an arrow of the floor's item
+				table), the ID of an item:P, なし, or -
+				(rules.txt 落とし物: the percent of an item of
+				the floor's item table, 0 without it).  A
+				monster of the floors that defeats another
+				ranks up.  説明, optional, is
 				what the maker says of it, shown under what
 				its abilities do when the player looks at it
 				(- for none).

@@ -32,6 +32,32 @@ func MeanDamage(attack, defense, k int) float64 {
 // hits says whether an attack of a hit rate (in percent) hits.
 func hits(rng *rand.Rand, rate int) bool { return rng.IntN(100) < rate }
 
+// monsterHitRate is the hit rate of the blows of m: its own (monsters.txt
+// 命中), or the rule's, 仲間の命中 for an ally, 敵の命中 for another.
+func (r *Rules) monsterHitRate(m *Monster) int {
+	switch {
+	case m.Def.HitRate >= 0:
+		return m.Def.HitRate
+	case m.Ally:
+		return r.AllyHitRate
+	}
+	return r.MonsterHitRate
+}
+
+// evaded is the hit rate rate of a blow at m, less what m dodges
+// (monsters.txt 回避) unless asleep: rate x (100 - 回避) / 100, rounded
+// (Avalanches' rule; a monster asleep dodges nothing).
+func evaded(rate int, m *Monster, asleep bool) int {
+	if asleep || m.Def.Evade == 0 {
+		return rate
+	}
+	return (rate*(100-m.Def.Evade) + 50) / 100
+}
+
+// asleep says whether m is asleep, dozing or by a state, so dodges
+// nothing.
+func (m *Monster) asleep() bool { return m.Dozing || m.Asleep > 0 }
+
 // playerAttack returns the attack of the player: from its level (as Shiren
 // 6: +1.5 a level up to 5, +1 up to 13, +0.5 above) and its strength. There
 // are no weapons yet.

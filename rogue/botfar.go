@@ -184,12 +184,12 @@ func drainTurns(g *Game, m *Monster, kill float64) float64 {
 		return kill
 	}
 	r := g.Dungeon.Rules
-	heal := float64(r.MonsterHitRate) / 100 * float64(a.Values[0]) / 100 * float64(min(a.Values[1], max(g.HP, 0)))
+	heal := float64(r.monsterHitRate(m)) / 100 * float64(a.Values[0]) / 100 * float64(min(a.Values[1], max(g.HP, 0)))
 	heal *= float64(m.Speed.attacks(g.Turn))
 	k := float64(r.DefenseK)
 	blow := max(float64(g.Attack())*k/(k+float64(m.Defense)), 1)
 	extra := min(heal*kill, 2*float64(m.MaxHP))
-	return kill + extra/blow*100/float64(max(r.PlayerHitRate, 1))
+	return kill + extra/blow*100/float64(max(evaded(r.PlayerHitRate, m, false), 1))
 }
 
 // attackers are the enemies that can attack the player on their next

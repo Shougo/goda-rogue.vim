@@ -293,6 +293,11 @@ type MonsterDef struct {
 	// enters or leaves its room, WakeNear on its turn next to the player
 	// (monsters.txt 入室で起きる, 隣で起きる, optional: wakeShare).
 	WakeEnter, WakeNear int
+	// HitRate is the hit rate of its blows, a percent (monsters.txt 命中,
+	// optional: -1 for the rules' 敵の命中 or 仲間の命中); Evade how much
+	// (%) of the blows that would hit it, awake, it dodges (回避,
+	// optional: 0).
+	HitRate, Evade int
 	// Drop is what it drops when the player kills it (monsters.txt
 	// 落とし物); nil for the dungeon's rule.
 	Drop *Drop
@@ -1252,6 +1257,8 @@ func (l *loader) readMonster(r row) *MonsterDef {
 	m.WakeEnter = l.percentCol(r, "入室で起きる", wakeShare)
 	m.WakeNear = l.percentCol(r, "隣で起きる", wakeShare)
 	m.Asleep = l.percentCol(r, "眠り", -1)
+	m.HitRate = l.percentCol(r, "命中", -1)
+	m.Evade = l.percentCol(r, "回避", 0)
 	if v, ok := r.cols["属性"]; ok && v != "-" {
 		for a := range strings.FieldsSeq(v) {
 			if !slices.Contains(attrs, a) {
