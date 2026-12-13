@@ -58,6 +58,15 @@ func farHits(g *Game, m *Monster) []float64 {
 			}
 		}
 	}
+	if a, ok := m.ability(AbilityCharge); ok && chargeReaches(g, m, a) {
+		// It rushes up for so much, never missing (charge; Shougo
+		// 2026-12-13: the bot fled on a boar's line, reckoned safe,
+		// and was charged to death holding a 無敵草).
+		n := g.weakened(a.Values[1])
+		hits := make([]float64, max(n, 1)+1)
+		hits[len(hits)-1] = 1
+		return hits
+	}
 	if a, ok := m.ability(AbilityKnight); ok && slices.Contains(knightMoves, g.Player.Sub(m.Pos)) {
 		// It swoops for so much, never missing (swoop).
 		hits := make([]float64, max(a.Values[0], 1)+1)
@@ -70,6 +79,22 @@ func farHits(g *Game, m *Monster) []float64 {
 		}
 	}
 	return nil
+}
+
+// chargeReaches says whether m would charge the player with its charge a
+// from where it is (charge, but the rush): on one of its lines within its
+// reach, nothing in the way.
+func chargeReaches(g *Game, m *Monster, a Ability) bool {
+	d, _, ok := g.lineTo(m.Pos, g.Player, a.Values[0])
+	if !ok {
+		return false
+	}
+	for p := m.Pos.Add(d); p != g.Player; p = p.Add(d) {
+		if g.MonsterAt(p) != nil || !g.passable(m, p) {
+			return false
+		}
+	}
+	return true
 }
 
 // breathReaches says whether the breath a of m reaches the player from
@@ -91,6 +116,12 @@ func breathReaches(g *Game, m *Monster, a Ability) bool {
 // farOnLine says whether what m does from afar needs the player on one of
 // its lines: a step aside takes the player out of it (fleeDeath).
 func farOnLine(m *Monster) bool {
+	if _, ok := m.ability(AbilityCharge); ok {
+		// A charger follows and gets on a line again: blown away, the
+		// player is in its reach again (Shougo 2026-12-13: a bot walked
+		// to the stairs reckoning one charge, and took four).
+		return false
+	}
 	for _, kind := range []AbilityName{AbilityFrost, AbilityVenom, AbilityBreath} {
 		if a, ok := m.ability(kind); ok {
 			return a.Values[0] == 0

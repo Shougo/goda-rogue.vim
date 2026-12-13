@@ -79,3 +79,27 @@ func TestDrainTurns(t *testing.T) {
 		t.Errorf("drainer %v, plain %v", killTurns(g, m), killTurns(g, &plain))
 	}
 }
+
+// TestChargeFlee: a boar on the player's line charges it from afar, for
+// its damage, never missing; walking away it charges again and again
+// (Shougo 2026-12-13: the bot fled a boar reckoning one charge, holding
+// a 無敵草), so two of its charges are deadly; with a monster in the way
+// it does not charge.
+func TestChargeFlee(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X, r.Y}
+	m := place(g, kind("inoshishi3"), Point{r.X + 5, r.Y})
+	a, _ := m.ability(AbilityCharge)
+	g.HP, g.MaxHP = a.Values[1]+5, a.Values[1]+5
+	hits := farHits(g, m)
+	if len(hits) != a.Values[1]+1 || hits[a.Values[1]] != 1 {
+		t.Fatalf("charge %v", hits)
+	}
+	if d := fleeDeath(g, []*Monster{m}, g.HP, 4, Point{r.X, r.Y + 1}); d < 0.5 {
+		t.Errorf("fleeing: %v", d)
+	}
+	place(g, kind("kuma1"), Point{r.X + 2, r.Y})
+	if farHits(g, m) != nil {
+		t.Error("charged through a monster")
+	}
+}
