@@ -1,0 +1,399 @@
+package rogue
+
+import (
+	"math"
+	"slices"
+)
+
+// The worth of a bracelet to the careful bot is not fixed: it is worked
+// out when the bot decides what to wear, from the floor and the player
+// (Shougo 2026-12-13, claude/bracelets-2026-12-13.md). It comes in
+// steps, as a player weighs them:
+const (
+	worthNone = iota // only a price: taken off
+	worthLow         // harmless, little use here
+	worthMid         // of use on the floors near, or a little here
+	worthHigh        // of use here
+	worthTop         // the best there is
+)
+
+// nearFloors is how many floors ahead the bot looks to the monster table
+// for the enemies a bracelet of warding wards off ("near floors").
+const nearFloors = 3
+
+// braceletWorth is the worth of the bracelet it to the bot now. One it
+// does not know is worth little: it is worn to learn it, when nothing
+// better is.
+func (b *Bot) braceletWorth(g *Game, it *Item) int {
+	if spoiled(it) && !it.Equipped {
+		return worthNone
+	}
+	def, n := b.kindsOf(g, it)
+	if n != 1 || def == nil {
+		return worthLow
+	}
+	if s := g.Dungeon.Seal(def.Seal); s != nil {
+		return b.sealBraceletWorth(g, s)
+	}
+	switch e := def.Effect; e {
+	case EffectStrength:
+		return fightWorth(g, braceletBoost{strength: def.Strength})
+	case EffectCursePower:
+		return fightWorth(g, braceletBoost{strength: cursedCarried(g) * def.Strength})
+	case EffectHungry:
+		// Food much and the enemies strong: the blows do more.
+		w := fightWorth(g, braceletBoost{rate: float64(def.Strength) / 100})
+		switch ff := b.foodFloors(g); {
+		case ff < regenOff:
+			return worthNone
+		case ff < 2*regenOn:
+			w = min(w-1, worthMid)
+		}
+		return max(w, worthLow)
+	case EffectRegen:
+		// Late, trading blows with strong enemies, with food enough;
+		// otherwise only to heal (bracelet).
+		if late(g) && tableLoss(g, braceletBoost{}) >= strongLoss && b.foodFloors(g) >= regenOn {
+			return worthHigh
+		}
+		return worthNone
+	case EffectNoSleep, EffectNoConfuse, EffectNoBlind, EffectNoSeal, EffectNoWeak, EffectNoCurse,
+		EffectNoTheft, EffectNoRust, EffectNoStarve, EffectBlastGuard:
+		return wardWorth(g, func(m *MonsterDef) bool { return slices.Contains(monsterWards(m), e) })
+	case EffectBigStomach:
+		return b.foodWorth(g)
+	case EffectHappy:
+		// To level up early and in the middle; nothing late.
+		if late(g) {
+			return worthLow
+		}
+		return worthHigh
+	case EffectTrapper:
+		// Always very good, but on the first floors a trap does not kill.
+		if early(g) {
+			return worthLow
+		}
+		return worthTop
+	case EffectFloat:
+		// Better than 水渡り: deep, where traps kill, or over water.
+		if early(g) && !hasWater(g) {
+			return worthLow
+		}
+		return worthHigh
+	case EffectWaterWalk:
+		// Where there is water: an island, a short cut.
+		if hasWater(g) {
+			return worthHigh
+		}
+		return worthLow
+	case EffectWalls:
+		// Deep, to get away (throughWalls); nothing on the first floors.
+		if early(g) {
+			return worthLow
+		}
+		return worthMid
+	case EffectSureThrow:
+		return throwWorth(g, false)
+	case EffectPierce, EffectShooter:
+		return throwWorth(g, true)
+	case EffectCritTaken:
+		// With a shield of 防恨 only: the critical blows of the enemies
+		// (1.5 times) do less than their others then, a guard against
+		// damage.
+		c, guard := float64(def.Strength)/100, float64(min(g.sealStrength(SealCritGuard), 100))/100
+		cut := 1 - (1 - c + c*critTakenRate/100*(1-guard))
+		if cut <= 0 {
+			return worthNone
+		}
+		return fightWorth(g, braceletBoost{cut: cut})
+	case EffectSmallStomach:
+		// Less damage from the blows, but less room for food.
+		w := fightWorth(g, braceletBoost{cut: float64(def.Strength) / 100})
+		if b.foodFloors(g) < 2*regenOn {
+			w--
+		}
+		return max(w, worthLow)
+	case EffectBargain:
+		// Money, and a shop to spend it on.
+		if g.Shop != nil && g.Gold >= bargainGold {
+			return worthHigh
+		}
+		return worthLow
+	case EffectDrops:
+		// Short of goods: what the enemies drop is worth the leaks.
+		if supplies(g) < fewSupplies {
+			return worthMid
+		}
+		return worthNone
+	case EffectCall, EffectLeap, EffectBlast, EffectClumsy:
+		return worthNone
+	}
+	// The sense of enemies, items and stairs, 忍び足: the
+	// bot has no moves for them yet.
+	return worthLow
+}
+
+// sealBraceletWorth is the worth of a bracelet with the ability s: 会心,
+// 見切り, 反撃 by the fight, 節食 by the food, 身躱し a guard against the
+// enemies that shoot or throw.
+func (b *Bot) sealBraceletWorth(g *Game, s *SealDef) int {
+	share := float64(min(s.Strength, 100)) / 100
+	switch s.Effect {
+	case SealCrit:
+		return fightWorth(g, braceletBoost{crit: share})
+	case SealDodge:
+		// Blows missing are as much less damage.
+		return fightWorth(g, braceletBoost{cut: share})
+	case SealCounter:
+		return fightWorth(g, braceletBoost{counter: share})
+	case SealNoHunger:
+		return b.foodWorth(g)
+	case SealDodgeThrown:
+		return wardWorth(g, func(m *MonsterDef) bool {
+			return slices.ContainsFunc(m.Abilities, func(a Ability) bool { return a.Name == AbilityShoot || a.Name == AbilityThrow })
+		})
+	}
+	return worthLow
+}
+
+// bargainGold is the money from which a bracelet of 値切り is worth it in
+// a shop, and fewSupplies the items carried below which one of 垂れ流し
+// is.
+const (
+	bargainGold = 500
+	fewSupplies = 8
+)
+
+// hasWater says whether the player has seen water on the floor.
+func hasWater(g *Game) bool {
+	l := g.Level
+	for i, t := range l.Tiles {
+		if t == TileWater && g.IsSeen(Point{i % l.W, i / l.W}) {
+			return true
+		}
+	}
+	return false
+}
+
+// supplies is how many items the player carries, not equipped.
+func supplies(g *Game) int {
+	n := 0
+	for _, it := range g.Inventory {
+		if !it.Equipped && !it.ForSale {
+			n++
+		}
+	}
+	return n
+}
+
+// cursedCarried is how many cursed items the player carries (in pots
+// not counted), as 呪い力 counts them.
+func cursedCarried(g *Game) int {
+	n := 0
+	for _, it := range g.Inventory {
+		if it.Cursed {
+			n++
+		}
+	}
+	return n
+}
+
+// early and late are the first third and the last third of the course.
+func early(g *Game) bool { return g.Depth*3 <= g.Dungeon.Floors }
+func late(g *Game) bool  { return g.Depth*3 > g.Dungeon.Floors*2 }
+
+// foodWorth is the worth of a bracelet that is as food (節食, 胃拡張):
+// the less food, the more.
+func (b *Bot) foodWorth(g *Game) int {
+	switch ff := b.foodFloors(g); {
+	case ff < regenOff:
+		return worthTop
+	case ff < 2*regenOn:
+		return worthMid
+	}
+	return worthLow
+}
+
+// throwWorth is the worth of a bracelet for throwing (百発百中) or for
+// arrows only (遠投, 射撃): by how much there is to throw.
+func throwWorth(g *Game, arrows bool) int {
+	n := 0
+	for _, it := range g.Inventory {
+		switch {
+		case it.Def.Category == CategoryArrow:
+			n += max(it.Count, 1)
+		case !arrows && throwsFor(it):
+			n++
+		}
+	}
+	switch {
+	case n >= manyThrows:
+		return worthHigh
+	case n >= manyThrows/2:
+		return worthMid
+	}
+	return worthLow
+}
+
+// manyThrows is how much to throw makes a bracelet for it worth wearing.
+const manyThrows = 20
+
+// throwsFor says whether it is a thing the bots throw for damage.
+func throwsFor(it *Item) bool {
+	return !it.Equipped && (it.Def.Category == CategoryWeapon || it.Def.Category == CategoryShield)
+}
+
+// monsterWards are the effects of the bracelets that ward off what the
+// monster m does to the player.
+func monsterWards(m *MonsterDef) []Effect {
+	var es []Effect
+	for _, a := range m.Abilities {
+		switch a.Name {
+		case AbilityAfflict:
+			if e, ok := afflictWards[a.Values[2]]; ok {
+				es = append(es, e)
+			}
+		case AbilityMagic:
+			for _, me := range a.Effects {
+				if e, ok := magicWards[me]; ok {
+					es = append(es, e)
+				}
+			}
+		case AbilitySteal, AbilityRuin:
+			es = append(es, EffectNoTheft)
+		case AbilityRust:
+			es = append(es, EffectNoRust)
+		case AbilityCurse:
+			es = append(es, EffectNoCurse)
+		case AbilityHunger:
+			es = append(es, EffectNoStarve)
+		case AbilityExplode:
+			es = append(es, EffectBlastGuard)
+		}
+	}
+	return es
+}
+
+// afflictWards and magicWards are the bracelets that ward off the states
+// of AbilityAfflict and the bolts of AbilityMagic.
+var (
+	afflictWards = map[int]Effect{afflictBlind: EffectNoBlind, afflictSleep: EffectNoSleep, afflictConfuse: EffectNoConfuse,
+		afflictWeaken: EffectNoWeak, afflictMute: EffectNoSeal}
+	magicWards = map[MagicEffect]Effect{MagicSleep: EffectNoSleep, MagicConfuse: EffectNoConfuse, MagicBlind: EffectNoBlind,
+		MagicSeal: EffectNoSeal}
+)
+
+// wardWorth is the worth of a bracelet of warding against the monsters
+// for which wards says so: high when the monster table has one on this
+// floor, middling when on one of the nearFloors next, low otherwise.
+func wardWorth(g *Game, wards func(*MonsterDef) bool) int {
+	for d := g.Depth; d <= min(g.Depth+nearFloors, g.Dungeon.Floors); d++ {
+		f := monsterFloorOf(g, d)
+		for _, r := range g.Dungeon.MonsterRows {
+			if r.First > f || f > r.Last || r.Weight <= 0 {
+				continue
+			}
+			if def := g.Dungeon.Monster(r.ID); def != nil && wards(def) {
+				if d == g.Depth {
+					return worthHigh
+				}
+				return worthMid
+			}
+		}
+	}
+	return worthLow
+}
+
+// monsterFloorOf is the floor of the monster table for the depth d.
+func monsterFloorOf(g *Game, d int) int {
+	c := g.Dungeon.course
+	if c == nil || c.MonsterFloors <= 1 {
+		return d
+	}
+	return min(d*c.MonsterFloors, c.dungeonFloors)
+}
+
+// braceletBoost is what a bracelet adds to a fight: strength, a rate of
+// more damage (大食い), the shares of critical blows and of damage sent
+// back, and a share less of damage taken, counted as the defense that
+// does as much (Shougo 2026-12-13).
+type braceletBoost struct {
+	strength      int
+	rate          float64
+	crit, counter float64
+	cut           float64
+}
+
+// cutDefense is the defense to add to d for the damage taken to be cut
+// by the share cut: the damage goes as k / (k + defense).
+func cutDefense(k, d int, cut float64) int {
+	if cut <= 0 {
+		return 0
+	}
+	return int(math.Round(float64(k+d)/(1-min(cut, 0.9)))) - k - d
+}
+
+// strongLoss is the tableLoss from which the enemies are strong.
+const strongLoss = 0.3
+
+// tableLoss is the share of the max HP the player expects to lose
+// fighting a monster of the table of the floor one on one, as the mean of
+// the table by weight, with the boost x and no bracelet else: its blows
+// (the hits to kill counted whole), its hit rate, the blows of the monster
+// (speed counted).
+func tableLoss(g *Game, x braceletBoost) float64 {
+	r := g.Dungeon.Rules
+	k := float64(r.DefenseK)
+	s := g.Strength + x.strength
+	attack := float64(g.attackWith(s))
+	f := g.monsterFloor()
+	total, loss := 0.0, 0.0
+	for _, row := range g.Dungeon.MonsterRows {
+		def := g.Dungeon.Monster(row.ID)
+		if row.First > f || f > row.Last || def == nil || row.Weight <= 0 {
+			continue
+		}
+		m := g.deepen(newMonster(def))
+		blow := max(attack*k/(k+float64(m.Defense)), 1) * (1 + x.crit) * (1 + x.rate)
+		hit := float64(max(evaded(r.PlayerHitRate, m, false), 1)) / 100
+		taken := 0.0
+		for d, p := range asIfHit(g, cutDefense(r.DefenseK, g.Defense(), x.cut), m) {
+			taken += float64(d) * p
+		}
+		if m.Speed == SpeedDouble {
+			taken *= 2
+		}
+		// The damage sent back is as more blows.
+		per := blow + x.counter*taken/hit
+		turns := math.Ceil(float64(m.MaxHP)/per-1e-9) / hit
+		loss += float64(row.Weight) * min(taken*turns/float64(max(g.MaxHP, 1)), 2)
+		total += float64(row.Weight)
+	}
+	if total == 0 {
+		return 0
+	}
+	return loss / total
+}
+
+// asIfHit is hitDamages with the defense of the player more by n.
+func asIfHit(g *Game, n int, m *Monster) []float64 {
+	was := g.asIfDefense
+	g.asIfDefense += n
+	defer func() { g.asIfDefense = was }()
+	return hitDamages(g, m)
+}
+
+// fightWorth is the worth of a bracelet that boosts the fight by x: by
+// how much less of the max HP the player loses to a monster of the table,
+// against no bracelet. A blow fewer to kill (the hits counted whole) is
+// what it is worth: the stronger the enemies, the more.
+func fightWorth(g *Game, x braceletBoost) int {
+	gain := tableLoss(g, braceletBoost{}) - tableLoss(g, x)
+	switch {
+	case gain >= 0.2:
+		return worthHigh
+	case gain >= 0.07:
+		return worthMid
+	}
+	return worthLow
+}

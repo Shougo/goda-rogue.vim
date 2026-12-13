@@ -209,6 +209,9 @@ type Bot struct {
 	// on the floor digOn.
 	dig   Point
 	digOn *Level
+	// wallsOn is the floor where the bot put a bracelet of 壁抜け on to
+	// get through the rock (throughWalls): it keeps it on there.
+	wallsOn *Level
 	// fledFrom is the tile the bot last fled from (危険に答える), and
 	// pulledBack how many times in a row it was back there at its next
 	// action; noFleeTill is till when it does not flee (fled).

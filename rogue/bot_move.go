@@ -843,12 +843,17 @@ func (b *Bot) routeAvoiding(g *Game, goal func(Point) bool, avoid map[Point]bool
 }
 
 // passable says whether the bot walks through p: not onto a trap found
-// (unless found traps are safe), nor into a calm shopkeeper.
+// (unless found traps are safe, or it does not spring them), nor into a
+// calm shopkeeper; over the water with a bracelet for it (Shougo
+// 2026-12-13: to lose enemies, to take a short cut).
 func (b *Bot) passable(g *Game, p Point) bool {
-	if !g.IsSeen(p) || !g.Level.At(p).Walkable() {
+	if !g.IsSeen(p) {
 		return false
 	}
-	if g.foundTrapAt(p) != nil && !g.Dungeon.Rules.FoundTrapsSafe && !g.wears(EffectTrapper) {
+	if t := g.Level.At(p); !t.Walkable() && !(t == TileWater && g.standsOn(t, p)) {
+		return false
+	}
+	if g.foundTrapAt(p) != nil && !g.Dungeon.Rules.FoundTrapsSafe && !g.wears(EffectTrapper) && !g.floats() {
 		return false
 	}
 	if until, ok := b.shut[p]; ok && g.Turn < until {
@@ -987,6 +992,7 @@ func (b *Bot) throughWalls(g *Game) (string, []string) {
 		if it := carried(g, func(it *Item) bool {
 			return it.Def.Category == CategoryBracelet && !it.Equipped && b.known(g, it, EffectWalls)
 		}); it != nil {
+			b.wallsOn = g.Level
 			return b.use(it, commandEquip)
 		}
 		return "", nil

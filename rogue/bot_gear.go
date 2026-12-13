@@ -79,116 +79,93 @@ const (
 // puts a bracelet of regeneration on.
 const regenFrom = 9
 
-// bracelet wears a bracelet of regeneration only to heal, as a player
-// puts one on to rest (Shougo): with the HP below regenFrom tenths and
-// food enough, and takes it off at full HP, for another bracelet if it
-// carries one. Otherwise it wears a bracelet when none is worn (to learn
-// it, if it does not know it). Not with an enemy in sight: a swap costs
-// a turn.
+// bracelet chooses the bracelets worn by their worth now (braceletWorth,
+// Shougo 2026-12-13: worked out when the bot decides what to wear, not
+// fixed): the best one carried, a second one only when both are worth
+// much (two crack twice as fast), none worth nothing. A bracelet of
+// regeneration also comes on to heal, as a player puts one on to rest
+// (Shougo): with the HP below regenFrom tenths and food enough, and off
+// at full HP. Not with an enemy in sight: a swap costs a turn.
 func (b *Bot) bracelet(g *Game, worn *Item) (string, []string) {
-	if (worn != nil && worn.Cursed) || len(g.visibleEnemies()) > 0 || g.Level.At(g.Player) == TileRock {
-		// (In the rock, the bracelet of 壁抜け off, there is no way out.)
+	if (worn != nil && worn.Cursed) || len(g.visibleEnemies()) > 0 || g.Level.At(g.Player) == TileRock ||
+		g.Level.At(g.Player) == TileWater {
+		// (In the rock, the bracelet of 壁抜け off, there is no way out;
+		// on the water, that of 水渡り off, the player falls in.)
 		return "", nil
 	}
-	// The bots wear a second bracelet (two crack twice as fast) only
-	// when both are known to be good; another comes on after the worn
-	// one comes off.
-	if bs := g.bracelets(); len(bs) > 1 {
-		if b.goodBracelet(g, bs[0]) && b.goodBracelet(g, bs[1]) {
+	bs := g.bracelets()
+	if slices.ContainsFunc(bs, func(it *Item) bool { return it.Cursed }) {
+		return "", nil
+	}
+	if b.wallsOn == g.Level && g.wears(EffectWalls) {
+		// Put on to get through the rock (throughWalls).
+		return "", nil
+	}
+	ff := b.foodFloors(g)
+	for _, it := range bs {
+		if b.regenBracelet(g, it) && g.HP < g.MaxHP && ff >= regenOff {
+			// Healing.
 			return "", nil
 		}
-		return b.use(bs[len(bs)-1], commandUnequip)
 	}
-	if worn != nil {
-		// (Another bracelet comes on once it is off, by the rules below,
-		// on the next turn.)
-		switch off, keep := b.braceletOff(g, worn); {
-		case keep:
-			return "", nil
-		case off:
-			return b.use(worn, commandUnequip)
+	worth := map[*Item]int{}
+	for _, it := range g.Inventory {
+		if it.Def.Category == CategoryBracelet && !it.ForSale {
+			worth[it] = b.braceletWorth(g, it)
 		}
 	}
-	if g.HP*10 < g.MaxHP*regenFrom && b.foodFloors(g) >= regenOn {
+	lowest := func() *Item {
+		var low *Item
+		for _, it := range bs {
+			if low == nil || worth[it] < worth[low] {
+				low = it
+			}
+		}
+		return low
+	}
+	if g.HP*10 < g.MaxHP*regenFrom && ff >= regenOn {
 		if it := carried(g, func(it *Item) bool {
 			return it.Def.Category == CategoryBracelet && b.regenBracelet(g, it) && !it.Equipped
 		}); it != nil {
-			if worn != nil {
-				return b.use(worn, commandUnequip)
+			if len(bs) >= maxBracelets || len(bs) > 0 && worth[lowest()] < worthHigh {
+				return b.use(lowest(), commandUnequip)
 			}
 			return b.use(it, commandEquip)
 		}
 	}
-	if other := b.spareBracelet(g); worn == nil && other != nil {
-		return b.use(other, commandEquip)
+	if low := lowest(); low != nil && (worth[low] == worthNone || len(bs) > 1 && worth[low] < worthHigh) {
+		return b.use(low, commandUnequip)
 	}
-	if second := b.secondBracelet(g, worn); second != nil {
-		return b.use(second, commandEquip)
+	// The best one carried, not of a kind worn (two add nothing).
+	var best *Item
+	for _, it := range g.Inventory {
+		if it.Def.Category != CategoryBracelet || it.Equipped || it.ForSale || worth[it] == worthNone ||
+			slices.ContainsFunc(bs, func(o *Item) bool { return o.Def == it.Def }) {
+			continue
+		}
+		if best == nil || worth[it] > worth[best] {
+			best = it
+		}
+	}
+	switch low := lowest(); {
+	case best == nil:
+	case low == nil:
+		return b.use(best, commandEquip)
+	case len(bs) < maxBracelets && worth[best] >= worthHigh && worth[low] >= worthHigh:
+		return b.use(best, commandEquip)
+	case worth[best] > worth[low]:
+		// (It comes on on the next turn.)
+		return b.use(low, commandUnequip)
 	}
 	return "", nil
-}
-
-// braceletOff says whether the bracelet worn comes off: a bad one, one of
-// hunger with the food running short, or one of regeneration at full HP
-// or short of food; or whether it is kept on (one of regeneration
-// healing).
-func (b *Bot) braceletOff(g *Game, worn *Item) (off, keep bool) {
-	switch {
-	case b.badBracelet(g, worn):
-		return true, false
-	case b.hungryBracelet(g, worn) && b.foodFloors(g) < regenOff:
-		return true, false
-	case b.regenBracelet(g, worn):
-		if g.HP < g.MaxHP && b.foodFloors(g) >= regenOff {
-			return false, true
-		}
-		return true, false
-	}
-	return false, false
-}
-
-// spareBracelet is a bracelet carried to wear when none is: not one of
-// regeneration (only to heal), nor of hunger with the food short, nor a
-// bad one.
-func (b *Bot) spareBracelet(g *Game) *Item {
-	short := b.foodFloors(g) < regenOn
-	return carried(g, func(it *Item) bool {
-		return it.Def.Category == CategoryBracelet && !it.Equipped && !b.regenBracelet(g, it) &&
-			!(short && b.hungryBracelet(g, it)) && !b.badBracelet(g, it)
-	})
-}
-
-// secondBracelet is a good bracelet carried to wear with the good one
-// worn, not of the same kind (it adds nothing).
-func (b *Bot) secondBracelet(g *Game, worn *Item) *Item {
-	if worn == nil || !b.goodBracelet(g, worn) {
-		return nil
-	}
-	return carried(g, func(it *Item) bool {
-		return it.Def.Category == CategoryBracelet && !it.Equipped && it.Def != worn.Def && b.goodBracelet(g, it)
-	})
 }
 
 // regenBracelet says whether it is known a bracelet of regeneration.
 func (b *Bot) regenBracelet(g *Game, it *Item) bool { return b.known(g, it, EffectRegen) }
 
-// hungryBracelet says whether it is known a bracelet of hunger (twice as
-// hungry, for stronger blows): it comes off when the food runs short, and
-// goes on again with food for a few floors, as one of regeneration does.
-func (b *Bot) hungryBracelet(g *Game, it *Item) bool { return b.known(g, it, EffectHungry) }
-
-// badBracelet says whether it is known a bracelet that is only a price
-// for the bots: they do not use them (calling monsters to rise, leaping
-// or blowing up on purpose; 垂れ流し: it walked back to what it dropped,
-// again and again).
-func (b *Bot) badBracelet(g *Game, it *Item) bool {
-	return slices.ContainsFunc([]Effect{EffectCall, EffectLeap, EffectBlast, EffectCritTaken, EffectClumsy, EffectDrops},
-		func(e Effect) bool { return b.known(g, it, e) })
-}
-
 // blasting says whether the player wears a bracelet the bot knows to be
 // one of 爆発: it may blow up at any turn, and a shopkeeper next to it is
-// attacked then. One not cursed comes off (badBracelet), but not with an
+// attacked then. One not cursed comes off (braceletWorth), but not with an
 // enemy in sight; a cursed one stays on. The bots that wore a cursed one
 // died twice so in 2400 runs (2026-12-04): the shopkeeper they passed by
 // was angered.
@@ -243,12 +220,6 @@ func (b *Bot) keepOff(g *Game) (string, []string) {
 		return "", nil
 	}
 	return b.walk(g, func(p Point) bool { return !zone[p] })
-}
-
-// goodBracelet says whether it is a bracelet worth a second: known, and
-// none of regeneration, hunger or the bad ones.
-func (b *Bot) goodBracelet(g *Game, it *Item) bool {
-	return !b.unsure(g, it) && !b.regenBracelet(g, it) && !b.hungryBracelet(g, it) && !b.badBracelet(g, it)
 }
 
 // foodFloors is for how many floors the food lasts, the fullness and that
@@ -477,7 +448,7 @@ func (b *Bot) makeWay(g *Game) (string, []string) {
 }
 
 // cursedOn is an item equipped that the bot would take off but for its
-// curse: a bracelet it takes off (braceletOff), a weapon or a shield with
+// curse: a bracelet worth nothing (braceletWorth), a weapon or a shield with
 // a better one carried not known to be cursed (bestGear). Nil if none.
 func (b *Bot) cursedOn(g *Game) *Item {
 	for _, it := range g.Inventory {
@@ -486,7 +457,7 @@ func (b *Bot) cursedOn(g *Game) *Item {
 		}
 		switch c := it.Def.Category; c {
 		case CategoryBracelet:
-			if off, _ := b.braceletOff(g, it); off {
+			if b.braceletWorth(g, it) == worthNone {
 				return it
 			}
 		case CategoryWeapon, CategoryShield:

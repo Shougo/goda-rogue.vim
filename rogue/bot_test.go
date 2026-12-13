@@ -1335,10 +1335,12 @@ func TestBotTwoRats(t *testing.T) {
 	}
 }
 
-// TestBotTwoBracelets: the bot wears a second bracelet only when both are
-// known to be good, and not two of a kind.
+// TestBotTwoBracelets: the bot wears the bracelet worth the most now
+// (braceletWorth), a second one only when both are worth much, and not two
+// of a kind.
 func TestBotTwoBracelets(t *testing.T) {
 	g, _ := roomGame(t, 6, 3)
+	g.Depth = g.Dungeon.Floors / 2
 	b := NewBot(BotCareful, 1)
 	worn := carry(g, "kehai", 0)
 	g.equip(worn)
@@ -1347,20 +1349,37 @@ func TestBotTwoBracelets(t *testing.T) {
 		t.Errorf("two of a kind: %s %+v", a, b.plan)
 	}
 	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it == same })
-	second := carry(g, "sabiyoke", 0)
+	happy := carry(g, "shiawase", 0)
 	// (Two kinds not known: it may be either.)
-	delete(g.identified, second.Def.ID)
+	delete(g.identified, happy.Def.ID)
 	delete(g.identified, "bakuhatsu")
-	second.Known = false
+	happy.Known = false
 	if a, _ := b.equip(g); a != "" {
 		t.Errorf("an unknown one: %s %+v", a, b.plan)
 	}
-	g.identified[second.Def.ID], second.Known = true, true
-	if a, _ := b.equip(g); a != "inventory" || b.plan[0].item != second || b.plan[1].label != commandEquip {
-		t.Errorf("a known good one: %s %+v", a, b.plan)
+	g.identified[happy.Def.ID], happy.Known = true, true
+	if w := b.braceletWorth(g, happy); w != worthHigh {
+		t.Fatalf("しあわせ in the middle of the course: worth %d", w)
+	}
+	if a, _ := b.equip(g); a != "inventory" || b.plan[0].item != worn || b.plan[1].label != commandUnequip {
+		t.Errorf("a better one known, the worn one off: %s %+v", a, b.plan)
 	}
 	b.plan = nil
-	g.equip(second)
+	g.unequip(worn)
+	if a, _ := b.equip(g); a != "inventory" || b.plan[0].item != happy || b.plan[1].label != commandEquip {
+		t.Errorf("the better one on: %s %+v", a, b.plan)
+	}
+	b.plan = nil
+	g.equip(happy)
+	if a, _ := b.equip(g); a != "" {
+		t.Errorf("a low one as a second: %s %+v", a, b.plan)
+	}
+	trapper := carry(g, "wanashi", 0)
+	if a, _ := b.equip(g); a != "inventory" || b.plan[0].item != trapper || b.plan[1].label != commandEquip {
+		t.Errorf("two worth much: %s %+v", a, b.plan)
+	}
+	b.plan = nil
+	g.equip(trapper)
 	if a, _ := b.equip(g); a != "" {
 		t.Errorf("both worn: %s %+v", a, b.plan)
 	}
@@ -2336,5 +2355,50 @@ func TestUnkeep(t *testing.T) {
 	b.plan = nil
 	if a, _ := b.unkeep(g); a != "" {
 		t.Errorf("one slot left: %s %+v", a, b.plan)
+	}
+}
+
+// TestBraceletWorthWards: a bracelet of warding is worth much on a floor
+// whose monster table has what it wards off, less a few floors before,
+// little otherwise; a bracelet of strength makes the fights of the table
+// cost less.
+func TestBraceletWorthWards(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	d, err := LoadBuiltin("far")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.Dungeon = d
+	b := NewBot(BotCareful, 1)
+	ward := carry(g, "metsubushiyoke", 0)
+	first := 0
+	for f := 1; f <= d.Floors && first == 0; f++ {
+		for _, r := range d.MonsterRows {
+			if m := d.Monster(r.ID); r.First <= f && f <= r.Last && m != nil && slices.Contains(monsterWards(m), EffectNoBlind) {
+				first = f
+				break
+			}
+		}
+	}
+	if first <= nearFloors+2 {
+		t.Fatalf("first blinding monster on %dF", first)
+	}
+	for _, c := range []struct{ depth, want int }{{first, worthHigh}, {first - nearFloors, worthMid}, {first - nearFloors - 1, worthLow}} {
+		g.Depth = c.depth
+		if w := b.braceletWorth(g, ward); w != c.want {
+			t.Errorf("%dF (blinding from %dF): worth %d, want %d", c.depth, first, w, c.want)
+		}
+	}
+	g.Depth = 30
+	if none, more := tableLoss(g, braceletBoost{}), tableLoss(g, braceletBoost{strength: 3}); more >= none {
+		t.Errorf("strength +3: loss %.3f, %.3f without", more, none)
+	}
+	// Damage cut by a share: as the defense that does as much.
+	k, def := d.Rules.DefenseK, 20
+	if n := cutDefense(k, def, 0.2); math.Abs(float64(k+def)/float64(k+def+n)-0.8) > 0.01 {
+		t.Errorf("a cut of 20%%: defense +%d", n)
+	}
+	if none, cut := tableLoss(g, braceletBoost{}), tableLoss(g, braceletBoost{cut: 0.2}); cut >= none {
+		t.Errorf("damage cut 20%%: loss %.3f, %.3f without", cut, none)
 	}
 }

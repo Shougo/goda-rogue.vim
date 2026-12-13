@@ -506,29 +506,7 @@ func useless(g *Game, it *Item) bool {
 		// does.
 		return !keptMaterial(g, it) && !keptBase(g, it)
 	case CategoryBracelet:
-		// One bracelet of regeneration (known) to heal, and one other
-		// to wear the rest of the time.
-		// The one kept of two of the same use: the one worn, else the
-		// first carried.
-		regen := func(o *Item) bool { return o.Known && o.Def.Effect == EffectRegen }
-		if it.Equipped {
-			return false
-		}
-		for _, o := range g.Inventory {
-			if o == it {
-				// Nothing kept before it: only one worn would be.
-				return slices.ContainsFunc(g.Inventory, func(o *Item) bool {
-					return o != it && o.Equipped && o.Def.Category == c && regen(o) == regen(it)
-				})
-			}
-			if !o.ForSale && o.Def.Category == c && regen(o) == regen(it) && regen(it) {
-				return true
-			}
-		}
-		// On the floor: one of the same use is carried already.
-		return slices.ContainsFunc(g.Inventory, func(o *Item) bool {
-			return !o.ForSale && o.Def.Category == c && regen(o) == regen(it)
-		})
+		return uselessBracelet(g, it)
 	case CategoryPot:
 		if it.Def.Effect == EffectHealPot && g.identified[it.Def.ID] {
 			// Nothing stays in it: it is used up when it holds no more.
@@ -575,4 +553,44 @@ func tradeName(g *Game, it *Item) string {
 		return it.Def.Name + "?"
 	}
 	return it.Def.Name
+}
+
+// spareBracelets is how many bracelets not worn the bots keep, of kinds
+// apart, besides one of regeneration, to choose from as the floors change
+// what each is worth (braceletWorth). Three cost the careful bot 26 of
+// 315 clears of the cave and 9 of 48 of 果て 50F in 400 runs (2026-12-13,
+// why not known yet): one.
+const spareBracelets = 1
+
+// uselessBracelet is useless for a bracelet: one of regeneration (known)
+// is kept, to heal; a known one that is only a price (calling monsters,
+// leaping, blowing up, throwing badly) is not; of the others, one of a
+// kind, spareBracelets not worn at most, the first carried kept.
+func uselessBracelet(g *Game, it *Item) bool {
+	if it.Equipped {
+		return false
+	}
+	known := func(o *Item) bool { return o.Known || g.identified[o.Def.ID] }
+	regen := func(o *Item) bool { return known(o) && o.Def.Effect == EffectRegen }
+	if known(it) && slices.Contains([]Effect{EffectCall, EffectLeap, EffectBlast, EffectClumsy}, it.Def.Effect) {
+		return true
+	}
+	spares := 0
+	for _, o := range g.Inventory {
+		if o == it {
+			// Nothing of its kind before it.
+			return spares >= spareBracelets && !regen(it)
+		}
+		if o.ForSale || o.Def.Category != CategoryBracelet {
+			continue
+		}
+		if o.Def == it.Def && (known(it) || o.Equipped) || regen(o) && regen(it) {
+			return true
+		}
+		if !o.Equipped && !regen(o) {
+			spares++
+		}
+	}
+	// On the floor.
+	return spares >= spareBracelets && !regen(it)
 }
