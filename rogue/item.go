@@ -1075,6 +1075,9 @@ func (g *Game) useSeal(e SealEffect) {
 func (g *Game) wore(b *Item) {
 	b.used = true
 	b.paired = b.paired || len(g.bracelets()) > 1
+	if g.fired != nil {
+		g.fired[b.Def.ID]++
+	}
 	g.identify(b)
 }
 

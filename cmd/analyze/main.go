@@ -65,6 +65,7 @@ func main() {
 	goFor := flag.Bool("gofor", true, "the careful bot walks to the only enemy in sight it would beat (Bot.GoFor)")
 	trapEscape := flag.Bool("trapescape", true, "the bots step on a trap of warp or a pit found to get away from a danger (Bot.TrapEscape)")
 	lure := flag.Bool("lure", true, "the bots wearing a bracelet of the trapper lure enemies onto traps (Bot.Lure)")
+	audit := flag.Bool("audit", false, "print the audit of the design (audit.go): by floor left, the turns stayed and what the second half of the stay grew; by bracelet, the turns worn and the runs that cleared or died wearing it; the hand at death, instead of the summary")
 	cpuprofile := flag.String("cpuprofile", "", "write a CPU profile of the runs to the file, to see where the time goes (go tool pprof)")
 	flag.Parse()
 	gearAt, err := parseGear(*gear)
@@ -165,6 +166,10 @@ func main() {
 				os.Exit(1)
 			}
 			rs = append(rs, more...)
+		}
+		if *audit {
+			printAudit(os.Stdout, d, s, rs)
+			continue
 		}
 		if *synth {
 			printSynth(os.Stdout, d, rs)

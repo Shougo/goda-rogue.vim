@@ -4,6 +4,7 @@ package rogue
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 	"time"
 )
@@ -59,6 +60,34 @@ type BotRun struct {
 	Risk, FightRisk float64
 	// Hands are the fights with a danger, with Bot.Hands (bot_hands.go).
 	Hands []HandFight
+	// EndHand is the cards carried at the end (handCards), EndPotHeals
+	// the room left in the pots of healing then, and EndBracelets the
+	// kinds of the bracelets worn (Shougo 2026-12-13, the audit of the
+	// design: what the hand lacked at death).
+	EndHand      []DeckCard
+	EndPotHeals  int
+	EndBracelets []string
+	// EndEmpty are the kinds of the staffs carried at the end that are
+	// empty, known or not (their cards in EndHand count a use or more
+	// still): the audit asks what the hand held, not what the bot knew.
+	EndEmpty []string
+}
+
+// BotSnap is the player at a moment of a floor: what a hand is scored
+// with (DeckHand), and the turn.
+type BotSnap struct {
+	Turn, Level, MaxHP, Attack, Defense int
+	Hand                                []DeckCard
+	Regen                               float64
+}
+
+// snapEvery is how many turns apart the bots' runs note the player on a
+// floor (BotFloor.Mid).
+const snapEvery = 20
+
+// snap is the player of g now, its hand by b.
+func (b *Bot) snap(g *Game) BotSnap {
+	return BotSnap{Turn: g.Turn, Level: g.PlayerLevel, MaxHP: g.MaxHP, Attack: g.Attack(), Defense: g.Defense(), Hand: b.handCards(g), Regen: g.regenRate()}
 }
 
 // BotFloor is a floor of a bot's run: on arriving (the turn, HP, level,
@@ -116,6 +145,18 @@ type BotFloor struct {
 	// shows it (the bracelet, curses and the like counted as in Strength).
 	MaxStrength    int
 	Food, FoodFull int
+	// Kills are the monsters killed on the floor. Mid is the player at
+	// about half the turns spent on it (the note of every snapEvery turns
+	// nearest), nil on the last floor (Shougo 2026-12-13: does the deck
+	// grow while the player stays, not going deeper?). Worn are, by kind,
+	// the turns a bracelet was worn on it, Fired the times it had its
+	// effect, and Had those that had it on the floor (as they crack:
+	// wearAndTear).
+	Kills int
+	Mid   *BotSnap
+	Worn  map[string]int
+	Fired map[string]int
+	Had   map[string]bool
 }
 
 // GearWorn is a weapon or a shield worn: its kind, the strength of its
@@ -180,6 +221,7 @@ func newBotFloor(g *Game) BotFloor {
 		Level: g.PlayerLevel, Attack: g.Attack(), Defense: g.Defense(),
 		Picked: map[Category]int{}, Used: map[Category]int{},
 		Shield: shieldUpgrade(g),
+		Worn:   map[string]int{}, Fired: map[string]int{}, Had: map[string]bool{},
 	}
 }
 
@@ -269,6 +311,7 @@ const unfairTurns = 10
 // PlayBot plays a run of d with seed by b, up to maxActions actions.
 func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	g := NewGame(d, seed)
+	g.fired = map[string]int{}
 	r := BotRun{Seed: seed, Style: b.Style, Picked: map[Category]int{}, Used: map[Category]int{}}
 	b.upgradeGear(g)
 	b.wearUnknown(g)
@@ -286,8 +329,17 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 		writeEvents(b.Replay, g.publicEvents(g.takeEvents()))
 	}
 	r.Floors = append(r.Floors, b.arriving(g))
+	// The notes of the player on the floor, every snapEvery turns (Mid).
+	snaps := []BotSnap{b.snap(g)}
 	for r.Actions < maxActions && g.Over == "" {
-		hp, depth, pots := g.HP, g.Depth, potHeals(g)
+		hp, depth, pots, turn := g.HP, g.Depth, potHeals(g), g.Turn
+		worn := g.bracelets()
+		fired := maps.Clone(g.fired)
+		for _, it := range worn {
+			if it.used {
+				r.Floors[len(r.Floors)-1].Had[it.Def.ID] = true
+			}
+		}
 		items, seen, full, fullness := g.Items, g.Seen, len(g.Inventory) >= g.Dungeon.Rules.Capacity, g.Fullness
 		w, h := g.Level.W, g.Level.H
 		b.potProbed, b.traded = nil, nil
@@ -378,9 +430,30 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 				}
 			}
 		}
+		fl := &r.Floors[len(r.Floors)-1]
+		for _, it := range worn {
+			fl.Worn[it.Def.ID] += g.Turn - turn
+		}
+		for id, n := range g.fired {
+			if n > fired[id] {
+				fl.Fired[id] += n - fired[id]
+			}
+		}
 		if g.Depth != depth && g.Over == "" {
+			// The note nearest half the turns on the floor left.
+			mid := (fl.Turn + g.Turn) / 2
+			best := snaps[0]
+			for _, s := range snaps[1:] {
+				if abs(s.Turn-mid) < abs(best.Turn-mid) {
+					best = s
+				}
+			}
+			fl.Mid = &best
 			b.upgradeGear(g)
 			r.Floors = append(r.Floors, b.arriving(g))
+			snaps = append(snaps[:0], b.snap(g))
+		} else if g.Over == "" && g.Turn >= snaps[len(snaps)-1].Turn+snapEvery {
+			snaps = append(snaps, b.snap(g))
 		}
 		if g.Over != "" && !g.Cleared && (cause(g) == "monster" || cause(g) == "trap") {
 			arrived := r.Floors[len(r.Floors)-1].Turn
@@ -411,6 +484,15 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 		}
 	}
 	r.HealsLeft += potHeals(g)
+	r.EndHand, r.EndPotHeals = b.handCards(g), potHeals(g)
+	for _, it := range g.bracelets() {
+		r.EndBracelets = append(r.EndBracelets, it.Def.ID)
+	}
+	for _, it := range g.Inventory {
+		if !it.ForSale && it.Def.Category == CategoryStaff && it.Charges <= 0 {
+			r.EndEmpty = append(r.EndEmpty, it.Def.ID)
+		}
+	}
 	return r, nil
 }
 
@@ -492,6 +574,9 @@ func (r *BotRun) count(d *Dungeon, events []string) {
 			}
 		case len(f) == 2 && f[0] == "kill":
 			r.Kills++
+			if n := len(r.Floors); n > 0 {
+				r.Floors[n-1].Kills++
+			}
 		case len(f) >= 3 && f[0] == "hurt":
 			// The damage the player took ("hurt 3 nezumi1").
 			var n int

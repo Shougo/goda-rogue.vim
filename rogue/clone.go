@@ -60,6 +60,7 @@ func (g *Game) Clone() *Game {
 	c.events = slices.Clone(g.events)
 	c.identified = maps.Clone(g.identified)
 	c.fakeNames = maps.Clone(g.fakeNames)
+	c.fired = maps.Clone(g.fired)
 	c.met = maps.Clone(g.met)
 	c.priced = maps.Clone(g.priced)
 	c.glinted = maps.Clone(g.glinted)

@@ -103,6 +103,21 @@ func TestPlayBot(t *testing.T) {
 	if total := sumCounts(a.Picked); picked != total || total == 0 {
 		t.Errorf("picked %d on the floors, %d in all", picked, total)
 	}
+	// The kills by floor add up; every floor left has its middle, within
+	// its turns (the audit, analyze -audit).
+	kills := 0
+	for i, f := range a.Floors {
+		kills += f.Kills
+		if i+1 == len(a.Floors) {
+			continue
+		}
+		if m := f.Mid; m == nil || m.Turn < f.Turn || m.Turn > a.Floors[i+1].Turn {
+			t.Errorf("floor %d (turn %d to %d): middle %+v", f.Depth, f.Turn, a.Floors[i+1].Turn, f.Mid)
+		}
+	}
+	if kills != a.Kills {
+		t.Errorf("killed %d on the floors, %d in all", kills, a.Kills)
+	}
 	// Too few actions: unfinished.
 	c, err := PlayBot(d, "same", NewBot(BotReckless, 7), 10)
 	if err != nil {

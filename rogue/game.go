@@ -144,6 +144,10 @@ type Game struct {
 	// names of the others, for this run.
 	identified map[string]bool
 	fakeNames  map[string]string
+	// fired counts, by kind, the times a bracelet worn had its effect
+	// (wore), when not nil: for the runs of the bots (PlayBot; Shougo
+	// 2026-12-13, the audit of the bracelets).
+	fired map[string]int
 	// met are the kinds whose fake names the player carried; priced
 	// those whose prices it saw in a shop (catalog.go).
 	met, priced map[string]bool
