@@ -126,8 +126,10 @@ type Bot struct {
 	// ProbePots costs by the arrows (analyze -noarrowfuel).
 	NoArrowFuel bool
 	// The room of the inventory (Shougo 2026-12-13: each measured apart,
-	// 400 runs): NoMaterials keeps no weapon nor shield as a material to
-	// merge (keptMaterial) without a pot of synthesis carried (H1);
+	// 400 runs): NoMaterials, set by NewBot, keeps no weapon nor shield as
+	// a material to merge (keptMaterial) without a pot of synthesis
+	// carried (H1; 1200 runs: far 50F 161 -> 196 cleared, cave 908 ->
+	// 952, 2026-12-14);
 	// StoreMore keeps in pots (store) also the materials and the cards
 	// known that answer no fight by the rates of the deck (wards), never
 	// those that do (H3); MoneyBack has the money a pot is tried with go
@@ -310,7 +312,7 @@ type botStep struct {
 func NewBot(style BotStyle, seed uint64) *Bot {
 	return &Bot{Style: style, LookAhead: true, rng: rand.New(rand.NewPCG(seed, 0x60da)), risks: map[riskKey]bool{}, worst: map[worstKey]int{},
 		floorDangers: map[floorDangerKey]float64{}, leasts: map[*Item]*Item{},
-		kinds: map[*ItemDef]kindCount{}, ProbePots: true, SkipPots: defaultSkipPots, QuickDown: quickDown,
+		kinds: map[*ItemDef]kindCount{}, ProbePots: true, NoMaterials: true, SkipPots: defaultSkipPots, QuickDown: quickDown,
 		ReadAnywhere: true, DrinkAt: drinkAt, GoFor: true, TrapEscape: true, Lure: true}
 }
 
