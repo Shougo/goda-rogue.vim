@@ -729,7 +729,10 @@ func TestGogoFar(t *testing.T) {
 	for f := 58; f <= 60; f++ {
 		defs, _ := far.FloorKinds(f)
 		for _, def := range defs {
-			want[def.ID] = true
+			// (Not the monsters of 腕輪劣化: 果て only, weights.txt.)
+			if !strings.HasPrefix(def.ID, "kudaki") {
+				want[def.ID] = true
+			}
 		}
 	}
 	got := map[string]bool{}

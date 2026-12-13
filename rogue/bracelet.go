@@ -265,3 +265,32 @@ func (g *Game) buyPrice(it *Item) int {
 	}
 	return n
 }
+
+// crackBy is the monster m cracking a bracelet the player wears, by its
+// ability of states (afflictCrack; Shougo 2026-12-13): one of those worn
+// at random gets a crack at once, and one with all its cracks
+// (ひびの段階) breaks, as wearAndTear does. With no bracelet worn, it
+// fails (its action spent).
+func (g *Game) crackBy(m *Monster) {
+	bs := g.bracelets()
+	if len(bs) == 0 {
+		g.sayf("%sは腕輪を傷めようとした。しかし何も起こらなかった。", m.Name)
+		return
+	}
+	b := bs[g.rng.IntN(len(bs))]
+	g.sayf("%sは腕輪を傷めつけた！", m.Name)
+	g.event("cracked %s", m.Def.ID)
+	switch {
+	case b.Cracks >= g.Dungeon.Rules.CrackStages:
+		g.lose(b)
+		g.sayf("%sが壊れた。", g.Name(b))
+		// (Off a bracelet of 水渡り over water, the player falls in.)
+		g.overboard()
+	case b.Cracks == 0:
+		b.Cracks++
+		g.sayf("%sにひびが入った。", g.Name(b))
+	default:
+		b.Cracks++
+		g.sayf("%sのひびが広がった。", g.Name(b))
+	}
+}

@@ -57,3 +57,7 @@
 腕輪	mamonoyobi	0
 腕輪	tsuukon	0
 草	ishukushoutane	0
+# No monsters of 腕輪劣化 (Shougo 2026-12-13: 果て only).
+敵	kudaki1	0
+敵	kudaki2	0
+敵	kudaki3	0

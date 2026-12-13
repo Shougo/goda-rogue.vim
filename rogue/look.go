@@ -420,6 +420,9 @@ func (g *Game) abilityText(a Ability) string {
 		case v[1] >= 2:
 			where = trf("%dマス以内で見えていると", v[1])
 		}
+		if v[2] == afflictCrack {
+			return trf("%s%d%%で、装備している腕輪にひびを1段階入れる（2つならどちらか。ひびが多すぎると壊れる。腕輪がないと失敗する）", where, v[0])
+		}
 		if v[2] == afflictMute {
 			return trf("%s%d%%で、口を封じる（その階のあいだ）", where, v[0])
 		}

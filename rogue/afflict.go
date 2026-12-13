@@ -20,6 +20,9 @@ const (
 	// afflictMute seals the mouth of the player for the floor (口封じ;
 	// the turns are not used).
 	afflictMute = 4
+	// afflictCrack cracks a bracelet the player wears (腕輪劣化, Shougo
+	// 2026-12-13; the turns are not used): crackBy.
+	afflictCrack = 5
 )
 
 // weakShare is the share of the damage the player deals less when
@@ -145,6 +148,8 @@ func (g *Game) afflictBy(m *Monster, a Ability) bool {
 	turns := a.Values[3]
 	g.event("afflicted %s", m.Def.ID)
 	switch a.Values[2] {
+	case afflictCrack:
+		g.crackBy(m)
 	case afflictMute:
 		g.sayf("%sは口をふさいできた！", m.Name)
 		g.afflict(MagicSeal)

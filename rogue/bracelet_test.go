@@ -708,3 +708,56 @@ func TestSenseStairs(t *testing.T) {
 		t.Errorf("stairs at %v: seen %v, used %v, unknown %v", g.Stairs, g.IsSeen(g.Stairs), b.used, g.unknown(b))
 	}
 }
+
+// TestCrackBy: a monster of 腕輪劣化 cracks a bracelet worn at once, one
+// of two at random, breaks one with all its cracks, and fails with none
+// worn; its reach is that of the states (afflictReaches).
+func TestCrackBy(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	g.Player = Point{r.X, r.Y}
+	g.HP, g.MaxHP = 999, 999
+	near := place(g, kind("sennin1"), g.Player.Add(Point{1, 0}))
+	crack := Ability{Name: AbilityAfflict, Values: []int{100, 0, afflictCrack, 1}}
+
+	if !g.afflictBy(near, crack) || !strings.Contains(g.Message, "何も起こらなかった") {
+		t.Fatalf("no bracelet: %q", g.Message)
+	}
+	b := wear(g, "chikara")
+	for want := 1; want <= g.Dungeon.Rules.CrackStages; want++ {
+		g.afflictBy(near, crack)
+		if b.Cracks != want {
+			t.Fatalf("cracks %d, want %d", b.Cracks, want)
+		}
+	}
+	g.afflictBy(near, crack)
+	if slices.Contains(g.Inventory, b) {
+		t.Fatal("not broken past the stages")
+	}
+
+	// Two worn: either may crack.
+	one, two := carry(g, "kehai", 0), carry(g, "kaidan", 0)
+	one.Equipped, two.Equipped = true, true
+	for range 40 {
+		g.afflictBy(near, crack)
+		if one.Cracks > 0 && two.Cracks > 0 {
+			break
+		}
+		if !slices.Contains(g.Inventory, one) || !slices.Contains(g.Inventory, two) {
+			t.Fatal("broken before the other cracked")
+		}
+	}
+	if one.Cracks == 0 || two.Cracks == 0 {
+		t.Errorf("not at random: cracks %d and %d", one.Cracks, two.Cracks)
+	}
+
+	// Rank 3 reaches 3 tiles it sees, not 4.
+	g.Monsters = nil
+	far3 := place(g, kind("sennin1"), g.Player.Add(Point{3, 0}))
+	if !g.afflictReaches(far3, Ability{Name: AbilityAfflict, Values: []int{30, 3, afflictCrack, 1}}) {
+		t.Error("rank 3 does not reach 3 tiles")
+	}
+	far3.Pos = g.Player.Add(Point{4, 0})
+	if g.afflictReaches(far3, Ability{Name: AbilityAfflict, Values: []int{30, 3, afflictCrack, 1}}) {
+		t.Error("rank 3 reaches 4 tiles")
+	}
+}

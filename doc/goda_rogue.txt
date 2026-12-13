@@ -1530,7 +1530,12 @@ The built-in dungeons:
 				             at random, 30%, longer by T if
 				             down already, until the next
 				             floor; 4: its mouth sealed for
-				             the floor, T unused): next to
+				             the floor, T unused; 5: a
+				             bracelet worn, one of two at
+				             random, cracked once at once,
+				             broken past ひびの段階,
+				             failing with none worn, T
+				             unused): next to
 				             it instead of a blow, or with S
 				             1 from anywhere it sees the
 				             player, with S 2 or more from
