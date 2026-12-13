@@ -160,7 +160,9 @@ const goForReach = 10
 // player of issue #6 did (66 times in the run; thieves the most): not to
 // one that does not come (chase), flees, or is a shopkeeper; the
 // careful bot, with GoFor. Careful, 1200 runs: cave 928 -> 956 cleared,
-// far 50F 118 -> 115.
+// far 50F 118 -> 115. One bound (かなしばり, until struck) does not come:
+// the bot walks up to it from two tiles too, or it would step to it and
+// away again, exploring, as long as it stays bound.
 func (b *Bot) goForFoe(g *Game) (string, []string) {
 	if !b.GoFor || b.Style != BotCareful {
 		return "", nil
@@ -171,7 +173,11 @@ func (b *Bot) goForFoe(g *Game) (string, []string) {
 	}
 	m := ms[0]
 	_, flees := m.ability(AbilityFlee)
-	if m.Dozing || m.Keeper || flees || m.Fled || strikesFromAfar(m) || m.still() || chebyshev(m.Pos, g.Player) < 3 || b.dangerous(g, ms) {
+	near := 3
+	if m.Bound > 0 {
+		near = 2
+	}
+	if m.Dozing || m.Keeper || flees || m.Fled || strikesFromAfar(m) || m.still() || chebyshev(m.Pos, g.Player) < near || b.dangerous(g, ms) {
 		return "", nil
 	}
 	next := func(p Point) bool { return chebyshev(p, m.Pos) == 1 && g.clearFrom(p, m.Pos.Sub(p)) }
