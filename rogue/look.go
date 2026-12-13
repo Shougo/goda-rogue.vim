@@ -205,7 +205,9 @@ func (g *Game) monsterLines(m *Monster) []string {
 		// not, as it seemed).
 		// (Its HP now too: what the player could count from the blows,
 		// told. Shougo 2026-12-07.)
-		if m.Spawned {
+		if m.Spawned && m.Called {
+			msg += trf("  HP %d/%d  攻撃 %d  防御 %d  経験値 0（呼ばれて湧いた）", m.HP, m.MaxHP, m.Attack, m.Defense)
+		} else if m.Spawned {
 			msg += trf("  HP %d/%d  攻撃 %d  防御 %d  経験値 0（後から湧いた）", m.HP, m.MaxHP, m.Attack, m.Defense)
 		} else {
 			msg += trf("  HP %d/%d  攻撃 %d  防御 %d  経験値 %d", m.HP, m.MaxHP, m.Attack, m.Defense, m.EXP)

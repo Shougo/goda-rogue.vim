@@ -1396,7 +1396,8 @@ func (g *Game) linger() {
 		if a, ok := mimicOf(def); ok {
 			g.spawnHidden(def, a)
 		} else {
-			g.spawn(def)
+			// (Called by 魔物呼び: the spawn comes twice as often.)
+			g.spawn(def, g.wears(EffectCall))
 		}
 	}
 	if g.Wind >= len(r.WindTurns) || g.FloorTurns < r.WindTurns[g.Wind] {
@@ -1416,7 +1417,7 @@ func (g *Game) linger() {
 		// A monster ranks above the floor's.
 		rank := d.Monster(pick(g.rng, d.MonsterRows, g.monsterFloor())).Rank + r.StrongerBy
 		kinds := d.ofRank(min(rank, maxRank))
-		if m := g.spawn(kinds[g.rng.IntN(len(kinds))]); m != nil {
+		if m := g.spawn(kinds[g.rng.IntN(len(kinds))], false); m != nil {
 			m.Hunter = true
 		}
 	case 3:
@@ -1427,18 +1428,19 @@ func (g *Game) linger() {
 }
 
 // spawn puts a new monster of the kind def on a free tile out of the
-// player's sight, and returns it (nil if there is no room).
-func (g *Game) spawn(def *MonsterDef) *Monster {
+// player's sight, and returns it (nil if there is no room); called says
+// that a bracelet of 魔物呼び called it (Monster.Called).
+func (g *Game) spawn(def *MonsterDef, called bool) *Monster {
 	p, ok := g.find(g.wanderTarget, needNoCreature|needUnseen)
 	if !ok {
 		return nil
 	}
 	m := g.deepen(newMonster(def))
 	m.Pos = p
-	m.Spawned = true
+	m.Spawned, m.Called = true, called
 	g.Monsters = append(g.Monsters, m)
 	for _, f := range g.pack(m) {
-		f.Spawned = true
+		f.Spawned, f.Called = true, m.Called
 	}
 	return m
 }

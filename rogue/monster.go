@@ -72,6 +72,10 @@ type Monster struct {
 	// Spawned monsters came after the floor began: they give no rewards,
 	// so that lingering to fight them is not worth it.
 	Spawned bool
+	// Called says that it was spawned while the player wore a bracelet
+	// of 魔物呼び: it drops items as any other, but gives no EXP either
+	// (Shougo 2026-12-13).
+	Called bool
 	// House says whether it was put in a monster house.
 	House bool
 	// Keeper says whether it is a shopkeeper, Angry whether it fights the
@@ -802,13 +806,17 @@ func (g *Game) kill(m, by *Monster, byPlayer, shown bool) {
 }
 
 // defeated is an enemy defeated by the player or an ally: its EXP goes,
-// whole, to the player and to every ally. Spawned monsters give nothing.
+// whole, to the player and to every ally. Spawned monsters give nothing,
+// but those called by 魔物呼び drop items.
 func (g *Game) defeated(m *Monster) {
 	g.Kills++
 	g.event("kill %s", m.Def.ID)
 	// A thief drops what it stole instead (even one spawned).
 	stole := len(m.stolen) > 0
 	g.dropStolen(m)
+	if m.Called && !stole {
+		g.dropFrom(m)
+	}
 	if m.Spawned || m.EXP == 0 {
 		return
 	}
@@ -890,8 +898,9 @@ func (g *Game) remove(m *Monster) {
 }
 
 // leakChance is the chance (%) a turn that a bracelet of drops (垂れ流し)
-// lets an item of the player fall at its feet (Shougo: 10%, one item).
-const leakChance = 10
+// lets an item of the player fall at its feet (Shougo: 10%, one item;
+// 5% from 2026-12-13, for the bracelet to be of use).
+const leakChance = 5
 
 // leak is the player, wearing a bracelet of drops, letting an item fall
 // at its feet now and then: one carried, not equipped nor for sale.
