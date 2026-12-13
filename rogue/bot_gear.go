@@ -462,7 +462,9 @@ func (b *Bot) cursedOn(g *Game) *Item {
 		}
 		switch c := it.Def.Category; c {
 		case CategoryBracelet:
-			if b.braceletWorth(g, it) == worthNone {
+			// (Little worth too: one tried on, not known, holds the
+			// slot.)
+			if b.braceletWorth(g, it) <= worthLow {
 				return it
 			}
 		case CategoryWeapon, CategoryShield:
@@ -543,7 +545,11 @@ func (b *Bot) toShop(g *Game) (string, []string) {
 	if g.Shop == nil || !g.keepersCalm() || b.dangerous(g, b.threats(g)) || b.blasting(g) {
 		return "", nil
 	}
-	if carried(g, func(it *Item) bool { return b.unsure(g, it) && !g.priced[it.Def.ID] && sellPrice(it) > 0 }) == nil {
+	// (Or a bracelet not known whose curse its price would tell: tryOn.)
+	if carried(g, func(it *Item) bool {
+		return sellPrice(it) > 0 && !it.ForSale && (b.unsure(g, it) && !g.priced[it.Def.ID] ||
+			it.Def.Category == CategoryBracelet && !it.Known && !g.identified[it.Def.ID] && !it.curseTold())
+	}) == nil {
 		return "", nil
 	}
 	shop := func(p Point) bool { return g.inShop(p) && g.IsSeen(p) }
@@ -732,19 +738,18 @@ func (b *Bot) tryOn(g *Game, bs []*Item, worth map[*Item]int) (string, []string,
 			return "", nil, true
 		}
 	}
+	// Only one known not to be cursed (a shop's price told it: meet), or
+	// with a way to lift a curse known (canUncurse), as the player of
+	// issue #6 carried one: tried with none, the bots wore cursed ones a
+	// third longer, and cleared 293 of 400 runs of the cave, not 309
+	// (2026-12-14).
+	uncurse := b.canUncurse(g)
 	next := carried(g, func(it *Item) bool {
 		_, tried := b.triedOn[it]
 		// (Not one its price tells is bad: braceletWorth.)
 		return it.Def.Category == CategoryBracelet && !it.Equipped && !it.ForSale && !tried && unknown(it) && !it.curseKnown() &&
-			worth[it] != worthNone
+			worth[it] != worthNone && (uncurse || it.curseTold())
 	})
-	// Only with a way to lift a curse known (a scroll of おはらい, a pot
-	// of 解呪), as the player of issue #6 carried one: tried with none,
-	// the bots wore cursed ones a third longer, and cleared 293 of 400
-	// runs of the cave, not 309 (2026-12-14).
-	if carried(g, func(it *Item) bool { return b.known(g, it, EffectUncurse) || b.known(g, it, EffectClearPot) }) == nil {
-		return "", nil, false
-	}
 	if next == nil || slices.ContainsFunc(bs, func(it *Item) bool { return worth[it] >= worthTop }) {
 		return "", nil, false
 	}
@@ -761,4 +766,15 @@ func (b *Bot) tryOn(g *Game, bs []*Item, worth map[*Item]int) (string, []string,
 	b.triedOn[next] = g.Turn
 	a, args := b.use(next, commandEquip)
 	return a, args, true
+}
+
+// canUncurse says whether the bot knows a way to be rid of a cursed
+// bracelet put on (tryOn; Shougo 2026-12-14): a scroll of おはらい or a
+// pot of 解呪 carried, or a trap of 装備外し found on the floor
+// (stripTrap).
+func (b *Bot) canUncurse(g *Game) bool {
+	if carried(g, func(it *Item) bool { return b.known(g, it, EffectUncurse) || b.known(g, it, EffectClearPot) }) != nil {
+		return true
+	}
+	return slices.ContainsFunc(g.Traps, func(t *Trap) bool { return t.Found && t.Def.Effect == TrapStrip })
 }

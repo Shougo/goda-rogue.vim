@@ -2475,6 +2475,13 @@ func TestBotTryOn(t *testing.T) {
 		t.Fatalf("no way to lift a curse: %+v", b.plan)
 	}
 	b.plan = nil
+	// (Known not cursed: tried with no way.)
+	unknown.CurseTold = true
+	if a, _ := b.equip(g); a != "inventory" {
+		t.Errorf("known not cursed: %s %+v", a, b.plan)
+	}
+	b.plan = nil
+	unknown.CurseTold = false
 	carry(g, "oharai", 0)
 	delete(g.identified, unknown.Def.ID)
 	unknown.Known = false
@@ -2532,5 +2539,29 @@ func TestBraceletPriced(t *testing.T) {
 	g.priced[sense.Def.ID] = true
 	if w := b.braceletWorth(g, sense); w < worthHigh {
 		t.Errorf("priced among the sensing: %d", w)
+	}
+}
+
+// TestCanUncurse: the ways the bot knows to be rid of a cursed bracelet
+// tried on: a scroll of おはらい, or a trap of 装備外し found.
+func TestCanUncurse(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	b := NewBot(BotCareful, 1)
+	if b.canUncurse(g) {
+		t.Fatal("none")
+	}
+	tr := &Trap{Def: g.Dungeon.Trap("sougihazushi"), Pos: Point{r.X + 4, r.Y + 1}}
+	g.Traps = append(g.Traps, tr)
+	if b.canUncurse(g) {
+		t.Error("a trap not found")
+	}
+	tr.Found = true
+	if !b.canUncurse(g) {
+		t.Error("a trap found")
+	}
+	g.Traps = nil
+	carry(g, "oharai", 0)
+	if !b.canUncurse(g) {
+		t.Error("a scroll")
 	}
 }
