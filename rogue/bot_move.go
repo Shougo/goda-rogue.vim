@@ -424,6 +424,9 @@ func keepersSpot(g *Game, p Point) bool {
 // may lead somewhere (promising); with no such tile and no way to the
 // stairs yet, to any.
 func (b *Bot) explore(g *Game) (string, []string) {
+	if action, args := b.senseItems(g); action != "" {
+		return action, args
+	}
 	if action, args := b.approach(g, func(p Point) bool { return b.unexplored(g, p) }); action != "" {
 		return action, args
 	}
@@ -634,7 +637,7 @@ func (b *Bot) lines(g *Game) map[Point]bool {
 	if b.deciding && b.hasLines {
 		return b.enemyLines
 	}
-	lines := reachLines(g)
+	lines := b.senseLines(g, reachLines(g))
 	if b.passBy == g.Level {
 		for p := range b.keepersNear(g) {
 			lines = addLine(lines, p)

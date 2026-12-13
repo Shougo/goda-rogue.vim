@@ -85,9 +85,11 @@ const regenFrom = 9
 // much (two crack twice as fast), none worth nothing. A bracelet of
 // regeneration also comes on to heal, as a player puts one on to rest
 // (Shougo): with the HP below regenFrom tenths and food enough, and off
-// at full HP. Not with an enemy in sight: a swap costs a turn.
+// at full HP. Not with an enemy awake in sight: a swap costs a turn
+// (with those asleep of a monster house, the arrows' bracelets come on).
 func (b *Bot) bracelet(g *Game, worn *Item) (string, []string) {
-	if (worn != nil && worn.Cursed) || len(g.visibleEnemies()) > 0 || g.Level.At(g.Player) == TileRock ||
+	if (worn != nil && worn.Cursed) || slices.ContainsFunc(g.visibleEnemies(), func(m *Monster) bool { return !m.asleep() }) ||
+		g.Level.At(g.Player) == TileRock ||
 		g.Level.At(g.Player) == TileWater {
 		// (In the rock, the bracelet of 壁抜け off, there is no way out;
 		// on the water, that of 水渡り off, the player falls in.)

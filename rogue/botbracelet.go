@@ -95,7 +95,27 @@ func (b *Bot) braceletWorth(g *Game, it *Item) int {
 	case EffectSureThrow:
 		return throwWorth(g, false)
 	case EffectPierce, EffectShooter:
-		return throwWorth(g, true)
+		// The more arrows, the more; in a monster house, above all.
+		w := throwWorth(g, true)
+		if inHouse(g) && w >= worthMid {
+			w = worthTop
+		}
+		return w
+	case EffectSenseStairs, EffectSenseEnemy:
+		// Always among the best, the more the stronger the enemies are
+		// than the player (the stairs within reach are seen: senseStairs;
+		// the bot walks round the enemies sensed: senseLines).
+		if tableLoss(g, braceletBoost{}) >= strongLoss {
+			return worthTop
+		}
+		return worthHigh
+	case EffectSenseItem:
+		// About half of 気配察知: the bot explores toward the items it
+		// senses (senseItems).
+		if tableLoss(g, braceletBoost{}) >= strongLoss {
+			return worthHigh
+		}
+		return worthMid
 	case EffectCritTaken:
 		// With a shield of 防恨 only: the critical blows of the enemies
 		// (1.5 times) do less than their others then, a guard against
@@ -125,11 +145,17 @@ func (b *Bot) braceletWorth(g *Game, it *Item) int {
 			return worthMid
 		}
 		return worthNone
-	case EffectCall, EffectLeap, EffectBlast, EffectClumsy:
+	case EffectClumsy:
+		// Only with a trap found near, and something to throw at an
+		// enemy on it (clumsyThrow).
+		if nearLureTrap(g) && junkToThrow(g) != nil {
+			return worthMid
+		}
+		return worthNone
+	case EffectCall, EffectLeap, EffectBlast:
 		return worthNone
 	}
-	// The sense of enemies, items and stairs, 忍び足: the
-	// bot has no moves for them yet.
+	// 忍び足: the bot has no moves for it yet.
 	return worthLow
 }
 
@@ -397,3 +423,122 @@ func fightWorth(g *Game, x braceletBoost) int {
 	}
 	return worthLow
 }
+
+// inHouse says whether the player is in the monster house of the floor,
+// found.
+func inHouse(g *Game) bool {
+	return g.House >= 0 && g.Level.RoomAt(g.Player) == g.House
+}
+
+// clumsyReach is how far from the player a trap found makes a bracelet of
+// 投げ下手 worth wearing.
+const clumsyReach = 4
+
+// nearLureTrap says whether a trap found that does something to a
+// monster (lureTraps) is within clumsyReach of the player.
+func nearLureTrap(g *Game) bool {
+	for _, t := range g.Traps {
+		if t.Found && lureTraps[t.Def.Effect] && chebyshev(t.Pos, g.Player) <= clumsyReach {
+			return true
+		}
+	}
+	return false
+}
+
+// junkToThrow is an item carried of no use to the bot, to throw.
+func junkToThrow(g *Game) *Item {
+	return carried(g, func(it *Item) bool {
+		return !it.Equipped && !it.ForSale && it.Def.Category != CategoryPot && useless(g, it)
+	})
+}
+
+// clumsyThrow throws, wearing a bracelet of 投げ下手 (what is thrown
+// misses and falls at the feet of the monster aimed at, setting off the
+// trap it stands on), an item of no use at an enemy on a trap found that
+// does something to it (lureTraps), the first creature on its line.
+func (b *Bot) clumsyThrow(g *Game) (string, []string) {
+	if !g.wears(EffectClumsy) {
+		return "", nil
+	}
+	junk := junkToThrow(g)
+	if junk == nil {
+		return "", nil
+	}
+	for _, m := range g.visibleEnemies() {
+		t := g.foundTrapAt(m.Pos)
+		if m.Keeper || t == nil || !lureTraps[t.Def.Effect] {
+			continue
+		}
+		d, ok := Point{}, false
+		if chebyshev(m.Pos, g.Player) == 1 {
+			d, ok = m.Pos.Sub(g.Player), g.clearFrom(g.Player, m.Pos.Sub(g.Player))
+		} else {
+			var n int
+			d, n, ok = g.lineTo(g.Player, m.Pos, throwRange)
+			for i, p := 1, g.Player; ok && i < n; i++ {
+				p = p.Add(d)
+				ok = g.MonsterAt(p) == nil
+			}
+		}
+		if !ok {
+			continue
+		}
+		if name := directionName(d); g.Facing != name {
+			return "turn", []string{name}
+		}
+		return b.use(junk, commandThrow)
+	}
+	return "", nil
+}
+
+// senseReach is how near to an enemy sensed, dangerous, the bot does not
+// walk (senseLines), round it if it can.
+const senseReach = 2
+
+// senseLines are, wearing a bracelet of 気配察知, the tiles near the
+// enemies sensed out of sight, awake and dangerous to the player one on
+// one: the bot walks round them (lines), as a player who sees them on the
+// map does (Shougo 2026-12-13).
+func (b *Bot) senseLines(g *Game, lines map[Point]bool) map[Point]bool {
+	if !g.wears(EffectSenseEnemy) {
+		return lines
+	}
+	for _, m := range g.Monsters {
+		if !m.hostile() || m.asleep() || g.Visible(m.Pos) || !g.sensesMonster(m.Pos) || g.hidden(m) ||
+			!b.dangerous(g, []*Monster{m}) {
+			continue
+		}
+		for y := -senseReach; y <= senseReach; y++ {
+			for x := -senseReach; x <= senseReach; x++ {
+				lines = addLine(lines, m.Pos.Add(Point{x, y}))
+			}
+		}
+	}
+	return lines
+}
+
+// senseItems explores, wearing a bracelet of 道具感知, toward the nearest
+// item sensed out of sight that the bot would take: to a tile to explore
+// from near it (senseItemNear).
+func (b *Bot) senseItems(g *Game) (string, []string) {
+	if !g.wears(EffectSenseItem) || g.Blind > 0 {
+		return "", nil
+	}
+	var near *Item
+	for _, it := range g.Items {
+		if g.IsSeen(it.Pos) || it.ForSale || useless(g, it) {
+			continue
+		}
+		if near == nil || chebyshev(it.Pos, g.Player) < chebyshev(near.Pos, g.Player) {
+			near = it
+		}
+	}
+	if near == nil {
+		return "", nil
+	}
+	return b.approach(g, func(p Point) bool { return b.unexplored(g, p) && chebyshev(p, near.Pos) <= senseItemNear })
+}
+
+// senseItemNear is how near to an item sensed a tile to explore from
+// leads the bot (senseItems).
+const senseItemNear = 6

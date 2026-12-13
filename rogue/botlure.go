@@ -26,6 +26,9 @@ const lureReach = 6
 // them (some 900 by all, the bracelet worn); 1200 runs, cleared: cave
 // 934 -> 941, far 50F 123 -> 125.
 func (b *Bot) lure(g *Game) (string, []string) {
+	if action, args := b.clumsyThrow(g); action != "" {
+		return action, args
+	}
 	if !b.Lure || !g.wears(EffectTrapper) || len(g.Traps) == 0 {
 		return "", nil
 	}

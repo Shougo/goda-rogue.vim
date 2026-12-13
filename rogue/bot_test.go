@@ -1178,7 +1178,7 @@ func TestBotRegenBracelet(t *testing.T) {
 	b := NewBot(BotCareful, 1)
 	regen := carry(g, "kaifuku", 0)
 	regen.Known = true
-	other := carry(g, "kehai", 0)
+	other := carry(g, "sabiyoke", 0)
 	other.Equipped = true
 	g.Fullness = g.Dungeon.Rules.Fullness
 	carry(g, "ookiionigiri", 0)
@@ -1342,9 +1342,9 @@ func TestBotTwoBracelets(t *testing.T) {
 	g, _ := roomGame(t, 6, 3)
 	g.Depth = g.Dungeon.Floors / 2
 	b := NewBot(BotCareful, 1)
-	worn := carry(g, "kehai", 0)
+	worn := carry(g, "sabiyoke", 0)
 	g.equip(worn)
-	same := carry(g, "kehai", 0)
+	same := carry(g, "sabiyoke", 0)
 	if a, _ := b.equip(g); a != "" {
 		t.Errorf("two of a kind: %s %+v", a, b.plan)
 	}
@@ -2400,5 +2400,57 @@ func TestBraceletWorthWards(t *testing.T) {
 	}
 	if none, cut := tableLoss(g, braceletBoost{}), tableLoss(g, braceletBoost{cut: 0.2}); cut >= none {
 		t.Errorf("damage cut 20%%: loss %.3f, %.3f without", cut, none)
+	}
+}
+
+// TestClumsyThrow: wearing a bracelet of 投げ下手, the bot throws an item
+// of no use at an enemy on a trap found (it falls at its feet and the
+// trap goes off), the enemy first on the line; not at one off a trap.
+func TestClumsyThrow(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X, r.Y + 1}
+	g.Facing = "left"
+	b := NewBot(BotCareful, 1)
+	g.equip(carry(g, "hetanage", 0))
+	junk := carry(g, "tonneru", 0)
+	junk.Known, junk.Charges = true, 0
+	if !useless(g, junk) {
+		t.Fatal("an empty staff of トンネル known is of use")
+	}
+	m := place(g, kind("nezumi1"), Point{r.X + 3, r.Y + 1})
+	if a, _ := b.clumsyThrow(g); a != "" {
+		t.Errorf("off a trap: %s", a)
+	}
+	trap(g, "jirai", m.Pos).Found = true
+	if a, args := b.clumsyThrow(g); a != "turn" || len(args) != 1 || args[0] != "right" {
+		t.Fatalf("not turned to it: %s %v", a, args)
+	}
+	g.Facing = "right"
+	if a, _ := b.clumsyThrow(g); a != "inventory" || b.plan[0].item != junk || b.plan[1].label != commandThrow {
+		t.Errorf("not thrown: %s %+v", a, b.plan)
+	}
+	b.plan = nil
+	place(g, kind("nezumi1"), Point{r.X + 1, r.Y + 1})
+	if a, _ := b.clumsyThrow(g); a != "" {
+		t.Errorf("another enemy in the way: %s", a)
+	}
+}
+
+// TestBraceletWorthSense: the bracelets of sense are worth much, 道具感知
+// less than 気配察知; those of arrows most in a monster house.
+func TestBraceletWorthSense(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	b := NewBot(BotCareful, 1)
+	enemy, item := carry(g, "kehai", 0), carry(g, "dougu", 0)
+	if we, wi := b.braceletWorth(g, enemy), b.braceletWorth(g, item); we < worthHigh || wi >= we {
+		t.Errorf("気配察知 %d, 道具感知 %d", we, wi)
+	}
+	shooter := carry(g, "shageki", 0)
+	arrows := carry(g, "kiya", 0)
+	arrows.Count = manyThrows
+	out := b.braceletWorth(g, shooter)
+	g.House = g.Level.RoomAt(Point{r.X, r.Y})
+	if in := b.braceletWorth(g, shooter); in != worthTop || out >= worthTop {
+		t.Errorf("射撃: %d in a house, %d out", in, out)
 	}
 }
