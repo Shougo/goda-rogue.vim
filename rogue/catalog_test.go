@@ -42,3 +42,23 @@ func TestCatalog(t *testing.T) {
 		t.Errorf("want %q in %q", want, g.Prompt.Choices)
 	}
 }
+
+// TestShopTellsCurse: in a shop that buys, the price of an item carried
+// tells whether it is cursed or blessed (87%, twice).
+func TestShopTellsCurse(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	cursed := carry(g, "chikara", 0)
+	cursed.Known, cursed.Cursed, cursed.CurseTold = false, true, false
+	blessed := carry(g, "yakusou", 0)
+	blessed.Known, blessed.Blessed, blessed.CurseTold = false, true, false
+	g.meet()
+	if cursed.curseKnown() || blessed.blessKnown() {
+		t.Fatal("told out of the shop")
+	}
+	r := g.shopRoom()
+	g.Player = Point{r.X + r.W/2, r.Y + r.H/2}
+	g.meet()
+	if !cursed.curseKnown() || !blessed.blessKnown() {
+		t.Errorf("in the shop: cursed %v, blessed %v", cursed.curseKnown(), blessed.blessKnown())
+	}
+}

@@ -13,10 +13,14 @@ import (
 // The bots reason on the same: the kinds an unknown item may be.
 
 // meet is the player carrying what it carries now: it has met their
-// fake names, and in a shop that would buy, it sees their prices.
+// fake names, and in a shop that would buy, it sees their prices; a price
+// tells a curse (87%) or a blessing (twice) too (Shougo 2026-12-14).
 func (g *Game) meet() {
 	shop := g.shopOpen()
 	for _, it := range g.Inventory {
+		if shop && !it.ForSale && sellPrice(it) > 0 {
+			it.CurseTold = true
+		}
 		if g.fakeNames[it.Def.ID] == "" {
 			continue
 		}
