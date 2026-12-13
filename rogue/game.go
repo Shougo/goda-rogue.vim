@@ -113,6 +113,9 @@ type Game struct {
 	sealWorth float64
 	// probePots is Bot.ProbePots, for useless: false in play.
 	probePots, dropTried bool
+	// noMaterials and moneyBack are Bot.NoMaterials and Bot.MoneyBack:
+	// false in play.
+	noMaterials, moneyBack bool
 	// skipPots is Bot.SkipPots, for changingPot and cloudPot.
 	skipPots []Effect
 	// distQueue is the queue of workOutDistances, kept for the next one.

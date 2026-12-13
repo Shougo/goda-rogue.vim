@@ -125,6 +125,15 @@ type Bot struct {
 	// NoArrowFuel, if set, tries no pot with an arrow (probePot): what
 	// ProbePots costs by the arrows (analyze -noarrowfuel).
 	NoArrowFuel bool
+	// The room of the inventory (Shougo 2026-12-13: each measured apart,
+	// 400 runs): NoMaterials keeps no weapon nor shield as a material to
+	// merge (keptMaterial) without a pot of synthesis carried (H1);
+	// StoreMore keeps in pots (store) also the materials and the cards
+	// known that answer no fight by the rates of the deck (wards), never
+	// those that do (H3); MoneyBack has the money a pot is tried with go
+	// back to the purse (H4). Analyze -nomaterials, -storemore,
+	// -moneyback.
+	NoMaterials, StoreMore, MoneyBack bool
 	// QuickDown, if above 0, sends the careful bot down from the floors
 	// that deep, in percent of the course, once it sees the stairs: no
 	// more exploring, the items it wants in reach still picked up, as the

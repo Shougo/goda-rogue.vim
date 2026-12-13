@@ -59,6 +59,9 @@ func main() {
 	probePots := flag.Bool("probepots", true, "the bots keep the empty pots of a kind not known, to try them, and use those tried (Bot.ProbePots; -probepots=false: as before 2026-12-11)")
 	dropTried := flag.Bool("droptried", false, "the bots have no use for a pot known but of synthesis, incense or healing, even holding something (Bot.DropTried)")
 	noArrowFuel := flag.Bool("noarrowfuel", false, "the bots try no pot with an arrow (Bot.NoArrowFuel)")
+	noMaterials := flag.Bool("nomaterials", false, "the bots keep no material to merge without a pot of synthesis (Bot.NoMaterials)")
+	storeMore := flag.Bool("storemore", false, "the bots also keep in pots the materials and the known cards that answer no fight (Bot.StoreMore)")
+	moneyBack := flag.Bool("moneyback", false, "the money the bots try a pot with goes back to the purse (Bot.MoneyBack)")
 	skipPots := flag.String("skippots", "", "the effects of the pots tried the bots do not use, separated by commas: 鑑定, 強化, 解呪, 眠りの壺, 煙 (Bot.SkipPots)")
 	quickDown := flag.Int("quickdown", 75, "the careful bot goes down once it sees the stairs from the floors that deep, in percent of the course; 0: never (Bot.QuickDown)")
 	readAnywhere := flag.Bool("readanywhere", true, "the bots read an unknown scroll anywhere with no enemy in sight, not on the stairs only (Bot.ReadAnywhere)")
@@ -134,6 +137,7 @@ func main() {
 		}
 		b.SynthKnown, b.SealWorth, b.ProbePots, b.DropTried, b.NoArrowFuel = *synthKnown, *sealWorth, *probePots, *dropTried, *noArrowFuel
 		b.QuickDown = *quickDown
+		b.NoMaterials, b.StoreMore, b.MoneyBack = *noMaterials, *storeMore, *moneyBack
 		b.ReadAnywhere, b.DrinkAt, b.GoFor = *readAnywhere, *drinkAt, *goFor
 		b.TrapEscape, b.Lure = *trapEscape, *lure
 		b.Wear = *wear

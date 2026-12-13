@@ -307,8 +307,25 @@ func (b *Bot) storable(g *Game, it *Item) bool {
 		return n > 1 && !spoiled(it)
 	case CategoryBracelet:
 		return !math.IsInf(b.worth(g, it, false), 1)
+	case CategoryWeapon, CategoryShield:
+		// (StoreMore) A material, or a base, to merge later.
+		return b.StoreMore && it.Known && g.equipped(it.Def.Category) != nil
+	case CategoryGrass, CategoryScroll, CategoryStaff:
+		// (StoreMore) A ward: a card known that answers no fight.
+		return b.StoreMore && g.identified[it.Def.ID] && !answerCard(g, it)
 	}
 	return false
+}
+
+// answerCard says whether it, known, answers fights by the rates of the
+// deck of the dungeon (1% of those against one or two, or against many,
+// or more), or heals: the cards StoreMore never puts in a pot.
+func answerCard(g *Game, it *Item) bool {
+	if it.Def.Effect == EffectHeal {
+		return true
+	}
+	r := deckRatesOf(g.Dungeon.ID)
+	return r == nil || max(r.One[it.Def.ID], r.ManyRate[it.Def.ID]) >= 0.01
 }
 
 // store puts what the bot rarely uses in a pot kept as a bag (storePot),

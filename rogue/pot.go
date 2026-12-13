@@ -136,6 +136,12 @@ func (g *Game) putIn(pot, it *Item) {
 		g.burnIncense(pot, it)
 		return
 	}
+	if g.moneyBack && pot.Def.Effect != EffectHealPot && it.Def.Category == CategoryMoney {
+		// (Bot.MoneyBack, a measure: the money a pot is tried with goes
+		// back to the purse.)
+		g.Gold += it.Amount
+		return
+	}
 	switch pot.Def.Effect {
 	case EffectAppraise, EffectStronger, EffectWeaker, EffectCash, EffectChange,
 		EffectBlessPot, EffectCursePot, EffectClearPot, EffectSlotPot, EffectMendPot, EffectSleepPot, EffectSmokePot:

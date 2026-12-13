@@ -153,7 +153,7 @@ func keptBase(g *Game, it *Item) bool {
 // than the one worn, as a material: one of the materialsKept best of its
 // category carried (on the floor: better than the worst of them).
 func keptMaterial(g *Game, it *Item) bool {
-	if !isMaterial(it) {
+	if !isMaterial(it) || g.noMaterials && !canMerge(g) {
 		return false
 	}
 	better := 0

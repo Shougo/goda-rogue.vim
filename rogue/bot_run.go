@@ -500,6 +500,7 @@ func (b *Bot) newGame(d *Dungeon, seed string) *Game {
 	b.wearUnknown(g)
 	b.wearFirst(g)
 	g.sealWorth, g.probePots, g.dropTried, g.skipPots = b.SealWorth, b.ProbePots, b.DropTried, b.SkipPots
+	g.noMaterials, g.moneyBack = b.NoMaterials, b.MoneyBack
 	if b.SynthKnown {
 		for _, def := range g.Dungeon.Items {
 			if def.Category == CategoryPot && def.Effect == EffectSynthesis {
