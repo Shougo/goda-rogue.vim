@@ -14,7 +14,8 @@ import "slices"
 // HandFight is a fight with a danger the bot answered: its moments on
 // consecutive turns of a floor.
 type HandFight struct {
-	Depth int
+	// Depth is the floor, Start the turn of its first moment.
+	Depth, Start int
 	// Fight is the chance of dying fighting on at its first moment, Risk
 	// the chance the bot accepts.
 	Fight, Risk float64
@@ -89,7 +90,7 @@ func (b *Bot) weighHands(g *Game, near, ms []*Monster, fight float64) {
 		if n > 0 && b.hands[n-1].Depth == g.Depth {
 			since = max(since, b.hands[n-1].last)
 		}
-		b.hands = append(b.hands, HandFight{Depth: g.Depth, Fight: fight, Risk: b.risk(), Best: map[string]float64{}, Held: held,
+		b.hands = append(b.hands, HandFight{Depth: g.Depth, Start: g.Turn, Fight: fight, Risk: b.risk(), Best: map[string]float64{}, Held: held,
 			HP: g.HP, MaxHP: g.MaxHP, Attack: g.Attack(), Defense: g.Defense(), Cards: b.handCards(g), Gap: max(g.Turn-since, 0), Regen: g.regenRate(),
 			DefenseK: g.Dungeon.Rules.DefenseK, blows: g.blows, blowHP: g.blowHP, Through: fightLoss(g, ms)})
 		n++

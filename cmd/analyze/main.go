@@ -121,6 +121,21 @@ func main() {
 		}
 		d = d.WithCourse(c)
 	}
+	// The bots as the flags set them up, for the runs and for -trace (the
+	// run traced is the one played).
+	setup := func(b *rogue.Bot) {
+		b.LookAhead, b.GearAt, b.Unknown, b.Hands, b.DeckTrade, b.DeckUse = *look, gearAt, *unknown, *hands, *deckTrade, *deckUse
+		b.SkipPots = nil
+		for e := range strings.SplitSeq(*skipPots, ",") {
+			if e != "" {
+				b.SkipPots = append(b.SkipPots, rogue.Effect(e))
+			}
+		}
+		b.SynthKnown, b.SealWorth, b.ProbePots, b.DropTried, b.NoArrowFuel = *synthKnown, *sealWorth, *probePots, *dropTried, *noArrowFuel
+		b.QuickDown = *quickDown
+		b.ReadAnywhere, b.DrinkAt, b.GoFor = *readAnywhere, *drinkAt, *goFor
+		b.TrapEscape, b.Lure = *trapEscape, *lure
+	}
 	if *trace >= 0 {
 		name, _, _ := strings.Cut(*bots, ",")
 		s, ok := rogue.BotStyles[name]
@@ -129,7 +144,7 @@ func main() {
 			os.Exit(2)
 		}
 		b := rogue.NewBot(s, uint64(*trace))
-		b.LookAhead, b.GearAt, b.Unknown = *look, gearAt, *unknown
+		setup(b)
 		fmt.Println(rogue.TraceBot(d, runSeed(*seed, *trace), b, *actions, func(l string) { fmt.Println(l) }))
 		return
 	}
@@ -148,19 +163,7 @@ func main() {
 	for _, s := range styles {
 		var rs []rogue.BotRun
 		for prefix := range strings.SplitSeq(*seed, ",") {
-			more, err := play(d, s, prefix, *runs, *actions, *jobs, func(b *rogue.Bot) {
-				b.LookAhead, b.GearAt, b.Unknown, b.Hands, b.DeckTrade, b.DeckUse = *look, gearAt, *unknown, *hands, *deckTrade, *deckUse
-				b.SkipPots = nil
-				for e := range strings.SplitSeq(*skipPots, ",") {
-					if e != "" {
-						b.SkipPots = append(b.SkipPots, rogue.Effect(e))
-					}
-				}
-				b.SynthKnown, b.SealWorth, b.ProbePots, b.DropTried, b.NoArrowFuel = *synthKnown, *sealWorth, *probePots, *dropTried, *noArrowFuel
-				b.QuickDown = *quickDown
-				b.ReadAnywhere, b.DrinkAt, b.GoFor = *readAnywhere, *drinkAt, *goFor
-				b.TrapEscape, b.Lure = *trapEscape, *lure
-			})
+			more, err := play(d, s, prefix, *runs, *actions, *jobs, setup)
 			if err != nil {
 				fmt.Fprintln(os.Stderr, "analyze:", err)
 				os.Exit(1)
@@ -168,6 +171,7 @@ func main() {
 			rs = append(rs, more...)
 		}
 		if *audit {
+			auditHands = *hands
 			printAudit(os.Stdout, d, s, rs)
 			continue
 		}

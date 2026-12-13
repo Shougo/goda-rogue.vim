@@ -387,6 +387,7 @@ func auditDeaths(w io.Writer, d *rogue.Dungeon, rates *rogue.DeckRates, rs []rog
 	// The answers left in the deaths with no healing, by kind; and those
 	// deaths with an answer against many.
 	leftKinds, leftMany, noHeal := map[string]int{}, 0, 0
+	split := &noHealSplit{byBand: map[int]*[splitKinds]int{}, unused: map[string]int{}}
 	for _, r := range rs {
 		if r.Cleared || r.Cause == "unfinished" {
 			continue
@@ -428,6 +429,7 @@ func auditDeaths(w io.Writer, d *rogue.Dungeon, rates *rogue.DeckRates, rs []rog
 			best[0][b]++
 		}
 		if heals == 0 && answers > 0 {
+			splitNoHeal(split, r, kinds)
 			noHeal++
 			for _, id := range kinds {
 				leftKinds[id]++
@@ -488,6 +490,7 @@ func auditDeaths(w io.Writer, d *rogue.Dungeon, rates *rogue.DeckRates, rs []rog
 		}
 		fmt.Fprintf(w, "%s\t%d\t%d\n", label, best[0][b], best[1][b])
 	}
+	split.print(w, d)
 	fmt.Fprintf(w, "## deaths with no healing but answers: %d; with an answer against many: %d; the answers left (cards, by kind; one against one, many against many: the rates of the deck)\n", noHeal, leftMany)
 	fmt.Fprintln(w, "kind\tname\tcards\tone\tmany")
 	for _, id := range top(leftKinds, 25) {
@@ -496,5 +499,111 @@ func auditDeaths(w io.Writer, d *rogue.Dungeon, rates *rogue.DeckRates, rs []rog
 			name = def.Name
 		}
 		fmt.Fprintf(w, "%s\t%s\t%d\t%.3f\t%.3f\n", id, name, leftKinds[id], rates.One[id], rates.ManyRate[id])
+	}
+}
+
+// noHealSplit splits the deaths with no healing but answers left
+// (Shougo 2026-12-13: did the bot not use them, or did they not fit?):
+// starving at the end (fullness 0: the HP drained), else by the fight
+// died in, as the bot reckons it (HandFight, with -hands): none (no
+// danger seen in the turns before), and else whether an answer left
+// would have lowered the chance of dying in it (HandFight.Best, had the
+// bot held it known: fit) and whether the bot used items in it (used).
+type noHealSplit struct {
+	// By band of auditBand floors: the kinds of splitNames.
+	byBand map[int]*[splitKinds]int
+	// unused are the answers left that fitted, by kind; seeds some of
+	// the runs of each kind of death, to trace (analyze -trace).
+	unused map[string]int
+	seeds  [splitKinds][]string
+}
+
+// auditHands says the runs of -audit were played with -hands (Bot.Hands).
+var auditHands bool
+
+// The kinds of the deaths of noHealSplit.
+const (
+	splitStarving = iota
+	splitNoFight
+	splitUsedFit
+	splitUsedUnfit
+	splitUnusedFit
+	splitUnusedUnfit
+	splitNoHands
+	splitKinds
+)
+
+var splitNames = []string{"starving", "no_fight", "used_fit", "used_unfit", "unused_fit", "unused_unfit", "no_hands"}
+
+func splitNoHeal(s *noHealSplit, r rogue.BotRun, kinds []string) {
+	lo := bandOf(r.Depth, auditBand)
+	if s.byBand[lo] == nil {
+		s.byBand[lo] = &[splitKinds]int{}
+	}
+	var k int
+	n := len(r.Hands)
+	switch {
+	case r.EndFed == 0:
+		k = splitStarving
+	case !auditHands:
+		k = splitNoHands
+	case n == 0 || !r.Hands[n-1].Died:
+		k = splitNoFight
+	default:
+		f := r.Hands[n-1]
+		fit := false
+		for _, id := range kinds {
+			if _, ok := f.Best[id]; ok {
+				s.unused[id]++
+				fit = true
+			}
+		}
+		used := slices.ContainsFunc(r.UseTurns, func(t int) bool { return t >= f.Start })
+		switch {
+		case used && fit:
+			k = splitUsedFit
+		case used:
+			k = splitUsedUnfit
+		case fit:
+			k = splitUnusedFit
+		default:
+			k = splitUnusedUnfit
+		}
+	}
+	s.byBand[lo][k]++
+	if len(s.seeds[k]) < 8 {
+		s.seeds[k] = append(s.seeds[k], r.Seed)
+	}
+}
+
+func (s *noHealSplit) print(w io.Writer, d *rogue.Dungeon) {
+	fmt.Fprintln(w, "## deaths with no healing but answers: starving (fullness 0) / no danger seen before / in the fight died in, items used or not, an answer left lowering the chance of dying (fit) or not (HandFight, as the bot reckons)")
+	fmt.Fprintln(w, "band\t"+strings.Join(splitNames, "\t"))
+	var all [splitKinds]int
+	for _, lo := range slices.Sorted(maps.Keys(s.byBand)) {
+		row := []string{fmt.Sprintf("%d-%d", lo, lo+auditBand-1)}
+		for k, n := range s.byBand[lo] {
+			row = append(row, fmt.Sprint(n))
+			all[k] += n
+		}
+		fmt.Fprintln(w, strings.Join(row, "\t"))
+	}
+	row := []string{"all"}
+	for _, n := range all {
+		row = append(row, fmt.Sprint(n))
+	}
+	fmt.Fprintln(w, strings.Join(row, "\t"))
+	for k, seeds := range s.seeds {
+		if len(seeds) > 0 {
+			fmt.Fprintf(w, "# %s: %s\n", splitNames[k], strings.Join(seeds, " "))
+		}
+	}
+	fmt.Fprintln(w, "## the answers left that fitted the fight died in (cards, by kind)")
+	for _, id := range top(s.unused, 20) {
+		name := id
+		if def := d.Item(id); def != nil {
+			name = def.Name
+		}
+		fmt.Fprintf(w, "%s\t%s\t%d\n", id, name, s.unused[id])
 	}
 }

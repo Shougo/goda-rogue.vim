@@ -5,6 +5,7 @@ package rogue
 import (
 	"fmt"
 	"maps"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -71,6 +72,11 @@ type BotRun struct {
 	// empty, known or not (their cards in EndHand count a use or more
 	// still): the audit asks what the hand held, not what the bot knew.
 	EndEmpty []string
+	// EndFed is the player's fullness at the end.
+	EndFed int
+	// UseTurns are the turns the player used an item on (the events
+	// "use"), in order.
+	UseTurns []int
 }
 
 // BotSnap is the player at a moment of a floor: what a hand is scored
@@ -310,19 +316,9 @@ const unfairTurns = 10
 
 // PlayBot plays a run of d with seed by b, up to maxActions actions.
 func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
-	g := NewGame(d, seed)
+	g := b.newGame(d, seed)
 	g.fired = map[string]int{}
 	r := BotRun{Seed: seed, Style: b.Style, Picked: map[Category]int{}, Used: map[Category]int{}}
-	b.upgradeGear(g)
-	b.wearUnknown(g)
-	g.sealWorth, g.probePots, g.dropTried, g.skipPots = b.SealWorth, b.ProbePots, b.DropTried, b.SkipPots
-	if b.SynthKnown {
-		for _, def := range g.Dungeon.Items {
-			if def.Category == CategoryPot && def.Effect == EffectSynthesis {
-				g.identified[def.ID] = true
-			}
-		}
-	}
 	if b.Replay != nil {
 		b.Replay.Reset()
 		writeReplayHeader(b.Replay, g, nil)
@@ -484,7 +480,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 		}
 	}
 	r.HealsLeft += potHeals(g)
-	r.EndHand, r.EndPotHeals = b.handCards(g), potHeals(g)
+	r.EndHand, r.EndPotHeals, r.EndFed = b.handCards(g), potHeals(g), g.Fullness
 	for _, it := range g.bracelets() {
 		r.EndBracelets = append(r.EndBracelets, it.Def.ID)
 	}
@@ -494,6 +490,23 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 		}
 	}
 	return r, nil
+}
+
+// newGame starts a run of d with seed for b, as b's settings make it
+// (PlayBot, TraceBot: the run traced is the one played).
+func (b *Bot) newGame(d *Dungeon, seed string) *Game {
+	g := NewGame(d, seed)
+	b.upgradeGear(g)
+	b.wearUnknown(g)
+	g.sealWorth, g.probePots, g.dropTried, g.skipPots = b.SealWorth, b.ProbePots, b.DropTried, b.SkipPots
+	if b.SynthKnown {
+		for _, def := range g.Dungeon.Items {
+			if def.Category == CategoryPot && def.Effect == EffectSynthesis {
+				g.identified[def.ID] = true
+			}
+		}
+	}
+	return g
 }
 
 // upgradeGear raises the upgrade of the weapon and the shield worn to
@@ -564,8 +577,15 @@ func (r *BotRun) count(d *Dungeon, events []string) {
 	for _, e := range events {
 		// "turn event args...": "12 pickup yakusou".
 		f := strings.Fields(e)
+		turn := -1
 		if len(f) > 0 {
+			if n, err := strconv.Atoi(f[0]); err == nil {
+				turn = n
+			}
 			f = f[1:]
+		}
+		if len(f) == 2 && f[0] == "use" && turn >= 0 {
+			r.UseTurns = append(r.UseTurns, turn)
 		}
 		switch {
 		case len(f) == 2 && (f[0] == "pickup" || f[0] == "use"):

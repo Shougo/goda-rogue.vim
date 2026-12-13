@@ -103,6 +103,10 @@ func TestPlayBot(t *testing.T) {
 	if total := sumCounts(a.Picked); picked != total || total == 0 {
 		t.Errorf("picked %d on the floors, %d in all", picked, total)
 	}
+	// A trace plays the same run.
+	if over := TraceBot(d, seed, NewBot(BotReckless, 7), 1500, func(string) {}); over != a.Over {
+		t.Errorf("traced: %q, played: %q", over, a.Over)
+	}
 	// The kills by floor add up; every floor left has its middle, within
 	// its turns (the audit, analyze -audit).
 	kills := 0

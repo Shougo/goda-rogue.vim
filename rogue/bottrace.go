@@ -42,7 +42,8 @@ func (b *Bot) traceAction(g *Game, action string, args []string) {
 // trace, and returns how it ended.
 func TraceBot(d *Dungeon, seed string, b *Bot, maxActions int, trace func(string)) string {
 	b.Trace = trace
-	g := NewGame(d, seed)
+	g := b.newGame(d, seed)
+	depth := g.Depth
 	for n := 0; n < maxActions && g.Over == ""; n++ {
 		action, args := b.Next(g)
 		if g.Prompt == nil {
@@ -51,6 +52,11 @@ func TraceBot(d *Dungeon, seed string, b *Bot, maxActions int, trace func(string
 		if err := g.Do(action, args); err != nil {
 			return err.Error()
 		}
+		// (As PlayBot: the gear raised on each floor, with Bot.GearAt.)
+		if g.Depth != depth && g.Over == "" {
+			b.upgradeGear(g)
+		}
+		depth = g.Depth
 	}
 	return g.Over
 }
