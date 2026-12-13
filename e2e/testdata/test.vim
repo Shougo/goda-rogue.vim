@@ -607,8 +607,11 @@ function! s:replays() abort
   call goda_rogue#do('wait')
   call s:check('no action while watching', execute('messages') =~# 'a replay or a bot is being watched', 1)
 
-  " A bot plays, watched the same way; the suspended run stays.
-  call goda_rogue#watch_bot(#{dungeon: 'cave', seed: 'bot'})
+  " A bot plays, watched the same way; the suspended run stays. (A seed
+  " whose runs end fast whatever the bot's own seed: on some floors a big
+  " monster house makes the careful bot think for seconds a step, too
+  " long under -race.)
+  call goda_rogue#watch_bot(#{dungeon: 'cave', seed: 'bot2'})
   call goda_rogue#replay_pause()
   call s:check('bot', getline('$'), 'Bot（careful）  0 手')
   call s:check('bot floor', getline(1) =~# '^1F ', 1)
@@ -618,7 +621,7 @@ function! s:replays() abort
   call s:check('bot run over', search('^  結果 ', 'nw') > 0, 1)
   " Played by itself, and paused.
   let g:goda_rogue#replay_interval = 20
-  call goda_rogue#watch_bot(#{dungeon: 'cave', seed: 'bot'})
+  call goda_rogue#watch_bot(#{dungeon: 'cave', seed: 'bot2'})
   sleep 300m
   call s:check('watched by itself', matchstr(getline('$'), '\d\+\ze 手$') > 0, 1)
   call goda_rogue#replay_pause()
@@ -632,7 +635,7 @@ function! s:replays() abort
   " The run of the bot, compared with what a bot would have done.
   call goda_rogue#compare_bot(goda_rogue#bot_replay())
   call s:check('compare buffer', bufname('%'), 'goda-rogue://compare')
-  call s:check('compare title', getline(1) =~# '^リプレイと Bot（careful）の比較  はじまりの洞窟  シード bot$', 1)
+  call s:check('compare title', getline(1) =~# '^リプレイと Bot（careful）の比較  はじまりの洞窟  シード bot2$', 1)
   call s:check('compare counts', getline(2) =~# '^判断 \d\+ 回のうち、', 1)
   call goda_rogue#compare_bot(goda_rogue#bot_replay(), 'reckless')
   call s:check('compare title of a style', getline(1) =~# 'Bot（reckless）', 1)
@@ -659,7 +662,7 @@ function! s:replays() abort
   call s:check('bot of the menu', getline('$'), 'Bot（reckless）  0 手')
   let kept = glob(g:goda_rogue#data_dir . '/replays/bot/*-cave*.replay', 1, 1)
   call s:check('kept bot replay', len(filter(kept, {_, f -> readfile(f) == first})), 1)
-  call goda_rogue#watch_bot(#{dungeon: 'cave', seed: 'bot'})
+  call goda_rogue#watch_bot(#{dungeon: 'cave', seed: 'bot2'})
   call goda_rogue#replay_pause()
   call goda_rogue#replay_step(-1)
   " Its own replay is kept, and can be watched.
