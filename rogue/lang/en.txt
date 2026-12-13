@@ -823,7 +823,8 @@ HPが%d%%以下になると怒り、攻撃が%d%%になる	At %d%% HP or less, g
 見えていると%d%%で目の前に現れる	In sight, appears in front of you at %d%%
 桂馬のように跳んで動く。桂馬の位置から舞い降りて%dのダメージ（防御は効かない）	Moves by a knight's leap. Swoops down from a knight's square for %d damage (defense does not count)
 姿が見えない。目薬草を飲むと、その階では見える	Invisible. Drinking an eye-drop grass shows it on that floor
-どこにいても、壁の中を通り抜けて向かってくる。壁の中では攻撃しない	Comes at you through walls from anywhere. Does not attack from a wall
+壁の中を通り抜けて動き、壁の中からも攻撃してくる	Moves through walls, and attacks from inside them
+どこにいても主人公の居場所を知っていて、まっすぐ向かってくる	Knows where you are from anywhere, and comes straight at you
 一度倒しても、最大HPの%d%%で起き上がる	Defeated once, rises again with %d%% of its max HP
 HPが%d%%以下になると、次の行動で爆発する。周りのHPを%d%%減らし、周りの道具を燃やす	At %d%% HP or less, explodes on its next action: those around lose %d%% of their HP, and the items around burn
 その場から動かない	Does not move from its place

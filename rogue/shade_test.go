@@ -25,8 +25,9 @@ func TestInvisible(t *testing.T) {
 	}
 }
 
-// TestThroughWalls: a monster of the underworld goes through rock to
-// the player, and hits it from the rock too (Shougo 2026-12-04).
+// TestThroughWalls: a monster of the underworld that knows where the
+// player is (察知: 冥王) goes through rock to it, and hits it from the
+// rock too (Shougo 2026-12-04, 2026-12-13).
 func TestThroughWalls(t *testing.T) {
 	g, r := roomGame(t, 6, 3)
 	g.HP, g.MaxHP = 999, 999
@@ -35,7 +36,7 @@ func TestThroughWalls(t *testing.T) {
 	for x := r.X - 5; x < r.X; x++ {
 		g.Level.set(Point{x, r.Y + 1}, TileRock)
 	}
-	m := place(g, kind("mei1"), Point{r.X - 4, r.Y + 1})
+	m := place(g, kind("mei4"), Point{r.X - 4, r.Y + 1})
 	hp := g.HP
 	for range 10 {
 		g.act(m)

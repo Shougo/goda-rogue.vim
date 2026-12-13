@@ -368,7 +368,7 @@ func (g *Game) insteadOfBlow(m *Monster) bool {
 // head steps m toward where it is heading: the player it knows of, or a
 // tile of a random room it wanders to.
 func (g *Game) head(m *Monster) {
-	if _, walls := m.ability(AbilityWalls); m.Hunter || walls || g.sees(m.Pos, g.Player) || g.wears(EffectCall) {
+	if _, sense := m.ability(AbilitySense); m.Hunter || sense || g.sees(m.Pos, g.Player) || g.wears(EffectCall) {
 		m.target, m.hasTarget = g.Player, true
 	} else if !m.hasTarget || m.Pos == m.target {
 		// Wander: head to a tile of a random room.

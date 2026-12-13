@@ -356,7 +356,9 @@ func (g *Game) abilityText(a Ability) string {
 	case AbilityInvisible:
 		return tr("姿が見えない。目薬草を飲むと、その階では見える")
 	case AbilityWalls:
-		return tr("どこにいても、壁の中を通り抜けて向かってくる。壁の中では攻撃しない")
+		return tr("壁の中を通り抜けて動き、壁の中からも攻撃してくる")
+	case AbilitySense:
+		return tr("どこにいても主人公の居場所を知っていて、まっすぐ向かってくる")
 	case AbilityRevive:
 		return trf("一度倒しても、最大HPの%d%%で起き上がる", v[0])
 	case AbilityExplode:
