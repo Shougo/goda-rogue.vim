@@ -1553,6 +1553,7 @@ func (l *loader) loadTraps() {
 			l.errorf(row.file, row.n, "効果: unknown %q", t.Effect)
 		}
 		t.Strength = l.int(row, "強さ", 0)
+		t.Idle = l.percentCol(row, "不発率", -1)
 		if d.Trap(t.ID) != nil {
 			l.errorf(row.file, row.n, "the ID %q again", t.ID)
 		}

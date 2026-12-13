@@ -13,6 +13,15 @@ func trap(g *Game, id string, p Point) *Trap {
 	return t
 }
 
+// ownIdle gives the trap t a definition of its own, with the chance idle
+// of not going off (traps.txt 不発率; -1 for the rules').
+func ownIdle(t *Trap, idle int) *Trap {
+	d := *t.Def
+	d.Idle = idle
+	t.Def = &d
+	return t
+}
+
 // trapGame is a game in a room, with nothing coming to bother the player.
 func trapGame(t *testing.T) (*Game, Room) {
 	t.Helper()
@@ -360,7 +369,7 @@ func TestUnseenSpring(t *testing.T) {
 func TestTrapIdleVanish(t *testing.T) {
 	g, r := trapGame(t)
 	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.TrapIdle = 100 })
-	tr := trap(g, "harahe", Point{r.X + 1, r.Y})
+	tr := ownIdle(trap(g, "harahe", Point{r.X + 1, r.Y}), -1)
 	full := g.Fullness
 	move(t, g, "right")
 	if !tr.Found || g.Fullness != full || !strings.Contains(g.Message, "腹減りの罠を踏んだが、何も起こらなかった。") {
@@ -391,8 +400,39 @@ func TestTrapIdleVanish(t *testing.T) {
 	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.TrapIdle = 100 })
 	m = place(g, kind("nezumi1"), Point{r.X + 3, r.Y})
 	m.HP = 40
-	g.monsterWalksOn(m, trap(g, "oogatajirai", m.Pos))
+	g.monsterWalksOn(m, ownIdle(trap(g, "oogatajirai", m.Pos), -1))
 	if m.HP != 40 {
 		t.Errorf("monster HP %d, want 40", m.HP)
+	}
+}
+
+// TestTrapOwnIdle: a trap's own 不発率 (traps.txt) wins over the rules'
+// 罠の不発率, both ways.
+func TestTrapOwnIdle(t *testing.T) {
+	g, r := trapGame(t)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.TrapIdle = 100 })
+	full := g.Fullness
+	ownIdle(trap(g, "harahe", Point{r.X + 1, r.Y}), 0)
+	move(t, g, "right")
+	if g.Fullness >= full {
+		t.Errorf("own 0 under rules 100: fullness %d, want below %d", g.Fullness, full)
+	}
+
+	g, r = trapGame(t)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.TrapIdle = 0 })
+	full = g.Fullness
+	tr := ownIdle(trap(g, "harahe", Point{r.X + 1, r.Y}), 100)
+	move(t, g, "right")
+	if !tr.Found || g.Fullness != full {
+		t.Errorf("own 100 under rules 0: found %v, fullness %d, want %d", tr.Found, g.Fullness, full)
+	}
+
+	// traps.txt: - for the rules', a number of its own.
+	d := cave()
+	if n := d.Trap("harahe").Idle; n != -1 {
+		t.Errorf("harahe 不発率 %d, want -1", n)
+	}
+	if n := d.Trap("otoshiana").Idle; n != 0 {
+		t.Errorf("otoshiana 不発率 %d, want 0", n)
 	}
 }

@@ -11,6 +11,10 @@
 # Whether a trap the player has found goes off when stepped on: 安全
 # (never), or 発動 (as any trap).
 見つけた罠	安全
+# The chance (%) that a trap walked onto does not go off, for the traps
+# without their own (traps.txt 不発率); found then (Shougo 2026-12-14:
+# not every trap should go off).
+罠の不発率	15
 満腹度	100
 腹減りターン	10
 # Lingering: a monster appears every 湧きターン turns, up to 最大モンスター数

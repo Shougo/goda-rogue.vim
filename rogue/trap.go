@@ -12,6 +12,9 @@ type TrapDef struct {
 	Effect TrapEffect
 	// Strength is how much its effect does.
 	Strength int
+	// Idle is the chance, a percent, that it does not go off when walked
+	// onto (traps.txt 不発率, optional: -1 for the rules' 罠の不発率).
+	Idle int
 }
 
 // TrapEffect is what a trap does when the player steps on it.
@@ -207,7 +210,7 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		g.sayf("%sがある。", t.Def.Name)
 		return false
 	}
-	if !force && g.idles() {
+	if !force && g.idles(t) {
 		t.Found = true
 		g.sayf("%sを踏んだが、何も起こらなかった。", t.Def.Name)
 		return false
@@ -327,10 +330,14 @@ func (g *Game) onigiriTrap() {
 	g.toOnigiri(can[g.rng.IntN(len(can))])
 }
 
-// idles says whether a trap walked onto does not go off, by the chance
-// of the dungeon (rules.txt 罠の不発率; no roll without one).
-func (g *Game) idles() bool {
-	n := g.Dungeon.Rules.TrapIdle
+// idles says whether the trap t walked onto does not go off, by its own
+// chance (traps.txt 不発率) or else that of the dungeon (rules.txt
+// 罠の不発率); no roll without one.
+func (g *Game) idles(t *Trap) bool {
+	n := t.Def.Idle
+	if n < 0 {
+		n = g.Dungeon.Rules.TrapIdle
+	}
 	return n > 0 && g.rng.IntN(100) < n
 }
 
@@ -454,13 +461,13 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 }
 
 // monsterWalksOn is the monster m walking onto the trap t while the
-// player wears a bracelet of the trapper: it may not go off (rules.txt
-// 罠の不発率), as for the player.
+// player wears a bracelet of the trapper: it may not go off (traps.txt
+// 不発率, rules.txt 罠の不発率), as for the player.
 func (g *Game) monsterWalksOn(m *Monster, t *Trap) {
 	if m.Ally || m.Keeper && !m.Angry {
 		return
 	}
-	if g.idles() {
+	if g.idles(t) {
 		if g.Visible(t.Pos) {
 			t.Found = true
 		}

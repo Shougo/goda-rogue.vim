@@ -1268,8 +1268,9 @@ The built-in dungeons:
 				player has found goes off (見つけた罠: 安全 or
 				発動), and, optional, the chance (%) that a
 				trap walked onto does not go off (罠の不発率,
-				default 0; found then, and stepping on it on
-				purpose always sets it off; for a monster
+				default 0, for the traps without their own
+				in traps.txt; found then, and stepping on it
+				on purpose always sets it off; for a monster
 				with a bracelet of the trapper too) and that
 				a trap that went off is gone (罠の消える率,
 				default 0), and whether runs may use
@@ -1853,7 +1854,9 @@ The built-in dungeons:
 	traps.txt		The traps, a table: 効果 is what a trap does
 				(the comments of the built-in traps.txt and
 				extra_traps.txt tell what each does), 強さ
-				how much.
+				how much, and 不発率 (optional) the chance
+				(%) that it does not go off when walked
+				onto, or - for 罠の不発率 of rules.txt.
 	extra_traps.txt		Traps added to those of traps.txt (optional),
 				a table of the same columns, as
 				extra_items.txt.
