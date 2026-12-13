@@ -218,6 +218,9 @@ type Bot struct {
 	// on the floor digOn.
 	dig   Point
 	digOn *Level
+	// triedOn is the turn the bot put on each bracelet of a kind it did
+	// not know, to learn it (tryOn).
+	triedOn map[*Item]int
 	// wallsOn is the floor where the bot put a bracelet of 壁抜け on to
 	// get through the rock (throughWalls): it keeps it on there.
 	wallsOn *Level
@@ -570,7 +573,9 @@ func (b *Bot) answer(g *Game) (string, []string) {
 		return "name", []string{p.Complete[0]}
 	case promptIdentify:
 		// A kind it does not know first; else whether one is cursed.
-		return pick(func(it *Item) bool { return !g.identified[it.Def.ID] }, g.unknown)
+		// (A bracelet first: many never tell themselves worn.)
+		return pick(func(it *Item) bool { return it.Def.Category == CategoryBracelet && !g.identified[it.Def.ID] },
+			func(it *Item) bool { return !g.identified[it.Def.ID] }, g.unknown)
 	case promptUncurse:
 		// What it knows to be cursed.
 		return pick((*Item).curseKnown, (*Item).cursable)

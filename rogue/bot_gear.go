@@ -116,6 +116,9 @@ func (b *Bot) bracelet(g *Game, worn *Item) (string, []string) {
 			worth[it] = b.braceletWorth(g, it)
 		}
 	}
+	if action, args, ok := b.tryOn(g, bs, worth); ok {
+		return action, args
+	}
 	lowest := func() *Item {
 		var low *Item
 		for _, it := range bs {
@@ -704,4 +707,49 @@ func firstOnLine(g *Game, d Point, m *Monster) bool {
 		}
 	}
 	return true
+}
+
+// tryTurns is how long the bot keeps a bracelet of a kind it does not
+// know on, to learn it (tryOn): many tell themselves only when they work
+// (a blow, a trap, a shop).
+const tryTurns = 300
+
+// tryOn puts on the bracelets of kinds the bot does not know, one at a
+// time, to learn them, as a player does (Shougo 2026-12-14: the unknown
+// first; the player of issue #6 put on each one found at once, the one
+// worn taken off for it, and threw away the bad ones once known): one
+// not tried yet, with no known one worn worth the most; the one worn
+// with the least worth comes off first when the slots are full. One
+// tried stays on tryTurns turns or until known. ok says whether the
+// choice is made here (action "" to keep what is worn).
+func (b *Bot) tryOn(g *Game, bs []*Item, worth map[*Item]int) (string, []string, bool) {
+	if b.triedOn == nil {
+		b.triedOn = map[*Item]int{}
+	}
+	unknown := func(it *Item) bool { return !it.Known && !g.identified[it.Def.ID] }
+	for _, it := range bs {
+		if t, ok := b.triedOn[it]; ok && unknown(it) && g.Turn-t < tryTurns {
+			return "", nil, true
+		}
+	}
+	next := carried(g, func(it *Item) bool {
+		_, tried := b.triedOn[it]
+		return it.Def.Category == CategoryBracelet && !it.Equipped && !it.ForSale && !tried && unknown(it) && !it.curseKnown()
+	})
+	if next == nil || slices.ContainsFunc(bs, func(it *Item) bool { return worth[it] >= worthTop }) {
+		return "", nil, false
+	}
+	if len(bs) >= maxBracelets {
+		low := bs[0]
+		for _, it := range bs {
+			if worth[it] < worth[low] {
+				low = it
+			}
+		}
+		a, args := b.use(low, commandUnequip)
+		return a, args, true
+	}
+	b.triedOn[next] = g.Turn
+	a, args := b.use(next, commandEquip)
+	return a, args, true
 }

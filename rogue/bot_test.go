@@ -1337,7 +1337,7 @@ func TestBotTwoRats(t *testing.T) {
 
 // TestBotTwoBracelets: the bot wears the bracelet worth the most now
 // (braceletWorth), a second one only when both are worth much, and not two
-// of a kind.
+// of a kind; one of a kind it does not know, it tries on.
 func TestBotTwoBracelets(t *testing.T) {
 	g, _ := roomGame(t, 6, 3)
 	g.Depth = g.Dungeon.Floors / 2
@@ -1354,9 +1354,11 @@ func TestBotTwoBracelets(t *testing.T) {
 	delete(g.identified, happy.Def.ID)
 	delete(g.identified, "bakuhatsu")
 	happy.Known = false
-	if a, _ := b.equip(g); a != "" {
+	// (Tried on, to learn it: tryOn.)
+	if a, _ := b.equip(g); a != "inventory" || b.plan[0].item != happy || b.plan[1].label != commandEquip {
 		t.Errorf("an unknown one: %s %+v", a, b.plan)
 	}
+	b.plan = nil
 	g.identified[happy.Def.ID], happy.Known = true, true
 	if w := b.braceletWorth(g, happy); w != worthHigh {
 		t.Fatalf("しあわせ in the middle of the course: worth %d", w)
@@ -2452,5 +2454,43 @@ func TestBraceletWorthSense(t *testing.T) {
 	g.House = g.Level.RoomAt(Point{r.X, r.Y})
 	if in := b.braceletWorth(g, shooter); in != worthTop || out >= worthTop {
 		t.Errorf("射撃: %d in a house, %d out", in, out)
+	}
+}
+
+// TestBotTryOn: the bot tries on a bracelet of a kind it does not know,
+// the one worn off first with both slots full, keeps it on tryTurns
+// turns, and not with one worn worth the most.
+func TestBotTryOn(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	g.Depth = g.Dungeon.Floors / 2
+	b := NewBot(BotCareful, 1)
+	g.equip(carry(g, "sabiyoke", 0))
+	g.equip(carry(g, "negiri", 0))
+	unknown := carry(g, "shiawase", 0)
+	delete(g.identified, unknown.Def.ID)
+	unknown.Known = false
+	if a, _ := b.equip(g); a != "inventory" || b.plan[1].label != commandUnequip {
+		t.Fatalf("full: %s %+v", a, b.plan)
+	}
+	off := b.plan[0].item
+	b.plan = nil
+	g.unequip(off)
+	if a, _ := b.equip(g); a != "inventory" || b.plan[0].item != unknown || b.plan[1].label != commandEquip {
+		t.Fatalf("tried on: %s %+v", a, b.plan)
+	}
+	b.plan = nil
+	g.equip(unknown)
+	if a, _ := b.equip(g); a != "" {
+		t.Errorf("kept on: %s %+v", a, b.plan)
+	}
+	// Worth the most worn: not tried.
+	g.unequip(unknown)
+	delete(b.triedOn, unknown)
+	for _, it := range g.bracelets() {
+		g.unequip(it)
+	}
+	g.equip(carry(g, "kaidan", 0))
+	if _, _, ok := b.tryOn(g, g.bracelets(), map[*Item]int{g.bracelets()[0]: worthTop}); ok {
+		t.Error("tried with the best worn")
 	}
 }
