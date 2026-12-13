@@ -49,6 +49,7 @@ func main() {
 	judge := flag.String("judge", "", "a replay file: print the fights with a danger of its run, as the careful bot reckons them, with the score of the hand at their start against those of the bots' runs on the dungeon (-runs, -seed), instead of playing")
 	compare := flag.String("compare", "", "a replay file: print where the first of the bots would have done another kind of thing than its player, instead of playing")
 	gear := flag.String("gear", "", "the upgrade of the weapon and the shield worn, at least, by floor: floor:upgrade pairs separated by commas, in between by a straight line from 0 at 1F (Bot.GearAt); \"25:3,50:8,99:20\" is what a player merges (2026-11-29)")
+	wear := flag.String("wear", "", "the bots wear a bracelet of this kind (ID), known, from the first floor (Bot.Wear)")
 	unknown := flag.Bool("unknown", false, "the bots wear a bracelet of 未知力 from the first floor and do not identify (Bot.Unknown)")
 	flag.StringVar(&replays, "replays", "", "a directory: write the replay of each run there, as <seed>.replay (of the last of the bots, when more), to read with cmd/runsummary or watch in Vim")
 	curve := flag.Bool("curve", false, "print, tab-separated, by floor, the runs on arriving on it: the level, the strength, the gear, the deck, the food; the quartiles of the runs that cleared and the median of all, and the deaths by band of 5 floors, instead of the summary")
@@ -135,6 +136,7 @@ func main() {
 		b.QuickDown = *quickDown
 		b.ReadAnywhere, b.DrinkAt, b.GoFor = *readAnywhere, *drinkAt, *goFor
 		b.TrapEscape, b.Lure = *trapEscape, *lure
+		b.Wear = *wear
 	}
 	if *trace >= 0 {
 		name, _, _ := strings.Cut(*bots, ",")

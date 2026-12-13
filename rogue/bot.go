@@ -98,6 +98,11 @@ type Bot struct {
 	// identified, to measure against the bots that identify (analyze
 	// -unknown; 物忘れの迷宮, Shougo 2026-12-02).
 	Unknown bool
+	// Wear, if set, is the kind (ID) of a bracelet the bot wears from the
+	// first floor, known and not cursed, as if found and worn (analyze
+	// -wear; Shougo 2026-12-13: what is each bracelet worth?). It comes
+	// off and cracks as any other.
+	Wear string
 	// SynthKnown, if set, knows the pots of synthesis from the start (as
 	// identified), and SealWorth adds so much to the worth of a weapon
 	// or a shield (gearWorth) by seal it has, the ability born with too:

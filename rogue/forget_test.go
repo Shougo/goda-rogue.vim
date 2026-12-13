@@ -227,3 +227,23 @@ func deepOf(t *testing.T) *Dungeon {
 	}
 	return d
 }
+
+// TestBotWear: a bot with Wear set starts wearing that bracelet, known;
+// a kind that is not a bracelet gives nothing.
+func TestBotWear(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	b := NewBot(BotCareful, 1)
+	b.Wear = "chikara"
+	b.wearFirst(g)
+	w := g.equipped(CategoryBracelet)
+	if w == nil || w.Def.ID != "chikara" || !w.Known || !g.identified["chikara"] {
+		t.Fatalf("worn: %v", w)
+	}
+	g, _ = roomGame(t, 6, 3)
+	b.Wear = "yakusou"
+	n := len(g.Inventory)
+	b.wearFirst(g)
+	if len(g.Inventory) != n {
+		t.Error("a grass worn as a bracelet")
+	}
+}

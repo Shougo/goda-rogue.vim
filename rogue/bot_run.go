@@ -498,6 +498,7 @@ func (b *Bot) newGame(d *Dungeon, seed string) *Game {
 	g := NewGame(d, seed)
 	b.upgradeGear(g)
 	b.wearUnknown(g)
+	b.wearFirst(g)
 	g.sealWorth, g.probePots, g.dropTried, g.skipPots = b.SealWorth, b.ProbePots, b.DropTried, b.SkipPots
 	if b.SynthKnown {
 		for _, def := range g.Dungeon.Items {
@@ -537,6 +538,17 @@ func (b *Bot) wearUnknown(g *Game) {
 			return
 		}
 	}
+}
+
+// wearFirst gives b.Wear's bracelet worn, known, if the dungeon has it.
+func (b *Bot) wearFirst(g *Game) {
+	def := g.Dungeon.Item(b.Wear)
+	if b.Wear == "" || def == nil || def.Category != CategoryBracelet {
+		return
+	}
+	g.Inventory = append(g.Inventory, &Item{Def: def, Glyph: def.Glyph, Known: true, CurseTold: true, Equipped: true})
+	g.identified[def.ID] = true
+	g.sortInventory()
 }
 
 // potHeals is the room left in the pots of healing carried.
