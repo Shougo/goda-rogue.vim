@@ -573,7 +573,8 @@ func (b *Bot) answer(g *Game) (string, []string) {
 		return "name", []string{p.Complete[0]}
 	case promptIdentify:
 		// A kind it does not know first; else whether one is cursed.
-		// (A bracelet first: many never tell themselves worn.)
+		// (A bracelet first: many never tell themselves worn; the
+		// inventory sorted lists them before the other kinds already.)
 		return pick(func(it *Item) bool { return it.Def.Category == CategoryBracelet && !g.identified[it.Def.ID] },
 			func(it *Item) bool { return !g.identified[it.Def.ID] }, g.unknown)
 	case promptUncurse:

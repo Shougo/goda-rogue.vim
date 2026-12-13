@@ -182,6 +182,12 @@ func (b *Bot) usePot(g *Game) (string, []string) {
 		}
 	}
 	if p := pot(EffectAppraise); p != nil {
+		// (A bracelet first: many never tell themselves worn. Shougo
+		// 2026-12-14; the inventory sorted puts them before the other
+		// kinds not known already.)
+		if it := carried(g, func(it *Item) bool { return free(it) && b.unsure(g, it) && it.Def.Category == CategoryBracelet }); it != nil {
+			return putIn(p, it)
+		}
 		if it := carried(g, func(it *Item) bool { return free(it) && b.unsure(g, it) }); it != nil {
 			return putIn(p, it)
 		}
