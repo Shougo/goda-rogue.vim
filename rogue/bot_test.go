@@ -1342,6 +1342,7 @@ func TestBotTwoBracelets(t *testing.T) {
 	g, _ := roomGame(t, 6, 3)
 	g.Depth = g.Dungeon.Floors / 2
 	b := NewBot(BotCareful, 1)
+	carry(g, "oharai", 0)
 	worn := carry(g, "sabiyoke", 0)
 	g.equip(worn)
 	same := carry(g, "sabiyoke", 0)
@@ -2458,6 +2459,7 @@ func TestBraceletWorthSense(t *testing.T) {
 }
 
 // TestBotTryOn: the bot tries on a bracelet of a kind it does not know,
+// with a scroll of おはらい,
 // the one worn off first with both slots full, keeps it on tryTurns
 // turns, and not with one worn worth the most.
 func TestBotTryOn(t *testing.T) {
@@ -2467,6 +2469,13 @@ func TestBotTryOn(t *testing.T) {
 	g.equip(carry(g, "sabiyoke", 0))
 	g.equip(carry(g, "negiri", 0))
 	unknown := carry(g, "shiawase", 0)
+	delete(g.identified, unknown.Def.ID)
+	unknown.Known = false
+	if a, _ := b.equip(g); a == "inventory" && b.plan[0].item == unknown {
+		t.Fatalf("no way to lift a curse: %+v", b.plan)
+	}
+	b.plan = nil
+	carry(g, "oharai", 0)
 	delete(g.identified, unknown.Def.ID)
 	unknown.Known = false
 	if a, _ := b.equip(g); a != "inventory" || b.plan[1].label != commandUnequip {

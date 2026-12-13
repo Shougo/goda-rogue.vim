@@ -715,7 +715,7 @@ func firstOnLine(g *Game, d Point, m *Monster) bool {
 const tryTurns = 300
 
 // tryOn puts on the bracelets of kinds the bot does not know, one at a
-// time, to learn them, as a player does (Shougo 2026-12-14: the unknown
+// time, with a way to lift a curse, to learn them, as a player does (Shougo 2026-12-14: the unknown
 // first; the player of issue #6 put on each one found at once, the one
 // worn taken off for it, and threw away the bad ones once known): one
 // not tried yet, with no known one worn worth the most; the one worn
@@ -738,6 +738,13 @@ func (b *Bot) tryOn(g *Game, bs []*Item, worth map[*Item]int) (string, []string,
 		return it.Def.Category == CategoryBracelet && !it.Equipped && !it.ForSale && !tried && unknown(it) && !it.curseKnown() &&
 			worth[it] != worthNone
 	})
+	// Only with a way to lift a curse known (a scroll of おはらい, a pot
+	// of 解呪), as the player of issue #6 carried one: tried with none,
+	// the bots wore cursed ones a third longer, and cleared 293 of 400
+	// runs of the cave, not 309 (2026-12-14).
+	if carried(g, func(it *Item) bool { return b.known(g, it, EffectUncurse) || b.known(g, it, EffectClearPot) }) == nil {
+		return "", nil, false
+	}
 	if next == nil || slices.ContainsFunc(bs, func(it *Item) bool { return worth[it] >= worthTop }) {
 		return "", nil, false
 	}
