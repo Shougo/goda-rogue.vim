@@ -906,6 +906,10 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 			answers = append(answers, b.staffAnswers(g, ms, it, kinds[0], cost)...)
 		}
 		return answers
+	case CategoryBracelet:
+		if len(kinds) == 1 && (kinds[0].Effect == EffectLeap || kinds[0].Effect == EffectBlast) {
+			return b.leapAnswers(g, ms, it, kinds[0])
+		}
 	}
 	return nil
 }
@@ -957,6 +961,9 @@ func (b *Bot) moveAnswers(g *Game, ms []*Monster) []botAnswer {
 		}
 	}
 	if a, ok := b.awayAnswer(g, ms); ok {
+		answers = append(answers, a)
+	}
+	if a, ok := b.refugeAnswer(g, ms); ok {
 		answers = append(answers, a)
 	}
 	answers = append(answers, b.trapAnswers(g, ms)...)
@@ -1108,6 +1115,8 @@ func (b *Bot) take(g *Game, pick *botAnswer) (string, []string) {
 	case pick.command == commandStep:
 		b.plan = []botStep{{label: commandStep}}
 		return "foot", nil
+	case pick.command == "wait":
+		return "wait", nil
 	case pick.command == commandAttack:
 		d := pick.target.Pos.Sub(g.Player)
 		if name := directionName(Point{sign(d.X), sign(d.Y)}); g.Facing != name {

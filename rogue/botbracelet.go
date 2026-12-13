@@ -88,8 +88,20 @@ func (b *Bot) braceletWorth(g *Game, it *Item) int {
 		return worthLow
 	case EffectWalls:
 		// Deep, to get away (throughWalls); nothing on the first floors.
-		if early(g) {
+		switch {
+		case early(g):
 			return worthLow
+		case late(g) || tableLoss(g, braceletBoost{}) >= strongLoss:
+			return worthHigh
+		}
+		return worthMid
+	case EffectStealth:
+		// Late, the sleeping enemies left asleep are those not fled from.
+		switch {
+		case !late(g):
+			return worthLow
+		case tableLoss(g, braceletBoost{}) >= strongLoss:
+			return worthHigh
 		}
 		return worthMid
 	case EffectSureThrow:
@@ -128,8 +140,14 @@ func (b *Bot) braceletWorth(g *Game, it *Item) int {
 		return fightWorth(g, braceletBoost{cut: cut})
 	case EffectSmallStomach:
 		// Less damage from the blows, but less room for food.
+		// Deep, against strong enemies, it is the way to get through
+		// (Shougo: high when fleeing deep).
 		w := fightWorth(g, braceletBoost{cut: float64(def.Strength) / 100})
-		if b.foodFloors(g) < 2*regenOn {
+		ff := b.foodFloors(g)
+		if late(g) && tableLoss(g, braceletBoost{}) >= strongLoss && ff >= 2*regenOn {
+			w = max(w, worthHigh)
+		}
+		if ff < 2*regenOn {
 			w--
 		}
 		return max(w, worthLow)
@@ -153,9 +171,9 @@ func (b *Bot) braceletWorth(g *Game, it *Item) int {
 		}
 		return worthNone
 	case EffectCall, EffectLeap, EffectBlast:
+		// 転移 and 爆発 are put on as answers to a danger (leapAnswers).
 		return worthNone
 	}
-	// 忍び足: the bot has no moves for it yet.
 	return worthLow
 }
 

@@ -563,8 +563,10 @@ func tradeName(g *Game, it *Item) string {
 const spareBracelets = 1
 
 // uselessBracelet is useless for a bracelet: one of regeneration (known)
-// is kept, to heal; a known one that is only a price (calling monsters,
-// leaping, blowing up, throwing badly) is not; of the others, one of a
+// is kept, to heal; a known one that calls monsters is not; one that is
+// used only now and then (situational: 転移 and 爆発 to get away from a
+// danger past the first floors, 投げ下手 at a lure trap) is kept only
+// while no other bracelet is carried spare; of the others, one of a
 // kind, spareBracelets not worn at most, the first carried kept.
 func uselessBracelet(g *Game, it *Item) bool {
 	if it.Equipped {
@@ -572,8 +574,23 @@ func uselessBracelet(g *Game, it *Item) bool {
 	}
 	known := func(o *Item) bool { return o.Known || g.identified[o.Def.ID] }
 	regen := func(o *Item) bool { return known(o) && o.Def.Effect == EffectRegen }
-	if known(it) && slices.Contains([]Effect{EffectCall, EffectLeap, EffectBlast, EffectClumsy}, it.Def.Effect) {
+	situational := func(o *Item) bool {
+		return known(o) && slices.Contains([]Effect{EffectLeap, EffectBlast, EffectClumsy}, o.Def.Effect)
+	}
+	if known(it) && it.Def.Effect == EffectCall || situational(it) && it.Def.Effect != EffectClumsy && early(g) {
 		return true
+	}
+	if situational(it) {
+		// Kept by no other spare (one of these only before it; on the
+		// floor, it comes after them all).
+		pos := slices.Index(g.Inventory, it)
+		if pos < 0 {
+			pos = len(g.Inventory)
+		}
+		return slices.ContainsFunc(g.Inventory, func(o *Item) bool {
+			return o != it && !o.ForSale && !o.Equipped && o.Def.Category == CategoryBracelet && !regen(o) &&
+				(!situational(o) || slices.Index(g.Inventory, o) < pos)
+		})
 	}
 	spares := 0
 	for _, o := range g.Inventory {
@@ -587,7 +604,7 @@ func uselessBracelet(g *Game, it *Item) bool {
 		if o.Def == it.Def && (known(it) || o.Equipped) || regen(o) && regen(it) {
 			return true
 		}
-		if !o.Equipped && !regen(o) {
+		if !o.Equipped && !regen(o) && !situational(o) {
 			spares++
 		}
 	}
