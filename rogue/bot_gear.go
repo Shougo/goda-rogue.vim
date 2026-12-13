@@ -734,7 +734,9 @@ func (b *Bot) tryOn(g *Game, bs []*Item, worth map[*Item]int) (string, []string,
 	}
 	next := carried(g, func(it *Item) bool {
 		_, tried := b.triedOn[it]
-		return it.Def.Category == CategoryBracelet && !it.Equipped && !it.ForSale && !tried && unknown(it) && !it.curseKnown()
+		// (Not one its price tells is bad: braceletWorth.)
+		return it.Def.Category == CategoryBracelet && !it.Equipped && !it.ForSale && !tried && unknown(it) && !it.curseKnown() &&
+			worth[it] != worthNone
 	})
 	if next == nil || slices.ContainsFunc(bs, func(it *Item) bool { return worth[it] >= worthTop }) {
 		return "", nil, false

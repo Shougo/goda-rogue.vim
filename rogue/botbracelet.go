@@ -22,16 +22,34 @@ const (
 const nearFloors = 3
 
 // braceletWorth is the worth of the bracelet it to the bot now. One it
-// does not know is worth little: it is worn to learn it, when nothing
-// better is.
+// does not know is worth the mean of the kinds it may be, when its price
+// narrows them to narrowKinds or fewer (Shougo 2026-12-14: the prices
+// tell the kinds apart); else little: it is tried on (tryOn).
 func (b *Bot) braceletWorth(g *Game, it *Item) int {
 	if spoiled(it) && !it.Equipped {
 		return worthNone
 	}
 	def, n := b.kindsOf(g, it)
-	if n != 1 || def == nil {
+	if n == 1 && def != nil {
+		return b.kindWorth(g, def)
+	}
+	kinds := b.mayBe(g, it)
+	if len(kinds) == 0 || len(kinds) > narrowKinds {
 		return worthLow
 	}
+	sum := 0
+	for _, def := range kinds {
+		sum += b.kindWorth(g, def)
+	}
+	return int(math.Round(float64(sum) / float64(len(kinds))))
+}
+
+// narrowKinds is how many kinds a bracelet not known may be, at most, for
+// the bot to weigh it by them (braceletWorth): those of a price.
+const narrowKinds = 4
+
+// kindWorth is the worth of a bracelet of the kind def to the bot now.
+func (b *Bot) kindWorth(g *Game, def *ItemDef) int {
 	if s := g.Dungeon.Seal(def.Seal); s != nil {
 		return b.sealBraceletWorth(g, s)
 	}

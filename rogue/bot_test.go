@@ -2494,3 +2494,34 @@ func TestBotTryOn(t *testing.T) {
 		t.Error("tried with the best worn")
 	}
 }
+
+// TestBraceletPriced: a bracelet not known whose price narrows it to a
+// few kinds is worth their mean; one of bad kinds only is not tried on.
+func TestBraceletPriced(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	g.Depth = g.Dungeon.Floors / 2
+	b := NewBot(BotCareful, 1)
+	for _, def := range g.Dungeon.Items {
+		if def.Category == CategoryBracelet {
+			delete(g.identified, def.ID)
+		}
+	}
+	bad := carry(g, "tsuukon", 0)
+	bad.Known = false
+	if w := b.braceletWorth(g, bad); w != worthLow {
+		t.Errorf("not priced: %d", w)
+	}
+	g.priced[bad.Def.ID] = true
+	if w := b.braceletWorth(g, bad); w != worthNone {
+		t.Errorf("priced among the bad: %d", w)
+	}
+	if a, _ := b.equip(g); a != "" {
+		t.Errorf("tried on: %s %+v", a, b.plan)
+	}
+	sense := carry(g, "kehai", 0)
+	sense.Known = false
+	g.priced[sense.Def.ID] = true
+	if w := b.braceletWorth(g, sense); w < worthHigh {
+		t.Errorf("priced among the sensing: %d", w)
+	}
+}

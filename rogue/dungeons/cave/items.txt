@@ -207,6 +207,11 @@
 # half of it. 増加率 (optional column) is how much (%) an upgrade value of
 # a weapon or a shield, a charge of a staff or a room of a pot adds to it
 # (- or none: 5).
+# The prices of the bracelets tell their kind (Shougo 2026-12-14): bad
+# 700-900, food 1100, to get away 1300, wards 1500-1700, to fight
+# 2000-2400, to sense 2700, the rest 3300-5000; at most four of a price,
+# none twice another nor 87% of another (blessed, cursed), so the price
+# of one seen in a shop narrows it to a few.
 ID	字	名前	種類	強さ	効果	ひび	回数	印	印数	値段
 bokutou	剣	木刀	武器	3	-	0	-	-	5	200
 tetsuken	剣	鉄の剣	武器	7	-	0	-	-	3	800
@@ -281,46 +286,46 @@ seichoutate	盾	成長の盾	盾	3	-	0	-	成	3	2000
 ryuurin	盾	龍鱗の盾	盾	7	-	0	-	鱗	3	2500
 fuuinyoke	盾	封印よけの盾	盾	5	-	0	-	鍵	3	1500
 dokuyoke	盾	毒よけの盾	盾	5	-	0	-	清	3	1200
-chikara	腕	力の腕輪	腕輪	3	ちから	14	-	-	0	1000
-kaifuku	腕	回復の腕輪	腕輪	0	回復	21	-	-	0	1500
-kehai	腕	気配察知の腕輪	腕輪	10	気配察知	21	-	-	0	2000
-dougu	腕	道具感知の腕輪	腕輪	0	道具感知	21	-	-	0	2000
-kaidan	腕	階段察知の腕輪	腕輪	10	階段察知	21	-	-	0	2000
-sabiyoke	腕	サビよけの腕輪	腕輪	0	サビよけ	10	-	-	0	1500
-nusumiyokeu	腕	盗みよけの腕輪	腕輪	0	盗みよけ	10	-	-	0	1500
+chikara	腕	力の腕輪	腕輪	3	ちから	14	-	-	0	2000
+kaifuku	腕	回復の腕輪	腕輪	0	回復	21	-	-	0	2000
+kehai	腕	気配察知の腕輪	腕輪	10	気配察知	21	-	-	0	2700
+dougu	腕	道具感知の腕輪	腕輪	0	道具感知	21	-	-	0	2700
+kaidan	腕	階段察知の腕輪	腕輪	10	階段察知	21	-	-	0	2700
+sabiyoke	腕	サビよけの腕輪	腕輪	0	サビよけ	10	-	-	0	1700
+nusumiyokeu	腕	盗みよけの腕輪	腕輪	0	盗みよけ	10	-	-	0	1700
 suiminyoke	腕	睡眠よけの腕輪	腕輪	0	睡眠よけ	10	-	-	0	1500
 konranyoke	腕	混乱よけの腕輪	腕輪	0	混乱よけ	10	-	-	0	1500
-noroiyoke	腕	呪いよけの腕輪	腕輪	0	呪いよけ	10	-	-	0	1500
+noroiyoke	腕	呪いよけの腕輪	腕輪	0	呪いよけ	10	-	-	0	1600
 metsubushiyoke	腕	目つぶしよけの腕輪	腕輪	0	目つぶしよけ	10	-	-	0	1500
-kuchifuujiyoke	腕	口封じよけの腕輪	腕輪	0	口封じよけ	10	-	-	0	1500
-yowariyoke	腕	弱りよけの腕輪	腕輪	0	弱りよけ	10	-	-	0	1500
-haraheri	腕	大食いの腕輪	腕輪	20	大食い	14	-	-	0	1000
-taranagashi	腕	垂れ流しの腕輪	腕輪	100	垂れ流し	14	-	-	0	1000
-haraherazuu	腕	節食の腕輪	腕輪	0	-	14	-	腹	0	2000
-kaishinu	腕	会心の腕輪	腕輪	0	-	21	-	会	0	2500
-mikiriu	腕	見切りの腕輪	腕輪	0	-	21	-	避	0	2000
-hangekiu	腕	反撃の腕輪	腕輪	0	-	21	-	反	0	2000
-mikawashiu	腕	身躱しの腕輪	腕輪	0	-	21	-	躱	0	2000
-hicchuuu	腕	百発百中の腕輪	腕輪	0	百発百中	21	-	-	0	2500
-wanashi	腕	罠使いの腕輪	腕輪	0	罠使い	21	-	-	0	2000
-ishukushou	腕	胃縮小の腕輪	腕輪	20	胃縮小	14	-	-	0	1500
-tsuukon	腕	痛恨の腕輪	腕輪	50	痛恨	14	-	-	0	1000
-mamonoyobi	腕	魔物呼びの腕輪	腕輪	0	魔物呼び	14	-	-	0	1000
-takatobiu	腕	転移の腕輪	腕輪	10	転移	14	-	-	0	1500
-bakuhatsu	腕	爆発の腕輪	腕輪	10	爆発	14	-	-	0	1500
-hetanage	腕	投げ下手の腕輪	腕輪	0	投げ下手	14	-	-	0	1000
-taibaku	腕	耐爆の腕輪	腕輪	0	耐爆	14	-	-	0	1500
-mizugumo	腕	水渡りの腕輪	腕輪	0	水渡り	14	-	-	0	2000
+kuchifuujiyoke	腕	口封じよけの腕輪	腕輪	0	口封じよけ	10	-	-	0	1600
+yowariyoke	腕	弱りよけの腕輪	腕輪	0	弱りよけ	10	-	-	0	1600
+haraheri	腕	大食いの腕輪	腕輪	20	大食い	14	-	-	0	1100
+taranagashi	腕	垂れ流しの腕輪	腕輪	100	垂れ流し	14	-	-	0	700
+haraherazuu	腕	節食の腕輪	腕輪	0	-	14	-	腹	0	1100
+kaishinu	腕	会心の腕輪	腕輪	0	-	21	-	会	0	2100
+mikiriu	腕	見切りの腕輪	腕輪	0	-	21	-	避	0	2100
+hangekiu	腕	反撃の腕輪	腕輪	0	-	21	-	反	0	2100
+mikawashiu	腕	身躱しの腕輪	腕輪	0	-	21	-	躱	0	2100
+hicchuuu	腕	百発百中の腕輪	腕輪	0	百発百中	21	-	-	0	2400
+wanashi	腕	罠使いの腕輪	腕輪	0	罠使い	21	-	-	0	3300
+ishukushou	腕	胃縮小の腕輪	腕輪	20	胃縮小	14	-	-	0	1100
+tsuukon	腕	痛恨の腕輪	腕輪	50	痛恨	14	-	-	0	900
+mamonoyobi	腕	魔物呼びの腕輪	腕輪	0	魔物呼び	14	-	-	0	700
+takatobiu	腕	転移の腕輪	腕輪	10	転移	14	-	-	0	1300
+bakuhatsu	腕	爆発の腕輪	腕輪	10	爆発	14	-	-	0	1300
+hetanage	腕	投げ下手の腕輪	腕輪	0	投げ下手	14	-	-	0	900
+taibaku	腕	耐爆の腕輪	腕輪	0	耐爆	14	-	-	0	1700
+mizugumo	腕	水渡りの腕輪	腕輪	0	水渡り	14	-	-	0	3300
 fuyuu	腕	浮遊の腕輪	腕輪	0	浮遊	21	-	-	0	5000
-kabenuke	腕	壁抜けの腕輪	腕輪	0	壁抜け	21	-	-	0	3000
-noroiryoku	腕	呪い力の腕輪	腕輪	1	呪い力	14	-	-	0	1500
-harahetiyoke	腕	空腹よけの腕輪	腕輪	0	空腹よけ	10	-	-	0	1500
-entou	腕	遠投の腕輪	腕輪	0	遠投	21	-	-	0	2000
-shageki	腕	射撃の腕輪	腕輪	30	射撃	21	-	-	0	2000
-shiawase	腕	しあわせの腕輪	腕輪	50	しあわせ	21	-	-	0	3000
-shinobiashi	腕	忍び足の腕輪	腕輪	0	忍び足	14	-	-	0	1500
-ikakuchou	腕	胃拡張の腕輪	腕輪	50	胃拡張	14	-	-	0	1500
-negiri	腕	値切りの腕輪	腕輪	20	値切り	14	-	-	0	2500
+kabenuke	腕	壁抜けの腕輪	腕輪	0	壁抜け	21	-	-	0	3700
+noroiryoku	腕	呪い力の腕輪	腕輪	1	呪い力	14	-	-	0	2000
+harahetiyoke	腕	空腹よけの腕輪	腕輪	0	空腹よけ	10	-	-	0	1700
+entou	腕	遠投の腕輪	腕輪	0	遠投	21	-	-	0	2400
+shageki	腕	射撃の腕輪	腕輪	30	射撃	21	-	-	0	2400
+shiawase	腕	しあわせの腕輪	腕輪	50	しあわせ	21	-	-	0	3700
+shinobiashi	腕	忍び足の腕輪	腕輪	0	忍び足	14	-	-	0	1300
+ikakuchou	腕	胃拡張の腕輪	腕輪	50	胃拡張	14	-	-	0	1100
+negiri	腕	値切りの腕輪	腕輪	20	値切り	14	-	-	0	3300
 kiya	矢	木の矢	矢	4	-	0	5-15	-	0	10
 tetsuya	矢	鉄の矢	矢	8	-	0	3-10	-	0	20
 ishi	矢	石	矢	3	-	0	1-1	-	0	2
