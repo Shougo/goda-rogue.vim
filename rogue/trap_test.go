@@ -22,6 +22,16 @@ func ownIdle(t *Trap, idle int) *Trap {
 	return t
 }
 
+// ownVanish gives the trap t a definition of its own, with the chance
+// vanish of going once it went off (traps.txt 消える率; -1 for the
+// rules').
+func ownVanish(t *Trap, vanish int) *Trap {
+	d := *t.Def
+	d.Vanish = vanish
+	t.Def = &d
+	return t
+}
+
 // trapGame is a game in a room, with nothing coming to bother the player.
 func trapGame(t *testing.T) (*Game, Room) {
 	t.Helper()
@@ -383,14 +393,14 @@ func TestTrapIdleVanish(t *testing.T) {
 	}
 
 	g, r = trapGame(t)
-	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.TrapVanish = 100 })
-	tr = trap(g, "harahe", Point{r.X + 1, r.Y})
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.TrapVanish = 100; r.TrapIdle = 0 })
+	tr = ownVanish(trap(g, "harahe", Point{r.X + 1, r.Y}), -1)
 	move(t, g, "right")
 	if g.TrapAt(tr.Pos) != nil || !strings.Contains(g.Message, "腹減りの罠は消えた。") {
 		t.Errorf("not vanished: message %q", g.Message)
 	}
 	m := place(g, kind("nezumi1"), Point{r.X + 3, r.Y})
-	g.monsterSprings(m, trap(g, "dokuya", m.Pos))
+	g.monsterSprings(m, ownVanish(trap(g, "dokuya", m.Pos), -1))
 	if g.TrapAt(m.Pos) != nil {
 		t.Error("not vanished under the monster")
 	}
@@ -434,5 +444,33 @@ func TestTrapOwnIdle(t *testing.T) {
 	}
 	if n := d.Trap("otoshiana").Idle; n != 0 {
 		t.Errorf("otoshiana 不発率 %d, want 0", n)
+	}
+}
+
+// TestTrapOwnVanish: a trap's own 消える率 (traps.txt) wins over the
+// rules' 罠の消える率, both ways.
+func TestTrapOwnVanish(t *testing.T) {
+	g, r := trapGame(t)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.TrapVanish = 100; r.TrapIdle = 0 })
+	tr := ownIdle(ownVanish(trap(g, "harahe", Point{r.X + 1, r.Y}), 0), 0)
+	move(t, g, "right")
+	if g.TrapAt(tr.Pos) == nil {
+		t.Error("own 0 under rules 100: gone")
+	}
+
+	g, r = trapGame(t)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.TrapVanish = 0; r.TrapIdle = 0 })
+	tr = ownIdle(ownVanish(trap(g, "harahe", Point{r.X + 1, r.Y}), 100), 0)
+	move(t, g, "right")
+	if g.TrapAt(tr.Pos) != nil {
+		t.Error("own 100 under rules 0: still there")
+	}
+
+	d := cave()
+	if n := d.Trap("harahe").Vanish; n != -1 {
+		t.Errorf("harahe 消える率 %d, want -1", n)
+	}
+	if n := d.Trap("onigiriwana").Vanish; n != 0 {
+		t.Errorf("onigiriwana 消える率 %d, want 0", n)
 	}
 }

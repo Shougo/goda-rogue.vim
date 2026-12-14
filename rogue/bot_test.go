@@ -1992,7 +1992,8 @@ func TestProbePotCheap(t *testing.T) {
 func TestBotRestsByDoor(t *testing.T) {
 	g := find(t, func(g *Game) bool {
 		r := g.Level.Rooms[g.Level.RoomAt(g.Player)]
-		if r.W < 7 || r.H < 5 {
+		// (Small enough to walk to a way out within restWalk.)
+		if r.W < 7 || r.H < 5 || r.W > restWalk+1 || r.H > restWalk+1 {
 			return false
 		}
 		for y := r.Y; y < r.Y+r.H; y++ {

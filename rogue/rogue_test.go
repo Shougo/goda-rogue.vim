@@ -504,9 +504,20 @@ func TestFaceEnemy(t *testing.T) {
 // room at least w x h large, with nothing else on the floor.
 func roomGame(t *testing.T, w, h int) (*Game, Room) {
 	t.Helper()
+	return roomGameWhere(t, w, h, nil)
+}
+
+// roomGameWhere is roomGame, on the first floor where ok also holds of
+// the game with the player at the top left of the room (ok nil: any).
+func roomGameWhere(t *testing.T, w, h int, ok func(*Game) bool) (*Game, Room) {
+	t.Helper()
 	g := find(t, func(g *Game) bool {
 		r := g.Level.Rooms[g.Level.RoomAt(g.Player)]
-		return r.W >= w && r.H >= h
+		if r.W < w || r.H < h {
+			return false
+		}
+		g.Player = Point{r.X, r.Y}
+		return ok == nil || ok(g)
 	})
 	r := g.Level.Rooms[g.Level.RoomAt(g.Player)]
 	g.Player = Point{r.X, r.Y}

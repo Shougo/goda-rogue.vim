@@ -15,6 +15,10 @@
 # without their own (traps.txt 不発率); found then (Shougo 2026-12-14:
 # not every trap should go off).
 罠の不発率	15
+# The chance (%) that a trap that went off is gone, for the traps without
+# their own (traps.txt 消える率; Shougo 2026-12-14: no trap to farm on
+# for ever).
+罠の消える率	10
 満腹度	100
 腹減りターン	10
 # Lingering: a monster appears every 湧きターン turns, up to 最大モンスター数

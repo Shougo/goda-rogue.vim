@@ -23,21 +23,24 @@
 # 不発率 is the chance (%) that the trap does not go off when walked onto
 # (found then; stepping on it on purpose always sets it off): - for the
 # rules' 罠の不発率. A pit is a hole: it never fails (Shougo 2026-12-14:
-# a chance per trap).
-ID	名前	効果	強さ	不発率
-otoshiana	落とし穴	落とし穴	5	0
-jirai	地雷	地雷	0	-
-oogatajirai	大型地雷	大型地雷	0	-
-torabasami	トラばさみ	トラばさみ	10	-
-dokuya	毒矢の罠	毒矢	5	-
-suimin	睡眠ガスの罠	睡眠	5	-
-warp	ワープの罠	ワープ	0	-
-harahe	腹減りの罠	腹減り	10	-
-kuufuku	空腹の罠	腹減り	50	-
-sabi	サビの罠	サビ	0	-
-kusari	腐りの罠	腐り	0	-
-noroi	呪いの罠	呪い	1	-
-onigiriwana	おにぎりの罠	おにぎり	50	-
-fuuinwana	封印の罠	封印	0	-
-karaburiwana	空振りの罠	空振り	15	-
-sougihazushi	装備外しの罠	装備外し	0	-
+# a chance per trap). 消える率 is the chance (%) that the trap is gone once
+# it went off, or - for the rules' 罠の消える率 (Shougo 2026-12-14: no
+# trap to farm on for ever); the trap of onigiri breaks by its 強さ
+# instead.
+ID	名前	効果	強さ	不発率	消える率
+otoshiana	落とし穴	落とし穴	5	0	-
+jirai	地雷	地雷	0	-	-
+oogatajirai	大型地雷	大型地雷	0	-	-
+torabasami	トラばさみ	トラばさみ	10	-	-
+dokuya	毒矢の罠	毒矢	5	-	-
+suimin	睡眠ガスの罠	睡眠	5	-	-
+warp	ワープの罠	ワープ	0	-	-
+harahe	腹減りの罠	腹減り	10	-	-
+kuufuku	空腹の罠	腹減り	50	-	-
+sabi	サビの罠	サビ	0	-	-
+kusari	腐りの罠	腐り	0	-	-
+noroi	呪いの罠	呪い	1	-	-
+onigiriwana	おにぎりの罠	おにぎり	50	-	0
+fuuinwana	封印の罠	封印	0	-	-
+karaburiwana	空振りの罠	空振り	15	-	-
+sougihazushi	装備外しの罠	装備外し	0	-	-

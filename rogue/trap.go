@@ -13,8 +13,10 @@ type TrapDef struct {
 	// Strength is how much its effect does.
 	Strength int
 	// Idle is the chance, a percent, that it does not go off when walked
-	// onto (traps.txt 不発率, optional: -1 for the rules' 罠の不発率).
-	Idle int
+	// onto (traps.txt 不発率, optional: -1 for the rules' 罠の不発率);
+	// Vanish that it is gone once it went off (消える率, optional: -1 for
+	// the rules' 罠の消える率).
+	Idle, Vanish int
 }
 
 // TrapEffect is what a trap does when the player steps on it.
@@ -341,11 +343,14 @@ func (g *Game) idles(t *Trap) bool {
 	return n > 0 && g.rng.IntN(100) < n
 }
 
-// vanishes takes the trap t that went off away, by the chance of the
-// dungeon (rules.txt 罠の消える率; no roll without one), and says whether
-// it did.
+// vanishes takes the trap t that went off away, by its own chance
+// (traps.txt 消える率) or else that of the dungeon (rules.txt
+// 罠の消える率; no roll without one), and says whether it did.
 func (g *Game) vanishes(t *Trap) bool {
-	n := g.Dungeon.Rules.TrapVanish
+	n := t.Def.Vanish
+	if n < 0 {
+		n = g.Dungeon.Rules.TrapVanish
+	}
 	if n == 0 || g.rng.IntN(100) >= n {
 		return false
 	}

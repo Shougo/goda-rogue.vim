@@ -14,7 +14,7 @@ func TestServe(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "run.replay")
 	in := strings.Join([]string{
 		`{"cmd":"act","actions":[{"action":"wait"}]}`,
-		`{"cmd":"reset","dungeon":"gogo","course":"5f","seed":"llm","index":2}`,
+		`{"cmd":"reset","dungeon":"gogo","course":"5f","seed":"llm","index":3}`,
 		`{"cmd":"act","actions":[{"action":"wait"},{"action":"inventory"},{"action":"cancel"}]}`,
 		`{"cmd":"act","actions":[{"action":"fly"}]}`,
 		`{"cmd":"replay","path":"` + path + `"}`,
@@ -39,7 +39,7 @@ func TestServe(t *testing.T) {
 	if as[0].Error == "" {
 		t.Error("an act before a reset")
 	}
-	if s := as[1].State; s == nil || s.Seed != runSeed("llm", 2) || s.Depth != 1 || s.Floors != 5 || !strings.Contains(as[1].Obs, "== mini-map") {
+	if s := as[1].State; s == nil || s.Seed != runSeed("llm", 3) || s.Depth != 1 || s.Floors != 5 || !strings.Contains(as[1].Obs, "== mini-map") {
 		t.Errorf("reset: %+v", as[1])
 	}
 	if as[2].Done != 3 || as[2].State.Turn != 1 {

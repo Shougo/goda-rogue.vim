@@ -1275,7 +1275,8 @@ The built-in dungeons:
 				on purpose always sets it off; for a monster
 				with a bracelet of the trapper too) and that
 				a trap that went off is gone (罠の消える率,
-				default 0), and whether runs may use
+				default 0, for the traps without their own
+				in traps.txt), and whether runs may use
 				the debug mode (デバッグ: 可 or 不可, the
 				default; |goda-rogue-debug|), for the makers
 				of a dungeon, and what money thrown deals
@@ -1859,9 +1860,11 @@ The built-in dungeons:
 	traps.txt		The traps, a table: 効果 is what a trap does
 				(the comments of the built-in traps.txt and
 				extra_traps.txt tell what each does), 強さ
-				how much, and 不発率 (optional) the chance
-				(%) that it does not go off when walked
-				onto, or - for 罠の不発率 of rules.txt.
+				how much, 不発率 (optional) the chance (%)
+				that it does not go off when walked onto,
+				or - for 罠の不発率 of rules.txt, and 消える率
+				(optional) the chance (%) that it is gone
+				once it went off, or - for 罠の消える率.
 	extra_traps.txt		Traps added to those of traps.txt (optional),
 				a table of the same columns, as
 				extra_items.txt.

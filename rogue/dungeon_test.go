@@ -215,7 +215,7 @@ func TestDungeonErrors(t *testing.T) {
 			m["floors.txt"].Data = append(m["floors.txt"].Data, "1\t1\t5-8\t6-10\t床\t0\t0\t真っ暗\t0\t0\t0\t0\t0\t0\n"...)
 		}, `明るさ: want 通常, 明るい or 暗い`},
 		{"unknown trap effect", func(m fstest.MapFS) {
-			m["traps.txt"].Data = append(m["traps.txt"].Data, "x\tx\t爆弾\t1\t-\n"...)
+			m["traps.txt"].Data = append(m["traps.txt"].Data, "x\tx\t爆弾\t1\t-\t-\n"...)
 		}, `効果: unknown "爆弾"`},
 		{"no trap on a floor", func(m fstest.MapFS) {
 			m["trap_table.txt"].Data = []byte("開始\t終了\tID\t頻度\n2\t30\tjirai\t1\n")

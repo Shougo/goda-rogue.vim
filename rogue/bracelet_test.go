@@ -103,7 +103,8 @@ func TestDropBracelet(t *testing.T) {
 		carry(g, "yakusou", 0)
 	}
 	n := 0
-	for range 200 {
+	// (1000 tries: 5% a turn, a draw left to the seed of the floor.)
+	for range 1000 {
 		before := len(g.Inventory)
 		g.leak()
 		n += before - len(g.Inventory)
@@ -542,19 +543,23 @@ func TestBargainBracelet(t *testing.T) {
 // map with no color of rank, no color on the mini-map, "何かの気配" to
 // look at (Shougo 2026-12-04). One in sight shows as before.
 func TestSensedUnknown(t *testing.T) {
-	g, r := roomGame(t, 8, 4)
-	g.Player = Point{r.X, r.Y}
-	wear(g, "kehai")
 	var far Point
-	found := false
-	for i, tt := range g.Level.Tiles {
-		p := Point{i % g.Level.W, i / g.Level.W}
-		if tt.Walkable() && !g.Visible(p) && g.MonsterAt(p) == nil && g.sensesMonster(p) {
-			far, found = p, true
-			break
+	// (A floor with a tile out of sight within the reach.)
+	sensed := func(g *Game) bool {
+		for i, tt := range g.Level.Tiles {
+			p := Point{i % g.Level.W, i / g.Level.W}
+			if tt.Walkable() && !g.Visible(p) && g.MonsterAt(p) == nil && g.sensesMonster(p) {
+				far = p
+				return true
+			}
 		}
+		return false
 	}
-	if !found {
+	g, r := roomGameWhere(t, 8, 4, func(g *Game) bool {
+		wear(g, "kehai")
+		return sensed(g)
+	})
+	if !sensed(g) {
 		t.Fatal("no tile out of sight within the reach")
 	}
 	m := place(g, kind("nezumi1"), far)
