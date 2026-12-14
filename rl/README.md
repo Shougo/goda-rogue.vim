@@ -39,5 +39,24 @@ python3 rl/train.py --rlenv ./rlenv --algo maskable --steps 1000000 --out runs/m
   classify.py, at random, to watch by eye: the reason the model gave and the
   Vim command that plays the replay.
 
+- `llmplay.py`: has a Claude model play over `cmd/llmenv` (the screen as
+  text; its comment tells the protocol). Each request carries the rules
+  (sections of doc/goda_rogue.txt, cached), the model's own notes, its last
+  turns and what it sees; it answers a thought, its notes and the actions
+  (several at once; llmenv stops them when an enemy comes, the HP goes down
+  or the floor changes). `--dry-run` prints the first turn and its tokens
+  and the cost per 1000 turns for each model (free). The costs stop at
+  `--max-calls` / `--max-cost` per run and `--budget` for all. `--out` gets
+  `<n>.jsonl` (each turn: what it saw and answered, tokens, cost),
+  `<n>.replay` and `summary.jsonl` (deepest floor, how it ended). Run i of
+  `--seed` is run i of `go run ./cmd/analyze -seed`, to compare with the
+  careful bot; `go run ./cmd/runsummary <n>.replay` and classify.py read
+  how it died.
+
+  ```sh
+  python3 rl/llmplay.py --runs 1 --dry-run
+  python3 rl/llmplay.py --dungeon cave --runs 3 --workers 3 --out runs/llm/try1 -v
+  ```
+
 The attack of rlenv faces the enemy next to the player, if one is: a player
 turns first, and a step toward an enemy is no attack.

@@ -1,0 +1,401 @@
+"""Has a Claude model play goda-rogue through the API (Shougo 2026-12-14: to
+see how it plays, and maybe what the bots miss). Each run is served by the
+command llmenv (cmd/llmenv: the screen as text, the actions of the game); each
+turn of the model is one request: the rules (the help file's sections, cached),
+its own notes, the last turns, and what it sees now. It answers, as JSON, a
+short thought, its notes for the next turn, and the actions to do (several
+when nothing is going on: llmenv stops them when an enemy comes, the HP goes
+down or the floor changes).
+
+    python3 rl/llmplay.py --dungeon cave --runs 2 --out runs/llm/try1
+    python3 rl/llmplay.py --runs 1 --dry-run     # the tokens of a turn, free
+
+Run i of --seed plays the floors of run i of `go run ./cmd/analyze -seed`
+with the same prefix, to compare with the bots. --out gets, for each run,
+<n>.jsonl (every turn: what it saw, what it answered, the tokens, the cost),
+<n>.replay (goda_rogue#replay() plays it in Vim) and a line in
+summary.jsonl (the deepest floor, how it ended, the turns, the cost).
+
+The costs are bounded: --max-calls and --max-cost end a run, --budget all of
+them. Sign in first: `ant auth login`, or set ANTHROPIC_API_KEY.
+"""
+
+import argparse
+import concurrent.futures
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+import anthropic
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+# Dollars per million tokens: input, output, cache read, cache write (5 min).
+PRICES = {
+    "claude-opus-5-5": (4.0, 20.0, 0.20, 5.0),
+    "claude-sonnet-5-5": (2.0, 10.0, 0.10, 2.5),
+    "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
+}
+
+# The models that take the server-side fallback on a refusal.
+FALLBACK_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5"}
+
+# The sections of doc/goda_rogue.txt the model reads (the rules and the
+# actions).
+DOC_SECTIONS = ["playing", "introduction", "actions", "prompts", "mini-map"]
+
+# The actions of the game that make no sense here (they show windows the
+# observation already has, or leave the run).
+NOT_HERE = {"suspend", "debug", "redraw", "log", "map", "items", "messages", "sights", "bot", "human"}
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "thought": {"type": "string"},
+        "notes": {"type": "string"},
+        "actions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string"},
+                    "args": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["action", "args"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["thought", "notes", "actions"],
+    "additionalProperties": False,
+}
+
+HARNESS = """You are playing goda-rogue, a roguelike in the spirit of Shiren the \
+Wanderer, through a text interface. Your goal: go as deep as you can, and clear \
+the dungeon (go down the stairs of its last floor). The game's text is Japanese.
+
+Each turn you get:
+- your notes from the last turn (keep there what you want to remember: the \
+plan, what unknown items turned out to be, dangers met, ...);
+- the last turns: what you did and what happened;
+- what you see now: the status lines, the new messages, a mini-map of the floor \
+seen with x/y coordinates, the items carried, what is in sight with where it \
+is, the places you can travel to, and the prompt of the game if one is open.
+
+Answer with JSON: "thought" (one or two short sentences: why), "notes" (your \
+notes for the next turn, under 800 characters; they replace the old ones), \
+and "actions", done in order: each {"action": name, "args": [strings]}.
+
+The actions are those of the game (the help below, section ACTIONS): move, \
+dash, attack, shoot, turn, wait, stairs, pickup, foot, inventory, choose, \
+cancel, back, look, catalog, monsters, name. Not here: """ + ", ".join(sorted(NOT_HERE)) + """ \
+(the observation already shows the items, the sights and the messages).
+One more action, travel, walks to a tile by the tiles you have seen, around \
+the traps found and the items seen, a move at a time: args ["stairs"] or \
+["x,y"] (a floor tile of the mini-map, e.g. an unexplored edge from the list). \
+It stops when an enemy comes in sight or next to you, the HP goes down, an \
+item is picked up, or a prompt opens.
+
+Several actions in one answer save time: a travel then stairs, or a menu \
+sequence (inventory, choose the item, choose the command). The game stops the \
+rest of them when something happens (an enemy comes in sight, the HP goes \
+down, the floor changes), and you see it in the next turn. When enemies are \
+near, act one turn at a time. Prompts: the choices are numbered from 0; \
+inventory opens the list of the items carried (the order of the list "持ち物"), \
+choosing one opens what to do with it. An answer to a prompt must be choose, \
+cancel or back (name for a text prompt): any other action closes it.
+
+Attacking: walking into an enemy does not attack; face it (turn with no \
+args faces an adjacent enemy, or turn [direction]) and attack. The sights \
+list gives each enemy's HP, the damage you deal (与) and take (受) with the \
+blows to defeat it (発), and 眠っている when it sleeps.
+
+Do not linger on a floor: the wind ends the run (see the help). Eat before \
+the fullness (満腹) runs out. Rest (wait) to heal when no enemy is around.
+
+The help of the game follows.
+
+"""
+
+
+def doc_text():
+    """The sections DOC_SECTIONS of the help file, in its order."""
+    lines = (ROOT / "doc" / "goda_rogue.txt").read_text(encoding="utf-8").splitlines()
+    out, keep = [], False
+    for line in lines:
+        m = re.match(r"^[A-Z][A-Z -]+\s+\*goda-rogue-([a-z-]+)\*\s*$", line)
+        if m:
+            keep = m.group(1) in DOC_SECTIONS
+        elif line.startswith("====="):
+            continue
+        if keep:
+            out.append(line)
+    return "\n".join(out)
+
+
+def system_prompt():
+    return HARNESS + doc_text()
+
+
+class Env:
+    """A run served by llmenv."""
+
+    def __init__(self, binary):
+        self.p = subprocess.Popen([binary], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  text=True, encoding="utf-8", cwd=ROOT)
+
+    def ask(self, req):
+        self.p.stdin.write(json.dumps(req, ensure_ascii=False) + "\n")
+        self.p.stdin.flush()
+        line = self.p.stdout.readline()
+        if not line:
+            raise RuntimeError("llmenv ended")
+        return json.loads(line)
+
+    def close(self):
+        self.p.stdin.close()
+        self.p.wait()
+
+
+class Budget:
+    """The dollars spent by all the runs, against --budget."""
+
+    def __init__(self, limit):
+        self.limit, self.spent, self.lock = limit, 0.0, threading.Lock()
+
+    def add(self, c):
+        with self.lock:
+            self.spent += c
+
+    def left(self):
+        with self.lock:
+            return self.limit - self.spent
+
+
+def cost(model, usage):
+    p_in, p_out, p_read, p_write = PRICES.get(model, (float("nan"),) * 4)
+    read = usage.cache_read_input_tokens or 0
+    write = usage.cache_creation_input_tokens or 0
+    return (usage.input_tokens * p_in + usage.output_tokens * p_out + read * p_read + write * p_write) / 1e6
+
+
+def turn_text(notes, history, obs):
+    parts = ["== your notes\n" + (notes or "(none)")]
+    if history:
+        parts.append("== the last turns (oldest first)\n" + "\n".join(history))
+    parts.append(obs)
+    return "\n\n".join(parts)
+
+
+def history_line(n, answer, result):
+    acts = " ".join(a["action"] + ("(" + ",".join(a["args"]) + ")" if a["args"] else "") for a in answer["actions"])
+    s = f"turn {n}: {answer['thought'][:200]} -> {acts or '(nothing)'}"
+    done = result.get("done", 0)
+    if done < len(answer["actions"]) or result.get("stopped"):
+        s += f" [done {done}/{len(answer['actions'])}"
+        if result.get("stopped"):
+            s += f"; stopped: {result['stopped']}"
+        s += "]"
+    return s
+
+
+def request(client, args, system, text):
+    params = {
+        "model": args.model,
+        "max_tokens": args.max_tokens,
+        "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+        "messages": [{"role": "user", "content": text}],
+        "output_config": {"effort": args.effort, "format": {"type": "json_schema", "schema": SCHEMA}},
+    }
+    if args.model in FALLBACK_MODELS:
+        return client.beta.messages.create(**params, betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+    return client.messages.create(**params)
+
+
+def parse(message):
+    if message.stop_reason == "refusal":
+        raise ValueError("refused")
+    text = "".join(b.text for b in message.content if b.type == "text")
+    answer = json.loads(text)
+    for a in answer["actions"]:
+        if a["action"] in NOT_HERE:
+            raise ValueError(f"action {a['action']} is not here")
+    answer["actions"] = answer["actions"][:12]
+    return answer
+
+
+def play(client, args, system, binary, budget, i):
+    """Plays the run i; returns its summary."""
+    out = pathlib.Path(args.out)
+    env = Env(binary)
+    log = open(out / f"{i}.jsonl", "w", encoding="utf-8")
+    a = env.ask({"cmd": "reset", "dungeon": args.dungeon, "course": args.course, "seed": args.seed, "index": i})
+    if a.get("error"):
+        raise RuntimeError(a["error"])
+    obs, state = a["obs"], a["state"]
+    notes, history = "", []
+    calls, spent, tokens_in, tokens_out = 0, 0.0, 0, 0
+    still, last_turn = 0, -1
+    end, started = "", time.time()
+    while True:
+        if state.get("over"):
+            end = "over"
+            break
+        if calls >= args.max_calls:
+            end = "max_calls"
+            break
+        if spent >= args.max_cost:
+            end = "max_cost"
+            break
+        if budget.left() <= 0:
+            end = "budget"
+            break
+        if still >= args.max_still:
+            end = "stuck"
+            break
+        text = turn_text(notes, history[-args.history:], obs)
+        record = {"call": calls, "state": state, "obs": obs}
+        try:
+            message = request(client, args, system, text)
+        except anthropic.APIError as e:
+            record["error"] = f"{type(e).__name__}: {e}"
+            log.write(json.dumps(record, ensure_ascii=False) + "\n")
+            end = "api_error"
+            break
+        calls += 1
+        c = cost(args.model, message.usage)
+        spent += c
+        budget.add(c)
+        tokens_in += message.usage.input_tokens + (message.usage.cache_read_input_tokens or 0) + (message.usage.cache_creation_input_tokens or 0)
+        tokens_out += message.usage.output_tokens
+        record["usage"] = message.usage.model_dump()
+        record["cost"] = c
+        try:
+            answer = parse(message)
+        except (ValueError, KeyError, json.JSONDecodeError) as e:
+            record["bad_answer"] = str(e)
+            log.write(json.dumps(record, ensure_ascii=False) + "\n")
+            history.append(f"turn {calls}: (your answer was not usable: {e})")
+            still += 1
+            continue
+        record["answer"] = answer
+        notes = answer["notes"][:1200]
+        result = env.ask({"cmd": "act", "actions": answer["actions"]})
+        record["result"] = {k: result.get(k) for k in ("done", "stopped", "error")}
+        log.write(json.dumps(record, ensure_ascii=False) + "\n")
+        log.flush()
+        if result.get("error"):
+            history.append(f"turn {calls}: error {result['error']}")
+            still += 1
+            continue
+        history.append(history_line(calls, answer, result))
+        obs, state = result["obs"], result["state"]
+        # (Prompts and looks take no turn: stuck only when nothing moves.)
+        step_key = (state["turn"], state["steps"])
+        still = still + 1 if step_key == last_turn else 0
+        last_turn = step_key
+        if args.verbose:
+            print(f"[{i}] {state['depth']}F HP {state['hp']}/{state['max_hp']} T{state['turn']} ${spent:.2f}: {answer['thought'][:100]}", file=sys.stderr)
+    replay = out / f"{i}.replay"
+    env.ask({"cmd": "replay", "path": str(replay.resolve())})
+    env.close()
+    log.close()
+    return {
+        "index": i, "seed": state.get("seed"), "dungeon": args.dungeon, "course": args.course,
+        "model": args.model, "effort": args.effort, "deepest": state.get("deepest"),
+        "floors": state.get("floors"), "cleared": bool(state.get("cleared")), "over": state.get("over", ""),
+        "end": end, "turns": state.get("turn"), "level": state.get("level"), "calls": calls,
+        "tokens_in": tokens_in, "tokens_out": tokens_out, "cost": round(spent, 4),
+        "minutes": round((time.time() - started) / 60, 1), "replay": str(replay),
+    }
+
+
+def build(tmp):
+    binary = os.path.join(tmp, "llmenv")
+    subprocess.run(["go", "build", "-o", binary, "./cmd/llmenv"], cwd=ROOT, check=True)
+    return binary
+
+
+def dry_run(client, args, system, binary):
+    env = Env(binary)
+    a = env.ask({"cmd": "reset", "dungeon": args.dungeon, "course": args.course, "seed": args.seed, "index": args.first})
+    env.close()
+    text = turn_text("", [], a["obs"])
+    print(text)
+    n = client.messages.count_tokens(
+        model=args.model, system=[{"type": "text", "text": system}],
+        messages=[{"role": "user", "content": text}]).input_tokens
+    sys_n = client.messages.count_tokens(
+        model=args.model, system=[{"type": "text", "text": system}],
+        messages=[{"role": "user", "content": "."}]).input_tokens
+    print(f"\ntokens of a turn: {n} (of them the cached rules: about {sys_n})")
+    out_guess = {"low": 400, "medium": 1200, "high": 3000}.get(args.effort, 1500)
+    for model, (p_in, p_out, p_read, _) in PRICES.items():
+        per = ((n - sys_n) * p_in + sys_n * p_read + out_guess * p_out) / 1e6
+        print(f"  {model}: about ${per:.4f} a turn ({out_guess} output tokens guessed), ${per * 1000:.2f} per 1000 turns")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--dungeon", default="cave")
+    ap.add_argument("--course", default="")
+    ap.add_argument("--seed", default="llm", help="the prefix of the seeds (as analyze -seed)")
+    ap.add_argument("--first", type=int, default=0, help="the index of the first run")
+    ap.add_argument("--runs", type=int, default=1)
+    ap.add_argument("--workers", type=int, default=4, help="runs played at once")
+    ap.add_argument("--model", default="claude-opus-5-5")
+    ap.add_argument("--effort", default="low", choices=["low", "medium", "high", "xhigh", "max"])
+    ap.add_argument("--max-tokens", type=int, default=16000)
+    ap.add_argument("--max-calls", type=int, default=600, help="the most requests of a run")
+    ap.add_argument("--max-cost", type=float, default=5.0, help="the most dollars of a run")
+    ap.add_argument("--budget", type=float, default=15.0, help="the most dollars of all the runs")
+    ap.add_argument("--max-still", type=int, default=15, help="requests in a row with no turn passing that end a run")
+    ap.add_argument("--history", type=int, default=12, help="the last turns shown to the model")
+    ap.add_argument("--out", default="runs/llm/play")
+    ap.add_argument("--dry-run", action="store_true", help="print the first turn's text and its tokens; nothing is played")
+    ap.add_argument("-v", "--verbose", action="store_true")
+    args = ap.parse_args()
+
+    client = anthropic.Anthropic(max_retries=8)
+    system = system_prompt()
+    with tempfile.TemporaryDirectory() as tmp:
+        binary = build(tmp)
+        if args.dry_run:
+            dry_run(client, args, system, binary)
+            return
+        out = pathlib.Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        budget = Budget(args.budget)
+        summaries = []
+        with open(out / "summary.jsonl", "a", encoding="utf-8") as sf, \
+                concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
+            futures = {pool.submit(play, client, args, system, binary, budget, i): i
+                       for i in range(args.first, args.first + args.runs)}
+            for f in concurrent.futures.as_completed(futures):
+                i = futures[f]
+                try:
+                    s = f.result()
+                except Exception as e:  # a run that breaks does not stop the others
+                    s = {"index": i, "end": "error", "error": f"{type(e).__name__}: {e}"}
+                summaries.append(s)
+                sf.write(json.dumps(s, ensure_ascii=False) + "\n")
+                sf.flush()
+                print(f"run {i}: {s.get('deepest')}F {s.get('end')} {s.get('over', '')} "
+                      f"(turns {s.get('turns')}, calls {s.get('calls')}, ${s.get('cost', 0):.2f})")
+    done = [s for s in summaries if "deepest" in s]
+    if done:
+        mean = sum(s["deepest"] for s in done) / len(done)
+        print(f"{len(done)} runs: mean deepest {mean:.1f}F, cleared {sum(s['cleared'] for s in done)}, "
+              f"spent ${budget.spent:.2f}")
+    print(f"compare: go run ./cmd/analyze -dungeon {args.dungeon} "
+          f"{'-course ' + args.course + ' ' if args.course else ''}-seed {args.seed} -runs {args.first + args.runs}")
+
+
+if __name__ == "__main__":
+    main()

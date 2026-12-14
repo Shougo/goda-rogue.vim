@@ -1,0 +1,442 @@
+package rogue
+
+import (
+	"fmt"
+	"io"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// TextEnv is a run played from its screen as text: a language model (Claude,
+// through the API) reads what a player sees and answers with the actions of
+// the game (Shougo 2026-12-14: let Claude play, to see how it plays). It
+// sees what the Vim screen shows with the windows of the items, the sights
+// and the messages open, and the mini-map with its coordinates; it acts by
+// the actions of the game (Game.Do), and by travel, a walk to a tile it
+// has seen made of single moves (the replay has the moves). The run is
+// recorded as a replay, to watch it in Vim.
+type TextEnv struct {
+	Dungeon *Dungeon
+	Game    *Game
+	// Steps are the actions done (a move of a travel each).
+	Steps int
+
+	deepest int
+	logSeen int
+	replay  strings.Builder
+}
+
+// TextAction is an action of TextEnv.Act: one of the game (Game.Do) or
+// "travel" with "stairs" or "x,y" (of the mini-map).
+type TextAction struct {
+	Action string   `json:"action"`
+	Args   []string `json:"args,omitempty"`
+}
+
+// TextResult is what TextEnv.Act did: the actions done of those asked,
+// and why it stopped before the rest ("" for none).
+type TextResult struct {
+	Done    int    `json:"done"`
+	Stopped string `json:"stopped,omitempty"`
+}
+
+// textTravelMax is the most steps of a travel.
+const textTravelMax = 80
+
+// NewTextEnv starts the run of seed in d.
+func NewTextEnv(d *Dungeon, seed string) *TextEnv {
+	e := &TextEnv{Dungeon: d, Game: NewGame(d, seed)}
+	g := e.Game
+	g.ShowItems, g.ShowSights, g.ShowMessages = true, true, true
+	e.deepest = g.Depth
+	writeReplayHeader(&e.replay, g, nil)
+	writeEvents(&e.replay, g.publicEvents(g.takeEvents()))
+	return e
+}
+
+// Deepest is the deepest floor of the run.
+func (e *TextEnv) Deepest() int { return e.deepest }
+
+// WriteReplay writes the replay of the run so far.
+func (e *TextEnv) WriteReplay(w io.Writer) error {
+	_, err := io.WriteString(w, e.replay.String())
+	return err
+}
+
+// do does an action of the game, and keeps it in the replay.
+func (e *TextEnv) do(action string, args []string) error {
+	g := e.Game
+	records := g.Records(action)
+	if err := g.Do(action, args); err != nil {
+		return err
+	}
+	events := g.takeEvents()
+	if records {
+		// (The play time: a tenth of a second a step.)
+		writeAction(&e.replay, time.Duration(e.Steps)*100*time.Millisecond, action, args, g.publicEvents(events))
+	}
+	e.Steps++
+	e.deepest = max(e.deepest, g.Depth)
+	return nil
+}
+
+// Act does the actions in turn, and stops before the rest when something
+// the player should see happens: an enemy comes in sight, the HP goes
+// down, the floor changes, the run is over, or an action fails.
+func (e *TextEnv) Act(actions []TextAction) TextResult {
+	g := e.Game
+	var r TextResult
+	for i, a := range actions {
+		if g.Over != "" {
+			r.Stopped = "the run is over"
+			break
+		}
+		seen, hp, depth := g.visibleEnemies(), g.HP, g.Depth
+		var err error
+		if a.Action == "travel" {
+			err = e.travel(a.Args)
+		} else {
+			err = e.do(a.Action, a.Args)
+		}
+		if err != nil {
+			r.Stopped = fmt.Sprintf("action %d (%s): %v", i, a.Action, err)
+			break
+		}
+		r.Done++
+		if i == len(actions)-1 {
+			break
+		}
+		if why := e.interrupted(seen, hp, depth); why != "" {
+			r.Stopped = why
+			break
+		}
+	}
+	return r
+}
+
+// interrupted says what happened that should stop the actions planned
+// since the enemies seen, the HP and the floor were those.
+func (e *TextEnv) interrupted(seen []*Monster, hp, depth int) string {
+	g := e.Game
+	switch {
+	case g.Over != "":
+		return "the run is over"
+	case g.Depth != depth:
+		return "a new floor"
+	case g.HP < hp:
+		return "HP went down"
+	case newEnemy(g, seen):
+		return "an enemy came in sight"
+	}
+	return ""
+}
+
+// travel walks to the tile of args ("stairs", or "x,y" of the mini-map)
+// by the tiles seen, a move at a time, around the traps found and the
+// monsters; it stops when an enemy comes in sight or next to the player,
+// the HP goes down, an item is picked up, or a prompt opens.
+func (e *TextEnv) travel(args []string) error {
+	g := e.Game
+	if len(args) != 1 {
+		return fmt.Errorf("travel: a target expected (stairs or x,y)")
+	}
+	to, err := e.travelTarget(args[0])
+	if err != nil {
+		return err
+	}
+	if to == g.Player {
+		return fmt.Errorf("travel: already there")
+	}
+	for range textTravelMax {
+		d := e.stepTo(e.walkDistances(to, true))
+		if d == (Point{}) {
+			d = e.stepTo(e.walkDistances(to, false))
+		}
+		if d == (Point{}) {
+			if g.Player == to {
+				return nil
+			}
+			return fmt.Errorf("travel: no known way to %d,%d", to.X, to.Y)
+		}
+		seen, hp, depth, items, from := g.visibleEnemies(), g.HP, g.Depth, len(g.Inventory), g.Player
+		if err := e.do("move", []string{directionName(d)}); err != nil {
+			return err
+		}
+		switch {
+		case g.Player == to, g.Player == from:
+			return nil
+		case e.interrupted(seen, hp, depth) != "", len(g.Inventory) != items, g.Prompt != nil, rlEnemyNext(g):
+			return nil
+		}
+	}
+	return nil
+}
+
+// travelTarget is the tile of a target of travel.
+func (e *TextEnv) travelTarget(s string) (Point, error) {
+	g := e.Game
+	if s == "stairs" {
+		for y := range g.Level.H {
+			for x := range g.Level.W {
+				p := Point{x, y}
+				if g.stairsAt(p) && g.IsSeen(p) {
+					return p, nil
+				}
+			}
+		}
+		return Point{}, fmt.Errorf("travel: no stairs seen")
+	}
+	xs, ys, ok := strings.Cut(s, ",")
+	x, err1 := strconv.Atoi(strings.TrimSpace(xs))
+	y, err2 := strconv.Atoi(strings.TrimSpace(ys))
+	if !ok || err1 != nil || err2 != nil {
+		return Point{}, fmt.Errorf("travel: %q is not stairs nor x,y", s)
+	}
+	p := Point{x, y}
+	if _, in := g.index(p); !in || !g.IsSeen(p) || !g.Level.At(p).Walkable() {
+		return Point{}, fmt.Errorf("travel: %d,%d is not a floor tile seen", x, y)
+	}
+	return p, nil
+}
+
+// walkDistances are the steps from every tile to to, by the walkable
+// tiles the player has seen, but the traps found, and with aside the
+// items seen (walking onto one picks it up; to and the player's tile may
+// be either);
+// -1 where it cannot be reached.
+func (e *TextEnv) walkDistances(to Point, aside bool) []int {
+	g := e.Game
+	l := g.Level
+	dist := make([]int, len(l.Tiles))
+	for i := range dist {
+		dist[i] = -1
+	}
+	open := func(p Point) bool {
+		_, in := g.index(p)
+		if !in || !g.IsSeen(p) || !l.At(p).Walkable() {
+			return false
+		}
+		if p == to || p == g.Player {
+			return true
+		}
+		if _, item := g.ItemAt(p); item && aside && g.itemShown(p) {
+			return false
+		}
+		return g.foundTrapAt(p) == nil
+	}
+	start, _ := g.index(to)
+	dist[start] = 0
+	queue := []Point{to}
+	for len(queue) > 0 {
+		p := queue[0]
+		queue = queue[1:]
+		i, _ := g.index(p)
+		for _, name := range clockwise {
+			d := Directions[name]
+			q := p.Add(d)
+			j, in := g.index(q)
+			if !in || dist[j] >= 0 || !open(q) || !g.clearFrom(q, Point{-d.X, -d.Y}) {
+				continue
+			}
+			dist[j] = dist[i] + 1
+			queue = append(queue, q)
+		}
+	}
+	return dist
+}
+
+// stepTo is the step of the player that goes down dist, onto a tile with
+// no monster; none when there is no such step.
+func (e *TextEnv) stepTo(dist []int) Point {
+	g := e.Game
+	i, _ := g.index(g.Player)
+	if dist[i] <= 0 {
+		return Point{}
+	}
+	for _, name := range clockwise {
+		d := Directions[name]
+		j, in := g.index(g.Player.Add(d))
+		if in && dist[j] >= 0 && dist[j] < dist[i] && g.MonsterAt(g.Player.Add(d)) == nil && g.canStep(d) {
+			return d
+		}
+	}
+	return Point{}
+}
+
+// Observe is what the player sees, as text: the top line and the status
+// lines of the screen, the messages since the last observation, the
+// mini-map of the floor with its coordinates, the items carried, what is
+// in sight with its coordinates, the places to travel to, and the prompt
+// of the game with its choices numbered.
+func (e *TextEnv) Observe() string {
+	g := e.Game
+	s := g.Render(Size{Width: 100, Height: 30})
+	var b strings.Builder
+	b.WriteString("== status\n")
+	b.WriteString(s.Lines[0] + "\n")
+	under := len(s.Lines) - s.Under
+	for _, l := range s.Lines[under : under+s.Under-messageLines] {
+		b.WriteString(l + "\n")
+	}
+	fmt.Fprintf(&b, "you are at (%d,%d) on the mini-map\n", g.Player.X, g.Player.Y)
+	if g.Over != "" {
+		fmt.Fprintf(&b, "== the run is over: %s\n", g.Over)
+	}
+	b.WriteString("== messages since your last look\n")
+	news := g.Log[min(e.logSeen, len(g.Log)):]
+	if len(news) > 30 {
+		news = news[len(news)-30:]
+	}
+	if len(news) == 0 {
+		b.WriteString("(none)\n")
+	}
+	for _, m := range news {
+		b.WriteString(m + "\n")
+	}
+	e.logSeen = len(g.Log)
+	b.WriteString("== mini-map of the floor seen (x across, y down; @ you, o monster, * item, > stairs, ^ trap found, ~ water, . floor; walls and unknown are blank)\n")
+	e.miniMap(&b)
+	if s.Items != nil {
+		fmt.Fprintf(&b, "== %s\n", s.Items.Title)
+		for _, l := range s.Items.Lines {
+			b.WriteString(l + "\n")
+		}
+	}
+	b.WriteString("== in sight, nearest first (右3 上2 = 3 tiles right, 2 up; (x,y) on the mini-map)\n")
+	sights := g.seen()
+	if len(sights) == 0 {
+		b.WriteString("(nothing)\n")
+	}
+	for _, st := range sights {
+		name, _ := g.sightName(st)
+		parts := []string{name}
+		if m := st.monster; m != nil && !g.onlySensed(m) {
+			parts = append(parts, g.monsterGlance(m))
+		}
+		parts = append(parts, g.whereIs(st.pos), fmt.Sprintf("(%d,%d)", st.pos.X, st.pos.Y))
+		b.WriteString(strings.Join(slices.DeleteFunc(parts, func(p string) bool { return p == "" }), "  ") + "\n")
+	}
+	b.WriteString("== places to travel to (steps by the tiles seen)\n")
+	e.places(&b)
+	if p := s.Prompt; p != nil {
+		fmt.Fprintf(&b, "== prompt: %s", p.Title)
+		switch {
+		case p.Input:
+			fmt.Fprintf(&b, " (answer with the action name and the text as its argument; default %q)", p.Default)
+		case p.Multi:
+			b.WriteString(" (choose takes several indexes: \"0,2\")")
+		}
+		b.WriteString("\n")
+		for i, c := range p.Choices {
+			fmt.Fprintf(&b, "%d: %s\n", i, c)
+		}
+		if p.Cancel != "" {
+			fmt.Fprintf(&b, "(none: %s)\n", p.Cancel)
+		}
+	}
+	return b.String()
+}
+
+// miniMap writes the floor seen, a character a tile, with rulers of the
+// coordinates.
+func (e *TextEnv) miniMap(b *strings.Builder) {
+	g := e.Game
+	x0, y0, x1, y1 := g.Level.W, g.Level.H, -1, -1
+	for y := range g.Level.H {
+		for x := range g.Level.W {
+			if c, _ := g.miniGlyph(Point{x, y}); c != miniUnknown {
+				x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x), max(y1, y)
+			}
+		}
+	}
+	if x1 < 0 {
+		b.WriteString("(nothing)\n")
+		return
+	}
+	tens, ones := []byte("    "), []byte("    ")
+	for x := x0; x <= x1; x++ {
+		t := byte(' ')
+		if x%10 == 0 || x == x0 {
+			t = byte('0' + x/10%10)
+		}
+		tens = append(tens, t)
+		ones = append(ones, byte('0'+x%10))
+	}
+	b.Write(tens)
+	b.WriteString("\n")
+	b.Write(ones)
+	b.WriteString("\n")
+	for y := y0; y <= y1; y++ {
+		line := fmt.Appendf(nil, "%3d ", y)
+		for x := x0; x <= x1; x++ {
+			c, _ := g.miniGlyph(Point{x, y})
+			line = append(line, c)
+		}
+		b.WriteString(strings.TrimRight(string(line), " ") + "\n")
+	}
+}
+
+// places writes where travel goes: the stairs seen, and the nearest edges
+// of what is seen (a floor tile next to tiles not seen).
+func (e *TextEnv) places(b *strings.Builder) {
+	g := e.Game
+	l := g.Level
+	dist := e.walkDistances(g.Player, false)
+	n := 0
+	for y := range l.H {
+		for x := range l.W {
+			p := Point{x, y}
+			if g.stairsAt(p) && g.IsSeen(p) {
+				i, _ := g.index(p)
+				fmt.Fprintf(b, "stairs (%d,%d)  %s\n", x, y, steps(dist[i]))
+				n++
+			}
+		}
+	}
+	type edge struct {
+		p    Point
+		dist int
+	}
+	var edges []edge
+	for y := range l.H {
+		for x := range l.W {
+			p := Point{x, y}
+			i, _ := g.index(p)
+			if dist[i] <= 0 || !l.At(p).Walkable() || !g.IsSeen(p) {
+				continue
+			}
+			for _, d := range Directions {
+				q := p.Add(d)
+				if _, in := g.index(q); in && !g.IsSeen(q) {
+					edges = append(edges, edge{p, dist[i]})
+					break
+				}
+			}
+		}
+	}
+	slices.SortFunc(edges, func(a, b edge) int { return a.dist - b.dist })
+	var kept []Point
+	for _, ed := range edges {
+		if len(kept) == 6 {
+			break
+		}
+		if slices.ContainsFunc(kept, func(k Point) bool { return chebyshev(k, ed.p) <= 2 }) {
+			continue
+		}
+		kept = append(kept, ed.p)
+		fmt.Fprintf(b, "unexplored edge (%d,%d)  %s  %s\n", ed.p.X, ed.p.Y, g.whereIs(ed.p), steps(ed.dist))
+		n++
+	}
+	if n == 0 {
+		b.WriteString("(none)\n")
+	}
+}
+
+func steps(d int) string {
+	if d < 0 {
+		return "no known way"
+	}
+	return fmt.Sprintf("%d steps", d)
+}
