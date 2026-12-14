@@ -50,7 +50,9 @@ python3 rl/train.py --rlenv ./rlenv --algo maskable --steps 1000000 --out runs/m
   `<n>.jsonl` (each turn: what it saw and answered, tokens, cost),
   `<n>.replay` and `summary.jsonl` (deepest floor, how it ended). Run i of
   `--seed` is run i of `go run ./cmd/analyze -seed`, to compare with the
-  careful bot; `go run ./cmd/runsummary <n>.replay` and classify.py read
+  careful bot. The prompt has advice of an experienced player (`TIPS`;
+  `--no-tips` leaves it out), and `--resume` goes on with runs cut by a
+  limit; `go run ./cmd/runsummary <n>.replay` and classify.py read
   how it died.
 
   ```sh

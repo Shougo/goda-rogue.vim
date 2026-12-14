@@ -120,7 +120,30 @@ blows to defeat it (発), and 眠っている when it sleeps.
 Do not linger on a floor: the wind ends the run (see the help). Eat before \
 the fullness (満腹) runs out. Rest (wait) to heal when no enemy is around.
 
-The help of the game follows.
+"""
+
+# Advice of an experienced player, given unless --no-tips (Shougo
+# 2026-12-14: the first runs hoarded unknown items and used them only
+# when dying; they fought a monster house with the stairs in sight).
+TIPS = """Advice from an experienced player:
+- Identify by use, early and when it is safe: with no enemy in sight and \
+HP not low, drink unknown grasses and read unknown scrolls you picked up \
+(most are useful or harmless; you learn the kind for every later one). Do \
+not keep them for an emergency: an unknown item in a crisis is a gamble \
+(a warp, blindness, confusion). Keep a few known escapes and heals instead.
+- Unknown pots: put a junk item in one to learn what it does.
+- Try unknown bracelets when a way to lift a curse is at hand. Take off a \
+bracelet known to be bad (for example 痛恨: enemies hit you harder).
+- Keep room in the inventory: drop junk (spare weaker gear, known useless \
+items), so that food and good finds fit.
+- Heal before it is too late: drink a known healing grass at about a third \
+of the max HP when enemies are on you, not at the last HP.
+- Do not fight a crowd. In a monster house, or against several enemies, \
+walk to the stairs if they are seen and go down, or use a room-wide scroll \
+or a staff; fight in a corridor, one enemy at a time.
+- Do not fight what the sights list says you lose to (its blows to defeat \
+you are fewer than yours to defeat it): avoid it, or use an item.
+- Eat when the fullness is low, but not long before: food is limited.
 
 """
 
@@ -140,8 +163,8 @@ def doc_text():
     return "\n".join(out)
 
 
-def system_prompt():
-    return HARNESS + doc_text()
+def system_prompt(tips=True):
+    return HARNESS + (TIPS if tips else "") + "The help of the game follows.\n\n" + doc_text()
 
 
 class Env:
@@ -340,7 +363,7 @@ def play(client, args, system, binary, budget, i):
     log.close()
     return {
         "index": i, "seed": state.get("seed"), "dungeon": args.dungeon, "course": args.course,
-        "model": args.model, "effort": args.effort, "deepest": state.get("deepest"),
+        "model": args.model, "effort": args.effort, "tips": not args.no_tips, "deepest": state.get("deepest"),
         "floors": state.get("floors"), "cleared": bool(state.get("cleared")), "over": state.get("over", ""),
         "end": end, "turns": state.get("turn"), "level": state.get("level"), "calls": calls,
         "tokens_in": tokens_in, "tokens_out": tokens_out, "cost": round(spent, 4),
@@ -391,6 +414,7 @@ def main():
     ap.add_argument("--max-still", type=int, default=15, help="requests in a row with no turn passing that end a run")
     ap.add_argument("--history", type=int, default=12, help="the last turns shown to the model")
     ap.add_argument("--out", default="runs/llm/play")
+    ap.add_argument("--no-tips", action="store_true", help="leave out the advice of an experienced player (TIPS)")
     ap.add_argument("--resume", action="store_true",
                     help="go on with the runs --first.. of --out where they stopped (a limit, not death): "
                     "their replays, notes and last turns; the limits count this session")
@@ -399,7 +423,7 @@ def main():
     args = ap.parse_args()
 
     client = anthropic.Anthropic(max_retries=8)
-    system = system_prompt()
+    system = system_prompt(not args.no_tips)
     with tempfile.TemporaryDirectory() as tmp:
         binary = build(tmp)
         if args.dry_run:
