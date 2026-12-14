@@ -3,6 +3,7 @@ package rogue
 import (
 	"math"
 	"math/rand/v2"
+	"slices"
 	"testing"
 )
 
@@ -292,5 +293,35 @@ func TestBotDangerFoesNear(t *testing.T) {
 		if a.item != nil && a.command == commandRead {
 			t.Errorf("reads %s", a.item.Def.Name)
 		}
+	}
+}
+
+// TestBotDangerIdleAndHeals: with every answer hopeless, an answer that
+// does nothing to the fight (a scroll of 千里眼) is dropped, a healing
+// grass kept; the grasses of healing carried lower the chance of dying
+// fighting on.
+func TestBotDangerIdleAndHeals(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Player = Point{r.X + 2, r.Y + 1}
+	m := place(g, kind("ryu2"), Point{r.X + 3, r.Y + 1})
+	g.MaxHP, g.HP = 60, 5
+	seer := carry(g, "senrigan", 0)
+	grass := carry(g, "yakusou", 0)
+	b := NewBot(BotCareful, 1)
+	ms := []*Monster{m}
+	answers := b.answers(g, ms, ms)
+	fight := fightDeath(g, ms, g.HP, 0)
+	if fight < hopeless {
+		t.Fatalf("fight %.2f: not hopeless", fight)
+	}
+	if healed := b.healFight(g, ms, answers, fight); healed >= fight {
+		t.Errorf("with a healing grass %.3f, without %.3f", healed, fight)
+	}
+	kept := b.dropIdle(g, ms, ms, answers)
+	if slices.ContainsFunc(kept, func(a botAnswer) bool { return a.item == seer }) {
+		t.Error("kept reading 千里眼")
+	}
+	if !slices.ContainsFunc(kept, func(a botAnswer) bool { return a.item == grass && a.command == commandDrink }) {
+		t.Error("dropped drinking 薬草")
 	}
 }

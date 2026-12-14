@@ -804,6 +804,9 @@ func (b *Bot) danger(g *Game) (string, []string) {
 			return a.command == commandDrink || a.command == commandRead || a.command == commandEat
 		})
 	}
+	// (Its healing counted once it is known what it can do: not drunk
+	// sealed.)
+	fight = b.healFight(g, ms, answers, fight)
 	// What it knows first; an item it does not know only when nothing
 	// else helps.
 	b.losses = nil
@@ -816,6 +819,18 @@ func (b *Bot) danger(g *Game) (string, []string) {
 	}
 	if h := b.hopelessHeal(g, answers, pick); h != nil {
 		pick = h
+	}
+	if pick == nil || pick.chance >= hopeless {
+		// None good enough: not one that does nothing to the fight,
+		// whatever the look-ahead makes of it.
+		answers = b.dropIdle(g, near, ms, answers)
+		pick = b.pickAnswer(answers, fight, false)
+		if pick == nil {
+			pick = b.pickAnswer(answers, fight, true)
+		}
+		if h := b.hopelessHeal(g, answers, pick); h != nil {
+			pick = h
+		}
 	}
 	if g.Turn < b.noFleeTill && (pick == nil || pick.chance >= hopeless) {
 		// Pulled back, every answer reckoned hopeless: fighting on, no
@@ -1561,4 +1576,95 @@ func (b *Bot) reviveAnswers(g *Game, ms []*Monster, answers []botAnswer, fight f
 	}
 	answers = append(answers, botAnswer{cost: fight * price, chance: fight * again, command: commandFight})
 	return answers, fight * again
+}
+
+// healFight returns the chance of dying fighting on, fight, lowered by
+// the known healing it carries, drunk along the way: the HP they heal on
+// top of its HP, a turn each (the enemies attack the while). A player
+// fights on and drinks when low (hopelessHeal drinks the best below half
+// HP, fighting on); the reckoning without them saw every answer as
+// deadly, and the bot spent its turns on what did nothing to the fight,
+// where Claude fought one enemy at a time and drank its grasses (45F of
+// far 50F, 2026-12-14; Shougo: count them).
+func (b *Bot) healFight(g *Game, ms []*Monster, answers []botAnswer, fight float64) float64 {
+	hp, n := 0, 0
+	seen := map[*Item]bool{}
+	for _, a := range answers {
+		if a.unsure || a.item == nil || seen[a.item] {
+			continue
+		}
+		switch {
+		case a.fuel != nil && a.item.Def.Effect == EffectHealPot:
+			hp += g.MaxHP / 2
+		case a.command == commandDrink && a.item.Def.Effect == EffectHeal:
+			hp += a.item.Def.Strength
+		default:
+			continue
+		}
+		seen[a.item] = true
+		n++
+	}
+	if n == 0 {
+		return fight
+	}
+	return min(fight, fightDeath(g, ms, g.HP+hp, n))
+}
+
+// idleHP is the HP at which a turn spent doing nothing in the fight
+// leaves the chance of dying about even: the answers told apart there,
+// where every one of them is hopeless at the HP of the player.
+// 0 when even 4 times the max HP leaves it worse (the reckoning is as
+// long as the HP: a bigger one was the most of the time of the runs).
+func idleHP(g *Game, ms []*Monster) int {
+	lo, hi := g.HP, max(g.HP, 1)
+	for fightDeath(g, ms, hi, 1) > 0.5 {
+		if hi >= 4*g.MaxHP {
+			return 0
+		}
+		lo, hi = hi, min(hi*2, 4*g.MaxHP)
+	}
+	for hi-lo > 1 {
+		mid := (lo + hi) / 2
+		if fightDeath(g, ms, mid, 1) > 0.5 {
+			lo = mid
+		} else {
+			hi = mid
+		}
+	}
+	return hi
+}
+
+// dropIdle takes out of answers, every one hopeless (fighting on too),
+// the known ones that do nothing to the fight but cost a turn (a scroll
+// of 千里眼 read with four enemies round it: the bot read it, then threw
+// its food, and died, where Claude fought on and lived, 45F of far 50F,
+// 2026-12-14). At the HP where such a turn leaves an even chance
+// (idleHP), an answer that does no better than the turn idle does
+// nothing.
+func (b *Bot) dropIdle(g *Game, near, ms []*Monster, answers []botAnswer) []botAnswer {
+	if !slices.ContainsFunc(answers, func(a botAnswer) bool { return a.item != nil && !a.unsure }) {
+		return answers
+	}
+	hp := idleHP(g, ms)
+	if hp == 0 {
+		return answers
+	}
+	var idle float64
+	var again []botAnswer
+	asIf(&g.MaxHP, g.MaxHP+hp, func() float64 {
+		return asIf(&g.HP, hp, func() float64 {
+			idle = fightDeath(g, ms, g.HP, 1)
+			again = b.answers(g, near, ms)
+			return 0
+		})
+	})
+	key := func(a botAnswer) [4]any { return [4]any{a.item, a.command, a.target, a.fuel} }
+	chance := map[[4]any]float64{}
+	for _, a := range again {
+		chance[key(a)] = a.chance
+	}
+	return slices.DeleteFunc(answers, func(a botAnswer) bool {
+		c, ok := chance[key(a)]
+		return a.item != nil && !a.unsure && ok && c >= idle-minLower
+	})
 }
