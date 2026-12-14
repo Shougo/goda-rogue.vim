@@ -202,6 +202,8 @@ const arrowTaste = 2
 // b.ArrowHP).
 func (b *Bot) wantsToShoot(g *Game, m *Monster, count int) bool {
 	switch b.ArrowHP {
+	case 6:
+		return !m.Dozing
 	case 0:
 		return count >= plentyArrows || b.worthArrows(g, m, g.MaxHP)
 	case 1:

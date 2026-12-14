@@ -188,6 +188,29 @@ func TestBotShootsByBlows(t *testing.T) {
 	}
 }
 
+// TestBotShootsAny: with ArrowHP 6, arrows at any awake enemy in line,
+// with one arrow left too; not at one dozing.
+func TestBotShootsAny(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	b := NewBot(BotCareful, 1)
+	arrows(g, "kiya", 1)
+	g.Inventory[0].Equipped = true
+	m := place(g, kind("nezumi1"), Point{r.X + 3, r.Y + 3})
+	m.Dozing = false
+	g.Facing = "downright"
+	if a, _ := b.Next(g); a == "shoot" {
+		t.Fatal("ArrowHP 0: shot a rat with one arrow")
+	}
+	b.ArrowHP = 6
+	if a, _ := b.Next(g); a != "shoot" {
+		t.Fatalf("ArrowHP 6: %s", a)
+	}
+	m.Dozing = true
+	if a, _ := b.Next(g); a == "shoot" {
+		t.Fatal("ArrowHP 6: shot one dozing")
+	}
+}
+
 // TestBotDanger: an enemy next to the player it would lose to is blown
 // away with a staff, or left by the stairs.
 func TestBotDanger(t *testing.T) {

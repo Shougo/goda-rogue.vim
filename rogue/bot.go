@@ -171,8 +171,12 @@ type Bot struct {
 	// low, shoot it dead (Shougo 2026-12-14). Careful, 400 runs (rl..rl4,
 	// 026eb42): cave 319, far 50F 86 cleared; 4: 315, 78; 5: 317, 85
 	// (noise: the bots never run out of arrows, so saving them gains
-	// nothing yet; kept for the deep floors). shots counts the shots at
-	// each enemy, on the floor shotsOn.
+	// nothing yet; kept for the deep floors). 6: any awake enemy in line,
+	// with any count, as Claude played gogo 10F (shooting at those coming,
+	// a few arrows left; Shougo 2026-12-14): careful 400 runs (with the
+	// HP left, 復活 and no heal at full HP): cave 327 -> 325, far 50F 123
+	// -> 118, noise again. shots counts the shots at each enemy, on the
+	// floor shotsOn.
 	ArrowHP int
 	shots   map[*Monster]int
 	shotsOn *Level
