@@ -1,4 +1,5 @@
 /analyze
 /rlenv
+/runs
 __pycache__/
 *.jsonl
