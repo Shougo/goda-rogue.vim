@@ -930,6 +930,10 @@ GodaRogueHPLow		filled part, the filled part at a quarter of HP or
 GodaRogueHPEmpty	less, and the rest.
 GodaRogueHungry		The fullness of the top line at 10% or less (with
 			"（空腹！）" at 0%).
+GodaRogueLethal		The background of an enemy that could kill the
+			player in its next turn (|goda-rogue-lethal|).
+GodaRogueLethalText	危険！ on the top line, with such an enemy in
+			sight.
 GodaRogueBare		The attack or the defense of the status line with
 			no weapon or no shield equipped (with "（武器なし）"
 			or "（盾なし）").
@@ -987,6 +991,15 @@ Every tile is one full-width character, two cells wide:
 
 The background of the tile the player faces (and attacks) is
 "GodaRogueFacing".
+
+						*goda-rogue-lethal*
+An enemy in sight, awake, that could kill the player in its next turn next
+to it (its worst blow, a critical hit counted, twice for one that moves
+twice, at least the HP left) is lethal: its tile gets a background
+("GodaRogueLethal", over the facing one), and the top line says 危険！
+("GodaRogueLethalText") with the HP bar in the color of low HP.  A blow of
+the player that misses would let it strike: use an item, or keep away.
+Blows from afar (arrows, breath) are not counted.
 
 The top line shows what matters all the time: the floor, the level, HP with a
 bar, the fullness and its max as HP's (percents: 104/110%), and the

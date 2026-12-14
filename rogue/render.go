@@ -59,6 +59,11 @@ const (
 	hlHP      = "GodaRogueHP"
 	hlHPLow   = "GodaRogueHPLow"
 	hlHPEmpty = "GodaRogueHPEmpty"
+	// hlLethal is an enemy that could kill the player in its next turn
+	// (lethal.go): a background over its glyph; hlLethalText, 危険！ on
+	// the top line.
+	hlLethal     = "GodaRogueLethal"
+	hlLethalText = "GodaRogueLethalText"
 	// hlHungry is the fullness of the top line at hungryShare or less.
 	hlHungry = "GodaRogueHungry"
 	// hlBare is the attack or the defense of the status line with no
@@ -201,6 +206,9 @@ func (g *Game) renderMap(s *Screen, viewW, viewH int) {
 			glyph, group := g.glyph(p)
 			start := b.Len() + 1
 			b.WriteString(glyph)
+			if m := g.MonsterAt(p); m != nil && group == monsterGroup(m) && g.lethal(m) {
+				s.Highlights[hlLethal] = append(s.Highlights[hlLethal], Span{lnum, start, start + len(glyph)})
+			}
 			if p == g.Player {
 				s.Cursor = [2]int{lnum, start}
 			}
@@ -393,8 +401,9 @@ func (g *Game) topLine(hl map[string][]Span) string {
 	if g.HP > 0 {
 		filled = max((g.HP*hpBarWidth+g.MaxHP-1)/g.MaxHP, 1)
 	}
+	lethal := g.lethalInSight()
 	group := hlHP
-	if g.HP*4 <= g.MaxHP {
+	if g.HP*4 <= g.MaxHP || lethal {
 		group = hlHPLow
 	}
 	col := len(head) + 1
@@ -405,6 +414,11 @@ func (g *Game) topLine(hl map[string][]Span) string {
 		hl[hlHPEmpty] = append(hl[hlHPEmpty], Span{1, col + filled, col + hpBarWidth})
 	}
 	line := head + strings.Repeat(" ", hpBarWidth) + "  "
+	if lethal {
+		warn := tr("危険！")
+		hl[hlLethalText] = append(hl[hlLethalText], Span{1, len(line) + 1, len(line) + len(warn) + 1})
+		line += warn + "  "
+	}
 	full := trf("満腹 %s", g.fullnessLabel())
 	if g.Fullness*100 <= g.Dungeon.Rules.Fullness*hungryShare {
 		if g.Fullness == 0 {

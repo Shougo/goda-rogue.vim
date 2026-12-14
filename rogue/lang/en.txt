@@ -915,6 +915,7 @@ Bot の冒険を見る	Watch a bot run
   ほかの問題や冒険は goda_rogue#start() で。	  Other problems or runs: goda_rogue#start().
 満腹 %s	Full %s
 （空腹！）	 (starving!)
+危険！	Danger!
 30階を目指す、持ち込みなしの素潜りダンジョン。	A dive to 30F, bringing nothing in.
 武器と盾を合成しない。合成の壺や合成する魔物で合成した時点で失敗。	No merging weapons and shields. Merging in a pot or by a merging monster fails it.
 復活の草で生き返らない。	No coming back to life by the revival grass.

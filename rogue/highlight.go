@@ -19,6 +19,9 @@ type hlPalette struct {
 	// facing and facingFar are backgrounds: the tile the player faces,
 	// and the axis past the reach of a throw.
 	facing, facingFar hlColor
+	// lethal is the background of an enemy that could kill the player in
+	// its next turn.
+	lethal hlColor
 	// The HP bar: backgrounds.
 	hp, hpLow, hpEmpty hlColor
 	// relicBlue and relicGold are backgrounds: a relic on the floor.
@@ -36,7 +39,8 @@ var palettes = map[string]hlPalette{
 		trap: hlColor{"208", "#ff8700"}, water: hlColor{"33", "#0087ff"},
 		pillar: hlColor{"37", "#00afaf"}, sparkle: hlColor{"226", "#ffff00"},
 		facing: hlColor{"238", "#444444"}, facingFar: hlColor{"235", "#262626"},
-		hp: hlColor{"34", "#00af00"}, hpLow: hlColor{"160", "#d70000"},
+		lethal: hlColor{"52", "#5f0000"},
+		hp:     hlColor{"34", "#00af00"}, hpLow: hlColor{"160", "#d70000"},
 		hpEmpty:   hlColor{"238", "#444444"},
 		relicBlue: hlColor{"24", "#005f87"}, relicGold: hlColor{"94", "#875f00"},
 		ranks: [4]hlColor{{"77", "#5fd75f"}, {"69", "#5f87ff"},
@@ -50,7 +54,8 @@ var palettes = map[string]hlPalette{
 		trap: hlColor{"166", "#d75f00"}, water: hlColor{"25", "#005faf"},
 		pillar: hlColor{"23", "#005f5f"}, sparkle: hlColor{"136", "#af8700"},
 		facing: hlColor{"253", "#dadada"}, facingFar: hlColor{"255", "#eeeeee"},
-		hp: hlColor{"71", "#5faf5f"}, hpLow: hlColor{"160", "#d70000"},
+		lethal: hlColor{"217", "#ffafaf"},
+		hp:     hlColor{"71", "#5faf5f"}, hpLow: hlColor{"160", "#d70000"},
 		hpEmpty:   hlColor{"252", "#d0d0d0"},
 		relicBlue: hlColor{"153", "#afd7ff"}, relicGold: hlColor{"222", "#ffd787"},
 		ranks: [4]hlColor{{"28", "#008700"}, {"25", "#005faf"},
@@ -93,11 +98,13 @@ func highlightCommands(background string) []string {
 	}
 	define(hlFacing, c.facing, "", "bg")
 	define(hlFacingFar, c.facingFar, "", "bg")
+	define(hlLethal, c.lethal, "", "bg")
 	cmds = append(cmds,
 		"highlight default link "+hlOldMessage+" Comment",
 		"highlight default link "+hlTitle+" Title",
 		"highlight default link "+hlHungry+" WarningMsg",
-		"highlight default link "+hlBare+" WarningMsg")
+		"highlight default link "+hlBare+" WarningMsg",
+		"highlight default link "+hlLethalText+" ErrorMsg")
 	define(hlHP, c.hp, "", "bg")
 	define(hlHPLow, c.hpLow, "", "bg")
 	define(hlHPEmpty, c.hpEmpty, "", "bg")

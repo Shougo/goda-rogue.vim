@@ -1,4 +1,4 @@
-10F  Lv3  HP  13/ 25             満腹 100/100%  0G|
+10F  Lv3  HP  13/ 25             危険！  満腹 100/100%  0G|
 　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　|
 　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　|
 　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　|
@@ -47,10 +47,15 @@
 7 85-91
 8 88-91
 9 76-91
---- GodaRogueHP
-1 22-28
 --- GodaRogueHPEmpty
 1 28-32
+--- GodaRogueHPLow
+1 22-28
+--- GodaRogueLethal
+6 79-82
+7 79-82
+--- GodaRogueLethalText
+1 34-43
 --- GodaRoguePlayer
 6 76-79
 --- GodaRogueRank3

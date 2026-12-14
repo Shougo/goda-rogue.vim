@@ -18,8 +18,9 @@ let s:root = expand('<sfile>:p:h:h', 1)
 
 let s:ns = has('nvim') ? nvim_create_namespace('goda-rogue') : 0
 
-" Highlights over the others (the background of the tile the player faces).
-let s:over = #{GodaRogueFacing: 1, GodaRogueFacingFar: 1}
+" Highlights over the others, by their level: the background of the tile the
+" player faces, and over it that of an enemy that could kill the player.
+let s:over = #{GodaRogueFacing: 1, GodaRogueFacingFar: 1, GodaRogueLethal: 2}
 
 " The windows beside the game (a popup in Vim, a floating window in Neovim):
 " the mini-map ("map") and the items carried ("items"), by name, and their
@@ -1185,7 +1186,7 @@ function! s:highlight_buffer(bufnr, highlights) abort
       for s in spans
         call nvim_buf_set_extmark(a:bufnr, s:ns, s.line - 1, s.col - 1,
               \ #{end_col: s.end - 1, hl_group: group,
-              \   priority: has_key(s:over, group) ? 4200 : 4096})
+              \   priority: 4096 + 100 * get(s:over, group, 0)})
       endfor
     endfor
     return
@@ -1194,7 +1195,7 @@ function! s:highlight_buffer(bufnr, highlights) abort
   for [group, spans] in items(a:highlights)
     if empty(prop_type_get(group))
       call prop_type_add(group, #{highlight: group, combine: v:true,
-            \ priority: has_key(s:over, group) ? 10 : 0})
+            \ priority: 10 * get(s:over, group, 0)})
     endif
     call prop_add_list(#{type: group, bufnr: a:bufnr},
           \ map(copy(spans), {_, s -> [s.line, s.col, s.line, s.end]}))
