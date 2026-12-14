@@ -68,6 +68,7 @@ func main() {
 	drinkAt := flag.Int("drinkat", 70, "the bots drink an unknown grass at this percent of HP or more; 0: at full HP (Bot.DrinkAt)")
 	goFor := flag.Bool("gofor", true, "the careful bot walks to the only enemy in sight it would beat (Bot.GoFor)")
 	trapEscape := flag.Bool("trapescape", true, "the bots step on a trap of warp or a pit found to get away from a danger (Bot.TrapEscape)")
+	arrowHP := flag.Int("arrowhp", 0, "how the bots weigh their HP shooting: 0 as before, 1 worth by the HP they have, 2 also with many arrows, 3 as 2 and a few shots at the strong with many, 4 only an enemy that could kill them in a turn next to them, 5 as 4 and the few shots of 3 (Bot.ArrowHP)")
 	lure := flag.Bool("lure", true, "the bots wearing a bracelet of the trapper lure enemies onto traps (Bot.Lure)")
 	audit := flag.Bool("audit", false, "print the audit of the design (audit.go): by floor left, the turns stayed and what the second half of the stay grew; by bracelet, the turns worn and the runs that cleared or died wearing it; the hand at death, instead of the summary")
 	cpuprofile := flag.String("cpuprofile", "", "write a CPU profile of the runs to the file, to see where the time goes (go tool pprof)")
@@ -140,6 +141,7 @@ func main() {
 		b.NoMaterials, b.StoreMore, b.MoneyBack = *noMaterials, *storeMore, *moneyBack
 		b.ReadAnywhere, b.DrinkAt, b.GoFor = *readAnywhere, *drinkAt, *goFor
 		b.TrapEscape, b.Lure = *trapEscape, *lure
+		b.ArrowHP = *arrowHP
 		b.Wear = *wear
 	}
 	if *trace >= 0 {

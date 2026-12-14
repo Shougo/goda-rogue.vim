@@ -157,8 +157,25 @@ type Bot struct {
 	// Lure, set by NewBot, lures an enemy onto a trap wearing a bracelet
 	// of the trapper (lure; analyze -lure); lured are the enemies it waited for
 	// there, and where they stood.
-	Lure    bool
-	lured   map[*Monster]Point
+	Lure  bool
+	lured map[*Monster]Point
+	// ArrowHP is how the bot weighs its HP shooting (wantsToShoot;
+	// analyze -arrowhp): 0 as before (an enemy is worth arrows by a fight
+	// from full HP; any enemy with plentyArrows or more); 1 worth by the
+	// HP it has; 2 worth by the HP it has, with many arrows too; 3 as 2,
+	// and with many arrows a few shots (arrowTaste) at an enemy worth
+	// them from full HP; 4 only an enemy that could kill it in one turn
+	// next to it (lethalBlows), with any count; 5 as 4, and the few shots
+	// of 3. The strategy video "20分で上級者になれる立ち回り
+	// 解説" (しらたきch, Shiren 6): shoot one or two, then strike; with HP
+	// low, shoot it dead (Shougo 2026-12-14). Careful, 400 runs (rl..rl4,
+	// 026eb42): cave 319, far 50F 86 cleared; 4: 315, 78; 5: 317, 85
+	// (noise: the bots never run out of arrows, so saving them gains
+	// nothing yet; kept for the deep floors). shots counts the shots at
+	// each enemy, on the floor shotsOn.
+	ArrowHP int
+	shots   map[*Monster]int
+	shotsOn *Level
 	DrinkAt int
 	// probed are the staffs it waved to learn them (probeStaff): once
 	// each, as a staff waved may not tell what it is.

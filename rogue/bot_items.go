@@ -17,7 +17,7 @@ func (b *Bot) shoot(g *Game) (string, []string) {
 		return "", nil
 	}
 	for _, m := range g.visibleEnemies() {
-		if arrows.Count < plentyArrows && !b.worthArrows(g, m) || m.room() > 0 || sendsBack(m, reflectArrows) {
+		if !b.wantsToShoot(g, m, arrows.Count) || m.room() > 0 || sendsBack(m, reflectArrows) {
 			// (One of synthesis swallows the arrow; a mirror sends it
 			// back.)
 			continue
@@ -55,6 +55,10 @@ func (b *Bot) shoot(g *Game) (string, []string) {
 		if name := directionName(step); g.Facing != name {
 			return "turn", []string{name}
 		}
+		if b.shotsOn != g.Level || b.shots == nil {
+			b.shots, b.shotsOn = map[*Monster]int{}, g.Level
+		}
+		b.shots[m]++
 		return "shoot", nil
 	}
 	return "", nil

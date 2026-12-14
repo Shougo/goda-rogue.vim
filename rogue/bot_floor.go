@@ -189,8 +189,33 @@ const plentyArrows = 10
 // player can outheal; shoot the costly ones while they are far): fighting
 // it from full HP would kill the player at a chance of a tenth of what the
 // bot accepts or more.
-func (b *Bot) worthArrows(g *Game, m *Monster) bool {
-	return fightDeath(g, []*Monster{m}, g.MaxHP, 0) >= b.risk()/10
+func (b *Bot) worthArrows(g *Game, m *Monster, hp int) bool {
+	return fightDeath(g, []*Monster{m}, hp, 0) >= b.risk()/10
+}
+
+// arrowTaste is how many arrows the bot shoots at an enemy worth them
+// from full HP when its HP is high and it has many (ArrowHP 3), before
+// it strikes.
+const arrowTaste = 2
+
+// wantsToShoot says whether the bot, with count arrows, shoots m (by
+// b.ArrowHP).
+func (b *Bot) wantsToShoot(g *Game, m *Monster, count int) bool {
+	switch b.ArrowHP {
+	case 0:
+		return count >= plentyArrows || b.worthArrows(g, m, g.MaxHP)
+	case 1:
+		return count >= plentyArrows || b.worthArrows(g, m, g.HP)
+	case 4, 5:
+		if lethalBlows(g, m) >= g.HP {
+			return true
+		}
+		return b.ArrowHP == 5 && count >= plentyArrows && b.shots[m] < arrowTaste && b.worthArrows(g, m, g.MaxHP)
+	}
+	if b.worthArrows(g, m, g.HP) {
+		return true
+	}
+	return b.ArrowHP == 3 && count >= plentyArrows && b.shots[m] < arrowTaste && b.worthArrows(g, m, g.MaxHP)
 }
 
 // pulledBackMax is how many times in a row the bot flees and is back on

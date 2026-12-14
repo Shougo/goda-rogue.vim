@@ -169,6 +169,25 @@ func TestBotShoots(t *testing.T) {
 	}
 }
 
+// TestBotShootsByBlows: with ArrowHP 4, arrows only at an enemy whose
+// blows in a turn could kill the player, many arrows or few.
+func TestBotShootsByBlows(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	b := NewBot(BotCareful, 1)
+	b.ArrowHP = 4
+	arrows(g, "kiya", plentyArrows)
+	g.Inventory[0].Equipped = true
+	m := place(g, kind("nezumi1"), Point{r.X + 3, r.Y + 3})
+	g.Facing = "downright"
+	if a, _ := b.Next(g); a == "shoot" {
+		t.Fatal("shot one that cannot kill")
+	}
+	g.HP = lethalBlows(g, m)
+	if a, _ := b.Next(g); a != "shoot" {
+		t.Fatalf("low HP: %s", a)
+	}
+}
+
 // TestBotDanger: an enemy next to the player it would lose to is blown
 // away with a staff, or left by the stairs.
 func TestBotDanger(t *testing.T) {
