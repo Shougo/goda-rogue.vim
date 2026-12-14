@@ -56,6 +56,38 @@ func NewTextEnv(d *Dungeon, seed string) *TextEnv {
 	return e
 }
 
+// ResumeTextEnv goes on with the run of the replay text (as WriteReplay
+// wrote it, of a run not over): it replays it, and records the actions
+// after it in the same replay (Shougo 2026-12-14: a run cut by the cost
+// limit can be played on).
+func ResumeTextEnv(text string) (*TextEnv, error) {
+	rp, err := ParseReplay(strings.NewReader(text))
+	if err != nil {
+		return nil, err
+	}
+	d, err := LoadBuiltin(rp.Dungeon)
+	if err != nil {
+		return nil, err
+	}
+	g, err := rp.Play(d, len(rp.Actions))
+	if err != nil {
+		return nil, err
+	}
+	if g.Over != "" {
+		return nil, fmt.Errorf("the run is over: %s", g.Over)
+	}
+	g.takeEvents()
+	g.ShowItems, g.ShowSights, g.ShowMessages = true, true, true
+	e := &TextEnv{Dungeon: g.Dungeon, Game: g, Steps: len(rp.Actions), deepest: g.Depth}
+	// (The last messages, to see where the run is.)
+	e.logSeen = max(len(g.Log)-5, 0)
+	e.replay.WriteString(text)
+	if !strings.HasSuffix(text, "\n") {
+		e.replay.WriteString("\n")
+	}
+	return e, nil
+}
+
 // Deepest is the deepest floor of the run.
 func (e *TextEnv) Deepest() int { return e.deepest }
 
@@ -94,6 +126,7 @@ func (e *TextEnv) Act(actions []TextAction) TextResult {
 			break
 		}
 		seen, hp, depth := g.visibleEnemies(), g.HP, g.Depth
+		turn, at, said := g.Turn, g.Player, len(g.Log)
 		var err error
 		if a.Action == "travel" {
 			err = e.travel(a.Args)
@@ -105,6 +138,12 @@ func (e *TextEnv) Act(actions []TextAction) TextResult {
 			break
 		}
 		r.Done++
+		if (a.Action == "move" || a.Action == "dash") && g.Turn == turn && g.Player == at && len(g.Log) == said {
+			// (Into a wall: no turn, no message; the model did not see
+			// it, and walked into it again and again.)
+			r.Stopped = fmt.Sprintf("action %d (%s %s) did nothing: no step that way", i, a.Action, strings.Join(a.Args, " "))
+			break
+		}
 		if i == len(actions)-1 {
 			break
 		}

@@ -16,6 +16,9 @@ with the same prefix, to compare with the bots. --out gets, for each run,
 <n>.replay (goda_rogue#replay() plays it in Vim) and a line in
 summary.jsonl (the deepest floor, how it ended, the turns, the cost).
 
+A run cut by a limit (not over) goes on with --resume (the same --out,
+--first and --runs): from its replay, with its notes and last turns.
+
 The costs are bounded: --max-calls and --max-cost end a run, --budget all of
 them. Sign in first: `ant auth login`, or set ANTHROPIC_API_KEY.
 """
@@ -237,12 +240,26 @@ def play(client, args, system, binary, budget, i):
     """Plays the run i; returns its summary."""
     out = pathlib.Path(args.out)
     env = Env(binary)
-    log = open(out / f"{i}.jsonl", "w", encoding="utf-8")
-    a = env.ask({"cmd": "reset", "dungeon": args.dungeon, "course": args.course, "seed": args.seed, "index": i})
+    replay = out / f"{i}.replay"
+    notes, history, before_calls, before_cost = "", [], 0, 0.0
+    if args.resume:
+        # (Shougo 2026-12-14: a run cut by a limit goes on where it was,
+        # with the notes and the last turns of its log.)
+        for line in open(out / f"{i}.jsonl", encoding="utf-8"):
+            r = json.loads(line)
+            before_calls += 1 if "usage" in r else 0
+            before_cost += r.get("cost", 0)
+            if "answer" in r:
+                notes = r["answer"]["notes"]
+                history.append(history_line(before_calls, r["answer"], r.get("result") or {}))
+        a = env.ask({"cmd": "resume", "path": str(replay.resolve())})
+        log = open(out / f"{i}.jsonl", "a", encoding="utf-8")
+    else:
+        a = env.ask({"cmd": "reset", "dungeon": args.dungeon, "course": args.course, "seed": args.seed, "index": i})
+        log = open(out / f"{i}.jsonl", "w", encoding="utf-8")
     if a.get("error"):
         raise RuntimeError(a["error"])
     obs, state = a["obs"], a["state"]
-    notes, history = "", []
     calls, spent, tokens_in, tokens_out = 0, 0.0, 0, 0
     still, last_turn, refusals = 0, -1, 0
     end, started = "", time.time()
@@ -268,7 +285,7 @@ def play(client, args, system, binary, budget, i):
             end = "refused"
             break
         text = turn_text(notes, history[-args.history:], obs)
-        record = {"call": calls, "state": state, "obs": obs}
+        record = {"call": before_calls + calls, "state": state, "obs": obs}
         try:
             message = request(client, args, system, text)
         except anthropic.APIError as e:
@@ -295,7 +312,7 @@ def play(client, args, system, binary, budget, i):
                 print(f"[{i}] answer not usable: {e}", file=sys.stderr)
             record["bad_answer"] = str(e)
             log.write(json.dumps(record, ensure_ascii=False) + "\n")
-            history.append(f"turn {calls}: (your answer was not usable: {e})")
+            history.append(f"turn {before_calls + calls}: (your answer was not usable: {e})")
             still += 1
             continue
         refusals = 0
@@ -306,18 +323,18 @@ def play(client, args, system, binary, budget, i):
         log.write(json.dumps(record, ensure_ascii=False) + "\n")
         log.flush()
         if result.get("error"):
-            history.append(f"turn {calls}: error {result['error']}")
+            history.append(f"turn {before_calls + calls}: error {result['error']}")
             still += 1
             continue
-        history.append(history_line(calls, answer, result))
+        history.append(history_line(before_calls + calls, answer, result))
         obs, state = result["obs"], result["state"]
-        # (Prompts and looks take no turn: stuck only when nothing moves.)
-        step_key = (state["turn"], state["steps"])
+        # (Prompts and looks take no turn: stuck only when the turn and
+        # the screen stay the same.)
+        step_key = (state["turn"], obs)
         still = still + 1 if step_key == last_turn else 0
         last_turn = step_key
         if args.verbose:
-            print(f"[{i}] {state['depth']}F HP {state['hp']}/{state['max_hp']} T{state['turn']} ${spent:.2f}: " + history_line(calls, answer, result)[:160], file=sys.stderr)
-    replay = out / f"{i}.replay"
+            print(f"[{i}] {state['depth']}F HP {state['hp']}/{state['max_hp']} T{state['turn']} ${spent:.2f}: " + history_line(before_calls + calls, answer, result)[:160], file=sys.stderr)
     env.ask({"cmd": "replay", "path": str(replay.resolve())})
     env.close()
     log.close()
@@ -327,6 +344,7 @@ def play(client, args, system, binary, budget, i):
         "floors": state.get("floors"), "cleared": bool(state.get("cleared")), "over": state.get("over", ""),
         "end": end, "turns": state.get("turn"), "level": state.get("level"), "calls": calls,
         "tokens_in": tokens_in, "tokens_out": tokens_out, "cost": round(spent, 4),
+        "resumed": args.resume, "calls_total": before_calls + calls, "cost_total": round(before_cost + spent, 4),
         "minutes": round((time.time() - started) / 60, 1), "replay": str(replay),
     }
 
@@ -373,6 +391,9 @@ def main():
     ap.add_argument("--max-still", type=int, default=15, help="requests in a row with no turn passing that end a run")
     ap.add_argument("--history", type=int, default=12, help="the last turns shown to the model")
     ap.add_argument("--out", default="runs/llm/play")
+    ap.add_argument("--resume", action="store_true",
+                    help="go on with the runs --first.. of --out where they stopped (a limit, not death): "
+                    "their replays, notes and last turns; the limits count this session")
     ap.add_argument("--dry-run", action="store_true", help="print the first turn's text and its tokens; nothing is played")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()

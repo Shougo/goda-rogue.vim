@@ -113,3 +113,62 @@ func TestTextEnvObserve(t *testing.T) {
 		t.Errorf("prompt choices not numbered:\n%s", obs)
 	}
 }
+
+// A move into a wall says it did nothing, and stops the actions after it.
+func TestTextEnvBlocked(t *testing.T) {
+	e := NewTextEnv(rlCourse(t), "blocked")
+	g := e.Game
+	g.Monsters = nil
+	for _, name := range clockwise {
+		if !g.canStep(Directions[name]) && g.MonsterAt(g.Player.Add(Directions[name])) == nil {
+			r := e.Act([]TextAction{{Action: "dash", Args: []string{name}}, {Action: "wait"}})
+			if r.Done != 1 || !strings.Contains(r.Stopped, "did nothing") || g.Turn != 0 {
+				t.Errorf("dash %s into a wall: %+v, turn %d", name, r, g.Turn)
+			}
+			return
+		}
+	}
+	t.Skip("no wall next to the player")
+}
+
+// A run resumed from its replay goes on as the run itself would, and its
+// replay holds both parts.
+func TestTextEnvResume(t *testing.T) {
+	d := rlCourse(t)
+	whole := NewTextEnv(d, "resume")
+	first := NewTextEnv(d, "resume")
+	textPlay(t, whole, rand.New(rand.NewPCG(3, 3)), 60)
+	textPlay(t, first, rand.New(rand.NewPCG(3, 3)), 30)
+	if first.Game.Over != "" {
+		t.Skip("the run ended early")
+	}
+	var b strings.Builder
+	if err := first.WriteReplay(&b); err != nil {
+		t.Fatal(err)
+	}
+	e, err := ResumeTextEnv(b.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Game.Turn != first.Game.Turn || e.Game.Player != first.Game.Player || e.Steps != first.Steps {
+		t.Fatalf("resumed at turn %d %v step %d, the run at turn %d %v step %d",
+			e.Game.Turn, e.Game.Player, e.Steps, first.Game.Turn, first.Game.Player, first.Steps)
+	}
+	b.Reset()
+	e.Act([]TextAction{{Action: "wait"}, {Action: "travel", Args: []string{"stairs"}}})
+	if err := e.WriteReplay(&b); err != nil {
+		t.Fatal(err)
+	}
+	rp, err := ParseReplay(strings.NewReader(b.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, _ := LoadBuiltin("gogo")
+	g, err := rp.Play(base, len(rp.Actions))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.Turn != e.Game.Turn || g.Player != e.Game.Player {
+		t.Errorf("replayed turn %d %v, played turn %d %v", g.Turn, g.Player, e.Game.Turn, e.Game.Player)
+	}
+}

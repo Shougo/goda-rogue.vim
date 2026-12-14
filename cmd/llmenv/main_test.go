@@ -52,3 +52,33 @@ func TestServe(t *testing.T) {
 		t.Errorf("replay: %s", as[4].Error)
 	}
 }
+
+// A run written by replay goes on by resume, where it was.
+func TestServeResume(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "run.replay")
+	in := strings.Join([]string{
+		`{"cmd":"reset","dungeon":"gogo","course":"5f","seed":"llm","index":3}`,
+		`{"cmd":"act","actions":[{"action":"wait"},{"action":"wait"}]}`,
+		`{"cmd":"replay","path":"` + path + `"}`,
+		`{"cmd":"resume","path":"` + path + `"}`,
+		`{"cmd":"resume","path":"` + path + `.none"}`,
+	}, "\n") + "\n"
+	var out strings.Builder
+	if err := serve(strings.NewReader(in), &out); err != nil {
+		t.Fatal(err)
+	}
+	var as []answer
+	for _, line := range strings.Split(strings.TrimSpace(out.String()), "\n") {
+		var a answer
+		if err := json.Unmarshal([]byte(line), &a); err != nil {
+			t.Fatal(err)
+		}
+		as = append(as, a)
+	}
+	if s := as[3].State; as[3].Error != "" || s == nil || s.Turn != as[1].State.Turn || s.Seed != runSeed("llm", 3) {
+		t.Errorf("resume: %+v", as[3])
+	}
+	if as[4].Error == "" {
+		t.Error("resume of no file")
+	}
+}

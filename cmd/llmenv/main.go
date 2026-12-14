@@ -9,6 +9,7 @@
 //	{"cmd":"act","actions":[{"action":"move","args":["left"]},
 //	 {"action":"travel","args":["stairs"]}]}
 //	{"cmd":"replay","path":"runs/llm-0.replay"}
+//	{"cmd":"resume","path":"runs/llm-0.replay"}
 //
 // reset starts the run index of the seed prefix: the run index of the
 // analyze command with -seed prefix plays the same floors (to compare
@@ -17,7 +18,9 @@
 // the observation (obs, the text the model reads) and the state of the
 // run (the dungeon's name and floors, depth, deepest, HP, turn, over,
 // cleared). replay writes the
-// replay of the run so far: goda_rogue#replay() plays it in Vim.
+// replay of the run so far: goda_rogue#replay() plays it in Vim. resume
+// goes on with the run of a replay that llmenv wrote (one not over), as
+// reset starts one; replay then writes both parts.
 package main
 
 import (
@@ -146,6 +149,18 @@ func handle(e **rogue.TextEnv, seed *string, req request) answer {
 		}
 		*seed = runSeed(req.Seed, req.Index)
 		*e = rogue.NewTextEnv(d, *seed)
+	case "resume":
+		text, err := os.ReadFile(req.Path)
+		if err != nil {
+			a.Error = err.Error()
+			return a
+		}
+		r, err := rogue.ResumeTextEnv(string(text))
+		if err != nil {
+			a.Error = err.Error()
+			return a
+		}
+		*e, *seed = r, r.Game.Seed
 	case "act":
 		if *e == nil {
 			a.Error = "no run: reset first"
