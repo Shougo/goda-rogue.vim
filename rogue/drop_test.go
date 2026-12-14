@@ -7,10 +7,15 @@ import "testing"
 // rat of rank 1 2%, a dragon of rank 3 16%).
 func TestDrops(t *testing.T) {
 	g, r := roomGame(t, 6, 3)
+	// (The kinds looked up once: kind copies the dungeon, slow under -race.)
+	kinds := map[string]*MonsterDef{}
 	kill := func(id string) []*Item {
 		t.Helper()
+		if kinds[id] == nil {
+			kinds[id] = kind(id)
+		}
 		before := len(g.Items)
-		m := place(g, kind(id), Point{r.X + 2, r.Y + 1})
+		m := place(g, kinds[id], Point{r.X + 2, r.Y + 1})
 		g.remove(m)
 		g.defeated(m)
 		dropped := g.Items[before:]
@@ -46,12 +51,13 @@ func TestDrops(t *testing.T) {
 // gives no EXP either.
 func TestCalledDrops(t *testing.T) {
 	g, r := roomGame(t, 6, 3)
+	ryu := kind("ryu3")
 	kill := func(called bool) (int, int) {
 		t.Helper()
 		items, exp := 0, g.EXP
 		for range 1000 {
 			before := len(g.Items)
-			m := place(g, kind("ryu3"), Point{r.X + 2, r.Y + 1})
+			m := place(g, ryu, Point{r.X + 2, r.Y + 1})
 			m.Spawned, m.Called = true, called
 			g.remove(m)
 			g.defeated(m)

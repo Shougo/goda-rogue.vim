@@ -573,12 +573,19 @@ func TestBotThreats(t *testing.T) {
 // times a run).
 func TestBotNoPacing(t *testing.T) {
 	d := cave()
+	// With the race detector, the first actions of each run: a run may
+	// come on a floor where each action of the bot takes a second without
+	// it (origin/main ebcfcae, pace1 on 17F), ten with it.
+	actions := 60000
+	if raceDetector {
+		actions = 1500
+	}
 	paced := 0
 	for i := range 4 {
 		g := NewGame(d, fmt.Sprint("pace", i))
 		b := NewBot(BotCareful, uint64(i))
 		var pos []Point
-		for n := 0; n < 60000 && g.Over == ""; n++ {
+		for n := 0; n < actions && g.Over == ""; n++ {
 			a, args := b.Next(g)
 			if err := g.Do(a, args); err != nil {
 				t.Fatal(err)
