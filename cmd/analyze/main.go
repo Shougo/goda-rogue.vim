@@ -84,6 +84,16 @@ func main() {
 		fmt.Fprintln(os.Stderr, "analyze:", err)
 		os.Exit(2)
 	}
+	// Make the directories to write in first, not after the runs played.
+	for _, dir := range []string{replays, positions} {
+		if dir == "" {
+			continue
+		}
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			fmt.Fprintln(os.Stderr, "analyze:", err)
+			os.Exit(1)
+		}
+	}
 	if *judge != "" {
 		if err := judgeReplay(os.Stdout, *judge, *seed, *runs, *jobs); err != nil {
 			fmt.Fprintln(os.Stderr, "analyze:", err)
