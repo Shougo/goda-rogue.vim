@@ -12,9 +12,15 @@ import (
 
 // BotRun is what a bot did in a run, for cmd/analyze.
 type BotRun struct {
-	Seed    string
-	Style   BotStyle
-	Cleared bool
+	// Position is how much of the replay (bytes of Bot.Replay) leads to
+	// the moment the run was lost, for a run killed by a monster or a
+	// trap: the first danger the bot answered (危険に答える) on the floor
+	// of its death, within positionTurns of the end, else positionLead
+	// turns before it (deathPosition). 0 for none.
+	Position int
+	Seed     string
+	Style    BotStyle
+	Cleared  bool
 	// Over is how the run ended ("" if the bot gave up: too many
 	// actions); Cause its kind: monster, trap, hunger, wind, cleared,
 	// unfinished.
@@ -327,8 +333,15 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	r.Floors = append(r.Floors, b.arriving(g))
 	// The notes of the player on the floor, every snapEvery turns (Mid).
 	snaps := []BotSnap{b.snap(g)}
+	// The moments of the floor (where the replay stands before each
+	// thing done), and the first danger answered on it, for Position.
+	var marks []positionMark
+	danger := -1
 	for r.Actions < maxActions && g.Over == "" {
 		hp, depth, pots, turn := g.HP, g.Depth, potHeals(g), g.Turn
+		if b.Replay != nil && g.Prompt == nil {
+			marks = append(marks, positionMark{g.Turn, b.Replay.Len()})
+		}
 		worn := g.bracelets()
 		fired := maps.Clone(g.fired)
 		for _, it := range worn {
@@ -341,6 +354,9 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 		b.potProbed, b.traded = nil, nil
 		synths, clouds, pits := synthPots(g), carriedPots(g, cloudPot), carriedPots(g, pitPot)
 		action, args := b.Next(g)
+		if b.rule == "危険に答える" && danger < 0 && len(marks) > 0 && g.Prompt == nil {
+			danger = len(marks) - 1
+		}
 		if b.rule == "壺を試す" && b.potProbed != nil {
 			fl := &r.Floors[len(r.Floors)-1]
 			fl.Probes = append(fl.Probes, *b.potProbed)
@@ -435,6 +451,9 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 				fl.Fired[id] += n - fired[id]
 			}
 		}
+		if g.Depth != depth {
+			marks, danger = marks[:0], -1
+		}
 		if g.Depth != depth && g.Over == "" {
 			// The note nearest half the turns on the floor left.
 			mid := (fl.Turn + g.Turn) / 2
@@ -458,6 +477,9 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	}
 	r.Cleared, r.Over, r.Depth, r.Turns, r.Level = g.Cleared, g.Over, g.Depth, g.Turn, g.PlayerLevel
 	r.Cause = cause(g)
+	if r.Cause == "monster" || r.Cause == "trap" {
+		r.Position = deathPosition(marks, danger, g.Turn)
+	}
 	r.Risk, r.FightRisk = b.lastRisk, b.fightRisk
 	r.Hands = b.hands
 	// The run ended in its last fight if killed a few turns after.
@@ -671,4 +693,37 @@ func carriedPots(g *Game, is func(*Game, *Item) bool) int {
 		}
 	}
 	return n
+}
+
+// positionMark is a moment of a bot's run: the turn, and how much of the
+// replay leads to it.
+type positionMark struct{ turn, at int }
+
+// The moment a run was lost (BotRun.Position): the first danger answered
+// on the floor of the death, when it was positionTurns turns before the
+// end or fewer (a danger answered long before was another fight), else
+// positionLead turns before the end.
+const (
+	positionTurns = 100
+	positionLead  = 20
+)
+
+// deathPosition returns where the replay stands at the moment the run
+// was lost, of the marks of the floor of its death (danger: the index of
+// the first danger answered, -1 for none), the run over on the turn end.
+func deathPosition(marks []positionMark, danger, end int) int {
+	if len(marks) == 0 {
+		return 0
+	}
+	if danger >= 0 && end-marks[danger].turn <= positionTurns {
+		return marks[danger].at
+	}
+	at := marks[0].at
+	for _, m := range marks {
+		if m.turn > end-positionLead {
+			break
+		}
+		at = m.at
+	}
+	return at
 }

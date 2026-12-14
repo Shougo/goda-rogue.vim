@@ -403,7 +403,14 @@ func (rp *Replay) Play(d *Dungeon, n int) (*Game, error) {
 
 // replayAction does the action a of a replay, and checks its events.
 func (g *Game) replayAction(a ReplayAction) error {
-	if a.Action == replaySuspend {
+	switch a.Action {
+	case replaySuspend:
+		return nil
+	case replayReseed:
+		if len(a.Args) != 1 {
+			return fmt.Errorf("%w: line %d: reseed takes a seed", ErrReplayMismatch, a.Line)
+		}
+		g.Reseed(a.Args[0])
 		return nil
 	}
 	if (a.Action == "choose" || a.Action == "cancel" || a.Action == "back") && g.Prompt == nil {

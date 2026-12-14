@@ -76,8 +76,17 @@ func TestPlayBot(t *testing.T) {
 	// change the run.
 	rb := NewBot(BotReckless, 7)
 	rb.Replay = &strings.Builder{}
-	if r, err := PlayBot(d, seed, rb, 1500); err != nil || !reflect.DeepEqual(a, r) {
-		t.Fatalf("with a replay: %v\n%+v\n%+v", err, a, r)
+	r, err := PlayBot(d, seed, rb, 1500)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// (Where the run was lost is told in the replay only.)
+	if r.Cause == "monster" && (r.Position <= 0 || r.Position > rb.Replay.Len()) {
+		t.Errorf("lost at %d of the replay's %d", r.Position, rb.Replay.Len())
+	}
+	r.Position = 0
+	if !reflect.DeepEqual(a, r) {
+		t.Fatalf("with a replay:\n%+v\n%+v", a, r)
 	}
 	rp, err := ParseReplay(strings.NewReader(rb.Replay.String()))
 	if err != nil {

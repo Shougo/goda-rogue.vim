@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -73,6 +74,9 @@ func TestServeResume(t *testing.T) {
 		`{"cmd":"replay","path":` + jsonString(t, path) + `}`,
 		`{"cmd":"resume","path":` + jsonString(t, path) + `}`,
 		`{"cmd":"resume","path":` + jsonString(t, path+".none") + `}`,
+		`{"cmd":"resume","path":` + jsonString(t, path) + `,"reseed":"2"}`,
+		`{"cmd":"act","actions":[{"action":"wait"}]}`,
+		`{"cmd":"replay","path":` + jsonString(t, path+".2") + `}`,
 	}, "\n") + "\n"
 	var out strings.Builder
 	if err := serve(strings.NewReader(in), &out); err != nil {
@@ -91,5 +95,16 @@ func TestServeResume(t *testing.T) {
 	}
 	if as[4].Error == "" {
 		t.Error("resume of no file")
+	}
+	// Reseeded: it goes on, and its replay says so.
+	if as[5].Error != "" || as[6].Error != "" || as[7].Error != "" {
+		t.Fatalf("reseeded: %+v %+v %+v", as[5], as[6], as[7])
+	}
+	text, err := os.ReadFile(path + ".2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(text), "\treseed\t2\n") {
+		t.Error("no reseed in the replay")
 	}
 }

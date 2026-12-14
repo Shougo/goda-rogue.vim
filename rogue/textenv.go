@@ -26,6 +26,9 @@ type TextEnv struct {
 	deepest int
 	logSeen int
 	replay  strings.Builder
+	// rested counts the turns waited on the floor restDepth (the memo
+	// line of Observe).
+	rested, restDepth int
 }
 
 // TextAction is an action of TextEnv.Act: one of the game (Game.Do) or
@@ -122,8 +125,15 @@ func (e *TextEnv) WriteReplay(w io.Writer) error {
 func (e *TextEnv) do(action string, args []string) error {
 	g := e.Game
 	records := g.Records(action)
+	turn := g.Turn
 	if err := g.Do(action, args); err != nil {
 		return err
+	}
+	if g.Depth != e.restDepth {
+		e.rested, e.restDepth = 0, g.Depth
+	}
+	if action == "wait" {
+		e.rested += g.Turn - turn
 	}
 	events := g.takeEvents()
 	if records {
@@ -133,6 +143,13 @@ func (e *TextEnv) do(action string, args []string) error {
 	e.Steps++
 	e.deepest = max(e.deepest, g.Depth)
 	return nil
+}
+
+// Reseed draws the randomness of the run anew from seed (Game.Reseed),
+// and writes it in the replay.
+func (e *TextEnv) Reseed(seed string) {
+	e.Game.Reseed(seed)
+	writeAction(&e.replay, time.Duration(e.Steps)*100*time.Millisecond, replayReseed, []string{seed}, nil)
 }
 
 // Act does the actions in turn, and stops before the rest when something
@@ -348,6 +365,7 @@ func (e *TextEnv) Observe() string {
 		b.WriteString(l + "\n")
 	}
 	fmt.Fprintf(&b, "you are at (%d,%d) on the mini-map\n", g.Player.X, g.Player.Y)
+	b.WriteString(e.memo() + "\n")
 	if next, fall := e.Danger(); next > 0 {
 		fmt.Fprintf(&b, "DANGER: %d enemies next to you; if all of them hit at their most, your HP is 0 in %d turns\n", next, fall)
 	}
@@ -509,4 +527,37 @@ func steps(d int) string {
 		return "no known way"
 	}
 	return fmt.Sprintf("%d steps", d)
+}
+
+// memo is the line of Observe that keeps count for the player over many
+// turns (Shougo 2026-12-14: Haiku rested 450 turns on a floor and
+// starved on the next, its notes saying "eat when low"): the turns on
+// the floor and those rested, the turns to the next wind, and about how
+// many turns the fullness lasts.
+func (e *TextEnv) memo() string {
+	g := e.Game
+	r := g.Dungeon.Rules
+	rested := e.rested
+	if g.Depth != e.restDepth {
+		rested = 0
+	}
+	s := fmt.Sprintf("memo: %d turns on this floor, %d of them resting (wait)", g.FloorTurns, rested)
+	if g.Wind < len(r.WindTurns) {
+		s += fmt.Sprintf("; the next wind (風) in %d turns", max(r.WindTurns[g.Wind]-g.FloorTurns, 0))
+	}
+	return s + fmt.Sprintf("; the fullness (満腹) runs out in about %d turns", g.fullnessTurns())
+}
+
+// fullnessTurns is about how many turns the fullness lasts, at the
+// hunger of a turn now (seals, bracelets), the food carried aside.
+func (g *Game) fullnessTurns() int {
+	per := 100 * (1 - g.sealShare(SealNoHunger)) * (1 + g.sealShare(SealHeavy))
+	if g.wears(EffectRegen) || g.wears(EffectHungry) {
+		per += 100
+	}
+	if per <= 0 {
+		return 1 << 20
+	}
+	left := float64(100*g.Dungeon.Rules.HungerTurns*g.Fullness - g.hunger)
+	return max(int(left/per), 0)
 }

@@ -56,7 +56,19 @@ python3 rl/train.py --rlenv ./rlenv --algo maskable --steps 1000000 --out runs/m
   careful bot. The prompt has advice of an experienced player (`TIPS`;
   `--no-tips` leaves it out), and `--resume` goes on with runs cut by a
   limit; `go run ./cmd/runsummary <n>.replay` and classify.py read
-  how it died.
+  how it died. The status has a memo line (the turns on the floor and
+  those rested, to the next wind, and those the fullness lasts): Haiku
+  rested 450 turns on 2F of gogo and starved on 3F, its notes saying "eat
+  when low".
+- Positions (Shougo 2026-12-14, 案5): `go run ./cmd/analyze -dungeon far
+  -course 50f -seed rl -runs 400 -positions pos/` writes, for each run the
+  careful bot lost, its replay up to the moment it was lost (the first
+  danger it answered on that floor, within 100 turns of the end, else 20
+  turns before it). `llmplay.py --dungeon far --course 50f --positions pos/
+  --reseeds 3` plays each on over 3 other dice (`--limit N`: the first N),
+  till the floor is left, the run is over or 300 turns pass, and prints
+  how many left the floor alive; `go run ./cmd/analyze -dungeon far -course
+  50f -onpositions pos/ -reseeds 3` has the bot play the same tries.
 
   ```sh
   python3 rl/llmplay.py --runs 1 --dry-run

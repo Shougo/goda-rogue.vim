@@ -10,6 +10,7 @@
 //	 {"action":"travel","args":["stairs"]}]}
 //	{"cmd":"replay","path":"runs/llm-0.replay"}
 //	{"cmd":"resume","path":"runs/llm-0.replay"}
+//	{"cmd":"resume","path":"positions/rl-1.replay","reseed":"2"}
 //
 // reset starts the run index of the seed prefix: the run index of the
 // analyze command with -seed prefix plays the same floors (to compare
@@ -20,7 +21,9 @@
 // cleared). replay writes the
 // replay of the run so far: goda_rogue#replay() plays it in Vim. resume
 // goes on with the run of a replay that llmenv wrote (one not over), as
-// reset starts one; replay then writes both parts.
+// reset starts one; replay then writes both parts. With reseed, the
+// randomness from there on is drawn anew from it (a position of analyze
+// -positions played over other dice).
 package main
 
 import (
@@ -52,6 +55,9 @@ type request struct {
 	Index   int                `json:"index"`
 	Actions []rogue.TextAction `json:"actions"`
 	Path    string             `json:"path"`
+	// Reseed, with resume, draws the randomness of the run anew from it
+	// (rogue.Game.Reseed; written in the replay).
+	Reseed string `json:"reseed"`
 }
 
 // state is the state of the run, as an answer gives it.
@@ -165,6 +171,9 @@ func handle(e **rogue.TextEnv, seed *string, req request) answer {
 		if err != nil {
 			a.Error = err.Error()
 			return a
+		}
+		if req.Reseed != "" {
+			r.Reseed(req.Reseed)
 		}
 		*e, *seed = r, r.Game.Seed
 	case "act":

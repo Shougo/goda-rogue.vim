@@ -199,3 +199,21 @@ func TestTextEnvDanger(t *testing.T) {
 		t.Errorf("three waits beside an enemy: %+v", r)
 	}
 }
+
+// The memo line counts the turns rested on the floor, and tells the
+// turns the fullness lasts: fewer after turns pass.
+func TestTextEnvMemo(t *testing.T) {
+	e := NewTextEnv(rlCourse(t), "memo")
+	full := e.Game.fullnessTurns()
+	if want := e.Game.Dungeon.Rules.HungerTurns * e.Game.Fullness; full < want-e.Game.Dungeon.Rules.HungerTurns || full > want {
+		t.Errorf("fullness lasts %d turns, want about %d", full, want)
+	}
+	e.Act([]TextAction{{Action: "wait"}, {Action: "wait"}, {Action: "wait"}})
+	obs := e.Observe()
+	if !strings.Contains(obs, "memo: 3 turns on this floor, 3 of them resting") {
+		t.Errorf("no memo of 3 turns rested in:\n%s", obs)
+	}
+	if !strings.Contains(obs, "next wind") || !strings.Contains(obs, "runs out in about") {
+		t.Errorf("no wind or fullness in the memo:\n%s", obs)
+	}
+}

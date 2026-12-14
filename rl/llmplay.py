@@ -49,6 +49,12 @@ PRICES = {
 # The models that take the server-side fallback on a refusal.
 FALLBACK_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5"}
 
+# The notes a position starts with (--positions), and the turns it is
+# played at most (as rogue.positionPlayTurns).
+POSITION_NOTES = ("This run starts at a dangerous moment of a run lost by another player. "
+                  "Goal now: survive and leave this floor alive (its stairs, or any way down).")
+POSITION_TURNS = 300
+
 # The sections of doc/goda_rogue.txt the model reads (the rules and the
 # actions).
 DOC_SECTIONS = ["playing", "introduction", "actions", "prompts", "mini-map"]
@@ -124,7 +130,10 @@ that an enemy in sight could fell you in its next turn. Then think about \
 escaping, healing or an item before trading blows.
 
 Do not linger on a floor: the wind ends the run (see the help). Eat before \
-the fullness (満腹) runs out. Rest (wait) to heal when no enemy is around.
+the fullness (満腹) runs out. Rest (wait) to heal when no enemy is around. \
+The memo line of the status keeps count for you: the turns on the floor and \
+those rested, the turns to the next wind, and about how many turns your \
+fullness lasts (the food you carry aside): weigh resting against them.
 
 """
 
@@ -279,13 +288,20 @@ def parse(message):
     return answer
 
 
-def play(client, args, system, binary, budget, i):
-    """Plays the run i; returns its summary."""
+def play(client, args, system, binary, budget, i, position=None):
+    """Plays the run i, or the position (file, seed) under the name i;
+    returns its summary."""
     out = pathlib.Path(args.out)
     env = Env(binary)
     replay = out / f"{i}.replay"
     notes, history, before_calls, before_cost = "", [], 0, 0.0
-    if args.resume:
+    if position:
+        # (A moment the careful bot lost its run at, other dice: analyze
+        # -positions. Shougo 2026-12-14, 案5.)
+        notes = POSITION_NOTES
+        a = env.ask({"cmd": "resume", "path": str(pathlib.Path(position[0]).resolve()), "reseed": position[1]})
+        log = open(out / f"{i}.jsonl", "w", encoding="utf-8")
+    elif args.resume:
         # (Shougo 2026-12-14: a run cut by a limit goes on where it was,
         # with the notes and the last turns of its log.)
         for line in open(out / f"{i}.jsonl", encoding="utf-8"):
@@ -303,12 +319,19 @@ def play(client, args, system, binary, budget, i):
     if a.get("error"):
         raise RuntimeError(a["error"])
     obs, state = a["obs"], a["state"]
+    start_depth, start_turn = state["depth"], state["turn"]
     calls, spent, tokens_in, tokens_out = 0, 0.0, 0, 0
     still, last_turn, refusals = 0, -1, 0
     end, started = "", time.time()
     while True:
         if state.get("over"):
             end = "over"
+            break
+        if position and state["depth"] != start_depth:
+            end = "left"
+            break
+        if position and state["turn"] - start_turn >= POSITION_TURNS:
+            end = "position_turns"
             break
         if calls >= args.max_calls:
             end = "max_calls"
@@ -383,7 +406,7 @@ def play(client, args, system, binary, budget, i):
     env.ask({"cmd": "replay", "path": str(replay.resolve())})
     env.close()
     log.close()
-    return {
+    summary = {
         "index": i, "seed": state.get("seed"), "dungeon": args.dungeon, "course": args.course,
         "model": args.model, "effort": args.effort, "tips": not args.no_tips, "deepest": state.get("deepest"),
         "floors": state.get("floors"), "cleared": bool(state.get("cleared")), "over": state.get("over", ""),
@@ -392,6 +415,11 @@ def play(client, args, system, binary, budget, i):
         "resumed": args.resume, "calls_total": before_calls + calls, "cost_total": round(before_cost + spent, 4),
         "minutes": round((time.time() - started) / 60, 1), "replay": str(replay),
     }
+    if position:
+        summary.update(position=os.path.basename(position[0]), reseed=position[1],
+                       left=bool(state.get("cleared")) or (state["depth"] != start_depth and not state.get("over")),
+                       position_turns=state["turn"] - start_turn)
+    return summary
 
 
 def build(tmp):
@@ -444,6 +472,11 @@ def main():
     ap.add_argument("--resume", action="store_true",
                     help="go on with the runs --first.. of --out where they stopped (a limit, not death): "
                     "their replays, notes and last turns; the limits count this session")
+    ap.add_argument("--positions", help="a directory of positions (go run ./cmd/analyze -positions DIR): play each "
+                    "on, reseeded --reseeds ways, till the floor is left, the run is over or 300 turns pass; "
+                    "compare with analyze -onpositions DIR")
+    ap.add_argument("--reseeds", type=int, default=3, help="with --positions, the ways each is reseeded (seeds 1, 2, ...)")
+    ap.add_argument("--limit", type=int, default=0, help="with --positions, the first this many positions only (0: all)")
     ap.add_argument("--dry-run", action="store_true", help="print the first turn's text and its tokens; nothing is played")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
@@ -461,8 +494,15 @@ def main():
         summaries = []
         with open(out / "summary.jsonl", "a", encoding="utf-8") as sf, \
                 concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
-            futures = {pool.submit(play, client, args, system, binary, budget, i): i
-                       for i in range(args.first, args.first + args.runs)}
+            if args.positions:
+                files = sorted(pathlib.Path(args.positions).glob("*.replay"))
+                if args.limit:
+                    files = files[:args.limit]
+                futures = {pool.submit(play, client, args, system, binary, budget, f"{p.stem}-{k}", (str(p), str(k))):
+                           f"{p.stem}-{k}" for p in files for k in range(1, args.reseeds + 1)}
+            else:
+                futures = {pool.submit(play, client, args, system, binary, budget, i): i
+                           for i in range(args.first, args.first + args.runs)}
             for f in concurrent.futures.as_completed(futures):
                 i = futures[f]
                 try:
@@ -475,6 +515,12 @@ def main():
                 print(f"run {i}: {s.get('deepest')}F {s.get('end')} {s.get('over', '')} "
                       f"(turns {s.get('turns')}, calls {s.get('calls')}, ${s.get('cost', 0):.2f})")
     done = [s for s in summaries if "deepest" in s]
+    if args.positions:
+        left = sum(s.get("left", False) for s in done)
+        print(f"left the floor alive: {left} of {len(done)}, spent ${budget.spent:.2f}")
+        print(f"compare: go run ./cmd/analyze -dungeon {args.dungeon} "
+              f"{'-course ' + args.course + ' ' if args.course else ''}-onpositions {args.positions} -reseeds {args.reseeds}")
+        return
     if done:
         mean = sum(s["deepest"] for s in done) / len(done)
         print(f"{len(done)} runs: mean deepest {mean:.1f}F, cleared {sum(s['cleared'] for s in done)}, "

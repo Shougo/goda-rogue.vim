@@ -1962,13 +1962,18 @@ To compare learners with random players and a bot on the same seeds: >
 kept as replays, to watch with |goda_rogue#replay()|.
 
 cmd/llmenv serves a run played from its screen as text, for a language
-model: the status lines, the new messages, the mini-map with coordinates,
+model: the status lines (and a memo: the turns on the floor and those
+rested, the turns to the next wind and those the fullness lasts), the new
+messages, the mini-map with coordinates,
 the items, what is in sight and the places to travel to, and the prompt
 with its choices numbered; the model answers with the actions above, and
 travel (a walk to a tile seen, a move at a time).  rl/llmplay.py has a
 Claude model play it through the API, a few runs at once, with a limit on
 the requests and the dollars, and keeps each turn and the replay of each
-run (rl/README.md).  Run i of its seed is run i of analyze -seed.
+run (rl/README.md).  Run i of its seed is run i of analyze -seed.  analyze
+-positions writes the moments the bots lost their runs at, as replays cut
+there; llmplay.py --positions plays them on over other dice (the replay
+line reseed), and analyze -onpositions has the bot do so, to compare.
 
 ==============================================================================
 MINI-MAP                                                 *goda-rogue-mini-map*

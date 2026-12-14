@@ -51,6 +51,9 @@ func main() {
 	gear := flag.String("gear", "", "the upgrade of the weapon and the shield worn, at least, by floor: floor:upgrade pairs separated by commas, in between by a straight line from 0 at 1F (Bot.GearAt); \"25:3,50:8,99:20\" is what a player merges (2026-11-29)")
 	wear := flag.String("wear", "", "the bots wear a bracelet of this kind (ID), known, from the first floor (Bot.Wear)")
 	unknown := flag.Bool("unknown", false, "the bots wear a bracelet of 未知力 from the first floor and do not identify (Bot.Unknown)")
+	onPositions := flag.String("onpositions", "", "a directory of positions (-positions): play each on by the first of the bots, reseeded -reseeds ways (seeds 1, 2, ...: as rl/llmplay.py --positions), till it leaves the floor, dies or 300 turns pass; print a line a try, tab-separated (position, seed, left, turns, how it ended), and the share left, instead of playing")
+	reseeds := flag.Int("reseeds", 3, "with -onpositions, the ways each position is reseeded")
+	flag.StringVar(&positions, "positions", "", "a directory: write there, as <seed>.replay, the replay of each run killed by a monster or a trap up to the moment it was lost (the first danger the bot answered on the floor of its death, within 100 turns, else 20 turns before the end), for Claude to play on (rl/llmplay.py --positions)")
 	flag.StringVar(&replays, "replays", "", "a directory: write the replay of each run there, as <seed>.replay (of the last of the bots, when more), to read with cmd/runsummary or watch in Vim")
 	curve := flag.Bool("curve", false, "print, tab-separated, by floor, the runs on arriving on it: the level, the strength, the gear, the deck, the food; the quartiles of the runs that cleared and the median of all, and the deaths by band of 5 floors, instead of the summary")
 	synth := flag.Bool("synth", false, "print how the runs merged: the merges, the pots of synthesis and the weapons and shields carried at death, and by band of 5 floors, the pots carried and the weapons and shields with seals left, instead of the summary")
@@ -144,6 +147,23 @@ func main() {
 		b.ArrowHP = *arrowHP
 		b.Wear = *wear
 	}
+	if *onPositions != "" {
+		name, _, _ := strings.Cut(*bots, ",")
+		s, ok := rogue.BotStyles[name]
+		if !ok {
+			fmt.Fprintf(os.Stderr, "analyze: no bot %q\n", name)
+			os.Exit(2)
+		}
+		if err := playPositions(os.Stdout, *onPositions, *reseeds, *jobs, func(i int) *rogue.Bot {
+			b := rogue.NewBot(s, uint64(i))
+			setup(b)
+			return b
+		}); err != nil {
+			fmt.Fprintln(os.Stderr, "analyze:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if *trace >= 0 {
 		name, _, _ := strings.Cut(*bots, ",")
 		s, ok := rogue.BotStyles[name]
@@ -229,8 +249,10 @@ func main() {
 	}
 }
 
-// replays is the directory -replays: the replays of the runs go there.
-var replays string
+// replays is the directory -replays: the replays of the runs go there;
+// positions the directory -positions: the replays of the runs lost, up
+// to the moment they were (BotRun.Position).
+var replays, positions string
 
 // play plays n runs of d by bots of style s, set up by setup, jobs at
 // once.
@@ -244,12 +266,15 @@ func play(d *rogue.Dungeon, s rogue.BotStyle, seed string, n, actions, jobs int,
 			for i := range next {
 				b := rogue.NewBot(s, uint64(i))
 				setup(b)
-				if replays != "" {
+				if replays != "" || positions != "" {
 					b.Replay = &strings.Builder{}
 				}
 				rs[i], errs[i] = rogue.PlayBot(d, runSeed(seed, i), b, actions)
 				if replays != "" && errs[i] == nil {
 					errs[i] = os.WriteFile(filepath.Join(replays, runSeed(seed, i)+".replay"), []byte(b.Replay.String()), 0o644)
+				}
+				if positions != "" && errs[i] == nil && rs[i].Position > 0 {
+					errs[i] = os.WriteFile(filepath.Join(positions, runSeed(seed, i)+".replay"), []byte(b.Replay.String()[:rs[i].Position]), 0o644)
 				}
 			}
 		})
