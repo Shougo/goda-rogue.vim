@@ -479,6 +479,9 @@ func (b *Bot) trade(g *Game) (string, []string) {
 		return "", nil
 	case low.Def.Category == CategoryFood && fits(g, low):
 		return b.use(low, commandEat)
+	case b.known(g, low, EffectHeal):
+		// Drunk rather than left: it heals, or raises the max HP.
+		return b.use(low, commandDrink)
 	}
 	// (Not use: nothing is used up.)
 	if b.gaveUpOn != g.Level {

@@ -716,6 +716,40 @@ func TestBotTrade(t *testing.T) {
 	}
 }
 
+// TestBotHealsNotFull: at full HP the bot does not drink a healing grass
+// to heal, hungry (no rest) as it is (gogo 10F: 63 of 592 heals so);
+// with no room left, it drinks one rather than leave it for food.
+func TestBotHealsNotFull(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X + 1, r.Y + 1}
+	g.HP, g.MaxHP = 5, 5
+	g.Fullness = g.Dungeon.Rules.Fullness / 5
+	g.identified["yakusou"] = true
+	carry(g, "yakusou", 0)
+	b := NewBot(BotCareful, 1)
+	if a, _ := b.heal(g); a != "" {
+		t.Errorf("at full HP it heals: %s", a)
+	}
+	g.HP = 2
+	if a, _ := b.heal(g); a != "inventory" {
+		t.Errorf("at 2 of 5 HP it does not heal: %q", a)
+	}
+
+	// No room: a healing grass is drunk, not left, for food.
+	g, r = roomGame(t, 8, 3)
+	g.Player = Point{r.X + 1, r.Y + 1}
+	g.identified["yakusou"] = true
+	for len(g.Inventory) < g.Dungeon.Rules.Capacity {
+		carry(g, "yakusou", 0)
+	}
+	food := &Item{Def: g.Dungeon.Item("ookiionigiri"), Glyph: "食", Pos: g.Player}
+	g.Items = append(g.Items, food)
+	b = NewBot(BotCareful, 1)
+	if a, _ := b.trade(g); a != "inventory" || len(b.plan) != 2 || b.plan[1].label != commandDrink {
+		t.Errorf("it does %q, plan %+v: want to drink a grass", a, b.plan)
+	}
+}
+
 // TestBotTradesNotBack: the bot does not walk to an item it gave up in
 // a trade on the floor (far s2 careful 76 walked back and forth across a
 // maze for the same few); to food it may.

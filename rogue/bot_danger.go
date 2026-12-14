@@ -14,9 +14,13 @@ import (
 // and its HP is below what the monsters of the floor could take in a few
 // turns at worst (healTurns: fewer the stronger the player is on the
 // floor), unless the careful bot can rest instead: with the healing that
-// fits what is missing best (bestHeal).
+// fits what is missing best (bestHeal). Not at full HP: the bots drank
+// their healing grasses for the max HP when that was below the mark,
+// hungry (no rest), 63 of 592 heals in 200 runs of gogo 10F; a player
+// drinks one so only when it would leave it for want of room (trade;
+// Shougo 2026-12-14).
 func (b *Bot) heal(g *Game) (string, []string) {
-	if len(b.adjacent(g)) > 0 || float64(g.HP) > b.healTurns(g)*float64(b.worstTurn(g)) {
+	if len(b.adjacent(g)) > 0 || g.HP >= g.MaxHP || float64(g.HP) > b.healTurns(g)*float64(b.worstTurn(g)) {
 		return "", nil
 	}
 	if b.Style == BotCareful && b.canRest(g) {
