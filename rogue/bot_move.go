@@ -523,13 +523,19 @@ func (b *Bot) approach(g *Game, goal func(Point) bool) (string, []string) {
 // checkFirst says whether the bot checks the tile p for a trap before
 // stepping on it: a tile not known safe in a monster house whose monsters
 // sleep (a monster house has more traps; a sleeping trap or a mine among
-// them can end the run).
+// them can end the run), or next to an enemy asleep (a trap of sleep or
+// confusion there wakes it next to a player who cannot act: the stream
+// on 超神髄 of 2026-12-14, Shougo).
 func (b *Bot) checkFirst(g *Game, p Point) bool {
-	if g.House < 0 || g.Level.RoomAt(p) != g.House || g.IsSafe(p) || g.MonsterAt(p) != nil {
+	if g.IsSafe(p) || g.MonsterAt(p) != nil {
 		return false
 	}
+	house := g.House >= 0 && g.Level.RoomAt(p) == g.House
 	for _, m := range g.visibleEnemies() {
-		if m.House && m.Dozing {
+		if !m.Dozing || m.Keeper {
+			continue
+		}
+		if house && m.House || b.CheckBySleepers && chebyshev(m.Pos, p) == 1 {
 			return true
 		}
 	}

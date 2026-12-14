@@ -401,7 +401,8 @@ func TestBotCheapestAnswer(t *testing.T) {
 }
 
 // TestBotFirstStrike: the bot waits for an enemy two steps away to come
-// next to it rather than step next to it; not for a dozing one.
+// next to it rather than step next to it; not for a dozing one (by a
+// tile it checks for a trap first: CheckBySleepers).
 func TestBotFirstStrike(t *testing.T) {
 	g, r := roomGame(t, 8, 3)
 	b := NewBot(BotCareful, 1)
@@ -412,6 +413,7 @@ func TestBotFirstStrike(t *testing.T) {
 		t.Errorf("awake: %s", a)
 	}
 	m.Dozing = true
+	g.markSafe(Point{r.X + 1, r.Y + 1})
 	if a, _ := b.approach(g, goal); a != "move" {
 		t.Errorf("dozing: %s", a)
 	}
@@ -2656,5 +2658,92 @@ func TestCanUncurse(t *testing.T) {
 	carry(g, "oharai", 0)
 	if !b.canUncurse(g) {
 		t.Error("a scroll")
+	}
+}
+
+// TestBotChecksBySleeper: the bot swings at a tile not known safe next to
+// an enemy asleep before stepping on it (CheckBySleepers), not at one
+// known safe, nor next to one awake.
+func TestBotChecksBySleeper(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	b := NewBot(BotCareful, 1)
+	m := place(g, kind("nezumi1"), Point{r.X + 5, r.Y + 2})
+	m.Dozing = true
+	p := Point{r.X + 4, r.Y + 2}
+	if !b.checkFirst(g, p) {
+		t.Fatal("no check next to a sleeper")
+	}
+	if b.checkFirst(g, Point{r.X + 2, r.Y + 2}) {
+		t.Error("checks away from it")
+	}
+	b.CheckBySleepers = false
+	if b.checkFirst(g, p) {
+		t.Error("checks with CheckBySleepers off")
+	}
+	b.CheckBySleepers = true
+	m.Dozing = false
+	if b.checkFirst(g, p) {
+		t.Error("checks next to one awake")
+	}
+	m.Dozing = true
+	g.markSafe(p)
+	if b.checkFirst(g, p) {
+		t.Error("checks a safe tile")
+	}
+}
+
+// TestBotShootsSappers: arrows at an awake enemy that lowers the strength
+// or two levels (saps), with one arrow too (ShootSappers); one that takes
+// a level is no sapper.
+func TestBotShootsSappers(t *testing.T) {
+	for id, want := range map[string]bool{"hebi1": true, "hebi4": true, "baku1": false, "baku3": true, "nezumi1": false} {
+		if got := saps(newMonster(kind(id))); got != want {
+			t.Errorf("%s: %v", id, got)
+		}
+	}
+	g, r := roomGame(t, 8, 5)
+	b := NewBot(BotCareful, 1)
+	arrows(g, "kiya", 1)
+	g.Inventory[0].Equipped = true
+	m := place(g, kind("hebi1"), Point{r.X + 3, r.Y + 3})
+	m.Dozing = false
+	g.Facing = "downright"
+	if a, _ := b.Next(g); a != "shoot" {
+		t.Fatalf("%s", a)
+	}
+	b.ShootSappers = false
+	if a, _ := b.Next(g); a == "shoot" {
+		t.Fatal("shot with ShootSappers off")
+	}
+}
+
+// TestBotFillsSucker: arrows at an awake monster of synthesis that sucks
+// the gear in, while it has room (FillSuckers); not at one that does not
+// suck, nor with FillSuckers off.
+func TestBotFillsSucker(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	b := NewBot(BotCareful, 1)
+	arrows(g, "kiya", 1)
+	g.Inventory[0].Equipped = true
+	m := place(g, kind("gou3"), Point{r.X + 3, r.Y + 3})
+	m.Dozing = false
+	g.Facing = "downright"
+	if !sucker(m) {
+		t.Fatal("混ぜ主 is no sucker")
+	}
+	if a, _ := b.Next(g); a != "shoot" {
+		t.Fatalf("%s", a)
+	}
+	b.FillSuckers = false
+	if a, _ := b.Next(g); a == "shoot" {
+		t.Fatal("shot with FillSuckers off")
+	}
+	b.FillSuckers = true
+	m.swallowed = 4
+	if sucker(m) {
+		t.Error("full, still a sucker")
+	}
+	if sucker(newMonster(kind("gou1"))) {
+		t.Error("混ぜ虫 sucks")
 	}
 }

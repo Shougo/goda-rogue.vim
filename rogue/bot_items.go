@@ -9,22 +9,36 @@ import (
 )
 
 // shoot shoots arrows at an enemy in a line from the player, not next to
-// it, within an arrow's range, nothing in between.
+// it, within an arrow's range, nothing in between. A monster of synthesis
+// that sucks the gear in (sucker), with room left, it fills first with
+// arrows, or with an item of no use without them (FillSuckers): full, it
+// takes nothing (the bots lost the weapon worn to a 混ぜ主 143 times in
+// 400 runs of far 50F, and died bare-handed 5 times).
 func (b *Bot) shoot(g *Game) (string, []string) {
 	arrows := g.equipped(CategoryArrow)
-	if arrows == nil || arrows.ForSale {
+	if arrows != nil && arrows.ForSale {
 		// (Not paid for: they cannot be shot.)
-		return "", nil
+		arrows = nil
+	}
+	var junk *Item
+	if arrows == nil {
+		if !b.FillSuckers {
+			return "", nil
+		}
+		if junk = junkToThrow(g); junk == nil {
+			return "", nil
+		}
 	}
 	for _, m := range g.visibleEnemies() {
-		if !b.wantsToShoot(g, m, arrows.Count) || m.room() > 0 || sendsBack(m, reflectArrows) {
+		fill := b.FillSuckers && sucker(m) && !m.Dozing
+		if !fill && (arrows == nil || !b.wantsToShoot(g, m, arrows.Count) || m.room() > 0) || sendsBack(m, reflectArrows) {
 			// (One of synthesis swallows the arrow; a mirror sends it
 			// back.)
 			continue
 		}
 		d := m.Pos.Sub(g.Player)
 		n := max(abs(d.X), abs(d.Y))
-		if n < 2 || n > throwRange || (d.X != 0 && d.Y != 0 && abs(d.X) != abs(d.Y)) {
+		if n < 2 && !fill || n > throwRange || (d.X != 0 && d.Y != 0 && abs(d.X) != abs(d.Y)) {
 			continue
 		}
 		step := Point{sign(d.X), sign(d.Y)}
@@ -59,9 +73,19 @@ func (b *Bot) shoot(g *Game) (string, []string) {
 			b.shots, b.shotsOn = map[*Monster]int{}, g.Level
 		}
 		b.shots[m]++
+		if arrows == nil {
+			return b.use(junk, commandThrow)
+		}
 		return "shoot", nil
 	}
 	return "", nil
+}
+
+// sucker says whether m, a monster of synthesis, would suck a weapon or
+// a shield of the player in: it can, and has room left.
+func sucker(m *Monster) bool {
+	a, ok := m.ability(AbilitySynthesis)
+	return ok && a.Values[1] > 0 && m.room() > 0
 }
 
 // boost drinks the known grasses that only do good (strength, max HP),

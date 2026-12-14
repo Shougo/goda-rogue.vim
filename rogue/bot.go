@@ -159,6 +159,18 @@ type Bot struct {
 	// there, and where they stood.
 	Lure  bool
 	lured map[*Monster]Point
+	// CheckBySleepers, set by NewBot, checks a tile next to an enemy
+	// asleep for a trap before stepping on it (checkFirst; analyze
+	// -checksleepers).
+	CheckBySleepers bool
+	// ShootSappers, set by NewBot, shoots an enemy that lowers the
+	// strength or two levels (saps) whenever it can (wantsToShoot;
+	// analyze -shootsappers).
+	ShootSappers bool
+	// FillSuckers, set by NewBot, fills a monster of synthesis that
+	// sucks the gear in with arrows or junk before it comes (shoot;
+	// analyze -fillsuckers).
+	FillSuckers bool
 	// ArrowHP is how the bot weighs its HP shooting (wantsToShoot;
 	// analyze -arrowhp): 0 as before (an enemy is worth arrows by a fight
 	// from full HP; any enemy with plentyArrows or more); 1 worth by the
@@ -334,7 +346,7 @@ func NewBot(style BotStyle, seed uint64) *Bot {
 	return &Bot{Style: style, LookAhead: true, rng: rand.New(rand.NewPCG(seed, 0x60da)), risks: map[riskKey]bool{}, worst: map[worstKey]int{},
 		floorDangers: map[floorDangerKey]float64{}, leasts: map[*Item]*Item{},
 		kinds: map[*ItemDef]kindCount{}, ProbePots: true, NoMaterials: true, SkipPots: defaultSkipPots, QuickDown: quickDown,
-		ReadAnywhere: true, DrinkAt: drinkAt, GoFor: true, TrapEscape: true, Lure: true}
+		ReadAnywhere: true, DrinkAt: drinkAt, GoFor: true, TrapEscape: true, Lure: true, CheckBySleepers: true, ShootSappers: true, FillSuckers: true}
 }
 
 // Next returns the next action of the bot in g, and its arguments.

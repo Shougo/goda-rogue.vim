@@ -201,6 +201,9 @@ const arrowTaste = 2
 // wantsToShoot says whether the bot, with count arrows, shoots m (by
 // b.ArrowHP).
 func (b *Bot) wantsToShoot(g *Game, m *Monster, count int) bool {
+	if b.ShootSappers && saps(m) && !m.Dozing {
+		return true
+	}
 	switch b.ArrowHP {
 	case 6:
 		return !m.Dozing
@@ -218,6 +221,21 @@ func (b *Bot) wantsToShoot(g *Game, m *Monster, count int) bool {
 		return true
 	}
 	return b.ArrowHP == 3 && count >= plentyArrows && b.shots[m] < arrowTaste && b.worthArrows(g, m, g.MaxHP)
+}
+
+// saps says whether m's blows lower what the player is for good: its
+// strength (毒), or two levels or more at once (レベル). The bot keeps
+// out of blows with those, shooting them (Shougo 2026-12-14: a lower
+// strength weakens the deck; one level is fine, two are not).
+func saps(m *Monster) bool {
+	if m.Sealed {
+		return false
+	}
+	if a, ok := m.ability(AbilityPoison); ok && a.Values[1] > 0 {
+		return true
+	}
+	a, ok := m.ability(AbilityLevelDrain)
+	return ok && a.Values[1] >= 2
 }
 
 // pulledBackMax is how many times in a row the bot flees and is back on
