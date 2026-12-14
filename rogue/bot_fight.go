@@ -291,6 +291,17 @@ func (b *Bot) chase(g *Game) (string, []string) {
 		}
 		return b.walk(g, func(p Point) bool { return !lines[p] })
 	}
+	// Not with other enemies awake coming at it: they are next to it
+	// by the time it is next to the archer. The bot stepped in between a
+	// 鷲王 and two more, and died fighting the three at once; Claude
+	// stood, let them come one by one, and lived (45F of far 50F,
+	// 2026-12-14). Careful 400 runs: far 50F 129 -> 139 cleared, the
+	// cave 327 -> 336.
+	if slices.ContainsFunc(g.visibleEnemies(), func(m *Monster) bool {
+		return m != archer && !m.Dozing && !strikesFromAfar(m) && chebyshev(m.Pos, g.Player) <= 3
+	}) {
+		return "", nil
+	}
 	if action, args := b.walk(g, func(p Point) bool {
 		return chebyshev(p, archer.Pos) == 1 && g.clearFrom(p, archer.Pos.Sub(p))
 	}); action != "" || !archer.still() {

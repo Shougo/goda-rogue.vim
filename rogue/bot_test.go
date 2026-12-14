@@ -1227,6 +1227,21 @@ func TestBotChasesEagle(t *testing.T) {
 	}
 }
 
+// TestBotChaseNotIntoOthers: with another enemy awake within 3 tiles,
+// coming, the bot does not go for the eagle: it lets them come (45F of
+// far 50F, 2026-12-14).
+func TestBotChaseNotIntoOthers(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	g.HP, g.MaxHP = 999, 999
+	g.Player = Point{r.X + 1, r.Y + 1}
+	place(g, kind("washi1"), Point{r.X + 3, r.Y + 2})
+	place(g, kind("nezumi1"), Point{r.X + 4, r.Y + 1})
+	b := NewBot(BotCareful, 1)
+	if a, args := b.chase(g); a != "" {
+		t.Fatalf("chased into another: %s %v", a, args)
+	}
+}
+
 // TestBotChasesCannonInTheDark: the bot goes for a cannon whose tiles
 // around are not seen yet, on through the tiles to explore toward it
 // (deep s2 careful 183: kept off one on the stairs till the wind).
