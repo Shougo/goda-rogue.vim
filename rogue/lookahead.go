@@ -103,7 +103,12 @@ func (b *Bot) tryAnswer(g *Game, a *botAnswer, k uint64) float64 {
 			}
 		}
 	}
-	for n := 0; c.Over == "" && c.Turn-start < lookTurns && n < 4*lookTurns; n++ {
+	// Off the floor, it is out of the danger: the copy stops there, not
+	// played on into the next floor, one the player does not know yet
+	// (it died there at the HP it left with, and every answer scored
+	// dead, 2026-12-14).
+	depth := c.Depth
+	for n := 0; c.Over == "" && c.Depth == depth && c.Turn-start < lookTurns && n < 4*lookTurns; n++ {
 		action, args := r.Next(c)
 		if c.Do(action, args) != nil {
 			break
