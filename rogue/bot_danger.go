@@ -82,7 +82,12 @@ func (b *Bot) risk() float64 {
 }
 
 // killTurns returns the turns the player expects to take to kill m, as a
-// player who knows the kinds of monsters (not their HP) would reckon.
+// player who knows the kinds of monsters would reckon, by the HP m has
+// left: the player sees it (調べる, since 2026-12-07). By its max HP, the
+// bots feared a wounded enemy as a fresh one and fled it: a 鬼 at 9 of 25
+// HP reckoned a death at 44%, 9% fighting it out over 1000 tries
+// (Shougo 2026-12-14, from a run of Claude; careful 400 runs: far 50F
+// 86 -> 108 cleared, cave 327 -> 331).
 func killTurns(g *Game, m *Monster) float64 {
 	if outOfReach(g, m) {
 		return riskTurns
@@ -92,7 +97,7 @@ func killTurns(g *Game, m *Monster) float64 {
 	// The blows it takes, each of the mean damage (at least 1), each
 	// hitting by the hit rate.
 	blow := max(float64(g.Attack())*k/(k+float64(m.Defense))*scentShare(g)*boostShare(g), 1)
-	blows := math.Ceil(float64(m.MaxHP)/blow - 1e-9)
+	blows := math.Ceil(float64(m.HP)/blow - 1e-9)
 	// (Whiffing, the blows miss for its turns first.)
 	return float64(g.Whiff) + drainTurns(g, m, blows*100/float64(max(evaded(r.PlayerHitRate, m, false), 1)))
 }
@@ -715,7 +720,7 @@ func (b *Bot) dangerous(g *Game, ms []*Monster) bool {
 // are worked out once). One on one is asked of every monster in sight and
 // of the monster table: remembered.
 func (b *Bot) dangerousOne(g *Game, m *Monster, attack, defense int) bool {
-	key := riskKey{m.Def, m.MaxHP, m.Attack, m.Defense, g.HP, attack, defense, g.Turn % 2, outOfReach(g, m)}
+	key := riskKey{m.Def, m.MaxHP, m.HP, m.Attack, m.Defense, g.HP, attack, defense, g.Turn % 2, outOfReach(g, m)}
 	if d, ok := b.risks[key]; ok {
 		return d
 	}
@@ -738,11 +743,11 @@ func oneOnOneDeath(g *Game, m *Monster) float64 {
 
 // riskKey is what the chance of dying one on one depends on.
 type riskKey struct {
-	def                    *MonsterDef
-	maxHP, attack, defense int
-	hp, pattack, pdefense  int
-	parity                 int
-	outOfReach             bool
+	def                         *MonsterDef
+	maxHP, mhp, attack, defense int
+	hp, pattack, pdefense       int
+	parity                      int
+	outOfReach                  bool
 }
 
 // danger answers enemies next to the player that would kill it at the

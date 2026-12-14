@@ -62,16 +62,18 @@ func affected(g *Game, ms []*Monster, m *Monster, e MagicEffect) []*Monster {
 	case MagicLevel1, MagicLevel3:
 		for range levels(e) {
 			if prev := g.Dungeon.prevRank(c.Def); prev != nil {
+				// (Its HP in the same share of the max: Game.rankDown.)
+				c.HP = max(c.HP*prev.HP/max(c.MaxHP, 1), 1)
 				c.Def, c.MaxHP, c.Attack, c.Defense, c.Speed = prev, prev.HP, prev.Attack, prev.Defense, prev.Speed
 			}
 		}
 	case MagicHalf, MagicQuarter:
-		c.MaxHP = max(c.MaxHP/fraction(e), 1)
+		c.HP = max(c.HP/fraction(e), 1)
 	case MagicDrain:
-		if c.MaxHP <= drainHP {
+		if c.HP <= drainHP {
 			return slices.DeleteFunc(slices.Clone(ms), func(o *Monster) bool { return o == m })
 		}
-		c.MaxHP -= drainHP
+		c.HP -= drainHP
 	case MagicHaste:
 		switch c.Speed {
 		case SpeedSlow:
@@ -97,6 +99,7 @@ func affected(g *Game, ms []*Monster, m *Monster, e MagicEffect) []*Monster {
 		}
 	case MagicLevelUp:
 		if next := g.Dungeon.nextRank(c.Def); next != nil {
+			c.HP = max(c.HP*next.HP/max(c.MaxHP, 1), 1)
 			c.Def, c.MaxHP, c.Attack, c.Defense, c.Speed = next, next.HP, next.Attack, next.Defense, next.Speed
 		}
 	default:
@@ -234,7 +237,7 @@ func readDeath(g *Game, ms []*Monster, def *ItemDef) float64 {
 				out = append(out, m)
 			case def.Effect == EffectSlash && m.HP > def.Strength:
 				c := *m
-				c.MaxHP = m.HP - def.Strength
+				c.HP = m.HP - def.Strength
 				out = append(out, &c)
 			}
 		}
@@ -314,7 +317,7 @@ func hurt(ms []*Monster, m *Monster, n int) []*Monster {
 		return slices.DeleteFunc(slices.Clone(ms), func(o *Monster) bool { return o == m })
 	}
 	c := *m
-	c.MaxHP = m.HP - n
+	c.HP = m.HP - n
 	out := slices.Clone(ms)
 	out[slices.Index(out, m)] = &c
 	return out
