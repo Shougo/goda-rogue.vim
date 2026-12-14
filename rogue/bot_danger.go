@@ -287,13 +287,27 @@ func fightFoes(g *Game, ms []*Monster, delay int) []foe {
 	// An enemy is there to be killed from its arrival, and attacks from
 	// then, or, asleep or confused, once that is over (the player may
 	// have killed it by then).
-	ms = slices.Clone(ms)
-	slices.SortStableFunc(ms, func(a, c *Monster) int {
-		if x, y := arrival(g, a), arrival(g, c); x != y {
-			return x - y
+	// (Each worked out once, not at every comparison of the sort: a
+	// good part of the time of a big monster house, 2026-12-14.)
+	type sorted struct {
+		m        *Monster
+		arrival  int
+		killTurn float64
+	}
+	byArrival := make([]sorted, len(ms))
+	for i, m := range ms {
+		byArrival[i] = sorted{m, arrival(g, m), killTurns(g, m)}
+	}
+	slices.SortStableFunc(byArrival, func(a, c sorted) int {
+		if a.arrival != c.arrival {
+			return a.arrival - c.arrival
 		}
-		return cmpFloat(killTurns(g, a), killTurns(g, c))
+		return cmpFloat(a.killTurn, c.killTurn)
 	})
+	ms = make([]*Monster, len(byArrival))
+	for i, s := range byArrival {
+		ms[i] = s.m
+	}
 	foes := make([]foe, len(ms))
 	held := heldShare(g, ms)
 	// Hasted, the player acts twice a turn of the monsters' while it lasts;
@@ -316,7 +330,7 @@ func fightFoes(g *Game, ms []*Monster, delay int) []foe {
 	}
 	t := turns(float64(delay))
 	for i, m := range ms {
-		a := arrival(g, m)
+		a := byArrival[i].arrival
 		first := a + 1
 		// Asleep, confused, fighting the others (同士討ち), or harmless
 		// to the player (無敵): it does not hurt it for so many turns.
@@ -329,7 +343,7 @@ func fightFoes(g *Game, ms []*Monster, delay int) []foe {
 		if m.Bound > 0 {
 			first = max(first, min(int(start), delay+m.Bound)+1)
 		}
-		t = start + turns(killTurns(g, m)*held)
+		t = start + turns(byArrival[i].killTurn*held)
 		foes[i] = killedFoe(g, m, first, t)
 		// From afar, it attacks before it comes (botfar.go).
 		if f, ok := farFoe(g, m, 0); ok {
@@ -550,6 +564,10 @@ func workOutDeath(g *Game, hp int, foes []foe) float64 {
 	alive[hp] = 1
 	next := make([]float64, hp+1)
 	dead := 0.0
+	// The HP left by some chance lie in lo..hi (alive is 0 out of it):
+	// the blows go through those only, the fight of a big monster house
+	// going through every HP up to the full at every blow (2026-12-14).
+	lo, hi := hp, hp
 	// The blows of each foe, as it attacks up to its last turn and on the
 	// turn after (the tail), only the damages that may be dealt.
 	body := make([][]blowChance, len(foes))
@@ -571,7 +589,9 @@ func workOutDeath(g *Game, hp int, foes []foe) float64 {
 				bs = tail[i]
 			}
 			for range f.m.Speed.attacks(g.Turn + t) {
-				alive, next = strike(alive, next, bs, &dead), alive
+				var n []float64
+				n, lo, hi = strike(alive, next, bs, &dead, lo, hi)
+				alive, next = n, alive
 			}
 		}
 	}
@@ -627,27 +647,47 @@ func (f foe) hitsAt(t int) ([]float64, bool) {
 }
 
 // strike is the chances of the HP left after a blow of the damages bs
-// (by their chances), from those of alive, into next (cleared first); the
-// chance of dying of it is added to dead. (The damages never dealt add
-// nothing: left out, the sums are the same to the bit.)
-func strike(alive, next []float64, bs []blowChance, dead *float64) []float64 {
-	clear(next)
+// (by their chances, in the order of the damages), from those of alive,
+// into next (cleared first up to hi); the chance of dying of it is added
+// to dead. The HP of alive with a chance lie in lo..hi, and those of next
+// in the lo and hi returned (hi < lo: none). Each chance of next and dead
+// is the sum of the same terms in the same order as HP by HP, damage by
+// damage, to the bit: a chance of next, by the damages from the least;
+// dead, by the HP from the least. (The damages never dealt, and the HP
+// with no chance, add nothing.) The fight of a big monster house went
+// through every HP up to the full at every blow, a second a choice
+// (2026-12-14).
+func strike(alive, next []float64, bs []blowChance, dead *float64, lo, hi int) ([]float64, int, int) {
+	// (Above hi, next holds only what the blows never reach: hi only
+	// goes down.)
+	clear(next[:max(hi+1, 0)])
+	if len(bs) == 0 || hi < lo {
+		return next, len(next), -1
+	}
 	// (Added to in the same order as to *dead, kept in a variable.)
 	sum := *dead
-	for h, p := range alive {
-		if p == 0 {
-			continue
-		}
-		for _, b := range bs {
-			if h-b.d <= 0 {
-				sum += p * b.q
-			} else {
-				next[h-b.d] += p * b.q
+	for h := lo; h <= min(hi, bs[len(bs)-1].d); h++ {
+		if p := alive[h]; p != 0 {
+			for _, b := range bs {
+				if h-b.d <= 0 {
+					sum += p * b.q
+				}
 			}
 		}
 	}
 	*dead = sum
-	return next
+	for _, b := range bs {
+		from := max(lo, b.d+1)
+		if from > hi {
+			continue
+		}
+		q := b.q
+		to := next[from-b.d : hi-b.d+1]
+		for i, p := range alive[from : hi+1] {
+			to[i] += p * q
+		}
+	}
+	return next, max(lo-bs[len(bs)-1].d, 1), hi - bs[0].d
 }
 
 // cmpFloat compares a and c.
@@ -1009,13 +1049,29 @@ func (b *Bot) trapAnswers(g *Game, ms []*Monster) []botAnswer {
 	if !b.TrapEscape {
 		return nil
 	}
-	escape := func(p Point) *Trap {
-		t := g.foundTrapAt(p)
-		if _, item := g.ItemAt(p); t == nil || item || t.Def.Effect != TrapWarp && (t.Def.Effect != TrapPit || g.Depth >= g.Dungeon.Floors) {
-			return nil
+	// The traps to escape by, looked up once: the route below asks of
+	// every tile it walks, and looking through the traps and items each
+	// time took a second a choice on a floor of many (2026-12-14).
+	var traps map[Point]*Trap
+	for _, t := range g.Traps {
+		if !t.Found || t.Def.Effect != TrapWarp && (t.Def.Effect != TrapPit || g.Depth >= g.Dungeon.Floors) {
+			continue
 		}
-		return t
+		if g.TrapAt(t.Pos) != t {
+			continue
+		}
+		if _, item := g.ItemAt(t.Pos); item {
+			continue
+		}
+		if traps == nil {
+			traps = map[Point]*Trap{}
+		}
+		traps[t.Pos] = t
 	}
+	if traps == nil {
+		return nil
+	}
+	escape := func(p Point) *Trap { return traps[p] }
 	cost := func(t *Trap) float64 {
 		if t.Def.Effect == TrapPit && b.Style == BotCareful {
 			return leaveCost

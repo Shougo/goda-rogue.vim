@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"math/rand/v2"
 	"testing"
 )
 
@@ -184,5 +185,57 @@ func TestBotDangerTrap(t *testing.T) {
 	b.plan = nil
 	if a, args = b.Next(g); a == "foot" {
 		t.Errorf("without TrapEscape: %s %v [%s]", a, args, b.rule)
+	}
+}
+
+// TestStrikeExact: strike, going through the HP with a chance only,
+// damage by damage, gives the chances of the plain way, HP by HP, to the
+// bit (the bots decide alike).
+func TestStrikeExact(t *testing.T) {
+	plain := func(alive, next []float64, bs []blowChance, dead *float64) []float64 {
+		clear(next)
+		for h, p := range alive {
+			if p == 0 {
+				continue
+			}
+			for _, b := range bs {
+				if h-b.d <= 0 {
+					*dead += p * b.q
+				} else {
+					next[h-b.d] += p * b.q
+				}
+			}
+		}
+		return next
+	}
+	rng := rand.New(rand.NewPCG(1, 2))
+	for range 200 {
+		hp := 1 + rng.IntN(120)
+		hits := make([]float64, 1+rng.IntN(40))
+		for d := range hits {
+			if rng.IntN(3) > 0 {
+				hits[d] = rng.Float64()
+			}
+		}
+		bs := blowChances(hits)
+		a, an := make([]float64, hp+1), make([]float64, hp+1)
+		b, bn := make([]float64, hp+1), make([]float64, hp+1)
+		a[hp], b[hp] = 1, 1
+		lo, hi := hp, hp
+		da, db := 0.0, 0.0
+		for range 1 + rng.IntN(30) {
+			a, an = plain(a, an, bs, &da), a
+			var n []float64
+			n, lo, hi = strike(b, bn, bs, &db, lo, hi)
+			b, bn = n, b
+			if da != db {
+				t.Fatalf("dead %v, plainly %v", db, da)
+			}
+			for h := range a {
+				if h >= lo && h <= hi && a[h] != b[h] || (h < lo || h > hi) && a[h] != 0 {
+					t.Fatalf("HP %d: %v, plainly %v (lo %d, hi %d)", h, b[h], a[h], lo, hi)
+				}
+			}
+		}
 	}
 }
