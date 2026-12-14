@@ -478,12 +478,15 @@ func GenerateMaze(rng *rand.Rand) *Level {
 // floodRooms is how many rooms of a floor with water get some: 1 to it.
 const floodRooms = 2
 
-// islandItems is how many items an island holds (as in Shiren 5).
-const islandItems = 3
+// islandItems is how many items an island holds at most, as many as its
+// tiles allow beside the trap of warp (3 in Shiren 5; 5 here, Shougo
+// 2026-12-15: exploring pays).
+const islandItems = 5
 
-// islandTiles is how many tiles an island has at least: its items, and
-// a trap of warp to get off it (islandWarp).
-const islandTiles = islandItems + 1
+// islandTiles is how many tiles an island has at least: some items, and
+// a trap of warp to get off it (islandWarp). It is made islandItems+1
+// tiles big where the room allows.
+const islandTiles = 4
 
 // flood puts water in a room or two of the floor: a pond in the room, or
 // an island (a floor of at least islandTiles tiles in a ring of water,
@@ -522,8 +525,11 @@ func (l *Level) floodable() []int {
 func (l *Level) raiseIsland(rng *rand.Rand, in Room) {
 	cw := between(rng, 1, min(in.W-2, 4))
 	ch := between(rng, 1, min(in.H-2, 3))
-	if cw*ch < islandTiles {
-		cw = min(in.W-2, (islandTiles+ch-1)/ch)
+	if want := islandItems + 1; cw*ch < want {
+		cw = min(in.W-2, (want+ch-1)/ch)
+		if cw*ch < want {
+			ch = min(in.H-2, (want+cw-1)/cw)
+		}
 	}
 	if cw*ch < islandTiles {
 		return

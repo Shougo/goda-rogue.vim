@@ -760,3 +760,9 @@
 床	1	30	michibikizue	1
 よろず	1	30	michibikizue	1
 変化	1	30	michibikizue	1
+# 宝: no table; weights added to the items of their kind at the places
+# worth exploring (an island, a pillar or a sparkling wall, a shop;
+# Shougo 2026-12-15): the scrolls of upgrade, rare on the floor, are
+# found there.
+宝	1	30	ten	6
+宝	1	30	chi	6

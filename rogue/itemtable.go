@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"fmt"
+	"math"
 	"math/rand/v2"
 	"slices"
 )
@@ -66,6 +67,56 @@ func (t *ItemTable) pick(rng *rand.Rand, d *Dungeon, floor int) *ItemDef {
 	return t.pickOf(rng, d, floor, c)
 }
 
+// treasureTable is the name of the rows of item_tables.txt that are no
+// table: weights added to those of the items at the places worth
+// exploring (Dungeon.Treasure, pickTreasure).
+const treasureTable = "宝"
+
+// pickTreasure picks an item of the table for the floor as pick does,
+// for a place worth exploring (an island, a pillar or a sparkling wall,
+// a shop): the category by its weight, the item of it by its weight
+// raised to the dungeon's TreasureFlat (percent) plus its weight in the
+// rows of 宝 (Dungeon.Treasure): rare ones more often (Shougo
+// 2026-12-15: exploring pays).
+func (t *ItemTable) pickTreasure(rng *rand.Rand, d *Dungeon, floor int) *ItemDef {
+	def := t.pick(rng, d, floor)
+	if def == nil || d.Rules.TreasureFlat == 100 && len(d.Treasure) == 0 {
+		return def
+	}
+	flat := float64(d.Rules.TreasureFlat) / 100
+	var ids []string
+	var weights []float64
+	add := func(id string, w float64) {
+		if i := slices.Index(ids, id); i >= 0 {
+			weights[i] += w
+			return
+		}
+		ids = append(ids, id)
+		weights = append(weights, w)
+	}
+	for _, r := range t.Items {
+		if on(floor, r.First, r.Last) && r.Weight > 0 && d.Item(r.ID).Category == def.Category {
+			add(r.ID, math.Pow(float64(r.Weight), flat))
+		}
+	}
+	for _, r := range d.Treasure {
+		if on(floor, r.First, r.Last) && r.Weight > 0 && d.Item(r.ID).Category == def.Category {
+			add(r.ID, float64(r.Weight))
+		}
+	}
+	total := 0.0
+	for _, w := range weights {
+		total += w
+	}
+	x := rng.Float64() * total
+	for i, w := range weights {
+		if x -= w; x < 0 {
+			return d.Item(ids[i])
+		}
+	}
+	return d.Item(ids[len(ids)-1])
+}
+
 // pickOf picks an item of the category c of the table for the floor, by
 // weight; nil if the table has none there.
 func (t *ItemTable) pickOf(rng *rand.Rand, d *Dungeon, floor int, c Category) *ItemDef {
@@ -118,6 +169,10 @@ func (l *loader) loadItemTables(d *Dungeon) {
 			continue
 		}
 		name := row.cols["表"]
+		if name == treasureTable {
+			d.Treasure = append(d.Treasure, r)
+			continue
+		}
 		if _, ok := d.ItemTables[name]; !ok {
 			l.errorf(row.file, row.n, "表: no table %q in category_tables.txt", name)
 			continue

@@ -468,13 +468,15 @@ func (g *Game) populate(rng *rand.Rand, rooms []int, start int) {
 		pos := g.spot(rng, rooms)
 		g.Items = append(g.Items, g.newItem(rng, pos))
 	}
-	// The items of an island: as those of the floor.
+	// The items of an island: as those of the floor, rare ones more
+	// often (newTreasure); a tile left for the trap of warp.
 	isles := slices.Clone(g.Level.Isles)
 	rng.Shuffle(len(isles), func(i, j int) { isles[i], isles[j] = isles[j], isles[i] })
-	for _, p := range isles[:min(len(isles), island)] {
-		g.Items = append(g.Items, g.newItem(rng, p))
+	island = max(0, min(len(isles)-1, island))
+	for _, p := range isles[:island] {
+		g.Items = append(g.Items, g.newTreasure(rng, p))
 	}
-	g.islandWarp(isles[min(len(isles), island):])
+	g.islandWarp(isles[island:])
 	house := c.House
 	if g.Level.big() {
 		// (Shougo 2026-12-07: a big room was thought a monster house

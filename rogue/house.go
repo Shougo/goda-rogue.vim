@@ -35,8 +35,22 @@ func goldPile(depth int) (int, int) {
 	return last.lo, last.hi
 }
 
+// newTreasure makes an item of the floor on p, a place worth exploring
+// (an island, a pillar, a sparkling wall): rare ones more often
+// (ItemTable.pickTreasure, Rules.TreasureRelic).
+func (g *Game) newTreasure(rng *rand.Rand, pos Point) *Item {
+	d := g.Dungeon
+	return g.newItemAt(rng, d.ItemTable(d.counts(g.Depth).ItemTable).pickTreasure(rng, d, g.Depth), pos, d.Rules.TreasureRelic)
+}
+
 // newItemOf makes an item of the kind def on p.
 func (g *Game) newItemOf(rng *rand.Rand, def *ItemDef, pos Point) *Item {
+	return g.newItemAt(rng, def, pos, 1)
+}
+
+// newItemAt makes an item of the kind def on p, a relic relic times as
+// likely.
+func (g *Game) newItemAt(rng *rand.Rand, def *ItemDef, pos Point, relic int) *Item {
 	it := &Item{Def: def, Pos: pos, Glyph: def.Glyph}
 	switch {
 	case def.Category == CategoryMoney:
@@ -44,7 +58,7 @@ func (g *Game) newItemOf(rng *rand.Rand, def *ItemDef, pos Point) *Item {
 		it.Amount = between(rng, lo, hi)
 	case it.upgradable():
 		it.Upgrade = rollUpgrade(rng, g.Dungeon.Rules.Upgrades)
-		g.rollRelic(rng, it)
+		g.rollRelic(rng, it, relic)
 	case def.Category == CategoryPot:
 		it.Charges = between(rng, def.Charges[0], def.Charges[1])
 	case def.Category == CategoryStaff:

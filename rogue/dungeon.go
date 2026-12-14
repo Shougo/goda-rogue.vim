@@ -115,6 +115,9 @@ type Dungeon struct {
 	sealsByGlyph map[string][]*SealDef
 	// ItemTables are the item tables, by name (itemtable.go).
 	ItemTables map[string]*ItemTable
+	// Treasure are the weights added to those of the items at the places
+	// worth exploring (item_tables.txt 宝, ItemTable.pickTreasure).
+	Treasure []FloorRow
 	// Guaranteed are the items that surely appear on one floor of
 	// [First, Last] (Weight unused).
 	Guaranteed []FloorRow
@@ -219,6 +222,13 @@ type Rules struct {
 	// Relic is how rarely a weapon or a shield is a 神器 (relic.go): one
 	// in so many (0 for never).
 	Relic int
+	// TreasureFlat and TreasureRelic make the items of the places worth
+	// exploring (an island, a pillar or a sparkling wall, a shop) more
+	// often rare: the weights of the items of a kind raised to
+	// TreasureFlat percent (100 as elsewhere, 0 all alike), a relic
+	// TreasureRelic times as likely (rules.txt 宝のならし, 宝の神器;
+	// Shougo 2026-12-15: exploring pays).
+	TreasureFlat, TreasureRelic int
 	// SpecialHouse is the share (%) of the monster houses of the floors
 	// that are special, SpecialHouseScroll that of the scroll of 魔物部屋
 	// (rules.txt 特殊モンスターハウス, 特殊モンスターハウス（巻物）;
@@ -1042,7 +1052,7 @@ func (l *loader) loadRules() {
 		"持ち物の数", "ひびの段階", "腕輪の傷みやすさ", "神器", "満腹度", "腹減りターン", "見つけた罠", "デバッグ",
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
 		"超過攻撃", "超過防御", "特殊モンスターハウス", "特殊モンスターハウス（巻物）",
-		"深さ補正開始", "深さ補正", "深さ補正の間隔", "深さ補正の対象", "罠の不発率", "罠の消える率",
+		"深さ補正開始", "深さ補正", "深さ補正の間隔", "深さ補正の対象", "罠の不発率", "罠の消える率", "宝のならし", "宝の神器",
 		"隠れた道具", "隠れた罠", "階で物忘れ", "道具の識別", "草の満腹度", "経験値の倍率", "修正値", "足跡",
 	}
 	rk := l.keys("rules.txt", known)
@@ -1120,6 +1130,8 @@ func (l *loader) loadRules() {
 	r.Lucky = l.optInt(rk, "ラッキー", 0, 0)
 	r.Bless = l.optInt(rk, "祝福", 0, 0)
 	r.Relic = l.optInt(rk, "神器", 0, 0)
+	r.TreasureFlat = l.optInt(rk, "宝のならし", 0, 100)
+	r.TreasureRelic = l.optInt(rk, "宝の神器", 1, 1)
 	// (Shiren's shares: a third of the houses of the floors, half of
 	// those of the scroll.)
 	r.SpecialHouse = l.optInt(rk, "特殊モンスターハウス", 0, 33)

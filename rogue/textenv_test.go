@@ -203,7 +203,12 @@ func TestTextEnvDanger(t *testing.T) {
 // The memo line counts the turns rested on the floor, and tells the
 // turns the fullness lasts: fewer after turns pass.
 func TestTextEnvMemo(t *testing.T) {
-	e := NewTextEnv(rlCourse(t), "memo")
+	// (A seed whose start gear has no seal of 腹 nor 重: as the plain
+	// hunger.)
+	var e *TextEnv
+	for i := 0; e == nil || e.Game.sealShare(SealNoHunger) > 0 || e.Game.sealShare(SealHeavy) > 0; i++ {
+		e = NewTextEnv(rlCourse(t), fmt.Sprint("memo", i))
+	}
 	full := e.Game.fullnessTurns()
 	if want := e.Game.Dungeon.Rules.HungerTurns * e.Game.Fullness; full < want-e.Game.Dungeon.Rules.HungerTurns || full > want {
 		t.Errorf("fullness lasts %d turns, want about %d", full, want)

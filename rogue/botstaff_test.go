@@ -159,7 +159,15 @@ func TestBotSwapPast(t *testing.T) {
 // into the wall with its staff of トンネル, to fight them one at a time
 // (Shougo 2026-12-07).
 func TestBotTunnelAway(t *testing.T) {
-	g, r := roomGame(t, 8, 4)
+	// (Rock above the four tiles it fights on: no door there.)
+	g, r := roomGameWhere(t, 8, 4, func(g *Game) bool {
+		for dx := 1; dx <= 5; dx++ {
+			if g.Level.At(Point{g.Player.X + dx, g.Player.Y - 1}) != TileRock {
+				return false
+			}
+		}
+		return true
+	})
 	g.Player = Point{r.X + 3, r.Y}
 	a := place(g, kind("kuma1"), Point{r.X + 2, r.Y})
 	c := place(g, kind("kuma1"), Point{r.X + 4, r.Y})

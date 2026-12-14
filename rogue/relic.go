@@ -30,8 +30,11 @@ var relicBonuses = map[int][2]int{RelicBlue: {5, 10}, RelicGold: {3, 8}}
 
 // rollRelic makes it, a weapon or a shield just made, a relic, by the
 // chance of the dungeon.
-func (g *Game) rollRelic(rng *rand.Rand, it *Item) {
+func (g *Game) rollRelic(rng *rand.Rand, it *Item, times int) {
 	n := g.Dungeon.Rules.Relic
+	if n > 0 {
+		n = max(1, n/max(times, 1))
+	}
 	if n <= 0 || rng.IntN(n) != 0 {
 		return
 	}

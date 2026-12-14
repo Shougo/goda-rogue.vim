@@ -136,10 +136,13 @@ func CompareBot(rp *Replay, d *Dungeon, style BotStyle) (*Comparison, error) {
 			// No turn passed: looking, turning, a prompt cancelled.
 			continue
 		}
+		// (The chore is named without the enemies' side: so is the
+		// player's step it is compared with.)
+		plain := df.Player
 		df.Player = sideOf(df.Player, enemies, from, to)
 		c.Decisions++
 		if choreRule != "" {
-			if same(df.Player, chore) {
+			if same(plain, chore) {
 				// The chore the bot would have done first: the same.
 				continue
 			}

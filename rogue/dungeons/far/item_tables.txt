@@ -136,10 +136,8 @@
 床	1	99	oharai	2
 床	1	99	inzoudai	1
 床	1	99	inkeshi	1
-床	1	20	ten	1
-床	21	99	ten	3
-床	1	20	chi	1
-床	21	99	chi	3
+床	1	99	ten	1
+床	1	99	chi	1
 床	1	99	konranmaki	1
 床	1	99	bakusui	1
 床	1	99	shinkuu	1
@@ -607,3 +605,9 @@
 床	3	99	shikaikou	1
 よろず	3	99	yamabikokou	1
 よろず	3	99	shikaikou	1
+# 宝: no table; weights added to the items of their kind at the places
+# worth exploring (an island, a pillar or a sparkling wall, a shop;
+# Shougo 2026-12-15): the scrolls of upgrade, rare on the floor, are
+# found there.
+宝	1	99	ten	6
+宝	1	99	chi	6

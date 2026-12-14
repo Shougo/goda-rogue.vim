@@ -146,7 +146,7 @@ func (g *Game) openShop(rng *rand.Rand, rooms []int, start int) {
 		tiles = tiles[:min(between(rng, def.Goods[0], def.Goods[1]), len(tiles))]
 	}
 	for _, p := range tiles {
-		it := g.newItemOf(rng, table.pick(rng, d, g.Depth), p)
+		it := g.newItemAt(rng, table.pickTreasure(rng, d, g.Depth), p, d.Rules.TreasureRelic)
 		it.ForSale = true
 		g.Items = append(g.Items, it)
 	}

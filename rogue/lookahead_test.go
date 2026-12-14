@@ -13,7 +13,13 @@ func TestHideUnseen(t *testing.T) {
 	seen := place(g, kind("nezumi1"), Point{r.X + 3, r.Y + 1})
 	hit := place(g, kind("nezumi1"), Point{r.X - 1, r.Y})
 	g.Level.set(hit.Pos, TileRock)
-	far := place(g, kind("nezumi1"), Point{r.X - 4, r.Y - 4})
+	// (Out of the room, four tiles off, on whichever side the map has
+	// room for: the room lies where the floor's seed puts it.)
+	at := Point{r.X - 4, r.Y - 4}
+	if at.X < 1 || at.Y < 1 {
+		at = Point{r.X + r.W + 3, r.Y + r.H + 3}
+	}
+	far := place(g, kind("nezumi1"), at)
 	g.Level.set(far.Pos, TileRock)
 	g.hitPlayer(hit)
 	g.look()
@@ -22,11 +28,11 @@ func TestHideUnseen(t *testing.T) {
 	}
 	c := g.Clone()
 	hideUnseen(g, c)
-	var at []Point
+	var in []Point
 	for _, m := range c.Monsters {
-		at = append(at, m.Pos)
+		in = append(in, m.Pos)
 	}
-	if !slices.Equal(at, []Point{seen.Pos, hit.Pos}) {
-		t.Errorf("in the copy: %v; seen %v, hit %v", at, seen.Pos, hit.Pos)
+	if !slices.Equal(in, []Point{seen.Pos, hit.Pos}) {
+		t.Errorf("in the copy: %v; seen %v, hit %v", in, seen.Pos, hit.Pos)
 	}
 }

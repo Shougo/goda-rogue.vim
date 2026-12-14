@@ -168,8 +168,8 @@ func TestIslandItems(t *testing.T) {
 					on++
 				}
 			}
-			if on != islandItems {
-				t.Errorf("%d items on the island", on)
+			if want := min(islandItems, len(g.Level.Isles)-1); on != want {
+				t.Errorf("%d items on the island of %d tiles, want %d", on, len(g.Level.Isles), want)
 			}
 			if g.Level.Island[g.Stairs] || g.Level.Island[g.Player] {
 				t.Error("the stairs or the player on the island")
