@@ -8,6 +8,17 @@ import (
 	"testing"
 )
 
+// jsonString returns s as a JSON string (a path of Windows has
+// backslashes).
+func jsonString(t *testing.T, s string) string {
+	t.Helper()
+	b, err := json.Marshal(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
 // A reset, an act and a replay over the pipe: the observation, the state
 // and the replay file.
 func TestServe(t *testing.T) {
@@ -17,7 +28,7 @@ func TestServe(t *testing.T) {
 		`{"cmd":"reset","dungeon":"gogo","course":"5f","seed":"llm","index":3}`,
 		`{"cmd":"act","actions":[{"action":"wait"},{"action":"inventory"},{"action":"cancel"}]}`,
 		`{"cmd":"act","actions":[{"action":"fly"}]}`,
-		`{"cmd":"replay","path":"` + path + `"}`,
+		`{"cmd":"replay","path":` + jsonString(t, path) + `}`,
 	}, "\n") + "\n"
 	var out strings.Builder
 	if err := serve(strings.NewReader(in), &out); err != nil {
@@ -59,9 +70,9 @@ func TestServeResume(t *testing.T) {
 	in := strings.Join([]string{
 		`{"cmd":"reset","dungeon":"gogo","course":"5f","seed":"llm","index":3}`,
 		`{"cmd":"act","actions":[{"action":"wait"},{"action":"wait"}]}`,
-		`{"cmd":"replay","path":"` + path + `"}`,
-		`{"cmd":"resume","path":"` + path + `"}`,
-		`{"cmd":"resume","path":"` + path + `.none"}`,
+		`{"cmd":"replay","path":` + jsonString(t, path) + `}`,
+		`{"cmd":"resume","path":` + jsonString(t, path) + `}`,
+		`{"cmd":"resume","path":` + jsonString(t, path+".none") + `}`,
 	}, "\n") + "\n"
 	var out strings.Builder
 	if err := serve(strings.NewReader(in), &out); err != nil {
