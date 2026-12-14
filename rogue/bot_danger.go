@@ -780,6 +780,19 @@ func (b *Bot) danger(g *Game) (string, []string) {
 	if l, ok := b.lookAhead(g, answers, pick); ok {
 		pick = l
 	}
+	if b.Style == BotCareful && bigHouseFloor(g) {
+		// On a floor of one big room that is a monster house, on to the
+		// stairs, no worse a chance than the answer picked: standing,
+		// the crowd wakes and closes in (leaveBigHouse; the bot waved
+		// its staffs at the first ones, the stairs in sight, and died
+		// surrounded: Shougo 2026-12-14). In 1200 runs of the cave, 939
+		// cleared before, 951 after.
+		for i := range answers {
+			if a := &answers[i]; a.item == nil && a.command == "" && (pick == nil || a.chance <= pick.chance) {
+				pick = a
+			}
+		}
+	}
 	if b.Trace != nil {
 		b.traceAnswers(g, fight, answers, pick)
 	}
@@ -970,7 +983,9 @@ func (b *Bot) moveAnswers(g *Game, ms []*Monster) []botAnswer {
 	if b.seesStairs(g) {
 		if step, dist, ok := b.route(g, func(p Point) bool { return b.stairs(g, p) }); ok && g.MonsterAt(step) == nil {
 			cost := 0.0
-			if b.Style == BotCareful {
+			if b.Style == BotCareful && !bigHouseFloor(g) {
+				// (On a big monster house, leaving is what it does
+				// anyway: leaveBigHouse.)
 				cost = leaveCost
 			}
 			answers = append(answers, botAnswer{cost, fleeDeath(g, ms, g.HP, dist, step), nil, "", nil, nil, false, ""})

@@ -211,3 +211,30 @@ func TestBotLeavesBigHouse(t *testing.T) {
 		t.Errorf("%s, not reading the unknown scroll", a)
 	}
 }
+
+// TestBotFleesBigHouse: on a floor of one big room that is a monster
+// house, the careful bot's answer of the stairs costs nothing (leaving is
+// its aim there), so it is picked over an item no better (Shougo
+// 2026-12-14).
+func TestBotFleesBigHouse(t *testing.T) {
+	g := specialGame(t, "bighouse", func(c *FloorCounts) { c.House, c.BigRoom, c.BigHouse = 100, 100, 100 })
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	b := NewBot(BotCareful, 1)
+	stairsCost := func() (float64, bool) {
+		for _, a := range b.moveAnswers(g, g.visibleEnemies()) {
+			if a.item == nil && a.command == "" {
+				return a.cost, true
+			}
+		}
+		return 0, false
+	}
+	if c, ok := stairsCost(); !ok || c != 0 {
+		t.Errorf("big house: stairs answer %v, cost %v", ok, c)
+	}
+	g.House = -1
+	if c, ok := stairsCost(); !ok || c != leaveCost {
+		t.Errorf("no house: stairs answer %v, cost %v", ok, c)
+	}
+}

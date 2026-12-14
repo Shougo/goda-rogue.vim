@@ -249,7 +249,7 @@ func (b *Bot) stairs(g *Game, p Point) bool {
 // surround it (Shougo 2026-12-07: they took the careful bot's runs of the
 // cave from 88% to 78%). The careful bot only; a danger answered first.
 func (b *Bot) leaveBigHouse(g *Game) (string, []string) {
-	if b.Style != BotCareful || g.House < 0 || !g.Level.big() || !b.seesStairs(g) {
+	if b.Style != BotCareful || !bigHouseFloor(g) || !b.seesStairs(g) {
 		return "", nil
 	}
 	// Several awake coming: a scroll for the whole room first, before
@@ -325,6 +325,12 @@ func (b *Bot) leaveBigHouse(g *Game) (string, []string) {
 		return "turn", args
 	}
 	return "attack", nil
+}
+
+// bigHouseFloor says whether the floor is one big room that is a monster
+// house.
+func bigHouseFloor(g *Game) bool {
+	return g.House >= 0 && g.Level.big()
 }
 
 // On a floor of one big room that is a monster house: with
