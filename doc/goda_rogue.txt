@@ -66,7 +66,9 @@ This is version 0.2.0 (|goda_rogue#version()|): はじまりの洞窟 (30 floors
 果ての洞窟 (its courses of 50 and 99 floors), 物忘れの迷宮 and ゴーゴー
 果て・極 are not yet (調整中 in the menu).
 The player moves around and attacks, and the enemies wander, chase and
-attack the player.  Going down the stairs of the last floor clears the
+attack the player.  An enemy that loses sight of the player follows its
+footprints, the last 14 tiles it stepped on: 15 tiles away from where it
+was last seen, it is lost.  Going down the stairs of the last floor clears the
 dungeon.  Items can be picked up and dropped, and a weapon, a shield and up
 to two bracelets equipped (weapons add to the attack, shields make the
 defense, a bracelet has its effect while it is worn; two worn crack twice as
@@ -1284,7 +1286,10 @@ The built-in dungeons:
 				50 and 20; the rest a monster), and the
 				chance (%) that the player forgets a kind of
 				item identified on reaching a new floor
-				(階で物忘れ, default 0), and the fullness a
+				(階で物忘れ, default 0), how many of the
+				tiles the player last stepped on a monster
+				that lost sight of it follows (足跡,
+				default 14; 0: none), and the fullness a
 				grass drunk restores (草の満腹度, default
 				5), and the EXP of the levels of
 				growth.txt times N or N/M (経験値の倍率,

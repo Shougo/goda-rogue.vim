@@ -120,6 +120,9 @@ type Game struct {
 	skipPots []Effect
 	// distQueue is the queue of workOutDistances, kept for the next one.
 	distQueue []int
+	// footprints are the tiles the player last stepped on, on this floor,
+	// the oldest first (footprints.go).
+	footprints []Point
 	// Stuck is how many more turns the player is caught in a snare;
 	// sprung says whether a trap went off on the last step.
 	Stuck int
@@ -349,6 +352,7 @@ func (g *Game) descend() {
 	g.resupply()
 	g.look()
 	g.markSafe(g.Player)
+	g.footprints = append(g.footprints[:0], g.Player)
 	g.sayf("%dF に着いた。", g.Depth)
 	g.forgetOnFloor()
 	g.tellDeep()
@@ -1565,6 +1569,7 @@ func (g *Game) step(d Point, pick bool) bool {
 	from := g.Level.EnteredRoom(g.Player)
 	wasInShop := g.inShop(g.Player)
 	g.Player = to
+	g.leaveFootprint(to)
 	if g.Level.At(to) == TileWater {
 		g.use(EffectWaterWalk)
 		g.use(EffectFloat)
@@ -1610,6 +1615,7 @@ func (g *Game) step(d Point, pick bool) bool {
 func (g *Game) shove(to Point) {
 	from := g.Level.EnteredRoom(g.Player)
 	wasInShop := g.inShop(g.Player)
+	g.footprintsTo(to)
 	g.Player = to
 	if room := g.Level.EnteredRoom(to); room != from {
 		g.wake(from)

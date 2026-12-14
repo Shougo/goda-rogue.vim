@@ -580,6 +580,7 @@ func (g *Game) keepersToStairs() {
 		if to == g.Player {
 			if p, ok := g.freeFloor(g.Player); ok && p != g.Player {
 				g.Player = p
+				g.leaveFootprint(p)
 			}
 		}
 		if o := g.MonsterAt(to); o != nil && o != m {

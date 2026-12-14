@@ -86,6 +86,9 @@ type Monster struct {
 	// Hunters always know where the player is (the strong monster of the
 	// second wind).
 	Hunter bool
+	// tracking says whether it follows the player's footprints, having
+	// lost sight of the player (footprints.go).
+	tracking bool
 	// Enraged says whether its anger (AbilityAnger) raised its attack.
 	Enraged bool
 	// Revived says whether it got up once (AbilityRevive); Fused that it
@@ -314,6 +317,9 @@ func (g *Game) actPlan(m *Monster) (acted, hit bool) {
 func (g *Game) attackNext(m *Monster) bool {
 	for _, d := range around {
 		if m.Pos.Add(d) == g.Player && m.strikes(g, d) {
+			// (Where it saw the player last, to follow its footprints
+			// from.)
+			m.target, m.hasTarget, m.tracking = g.Player, true, true
 			if !g.insteadOfBlow(m) {
 				g.hitPlayer(m)
 			}
@@ -369,11 +375,15 @@ func (g *Game) insteadOfBlow(m *Monster) bool {
 	return ok && g.rustBy(m, a)
 }
 
-// head steps m toward where it is heading: the player it knows of, or a
-// tile of a random room it wanders to.
+// head steps m toward where it is heading: the player it knows of, the
+// player's footprints when it lost sight of the player, or a tile of a
+// random room it wanders to.
 func (g *Game) head(m *Monster) {
 	if _, sense := m.ability(AbilitySense); m.Hunter || sense || g.sees(m.Pos, g.Player) || g.wears(EffectCall) {
 		m.target, m.hasTarget = g.Player, true
+		m.tracking = true
+	} else if p, ok := g.followFootprints(m); ok {
+		m.target, m.hasTarget = p, true
 	} else if !m.hasTarget || m.Pos == m.target {
 		// Wander: head to a tile of a random room.
 		m.target, m.hasTarget = g.wanderTarget(), true

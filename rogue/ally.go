@@ -118,7 +118,7 @@ func (g *Game) recruitMonster(m *Monster) {
 		g.say("これ以上仲間を連れて行けない。")
 	default:
 		m.Ally, m.Order = true, OrderFollow
-		m.Dozing, m.Hunter, m.Angry, m.House, m.hasTarget = false, false, false, false, false
+		m.Dozing, m.Hunter, m.Angry, m.House, m.hasTarget, m.tracking = false, false, false, false, false, false
 		m.Asleep, m.Confused = 0, 0
 		g.sayf("%sが仲間になった！", m.Name)
 	}

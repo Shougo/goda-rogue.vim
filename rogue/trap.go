@@ -522,6 +522,7 @@ func (g *Game) warp() {
 	from := g.Level.RoomAt(g.Player)
 	wasInShop := g.inShop(g.Player)
 	g.Player = p
+	g.leaveFootprint(p)
 	if room := g.Level.RoomAt(p); room != from {
 		g.wake(from)
 		g.wake(room)

@@ -170,6 +170,11 @@ type Rules struct {
 	// item identified on reaching a new floor (rules.txt 階で物忘れ,
 	// optional: 0; 物忘れの迷宮, Shougo 2026-12-02).
 	FloorForget int
+	// Footprints is how many of the tiles the player last stepped on a
+	// monster that lost sight of the player follows (rules.txt 足跡,
+	// optional: defaultFootprints; 0: none, it goes to where it last saw
+	// the player only). Shiren 6's 残り香 are 14 (Shougo 2026-12-14).
+	Footprints int
 	// Fixed is the rules of a problem (problem.go): no randomness of the
 	// damage, no monster lingering, no wind.
 	Fixed bool
@@ -1038,7 +1043,7 @@ func (l *loader) loadRules() {
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
 		"超過攻撃", "超過防御", "特殊モンスターハウス", "特殊モンスターハウス（巻物）",
 		"深さ補正開始", "深さ補正", "深さ補正の間隔", "深さ補正の対象", "罠の不発率", "罠の消える率",
-		"隠れた道具", "隠れた罠", "階で物忘れ", "道具の識別", "草の満腹度", "経験値の倍率", "修正値",
+		"隠れた道具", "隠れた罠", "階で物忘れ", "道具の識別", "草の満腹度", "経験値の倍率", "修正値", "足跡",
 	}
 	rk := l.keys("rules.txt", known)
 	// extra_rules.txt (optional) overrides keys of rules.txt: a dungeon on
@@ -1069,6 +1074,7 @@ func (l *loader) loadRules() {
 	r.HiddenItems = l.optInt(rk, "隠れた道具", 0, defaultHiddenItems)
 	r.HiddenTraps = l.optInt(rk, "隠れた罠", 0, defaultHiddenTraps)
 	r.FloorForget = l.optInt(rk, "階で物忘れ", 0, 0)
+	r.Footprints = l.optInt(rk, "足跡", 0, defaultFootprints)
 	if r.HiddenItems+r.HiddenTraps > 100 {
 		l.errorf("rules.txt", 0, "隠れた道具 and 隠れた罠: %d%% together", r.HiddenItems+r.HiddenTraps)
 	}
