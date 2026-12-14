@@ -16,8 +16,11 @@ func (b *Bot) traceAnswers(g *Game, fight float64, answers []botAnswer, pick *bo
 		if a.item != nil {
 			what = g.Name(a.item) + " " + a.command
 		}
-		if what == "" {
+		switch what {
+		case "":
 			what = "階段へ逃げる"
+		case commandFight:
+			what = "戦い続ける"
 		}
 		mark := ""
 		if a == pick {

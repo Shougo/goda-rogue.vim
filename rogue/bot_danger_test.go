@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"math"
 	"math/rand/v2"
 	"testing"
 )
@@ -237,5 +238,41 @@ func TestStrikeExact(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// TestReviveReckoned: a grass of 復活 carried, known, lowers the chance
+// of dying fighting (the player gets up once with its max HP), and the
+// bot still takes a cheap answer enough before it risks the grass.
+func TestReviveReckoned(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	b := NewBot(BotCareful, 1)
+	b.LookAhead = false
+	g.Player = Point{r.X + 1, r.Y + 1}
+	g.Facing = "right"
+	g.HP, g.MaxHP = 30, 80
+	m := place(g, kind("ryu2"), Point{r.X + 2, r.Y + 1})
+	ms := []*Monster{m}
+	fight := fightDeath(g, ms, g.HP, 0)
+	if fight < b.risk() {
+		t.Fatalf("fight %.3f: not a danger", fight)
+	}
+	if _, f := b.reviveAnswers(g, ms, nil, fight); f != fight {
+		t.Errorf("no grass: fight %.3f, want %.3f", f, fight)
+	}
+	grass := carry(g, "fukkatsu", 0)
+	g.identified[grass.Def.ID] = true
+	answers, f := b.reviveAnswers(g, ms, nil, fight)
+	if again := fightDeath(g, ms, g.MaxHP, 0); math.Abs(f-fight*again) > 1e-9 || f >= fight {
+		t.Errorf("with the grass: fight %.3f, want %.3f (under %.3f)", f, fight*again, fight)
+	}
+	if len(answers) != 1 || answers[0].command != commandFight || answers[0].cost <= 0 {
+		t.Errorf("answers %+v, want fighting on at a cost", answers)
+	}
+	// A scroll of 迷子 (cheap, enough) goes before the grass.
+	scroll := carry(g, "maigo", 0)
+	g.identified[scroll.Def.ID] = true
+	if a, _ := b.Next(g); a != "inventory" || len(b.plan) != 2 || b.plan[0].item != scroll {
+		t.Errorf("the bot does %q, plan %+v: want to read 迷子", a, b.plan)
 	}
 }

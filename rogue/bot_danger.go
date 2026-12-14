@@ -779,6 +779,7 @@ func (b *Bot) danger(g *Game) (string, []string) {
 	}
 	answers := b.answers(g, near, ms)
 	b.weighHands(g, near, ms, fight)
+	answers, fight = b.reviveAnswers(g, ms, answers, fight)
 	if g.Confused > 0 || g.Blind > 0 {
 		// Confused, a step goes anywhere; blind, it may meet what it
 		// does not see: items only.
@@ -1193,6 +1194,9 @@ func (b *Bot) take(g *Game, pick *botAnswer) (string, []string) {
 		return "foot", nil
 	case pick.command == "wait":
 		return "wait", nil
+	case pick.command == commandFight:
+		// Fighting on (the rule 戦う), a grass of 復活 to fall back on.
+		return "", nil
 	case pick.command == commandAttack:
 		d := pick.target.Pos.Sub(g.Player)
 		if name := directionName(Point{sign(d.X), sign(d.Y)}); g.Facing != name {
@@ -1496,4 +1500,38 @@ func struck(g *Game) []*Monster {
 		}
 	}
 	return ms
+}
+
+// commandFight is the command of the answer that fights on, a grass of
+// 復活 carried (reviveAnswers).
+const commandFight = "fight"
+
+// reviveAnswers counts a grass of 復活 the player carries, known, in the
+// answers to a danger and in the chance of dying fighting (fight): the
+// player falls, gets up with its max HP and fights on, dying again at
+// the chance of that fight (Shougo 2026-12-14: the bots reckoned a fight
+// with one as if they had none). Each answer, fighting on too, costs the
+// grass by the chance the player falls (it is used up then): an answer
+// enough is still taken before the grass. It returns the answers, with
+// fighting on, and the chance of dying fighting.
+func (b *Bot) reviveAnswers(g *Game, ms []*Monster, answers []botAnswer, fight float64) ([]botAnswer, float64) {
+	if _, ok := g.rule(ChallengeNoRevival); ok {
+		return answers, fight
+	}
+	grass := carried(g, func(it *Item) bool { return !it.ForSale && b.known(g, it, EffectRevive) })
+	if grass == nil {
+		return answers, fight
+	}
+	again := fightDeath(g, ms, g.MaxHP, 0)
+	price := b.itemCost(g, grass, []*ItemDef{grass.Def})
+	for i := range answers {
+		a := &answers[i]
+		if a.item == grass {
+			continue
+		}
+		a.cost += a.chance * price
+		a.chance *= again
+	}
+	answers = append(answers, botAnswer{cost: fight * price, chance: fight * again, command: commandFight})
+	return answers, fight * again
 }
