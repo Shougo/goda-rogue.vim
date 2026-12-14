@@ -187,7 +187,10 @@ not identified, it also shows the kinds it may be by that price (the
 kinds of its category of the same price, not identified yet), as a player
 who knows the prices would reckon.  Each upgrade value of a weapon or a
 shield adds 5% to its price (a minus takes 5% off), and so does each charge
-of a staff and each room of a pot: the price tells them too.
+of a staff and each room of a pot: the price tells them too.  So in such a
+shop, the upgrade value of a weapon or a shield carried or for sale is
+known, as is the number of charges of a staff of a kind identified, and
+whether an item carried is cursed or blessed.
 
                                                             *goda-rogue-traps*
 Traps are hidden on the floors, more in a monster house, never at the

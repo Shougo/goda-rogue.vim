@@ -62,3 +62,41 @@ func TestShopTellsCurse(t *testing.T) {
 		t.Errorf("in the shop: cursed %v, blessed %v", cursed.curseKnown(), blessed.blessKnown())
 	}
 }
+
+// TestShopTellsUpgrade: in a shop that buys, the price tells the upgrade
+// value of a weapon or a shield, carried or for sale, and the charges of
+// a staff of a kind identified; not of a staff of a kind not.
+func TestShopTellsUpgrade(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	sword := carry(g, "katana", 2)
+	staff := carry(g, "bashogae", 0)
+	odd := carry(g, "nakama", 0)
+	g.identified["bashogae"], g.identified["nakama"] = true, false
+	for _, it := range []*Item{sword, staff, odd} {
+		it.Known = false
+	}
+	var goods *Item
+	for _, it := range g.Items {
+		if it.ForSale && it.upgradable() {
+			goods = it
+			it.Known = false
+			break
+		}
+	}
+	g.meet()
+	if sword.Known || staff.Known {
+		t.Fatal("told out of the shop")
+	}
+	r := g.shopRoom()
+	g.Player = Point{r.X + r.W/2, r.Y + r.H/2}
+	g.meet()
+	if !sword.Known || !staff.Known || odd.Known {
+		t.Errorf("in the shop: sword %v, staff %v, staff of a kind not known %v", sword.Known, staff.Known, odd.Known)
+	}
+	if goods == nil {
+		t.Fatal("no weapon nor shield for sale")
+	}
+	if !goods.Known {
+		t.Errorf("%s for sale not known", goods.Def.ID)
+	}
+}
