@@ -218,9 +218,14 @@ def request(client, args, system, text):
     return client.messages.create(**params)
 
 
+class Refused(ValueError):
+    """The model declined the request (stop_reason refusal)."""
+
+
 def parse(message):
     if message.stop_reason == "refusal":
-        raise ValueError("refused")
+        d = getattr(message, "stop_details", None)
+        raise Refused(f"refused ({d.category}: {d.explanation})" if d else "refused")
     text = "".join(b.text for b in message.content if b.type == "text")
     answer = json.loads(text)
     for a in answer["actions"]:
@@ -241,7 +246,7 @@ def play(client, args, system, binary, budget, i):
     obs, state = a["obs"], a["state"]
     notes, history = "", []
     calls, spent, tokens_in, tokens_out = 0, 0.0, 0, 0
-    still, last_turn = 0, -1
+    still, last_turn, refusals = 0, -1, 0
     end, started = "", time.time()
     while True:
         if state.get("over"):
@@ -259,6 +264,9 @@ def play(client, args, system, binary, budget, i):
         if still >= args.max_still:
             end = "stuck"
             break
+        if refusals >= 3:
+            end = "refused"
+            break
         text = turn_text(notes, history[-args.history:], obs)
         record = {"call": calls, "state": state, "obs": obs}
         try:
@@ -274,16 +282,23 @@ def play(client, args, system, binary, budget, i):
         budget.add(c)
         tokens_in += message.usage.input_tokens + (message.usage.cache_read_input_tokens or 0) + (message.usage.cache_creation_input_tokens or 0)
         tokens_out += message.usage.output_tokens
+        record["stop_reason"] = message.stop_reason
+        if getattr(message, "stop_details", None):
+            record["stop_details"] = message.stop_details.model_dump()
         record["usage"] = message.usage.model_dump()
         record["cost"] = c
         try:
             answer = parse(message)
         except (ValueError, KeyError, json.JSONDecodeError) as e:
+            refusals = refusals + 1 if isinstance(e, Refused) else 0
+            if args.verbose:
+                print(f"[{i}] answer not usable: {e}", file=sys.stderr)
             record["bad_answer"] = str(e)
             log.write(json.dumps(record, ensure_ascii=False) + "\n")
             history.append(f"turn {calls}: (your answer was not usable: {e})")
             still += 1
             continue
+        refusals = 0
         record["answer"] = answer
         notes = answer["notes"][:1200]
         result = env.ask({"cmd": "act", "actions": answer["actions"]})
