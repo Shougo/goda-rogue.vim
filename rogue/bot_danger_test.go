@@ -102,7 +102,7 @@ func TestBotDangerSelfAfflicting(t *testing.T) {
 	g.Player = Point{r.X + 2, r.Y + 1}
 	m := place(g, kind("ryu4"), Point{r.X + 3, r.Y + 1})
 	g.MaxHP, g.HP = 60, 30
-	for _, id := range []string{"suimin", "konran", "metsubushi", "kuchinashisou"} {
+	for _, id := range []string{"suimin", "konran", "metsubushi", "kuchinashisou", "ishukushoutane", "monowasure"} {
 		carry(g, id, 0)
 	}
 	b := NewBot(BotCareful, 1)
@@ -118,8 +118,8 @@ func TestBotDangerSelfAfflicting(t *testing.T) {
 			thrown++
 		}
 	}
-	if thrown != 4 {
-		t.Errorf("thrown %d, want 4", thrown)
+	if thrown != 6 {
+		t.Errorf("thrown %d, want 6", thrown)
 	}
 }
 

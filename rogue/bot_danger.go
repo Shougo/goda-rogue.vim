@@ -989,8 +989,14 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 }
 
 // selfAfflicting says whether drinking a grass of the kind def puts the
-// player in a bad state that leaves it worse off in a fight.
+// player in a bad state that leaves it worse off in a fight, or costs it
+// what stays lost (the max fullness, what it knows: harmfulGrass; Shougo
+// 2026-12-14: never drink a seed of 胃縮小 oneself; the look-ahead drank
+// one on a small lead).
 func selfAfflicting(def *ItemDef) bool {
+	if def.Effect == EffectLessFull || def.Effect == EffectForget {
+		return true
+	}
 	switch MagicEffect(def.Effect) {
 	case MagicSleep, MagicConfuse, MagicBlind, MagicSeal:
 		return true
