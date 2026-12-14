@@ -459,7 +459,10 @@ def main():
     # cost, Shougo 2026-12-14; rl/README.md.)
     ap.add_argument("--model", default="claude-sonnet-5-5")
     ap.add_argument("--effort", default="low", choices=["low", "medium", "high", "xhigh", "max"])
-    ap.add_argument("--danger-effort", default="high", choices=["low", "medium", "high", "xhigh", "max"],
+    # (Medium, not high: Haiku on 59 positions where the careful bot died
+    # left the floor 46 times at medium, 48 at high, 31 at low; the
+    # bigger models gain less from effort. Shougo 2026-12-15.)
+    ap.add_argument("--danger-effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"],
                     help="the effort when the player is in danger (enemies next to it that could fell it soon)")
     ap.add_argument("--max-tokens", type=int, default=16000)
     ap.add_argument("--max-calls", type=int, default=600, help="the most requests of a run")
