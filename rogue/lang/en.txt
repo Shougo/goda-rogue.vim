@@ -625,7 +625,7 @@ HP が %d 回復する。HP が満タンなら最大 HP が上がる。	You reco
 入れた道具がお金（店の買い取り値）になる。割らないと取り出せない。	What you put in becomes money (what the shop would pay). It comes out only by breaking the pot.
 入れた道具が別の道具に変わる（変わる先は専用の表から選ばれる）。割らないと取り出せない。	What you put in turns into another item (from a table of its own). It comes out only by breaking the pot.
 正面の壁を %d マス掘って通路にする（フロアの端、店、敵の手前まで）。上下左右にだけ振れて、斜めには魔法弾が出ない。	Digs %d tiles of the wall ahead into a corridor (up to the edge of the floor, a shop or an enemy). Only up, down, left and right: no bolt goes out diagonally.
-目の前の床に壁を作る。作った壁は攻撃すると崩れる。	Makes a wall on the floor in front of you. Attacked, it crumbles.
+目の前の床か水に壁を作る。作った壁は攻撃すると崩れて床になる。	Makes a wall on the floor or the water in front of you. Attacked, it crumbles to a floor.
 魔法弾の当たった敵か壁の手前まで、自分が飛んでいく。	You fly up to the enemy or the wall the bolt hits.
 フロアの階段の場所が分かる。	You know where the stairs of the floor are.
 部屋の敵（通路では隣の敵）に %d のダメージを与える。	Does %d damage to the enemies of the room (next to you in a corridor).

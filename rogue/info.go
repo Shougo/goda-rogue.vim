@@ -97,7 +97,7 @@ var effectTexts = map[Effect]string{
 	EffectCash:           phrase("入れた道具がお金（店の買い取り値）になる。割らないと取り出せない。"),
 	EffectChange:         phrase("入れた道具が別の道具に変わる（変わる先は専用の表から選ばれる）。割らないと取り出せない。"),
 	EffectTunnel:         phrase("正面の壁を %d マス掘って通路にする（フロアの端、店、敵の手前まで）。上下左右にだけ振れて、斜めには魔法弾が出ない。"),
-	EffectWall:           phrase("目の前の床に壁を作る。作った壁は攻撃すると崩れる。"),
+	EffectWall:           phrase("目の前の床か水に壁を作る。作った壁は攻撃すると崩れて床になる。"),
 	EffectLeapTo:         phrase("魔法弾の当たった敵か壁の手前まで、自分が飛んでいく。"),
 	EffectGuide:          phrase("フロアの階段の場所が分かる。"),
 	EffectSlash:          phrase("部屋の敵（通路では隣の敵）に %d のダメージを与える。"),

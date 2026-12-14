@@ -105,9 +105,13 @@ type Level struct {
 	Island map[Point]bool
 	// Isles are the tiles of the islands where their items go.
 	Isles []Point
-	// Made are the walls a staff of 壁作り made, with the tiles they took
-	// the place of: a blow breaks one (staff2.go).
+	// Made are the walls a staff of 壁作り made, with the tiles they leave
+	// broken (the floor they took the place of, a floor for water): a
+	// blow breaks one (staff2.go).
 	Made map[Point]Tile
+	// Bridged are the tiles of water a wall of 壁作り took: a floor once
+	// it is broken (the bots bridge to an island so: botbridge.go).
+	Bridged map[Point]bool
 	// Hidden are the pillars and the sparkling walls (rock) that hide
 	// something (hidden.go).
 	Hidden map[Point]*Hidden

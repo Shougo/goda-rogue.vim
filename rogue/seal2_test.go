@@ -536,3 +536,24 @@ func TestBotReach(t *testing.T) {
 		t.Errorf("%s, want attack", action)
 	}
 }
+
+// TestWallOnWater: a staff of 壁作り makes a wall on water too, and the
+// wall broken leaves a floor there: a way to an island.
+func TestWallOnWater(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Monsters = nil
+	g.Player = Point{r.X + 1, r.Y + 1}
+	ahead := Point{r.X + 2, r.Y + 1}
+	g.Level.set(ahead, TileWater)
+	g.Facing = "right"
+	g.makeWall()
+	if g.Level.At(ahead) != TileRock {
+		t.Fatalf("no wall: %q", g.Message)
+	}
+	if err := g.Do("attack", nil); err != nil {
+		t.Fatal(err)
+	}
+	if g.Level.At(ahead) != TileRoom {
+		t.Errorf("left %v", g.Level.At(ahead))
+	}
+}

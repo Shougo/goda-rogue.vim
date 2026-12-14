@@ -3,13 +3,14 @@ package rogue
 // The staffs of 2026-11-28 that send no bolt (Shougo).
 
 // makeWall is the staff of 壁作り: a wall on the tile ahead, an empty
-// floor or corridor (no one, no item, no stairs, no trap, not in a shop),
-// which a blow of the player breaks again (breakWall).
+// floor, corridor or water (no one, no item, no stairs, no trap, not in a
+// shop), which a blow of the player breaks again (breakWall); on water,
+// it leaves a floor there (Shougo 2026-12-14: a way to an island).
 func (g *Game) makeWall() {
 	d := Directions[g.Facing]
 	p := g.Player.Add(d)
 	t := g.Level.At(p)
-	if !g.clearFrom(g.Player, d) || (t != TileRoom && t != TileCorridor) || g.occupied(p) ||
+	if !g.clearFrom(g.Player, d) || (t != TileRoom && t != TileCorridor && t != TileWater) || g.occupied(p) ||
 		g.stairsAt(p) || g.TrapAt(p) != nil || g.inShop(p) {
 		g.say("何も起こらなかった。")
 		return
@@ -20,6 +21,17 @@ func (g *Game) makeWall() {
 	}
 	if g.Level.Made == nil {
 		g.Level.Made = map[Point]Tile{}
+	}
+	if t == TileWater {
+		// (Broken, a floor: of a room in one, else a corridor.)
+		t = TileCorridor
+		if g.Level.RoomAt(p) >= 0 {
+			t = TileRoom
+		}
+		if g.Level.Bridged == nil {
+			g.Level.Bridged = map[Point]bool{}
+		}
+		g.Level.Bridged[p] = true
 	}
 	g.Level.Made[p] = t
 	g.Level.set(p, TileRock)

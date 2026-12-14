@@ -18,6 +18,7 @@ func (g *Game) Clone() *Game {
 	lv.Tiles = slices.Clone(g.Level.Tiles)
 	lv.Rooms = slices.Clone(g.Level.Rooms)
 	lv.Made = maps.Clone(g.Level.Made)
+	lv.Bridged = maps.Clone(g.Level.Bridged)
 	c.Level = &lv
 	c.distCache = distCache{}
 	c.deaths = deathCache{}
