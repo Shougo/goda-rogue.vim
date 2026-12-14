@@ -255,7 +255,7 @@ with "dir"), into a cache directory: the directory "goda-rogue" under
 |stdpath()| "cache" in Neovim, $XDG_CACHE_HOME/vim or ~/.cache/vim in Vim.
 After an update of this plugin (or a change of the dungeons), it is built
 again by itself when it starts: its sources are newer (|goda#outdated()|).
-Build it again yourself with |goda_rogue#build()|.
+Build it again yourself with |goda#rebuild()| ("rogue").
 
 ==============================================================================
 EXAMPLES                                                 *goda-rogue-examples*
@@ -565,6 +565,7 @@ goda_rogue#last_replay()
 
                                                           *goda_rogue#build()*
 goda_rogue#build()
+		Deprecated: |goda#rebuild()| ("rogue"; goda.vim 0.19.0 or later).
 		Build the binary again.  The running one is stopped; the next
 		action starts the new one.  After an update of this plugin, it
 		is built again by itself when it starts
@@ -1048,7 +1049,7 @@ DUNGEONS                                                 *goda-rogue-dungeons*
 A dungeon is data: a directory of tab-separated text files, in
 "rogue/dungeons/{id}/" of this plugin for the built-in ones.  Lines that
 start with "#" are comments.  Change them, and the binary is built again
-when it starts next (or with |goda_rogue#build()|).  A file or a dungeon
+when it starts next (or with |goda#rebuild()|).  A file or a dungeon
 added is not seen: build it yourself then.  The same seed makes other floors
 once the files change.
 

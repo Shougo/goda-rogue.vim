@@ -1,5 +1,5 @@
 // Command goda-rogue is the binary of goda-rogue.vim: goda.vim builds it
-// from this directory on its first start, or with goda_rogue#build().
+// from this directory on its first start, or with goda#rebuild('rogue').
 package main
 
 import (

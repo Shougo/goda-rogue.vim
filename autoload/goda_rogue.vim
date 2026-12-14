@@ -79,11 +79,14 @@ endfunction
 let s:goda = goda#configured#new('rogue',
       \ extend(#{dir: s:root, status: v:false}, s:version))
 
-" Build the binary again (after an update of this plugin, say). The running
-" one is stopped, and the new one starts with the next request.
+" Deprecated: goda#rebuild('rogue') (goda.vim 0.19.0 or later) builds it.
 function! goda_rogue#build() abort
-  call s:goda.build()
-  call s:goda.register()
+  if exists('*goda#rebuild')
+    call goda#rebuild('rogue')
+  else
+    call s:goda.build()
+    call s:goda.register()
+  endif
 endfunction
 
 call s:goda.register()
