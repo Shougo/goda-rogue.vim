@@ -512,13 +512,18 @@ def main():
                 summaries.append(s)
                 sf.write(json.dumps(s, ensure_ascii=False) + "\n")
                 sf.flush()
-                print(f"run {i}: {s.get('deepest')}F {s.get('end')} {s.get('over', '')} "
+                # How far along (Shougo 2026-12-14: 180 tries of positions
+                # went on for an hour with no count): done of all, the
+                # positions left alive so far, the dollars spent.
+                left = f", left {sum(x.get('left', False) for x in summaries)}" if args.positions else ""
+                print(f"[{len(summaries)}/{len(futures)}{left}, ${budget.spent:.2f}] "
+                      f"run {i}: {s.get('deepest')}F {s.get('end')} {s.get('over', '')} "
                       f"(turns {s.get('turns')}, calls {s.get('calls')}, ${s.get('cost', 0):.2f})")
     done = [s for s in summaries if "deepest" in s]
     if args.positions:
         left = sum(s.get("left", False) for s in done)
         print(f"left the floor alive: {left} of {len(done)}, spent ${budget.spent:.2f}")
-        print(f"compare: go run ./cmd/analyze -dungeon {args.dungeon} "
+        print(f"compare: go run ./cmd/analyze -bots careful -dungeon {args.dungeon} "
               f"{'-course ' + args.course + ' ' if args.course else ''}-onpositions {args.positions} -reseeds {args.reseeds}")
         return
     if done:
