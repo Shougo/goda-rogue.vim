@@ -276,3 +276,21 @@ func TestReviveReckoned(t *testing.T) {
 		t.Errorf("the bot does %q, plan %+v: want to read 迷子", a, b.plan)
 	}
 }
+
+// TestBotDangerFoesNear: a scroll the bot knows to bring the monsters of
+// the floor round it (引き寄せ, 魔物部屋) is no answer to read in danger.
+func TestBotDangerFoesNear(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Player = Point{r.X + 2, r.Y + 1}
+	m := place(g, kind("ryu4"), Point{r.X + 3, r.Y + 1})
+	g.MaxHP, g.HP = 60, 30
+	for _, id := range []string{"hikiyose", "mamonobeya"} {
+		carry(g, id, 0)
+	}
+	b := NewBot(BotCareful, 1)
+	for _, a := range b.answers(g, []*Monster{m}, []*Monster{m}) {
+		if a.item != nil && a.command == commandRead {
+			t.Errorf("reads %s", a.item.Def.Name)
+		}
+	}
+}

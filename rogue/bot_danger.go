@@ -904,8 +904,19 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 		}
 		return answers
 	case CategoryScroll:
-		chance := meanOf(g, kinds, func(def *ItemDef) float64 { return readDeath(g, ms, def) })
-		answers := []botAnswer{{cost, chance, it, commandRead, nil, nil, false, ""}}
+		var answers []botAnswer
+		// Not a scroll it knows to bring the monsters of the floor round
+		// it: the reckoning sees no harm in it (it knows the monsters in
+		// sight only), and neither does the look-ahead (its copies leave
+		// out the monsters not seen), which took one on a small lead of
+		// its few tries: a careful bot read 引き寄せ, 38F of far 50F, a
+		// big eye of 6 HP next to it and the stairs 2 steps off, and died
+		// in a turn to the frogs and the dead it brought (2026-12-14;
+		// Claude, on the same moment, left the floor every time).
+		if len(kinds) > 1 || !foesNear(kinds[0]) {
+			chance := meanOf(g, kinds, func(def *ItemDef) float64 { return readDeath(g, ms, def) })
+			answers = append(answers, botAnswer{cost, chance, it, commandRead, nil, nil, false, ""})
+		}
 		// A scroll of 聖域 put down: no enemy attacks the player on it
 		// (but one about to explode).
 		if len(kinds) == 1 && kinds[0].Effect == EffectSanctuary && canSettle(g) && !slices.ContainsFunc(ms, func(m *Monster) bool { return m.Fused }) {
@@ -985,6 +996,12 @@ func selfAfflicting(def *ItemDef) bool {
 		return true
 	}
 	return false
+}
+
+// foesNear says whether reading a scroll of the kind def brings more
+// monsters round the player.
+func foesNear(def *ItemDef) bool {
+	return def.Effect == EffectGatherFoes || def.Effect == EffectMonsterRoom
 }
 
 // throwAt are the monsters of near an item is thrown at: not one that
