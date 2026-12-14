@@ -2,8 +2,8 @@
 see how it plays, and maybe what the bots miss). Each run is served by the
 command llmenv (cmd/llmenv: the screen as text, the actions of the game); each
 turn of the model is one request: the rules (the help file's sections, cached),
-its own notes, the last turns, and what it sees now. It answers, as JSON, a
-short thought, its notes for the next turn, and the actions to do (several
+its own notes, the last turns, and what it sees now. It answers, as JSON, its
+notes for the next turn and the actions to do (several
 when nothing is going on: llmenv stops them when an enemy comes, the HP goes
 down or the floor changes).
 
@@ -57,7 +57,6 @@ NOT_HERE = {"suspend", "debug", "redraw", "log", "map", "items", "messages", "si
 SCHEMA = {
     "type": "object",
     "properties": {
-        "thought": {"type": "string"},
         "notes": {"type": "string"},
         "actions": {
             "type": "array",
@@ -72,7 +71,7 @@ SCHEMA = {
             },
         },
     },
-    "required": ["thought", "notes", "actions"],
+    "required": ["notes", "actions"],
     "additionalProperties": False,
 }
 
@@ -88,9 +87,8 @@ plan, what unknown items turned out to be, dangers met, ...);
 seen with x/y coordinates, the items carried, what is in sight with where it \
 is, the places you can travel to, and the prompt of the game if one is open.
 
-Answer with JSON: "thought" (one or two short sentences: why), "notes" (your \
-notes for the next turn, under 800 characters; they replace the old ones), \
-and "actions", done in order: each {"action": name, "args": [strings]}.
+Answer with JSON: "notes" (your notes for the next turn, under 800 \
+characters; they replace the old ones), and "actions", done in order: each {"action": name, "args": [strings]}.
 
 The actions are those of the game (the help below, section ACTIONS): move, \
 dash, attack, shoot, turn, wait, stairs, pickup, foot, inventory, choose, \
@@ -195,7 +193,7 @@ def turn_text(notes, history, obs):
 
 def history_line(n, answer, result):
     acts = " ".join(a["action"] + ("(" + ",".join(a["args"]) + ")" if a["args"] else "") for a in answer["actions"])
-    s = f"turn {n}: {answer['thought'][:200]} -> {acts or '(nothing)'}"
+    s = f"turn {n}: {acts or '(nothing)'}"
     done = result.get("done", 0)
     if done < len(answer["actions"]) or result.get("stopped"):
         s += f" [done {done}/{len(answer['actions'])}"
@@ -264,6 +262,8 @@ def play(client, args, system, binary, budget, i):
         if still >= args.max_still:
             end = "stuck"
             break
+        # (Shougo 2026-12-14: a field asking the model why it acts was
+        # refused as reasoning_extraction; the answer holds no such field.)
         if refusals >= 3:
             end = "refused"
             break
@@ -316,7 +316,7 @@ def play(client, args, system, binary, budget, i):
         still = still + 1 if step_key == last_turn else 0
         last_turn = step_key
         if args.verbose:
-            print(f"[{i}] {state['depth']}F HP {state['hp']}/{state['max_hp']} T{state['turn']} ${spent:.2f}: {answer['thought'][:100]}", file=sys.stderr)
+            print(f"[{i}] {state['depth']}F HP {state['hp']}/{state['max_hp']} T{state['turn']} ${spent:.2f}: " + history_line(calls, answer, result)[:160], file=sys.stderr)
     replay = out / f"{i}.replay"
     env.ask({"cmd": "replay", "path": str(replay.resolve())})
     env.close()
