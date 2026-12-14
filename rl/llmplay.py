@@ -117,6 +117,12 @@ args faces an adjacent enemy, or turn [direction]) and attack. The sights \
 list gives each enemy's HP, the damage you deal (与) and take (受) with the \
 blows to defeat it (発), and 眠っている when it sleeps.
 
+When enemies are next to you, the game takes one turn of your actions at a \
+time, and the line DANGER tells how many are next to you and in how many \
+turns their blows could bring your HP to 0; 危険！ on the top line warns \
+that an enemy in sight could fell you in its next turn. Then think about \
+escaping, healing or an item before trading blows.
+
 Do not linger on a floor: the wind ends the run (see the help). Eat before \
 the fullness (満腹) runs out. Rest (wait) to heal when no enemy is around.
 
@@ -220,6 +226,9 @@ def turn_text(notes, history, obs):
 def history_line(n, answer, result):
     acts = " ".join(a["action"] + ("(" + ",".join(a["args"]) + ")" if a["args"] else "") for a in answer["actions"])
     s = f"turn {n}: {acts or '(nothing)'}"
+    st = result.get("state")
+    if st:
+        s += f" -> {st['depth']}F HP {st['hp']}/{st['max_hp']}"
     done = result.get("done", 0)
     if done < len(answer["actions"]) or result.get("stopped"):
         s += f" [done {done}/{len(answer['actions'])}"
@@ -229,13 +238,24 @@ def history_line(n, answer, result):
     return s
 
 
-def request(client, args, system, text):
+def danger(state, obs):
+    """Whether the player is in danger: enemies next to it that could
+    bring its HP to 0 in 3 turns, two or more of them, half its HP gone with
+    one there, or the game's warning (危険！)."""
+    if "危険！" in obs.split("\n", 2)[1]:
+        return True
+    if not state.get("next"):
+        return False
+    return state.get("fall_in", 99) <= 3 or state["next"] >= 2 or state["hp"] * 2 < state["max_hp"]
+
+
+def request(client, args, system, text, effort):
     params = {
         "model": args.model,
         "max_tokens": args.max_tokens,
         "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
         "messages": [{"role": "user", "content": text}],
-        "output_config": {"effort": args.effort, "format": {"type": "json_schema", "schema": SCHEMA}},
+        "output_config": {"effort": effort, "format": {"type": "json_schema", "schema": SCHEMA}},
     }
     if args.model in FALLBACK_MODELS:
         return client.beta.messages.create(**params, betas=["server-side-fallback-2026-07-01"], fallbacks="default")
@@ -310,7 +330,9 @@ def play(client, args, system, binary, budget, i):
         text = turn_text(notes, history[-args.history:], obs)
         record = {"call": before_calls + calls, "state": state, "obs": obs}
         try:
-            message = request(client, args, system, text)
+            effort = args.danger_effort if danger(state, obs) else args.effort
+            record["effort"] = effort
+            message = request(client, args, system, text, effort)
         except anthropic.APIError as e:
             record["error"] = f"{type(e).__name__}: {e}"
             log.write(json.dumps(record, ensure_ascii=False) + "\n")
@@ -407,6 +429,8 @@ def main():
     ap.add_argument("--workers", type=int, default=4, help="runs played at once")
     ap.add_argument("--model", default="claude-opus-5-5")
     ap.add_argument("--effort", default="low", choices=["low", "medium", "high", "xhigh", "max"])
+    ap.add_argument("--danger-effort", default="high", choices=["low", "medium", "high", "xhigh", "max"],
+                    help="the effort when the player is in danger (enemies next to it that could fell it soon)")
     ap.add_argument("--max-tokens", type=int, default=16000)
     ap.add_argument("--max-calls", type=int, default=600, help="the most requests of a run")
     ap.add_argument("--max-cost", type=float, default=5.0, help="the most dollars of a run")

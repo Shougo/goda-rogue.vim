@@ -172,3 +172,30 @@ func TestTextEnvResume(t *testing.T) {
 		t.Errorf("replayed turn %d %v, played turn %d %v", g.Turn, g.Player, e.Game.Turn, e.Game.Player)
 	}
 }
+
+// An enemy next to the player shows as DANGER, and the actions go a turn
+// at a time.
+func TestTextEnvDanger(t *testing.T) {
+	e := NewTextEnv(rlCourse(t), "danger")
+	g := e.Game
+	if len(g.Monsters) == 0 {
+		t.Skip("no monster")
+	}
+	m := g.Monsters[0]
+	g.Monsters = []*Monster{m}
+	for _, name := range clockwise {
+		d := Directions[name]
+		if g.canStep(d) {
+			m.Pos, m.Dozing = g.Player.Add(d), false
+			break
+		}
+	}
+	next, fall := e.Danger()
+	if next != 1 || fall < 1 || !strings.Contains(e.Observe(), "DANGER: 1 enemies") {
+		t.Fatalf("danger %d %d", next, fall)
+	}
+	r := e.Act([]TextAction{{Action: "wait"}, {Action: "wait"}, {Action: "wait"}})
+	if g.Over == "" && (r.Done != 1 || !strings.Contains(r.Stopped, "a turn at a time")) && !strings.Contains(r.Stopped, "HP went down") {
+		t.Errorf("three waits beside an enemy: %+v", r)
+	}
+}

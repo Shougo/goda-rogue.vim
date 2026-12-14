@@ -68,6 +68,10 @@ type state struct {
 	Steps   int    `json:"steps"`
 	Over    string `json:"over,omitempty"`
 	Cleared bool   `json:"cleared,omitempty"`
+	// Next are the enemies next to the player, FallIn the turns their
+	// blows at their most take to bring the HP to 0 (TextEnv.Danger).
+	Next   int `json:"next,omitempty"`
+	FallIn int `json:"fall_in,omitempty"`
 }
 
 // answer is the answer to a request.
@@ -103,7 +107,9 @@ func load(id, course string) (*rogue.Dungeon, error) {
 
 func stateOf(e *rogue.TextEnv, seed string) *state {
 	g := e.Game
+	next, fall := e.Danger()
 	return &state{
+		Next: next, FallIn: fall,
 		Seed: seed, Dungeon: e.Dungeon.Name, Floors: e.Dungeon.Floors, Depth: g.Depth, Deepest: e.Deepest(), HP: g.HP, MaxHP: g.MaxHP,
 		Level: g.PlayerLevel, Turn: g.Turn, Steps: e.Steps, Over: g.Over, Cleared: g.Cleared,
 	}

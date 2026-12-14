@@ -88,6 +88,27 @@ func ResumeTextEnv(text string) (*TextEnv, error) {
 	return e, nil
 }
 
+// Danger is how many enemies stand next to the player (that can hit it:
+// no corner between), and in how many turns their blows at their most
+// bring its HP to 0 (abilities and speed aside); 0 with none next to it.
+func (e *TextEnv) Danger() (next, fallIn int) {
+	g := e.Game
+	most := 0
+	for _, d := range Directions {
+		m := g.MonsterAt(g.Player.Add(d))
+		if m == nil || !m.hostile() || g.hidden(m) || !g.clearFrom(g.Player, d) {
+			continue
+		}
+		next++
+		_, hi := g.hitRange(m)
+		most += hi
+	}
+	if next == 0 || most == 0 {
+		return next, 0
+	}
+	return next, max((g.HP+most-1)/most, 1)
+}
+
 // Deepest is the deepest floor of the run.
 func (e *TextEnv) Deepest() int { return e.deepest }
 
@@ -116,7 +137,8 @@ func (e *TextEnv) do(action string, args []string) error {
 
 // Act does the actions in turn, and stops before the rest when something
 // the player should see happens: an enemy comes in sight, the HP goes
-// down, the floor changes, the run is over, or an action fails.
+// down, the floor changes, the run is over, or an action fails; and
+// after an action that took a turn with an enemy next to the player.
 func (e *TextEnv) Act(actions []TextAction) TextResult {
 	g := e.Game
 	var r TextResult
@@ -149,6 +171,12 @@ func (e *TextEnv) Act(actions []TextAction) TextResult {
 		}
 		if why := e.interrupted(seen, hp, depth); why != "" {
 			r.Stopped = why
+			break
+		}
+		if next, _ := e.Danger(); next > 0 && g.Turn != turn {
+			// (A turn at a time with an enemy next to the player: the
+			// model planned six waits at 4 HP beside one.)
+			r.Stopped = "an enemy is next to you: a turn at a time"
 			break
 		}
 	}
@@ -320,6 +348,9 @@ func (e *TextEnv) Observe() string {
 		b.WriteString(l + "\n")
 	}
 	fmt.Fprintf(&b, "you are at (%d,%d) on the mini-map\n", g.Player.X, g.Player.Y)
+	if next, fall := e.Danger(); next > 0 {
+		fmt.Fprintf(&b, "DANGER: %d enemies next to you; if all of them hit at their most, your HP is 0 in %d turns\n", next, fall)
+	}
 	if g.Over != "" {
 		fmt.Fprintf(&b, "== the run is over: %s\n", g.Over)
 	}
