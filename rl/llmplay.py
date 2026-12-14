@@ -427,7 +427,9 @@ def main():
     ap.add_argument("--first", type=int, default=0, help="the index of the first run")
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--workers", type=int, default=4, help="runs played at once")
-    ap.add_argument("--model", default="claude-opus-5-5")
+    # (Sonnet: on gogo 10F it played as well as Opus at about 60% of the
+    # cost, Shougo 2026-12-14; rl/README.md.)
+    ap.add_argument("--model", default="claude-sonnet-5-5")
     ap.add_argument("--effort", default="low", choices=["low", "medium", "high", "xhigh", "max"])
     ap.add_argument("--danger-effort", default="high", choices=["low", "medium", "high", "xhigh", "max"],
                     help="the effort when the player is in danger (enemies next to it that could fell it soon)")

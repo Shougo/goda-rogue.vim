@@ -42,10 +42,13 @@ python3 rl/train.py --rlenv ./rlenv --algo maskable --steps 1000000 --out runs/m
 - `llmplay.py`: has a Claude model play over `cmd/llmenv` (the screen as
   text; its comment tells the protocol). Each request carries the rules
   (sections of doc/goda_rogue.txt, cached), the model's own notes, its last
-  turns and what it sees; it answers a thought, its notes and the actions
-  (several at once; llmenv stops them when an enemy comes, the HP goes down
-  or the floor changes). `--dry-run` prints the first turn and its tokens
-  and the cost per 1000 turns for each model (free). The costs stop at
+  turns and what it sees; it answers its notes and the actions (several at
+  once; llmenv stops them when an enemy comes, the HP goes down or the
+  floor changes). `--model` is Sonnet by default: on gogo 10F (seeds llm
+  0-2) it played as well as Opus (cleared 1 of 3, 9.3F on the mean; Opus 2
+  of 3, 7.3F) at about 60% of the cost (a clear $4.2 against $7.0).
+  `--dry-run` prints the first turn and its tokens and the cost per 1000
+  turns for each model (free). The costs stop at
   `--max-calls` / `--max-cost` per run and `--budget` for all. `--out` gets
   `<n>.jsonl` (each turn: what it saw and answered, tokens, cost),
   `<n>.replay` and `summary.jsonl` (deepest floor, how it ended). Run i of
