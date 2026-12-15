@@ -88,6 +88,7 @@
 床	1	50	yowariyoke	1
 床	1	50	haraheri	1
 床	1	50	taranagashi	1
+床	1	50	kanetare	1
 床	1	50	haraherazuu	1
 床	1	50	kaishinu	1
 床	1	50	mikiriu	1
@@ -268,6 +269,7 @@
 よろず	15	50	yowariyoke	3
 よろず	15	50	haraheri	3
 よろず	15	50	taranagashi	3
+よろず	15	50	kanetare	3
 よろず	15	50	haraherazuu	3
 よろず	15	50	kaishinu	3
 よろず	15	50	mikiriu	3
@@ -461,6 +463,7 @@
 腕輪	15	50	yowariyoke	5
 腕輪	15	50	haraheri	5
 腕輪	15	50	taranagashi	5
+腕輪	15	50	kanetare	5
 腕輪	15	50	haraherazuu	5
 腕輪	15	50	kaishinu	5
 腕輪	15	50	mikiriu	5

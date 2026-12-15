@@ -430,6 +430,10 @@ const (
 	// more often; the player lets one of its own fall now and then
 	// (leakChance).
 	EffectDrops Effect = "垂れ流し"
+	// EffectGoldLeak: the player lets its strength in % of its money
+	// fall at its feet now and then (leakChance), as a pile to pick up
+	// and throw.
+	EffectGoldLeak Effect = "金垂れ流し"
 	// EffectTrapper: the player sees every trap and never sets one off
 	// by walking; the monsters set them off.
 	EffectTrapper Effect = "罠使い"
@@ -594,7 +598,7 @@ const (
 // effects are the effects the items of each category can have.
 var effects = map[Category][]Effect{
 	CategoryBracelet: {EffectStrength, EffectRegen, EffectSenseEnemy, EffectSenseItem, EffectSenseStairs, EffectNoRust, EffectNoTheft, EffectNoSleep, EffectNoConfuse,
-		EffectNoCurse, EffectNoBlind, EffectNoSeal, EffectNoWeak, EffectHungry, EffectDrops, EffectTrapper, EffectSmallStomach, EffectCritTaken,
+		EffectNoCurse, EffectNoBlind, EffectNoSeal, EffectNoWeak, EffectHungry, EffectDrops, EffectGoldLeak, EffectTrapper, EffectSmallStomach, EffectCritTaken,
 		EffectCall, EffectLeap, EffectBlast, EffectClumsy, EffectBlastGuard, EffectWaterWalk,
 		EffectFloat, EffectWalls, EffectSureThrow, EffectCursePower, EffectUnknownPower,
 		EffectNoStarve, EffectPierce, EffectShooter, EffectHappy, EffectStealth, EffectBigStomach, EffectBargain},

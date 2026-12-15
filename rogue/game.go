@@ -1354,6 +1354,7 @@ func (g *Game) tick(rest bool) {
 		return
 	}
 	g.leak()
+	g.leakGold()
 	g.overboard()
 	g.inWalls()
 	if g.cursePower() > 0 {

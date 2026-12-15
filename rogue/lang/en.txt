@@ -297,6 +297,7 @@ HPが%dになった。	Your HP became %d.
 %sは倒れた。	%s fell.
 %sはレベル%dに上がった。	%s rose to level %d.
 %sを落としてしまった。	You dropped %s.
+%dG を落としてしまった。	You dropped %dG.
 何かが光った！	Something flashed!
 主はレベル%dに上がった。	You rose to level %d.
 %sが分裂した！	%s split!
@@ -576,6 +577,7 @@ HP が %d 回復する。HP が満タンなら最大 HP が上がる。	You reco
 攻撃力や防御力を下げられない。	Your attack and defense are not lowered.
 お腹が 2 倍速く減るが、攻撃で与えるダメージが %d%% 増える。	You get hungry twice as fast, but your attacks do %d%% more damage.
 倒した敵が道具を落とす確率が %d%% 上がるが、ときどき持ち物を足元に落とす。	Defeated enemies drop items %d%% more often, but you sometimes drop an item at your feet.
+ときどき所持金の %d%% を足元に落とす。拾えば投げられる。	Now and then, %d%% of your money falls at your feet: pick it up to throw it.
 敵の通常攻撃で受けるダメージが %d%% 減るが、最大満腹度が 25 下がる。	The normal attacks of enemies do %d%% less damage, but your max fullness goes down by 25.
 敵の攻撃が %d%% の確率で痛恨の一撃（1.5 倍）になる。	Enemy attacks are critical blows (x1.5) at %d%%.
 フロアの敵がすべて寄ってきて、敵の湧く速さも 2 倍になる。	All the monsters of the floor come to you, and they spawn twice as fast.

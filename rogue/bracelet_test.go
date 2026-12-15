@@ -117,6 +117,50 @@ func TestDropBracelet(t *testing.T) {
 	}
 }
 
+// TestGoldLeakBracelet: the player lets 10% of its money fall at its
+// feet now and then, as a pile that, picked up, is carried and thrown.
+func TestGoldLeakBracelet(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	g.Gold = 1000
+	g.leakGold()
+	if g.Gold != 1000 {
+		t.Error("without the bracelet")
+	}
+	wear(g, "kanetare")
+	fell := 0
+	for range 1000 {
+		before := g.Gold
+		g.leakGold()
+		if g.Gold < before {
+			if fell == 0 && before-g.Gold != 100 {
+				t.Errorf("first leak %dG of 1000G", before-g.Gold)
+			}
+			fell++
+		}
+		if fell == 10 {
+			break
+		}
+	}
+	if fell < 10 {
+		t.Errorf("fell %d times in 1000 turns", fell)
+	}
+	total := g.Gold
+	for _, it := range g.Items {
+		if it.Def.Category == CategoryMoney {
+			total += it.Amount
+		}
+	}
+	if total != 1000 {
+		t.Errorf("purse and piles %dG, not 1000G", total)
+	}
+	g.Gold = 0
+	n := len(g.Items)
+	g.leakGold()
+	if len(g.Items) != n {
+		t.Error("a pile out of an empty purse")
+	}
+}
+
 // TestSealBracelets: a bracelet of a seal has its ability at the
 // strength the items are born with.
 func TestSealBracelets(t *testing.T) {

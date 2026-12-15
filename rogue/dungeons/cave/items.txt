@@ -22,8 +22,11 @@
 #     大食い  makes hungry twice as fast, and the blows of the player
 #               do 強さ % more
 #     垂れ流し  the monsters killed drop an item 強さ % more often; a
-#               turn in ten, an item carried (not equipped) falls at the
+#               turn in twenty, an item carried (not equipped) falls at the
 #               player's feet
+#     金垂れ流し  a turn in twenty (as 垂れ流し), 強さ % of the money of
+#               the player falls at its feet: walked on, it goes back
+#               to the purse; picked up, it is carried, to throw
 #     罠使い      shows every trap of the floor; the player never sets one
 #               off by walking (stepping on one on purpose does), and
 #               the monsters do: a pit takes one away, a mine halves its
@@ -301,6 +304,7 @@ kuchifuujiyoke	腕	口封じよけの腕輪	腕輪	0	口封じよけ	10	-	-	0	16
 yowariyoke	腕	弱りよけの腕輪	腕輪	0	弱りよけ	10	-	-	0	1600
 haraheri	腕	大食いの腕輪	腕輪	20	大食い	14	-	-	0	1100
 taranagashi	腕	垂れ流しの腕輪	腕輪	100	垂れ流し	14	-	-	0	700
+kanetare	腕	金垂れ流しの腕輪	腕輪	10	金垂れ流し	14	-	-	0	2000
 haraherazuu	腕	節食の腕輪	腕輪	0	-	14	-	腹	0	1100
 kaishinu	腕	会心の腕輪	腕輪	0	-	21	-	会	0	2100
 mikiriu	腕	見切りの腕輪	腕輪	0	-	21	-	避	0	2100
