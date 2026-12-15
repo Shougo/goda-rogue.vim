@@ -115,7 +115,8 @@ func TestBotDecisionPot(t *testing.T) {
 // goes; a blow at nothing on the floor is a turn waited, one at a monster
 // or a wall a blow; a step onto a trap found, or 踏む, is on a trap.
 func TestCompareKinds(t *testing.T) {
-	g, r := roomGame(t, 5, 5)
+	// (Rock above the corner: a wall to swing at.)
+	g, r := roomGameWhere(t, 5, 5, func(g *Game) bool { return g.Level.At(g.Player.Add(Point{0, -1})) == TileRock })
 	enemy := []Point{{r.X + 4, r.Y}}
 	from := g.Player
 	for to, want := range map[Point]string{

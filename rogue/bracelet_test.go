@@ -739,20 +739,21 @@ func TestCrackBy(t *testing.T) {
 		t.Fatal("not broken past the stages")
 	}
 
-	// Two worn: either may crack.
+	// Two worn: either may crack. (Mended after each crack, so neither
+	// breaks however the dice fall.)
 	one, two := carry(g, "kehai", 0), carry(g, "kaidan", 0)
 	one.Equipped, two.Equipped = true, true
+	crackedOne, crackedTwo := false, false
 	for range 40 {
 		g.afflictBy(near, crack)
-		if one.Cracks > 0 && two.Cracks > 0 {
+		crackedOne, crackedTwo = crackedOne || one.Cracks > 0, crackedTwo || two.Cracks > 0
+		one.Cracks, two.Cracks = 0, 0
+		if crackedOne && crackedTwo {
 			break
 		}
-		if !slices.Contains(g.Inventory, one) || !slices.Contains(g.Inventory, two) {
-			t.Fatal("broken before the other cracked")
-		}
 	}
-	if one.Cracks == 0 || two.Cracks == 0 {
-		t.Errorf("not at random: cracks %d and %d", one.Cracks, two.Cracks)
+	if !crackedOne || !crackedTwo {
+		t.Errorf("not at random: cracked %v and %v", crackedOne, crackedTwo)
 	}
 
 	// Rank 3 reaches 3 tiles it sees, not 4.

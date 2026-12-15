@@ -77,7 +77,8 @@ func TestTextEnvReplay(t *testing.T) {
 func TestTextEnvTravel(t *testing.T) {
 	e := NewTextEnv(rlCourse(t), "travel")
 	g := e.Game
-	g.Monsters = nil
+	// (No monster nor hidden trap in the way.)
+	g.Monsters, g.Traps = nil, nil
 	to := g.Player
 	for x := g.Player.X + 1; g.Level.At(Point{x, g.Player.Y}).Walkable() && g.IsSeen(Point{x, g.Player.Y}); x++ {
 		to = Point{x, g.Player.Y}
@@ -213,6 +214,8 @@ func TestTextEnvMemo(t *testing.T) {
 	if want := e.Game.Dungeon.Rules.HungerTurns * e.Game.Fullness; full < want-e.Game.Dungeon.Rules.HungerTurns || full > want {
 		t.Errorf("fullness lasts %d turns, want about %d", full, want)
 	}
+	// (No monster to stop the waits.)
+	e.Game.Monsters = nil
 	e.Act([]TextAction{{Action: "wait"}, {Action: "wait"}, {Action: "wait"}})
 	obs := e.Observe()
 	if !strings.Contains(obs, "memo: 3 turns on this floor, 3 of them resting") {

@@ -75,9 +75,10 @@
 # The places worth exploring (an island, a pillar or a sparkling wall, a
 # shop) hold rare items more often (Shougo 2026-12-15: exploring pays):
 # the weights of the items of a kind there are raised to 宝のならし
-# percent (100: as elsewhere; 0: all of a kind alike), and a weapon or a
+# percent (100: as elsewhere; 0: all of a kind alike, Shougo 2026-12-15:
+# rare ones as often as the others there), and a weapon or a
 # shield there is a relic 宝の神器 times as often (optional: 100 and 1).
-宝のならし	50
+宝のならし	0
 宝の神器	3
 # How rarely a scroll of identification, of おはらい or of upgrade does
 # more: one in so many (always when blessed). Lucky, the first identifies
