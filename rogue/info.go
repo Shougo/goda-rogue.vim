@@ -48,7 +48,7 @@ var effectTexts = map[Effect]string{
 	EffectNoWeak:         phrase("攻撃力や防御力を下げられない。"),
 	EffectHungry:         phrase("お腹が 2 倍速く減るが、攻撃で与えるダメージが %d%% 増える。"),
 	EffectDrops:          phrase("倒した敵が道具を落とす確率が %d%% 上がるが、ときどき持ち物を足元に落とす。"),
-	EffectGoldLeak:       phrase("ときどき所持金の %d%% を足元に落とす。拾えば投げられる。"),
+	EffectGoldLeak:       phrase("ときどき所持金の %d%% 以上（床に落ちているお金の最大額まで）を足元に落とす。拾えば投げられる。"),
 	EffectSmallStomach:   phrase("敵の通常攻撃で受けるダメージが %d%% 減るが、最大満腹度が 25 下がる。"),
 	EffectCritTaken:      phrase("敵の攻撃が %d%% の確率で痛恨の一撃（1.5 倍）になる。"),
 	EffectCall:           phrase("フロアの敵がすべて寄ってきて、敵の湧く速さも 2 倍になる。"),

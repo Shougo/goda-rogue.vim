@@ -19,7 +19,9 @@ func TestDrive(t *testing.T) {
 	t.Cleanup(p.stop)
 	path := filepath.Join(dir, "last.replay")
 	size := map[string]any{"width": 80, "height": 24}
-	request(t, p, "start", map[string]any{"dungeon": "cave", "seed": "drive2", "replay": path}, size)
+	// (On drive2, from 2026-12-16, a rat and a thief next to the player
+	// killed it in the first steps of the bot.)
+	request(t, p, "start", map[string]any{"dungeon": "cave", "seed": "drive3", "replay": path}, size)
 	for range 3 {
 		request(t, p, "do", "wait", []any{}, size)
 	}

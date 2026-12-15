@@ -935,15 +935,19 @@ func (g *Game) leak() {
 }
 
 // leakGold is the player, wearing a bracelet of gold drops (金垂れ流し),
-// letting the strength of the bracelet in % of its money fall at its
-// feet now and then (leakChance), as a pile: walked on, it goes back to
-// the purse; picked up, it is carried, to throw (Shougo 2026-12-16).
+// letting some of its money fall at its feet now and then (leakChance),
+// as a pile: at random between the strength of the bracelet in % of the
+// money and the most of a pile on the floor (goldPile; Shougo
+// 2026-12-16), no more than the money. Walked on, it goes back to the
+// purse; picked up, it is carried, to throw.
 func (g *Game) leakGold() {
 	b := g.bracelet(EffectGoldLeak)
 	if b == nil || g.Gold == 0 || g.scented(EffectIncenseWatch) || g.rng.IntN(100) >= leakChance {
 		return
 	}
-	it := g.money(min(max(g.Gold*b.Def.Strength/100, 1), g.Gold))
+	_, most := goldPile(g.Depth)
+	least := min(max(g.Gold*b.Def.Strength/100, 1), most)
+	it := g.money(min(between(g.rng, least, most), g.Gold))
 	if it == nil {
 		return
 	}

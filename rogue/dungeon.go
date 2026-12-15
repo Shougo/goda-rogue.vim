@@ -430,9 +430,10 @@ const (
 	// more often; the player lets one of its own fall now and then
 	// (leakChance).
 	EffectDrops Effect = "垂れ流し"
-	// EffectGoldLeak: the player lets its strength in % of its money
-	// fall at its feet now and then (leakChance), as a pile to pick up
-	// and throw.
+	// EffectGoldLeak: the player lets some of its money fall at its
+	// feet now and then (leakChance), as a pile to pick up and throw:
+	// from its strength in % of the money to the most of a pile on the
+	// floor (goldPile).
 	EffectGoldLeak Effect = "金垂れ流し"
 	// EffectTrapper: the player sees every trap and never sets one off
 	// by walking; the monsters set them off.

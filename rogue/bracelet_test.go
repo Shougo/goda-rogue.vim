@@ -117,8 +117,9 @@ func TestDropBracelet(t *testing.T) {
 	}
 }
 
-// TestGoldLeakBracelet: the player lets 10% of its money fall at its
-// feet now and then, as a pile that, picked up, is carried and thrown.
+// TestGoldLeakBracelet: the player lets some of its money fall at its
+// feet now and then, from 10% of it to the most of a pile on the floor,
+// as a pile that, picked up, is carried and thrown.
 func TestGoldLeakBracelet(t *testing.T) {
 	g, _ := roomGame(t, 6, 3)
 	g.Gold = 1000
@@ -127,36 +128,28 @@ func TestGoldLeakBracelet(t *testing.T) {
 		t.Error("without the bracelet")
 	}
 	wear(g, "kanetare")
-	fell := 0
-	for range 1000 {
-		before := g.Gold
-		g.leakGold()
-		if g.Gold < before {
-			if fell == 0 && before-g.Gold != 100 {
-				t.Errorf("first leak %dG of 1000G", before-g.Gold)
+	_, most := goldPile(g.Depth)
+	for _, purse := range []int{1000, 100 * most, most / 2} {
+		least := min(purse/10, most)
+		lo, hi := most, 0
+		for range 200 {
+			g.Items, g.Gold = nil, purse
+			for g.Gold == purse {
+				g.leakGold()
 			}
-			fell++
+			n := purse - g.Gold
+			lo, hi = min(lo, n), max(hi, n)
+			if it, ok := g.ItemAt(g.Player); !ok || it.Def.Category != CategoryMoney || it.Amount != n {
+				t.Fatalf("purse %dG: no pile of %dG at the feet", purse, n)
+			}
 		}
-		if fell == 10 {
-			break
-		}
-	}
-	if fell < 10 {
-		t.Errorf("fell %d times in 1000 turns", fell)
-	}
-	total := g.Gold
-	for _, it := range g.Items {
-		if it.Def.Category == CategoryMoney {
-			total += it.Amount
+		if lo < least || hi > min(most, purse) || lo == hi && least < min(most, purse) {
+			t.Errorf("purse %dG: piles %d-%dG, want %d-%dG", purse, lo, hi, least, min(most, purse))
 		}
 	}
-	if total != 1000 {
-		t.Errorf("purse and piles %dG, not 1000G", total)
-	}
-	g.Gold = 0
-	n := len(g.Items)
+	g.Items, g.Gold = nil, 0
 	g.leakGold()
-	if len(g.Items) != n {
+	if len(g.Items) != 0 {
 		t.Error("a pile out of an empty purse")
 	}
 }

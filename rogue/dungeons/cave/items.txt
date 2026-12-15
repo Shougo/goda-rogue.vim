@@ -24,9 +24,10 @@
 #     垂れ流し  the monsters killed drop an item 強さ % more often; a
 #               turn in twenty, an item carried (not equipped) falls at the
 #               player's feet
-#     金垂れ流し  a turn in twenty (as 垂れ流し), 強さ % of the money of
-#               the player falls at its feet: walked on, it goes back
-#               to the purse; picked up, it is carried, to throw
+#     金垂れ流し  a turn in twenty (as 垂れ流し), some money of the player
+#               falls at its feet: at random from 強さ % of it to the
+#               most of a pile on the floor; walked on, it goes back to
+#               the purse; picked up, it is carried, to throw
 #     罠使い      shows every trap of the floor; the player never sets one
 #               off by walking (stepping on one on purpose does), and
 #               the monsters do: a pit takes one away, a mine halves its

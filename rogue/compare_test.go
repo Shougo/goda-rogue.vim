@@ -14,9 +14,12 @@ import (
 func TestCompareBot(t *testing.T) {
 	d := cave()
 	// The floors change with the data: the first seed whose reckless
-	// bot went down where the careful one would not have.
+	// bot went down where the careful one would not have, and did no
+	// chore (the comparison asks the bot without them: a pot tried with
+	// an arrow made a difference with itself, from 2026-12-16).
 	var path, seed string
 	var rp *Replay
+	var self *Comparison
 	for i := 0; ; i++ {
 		if i == 10 {
 			t.Fatal("no seed where the bots differ")
@@ -28,14 +31,15 @@ func TestCompareBot(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if slices.ContainsFunc(c.Diffs, func(df Difference) bool { return df.Player.Kind == "階段を降りる" }) {
+		if !slices.ContainsFunc(c.Diffs, func(df Difference) bool { return df.Player.Kind == "階段を降りる" }) {
+			continue
+		}
+		if self, err = CompareBot(rp, d, BotReckless); err != nil {
+			t.Fatal(err)
+		}
+		if len(self.Chores) == 0 {
 			break
 		}
-	}
-
-	self, err := CompareBot(rp, d, BotReckless)
-	if err != nil {
-		t.Fatal(err)
 	}
 	n := self.Decisions
 	if n < 50 || len(self.Diffs) != 0 || len(self.Chores) != 0 {
