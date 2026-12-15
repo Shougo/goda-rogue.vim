@@ -2023,9 +2023,11 @@ func TestProbePotCheap(t *testing.T) {
 	sword := carry(g, "katana", 0)
 	sword.Equipped = true
 	b := NewBot(BotCareful, 1)
-	// Money two tiles off: a dash onto it.
+	// Money two tiles off: a dash onto it. (A pile carried already, to
+	// throw: not one to pick up, wantsPile.)
 	money := &Item{Def: g.Dungeon.moneyDef(), Pos: g.Player.Add(Point{2, 0}), Amount: 50}
 	money.Glyph = money.Def.Glyph
+	g.Inventory = append(g.Inventory, &Item{Def: money.Def, Glyph: money.Glyph, Amount: 10})
 	g.Items = append(g.Items, money)
 	g.Player = g.Player.Add(Point{1, 0})
 	b0 := NewBot(BotCareful, 1)

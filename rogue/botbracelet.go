@@ -182,8 +182,8 @@ func (b *Bot) kindWorth(g *Game, def *ItemDef) int {
 		}
 		return worthNone
 	case EffectGoldLeak:
-		// The bot does not throw money: it only loses some.
-		return worthNone
+		// Piles of money to throw (botmoney.go), as the floors have.
+		return worthLow
 	case EffectClumsy:
 		// Only with a trap found near, and something to throw at an
 		// enemy on it (clumsyThrow).

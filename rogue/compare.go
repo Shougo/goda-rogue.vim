@@ -75,7 +75,7 @@ type Comparison struct {
 // without them, and counts them apart.
 var choreRules = map[string]bool{
 	"強化する": true, "装備する": true, "合成する": true, "壺を使う": true, "壺を試す": true,
-	"お金を財布に入れる": true, "識別する": true, "店で値段を見る": true, "あかりを使う": true,
+	"投げるお金を拾う": true, "お金を財布に入れる": true, "識別する": true, "店で値段を見る": true, "あかりを使う": true,
 	"壺にしまう": true, "保存の壺に食料を入れる": true, "保存の壺から出す": true,
 	"不要品を置く": true, "入れ替える": true,
 }

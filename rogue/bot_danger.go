@@ -995,6 +995,11 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 			answers = append(answers, b.staffAnswers(g, ms, it, kinds[0], cost)...)
 		}
 		return answers
+	case CategoryMoney:
+		// At the enemy next to it it helps most to hurt (botmoney.go).
+		if target, chance := b.best(throwAt(near), func(m *Monster) float64 { return moneyThrowDeath(g, ms, m, it) }); target != nil {
+			return []botAnswer{{cost, chance, it, commandThrow, target, nil, false, ""}}
+		}
 	case CategoryBracelet:
 		if len(kinds) == 1 && (kinds[0].Effect == EffectLeap || kinds[0].Effect == EffectBlast) {
 			return b.leapAnswers(g, ms, it, kinds[0])
@@ -1404,7 +1409,10 @@ const unknownCharges = 3
 // left at the bottom is worth nothing).
 func (b *Bot) itemCost(g *Game, it *Item, kinds []*ItemDef) float64 {
 	cost := b.meanPrice(g, kinds)
-	if it.Def.Category == CategoryStaff {
+	if it.Def.Category == CategoryMoney {
+		// Its amount (no price: what it is worth).
+		cost = float64(it.Amount)
+	} else if it.Def.Category == CategoryStaff {
 		charges := unknownCharges
 		if it.Known {
 			charges = it.Charges
