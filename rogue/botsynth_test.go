@@ -221,3 +221,19 @@ func TestSynthFinish(t *testing.T) {
 		t.Errorf("holdStaff %v", staff)
 	}
 }
+
+// TestThrowLineBlocked: a monster between the player and the one it
+// throws at takes the throw: no line then (a bot fed a 混ぜ虫 across a
+// shop and hit the shopkeeper in between, 2026-12-16).
+func TestThrowLineBlocked(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X, r.Y + 1}
+	m := place(g, kind("nezumi1"), Point{r.X + 3, r.Y + 1})
+	if d, ok := throwLine(g, m.Pos); !ok || d != (Point{1, 0}) {
+		t.Fatalf("no line to it: %v %v", d, ok)
+	}
+	place(g, kind("nezumi1"), Point{r.X + 2, r.Y + 1})
+	if _, ok := throwLine(g, m.Pos); ok {
+		t.Error("a line through another monster")
+	}
+}

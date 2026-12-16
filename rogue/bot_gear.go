@@ -353,11 +353,12 @@ const buyRoom = 2
 // it would pick up on the floor, as wanted), that it can pay for with its
 // gold, the goods it carries too; onto them at the last step (not a dash:
 // picked up). Not in danger (dangerous), the shopkeepers angry, a
-// bracelet of 爆発 on (keepersNear), the mouth sealed (no paying), nor
-// less than buyRoom places left.
+// bracelet of 爆発 on (keepersNear), the mouth sealed (no paying), nothing
+// to be picked up on the floor (手ぶら: a bot stepped on and off the
+// goods 434 times, 2026-12-16), nor less than buyRoom places left.
 // The gold has no other use to the bots (but to be stolen).
 func (b *Bot) buy(g *Game) (string, []string) {
-	if g.Shop == nil || !g.keepersCalm() || b.dangerous(g, b.threats(g)) || b.blasting(g) || g.Sealed ||
+	if g.Shop == nil || !g.keepersCalm() || b.dangerous(g, b.threats(g)) || b.blasting(g) || g.Sealed || g.NoPickup ||
 		len(g.Inventory) >= g.Dungeon.Rules.Capacity-buyRoom {
 		return "", nil
 	}

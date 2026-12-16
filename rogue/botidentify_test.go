@@ -480,3 +480,35 @@ func TestBotMakesWayForKeeper(t *testing.T) {
 	}
 	b.deciding = false
 }
+
+// TestBotBuysNoPickup: on a floor of 手ぶら (nothing picked up) the bot
+// does not walk onto the goods to buy (one stepped on and off them 434
+// times, 2026-12-16).
+func TestBotBuysNoPickup(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	g.Gold = 100000
+	g.HP, g.MaxHP = 999, 999
+	r := g.shopRoom()
+	for y := r.Y; y < r.Y+r.H && !g.inShop(g.Player); y++ {
+		for x := r.X; x < r.X+r.W; x++ {
+			if p := (Point{x, y}); g.inShop(p) && g.MonsterAt(p) == nil && !keepersSpot(g, p) {
+				if _, ok := g.ItemAt(p); ok {
+					continue
+				}
+				g.Player = p
+				break
+			}
+		}
+	}
+	b := NewBot(BotCareful, 1)
+	if a, _ := b.buy(g); a == "" {
+		t.Fatal("does not buy at all")
+	}
+	g.NoPickup = true
+	if a, args := b.buy(g); a != "" {
+		t.Errorf("buys with nothing to pick up: %s %v", a, args)
+	}
+}

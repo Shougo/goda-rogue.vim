@@ -589,13 +589,6 @@ func synthTarget(g *Game) *Monster {
 			}
 		}
 	}
-	if m == nil {
-		return nil
-	}
-	// Something in the way first.
-	if d, _ := throwLine(g, m.Pos); g.MonsterAt(g.Player.Add(d)) != nil && g.MonsterAt(g.Player.Add(d)) != m {
-		return nil
-	}
 	return m
 }
 
@@ -634,11 +627,21 @@ func synthFeed(g *Game, base *Item, worn bool) *Item {
 
 // throwLine is the direction from the player to p, if what it throws
 // that way flies to p: on one of its lines within throwRange, next to it
-// too.
+// too, with no monster on the way (it would hit that one: a bot fed a
+// 混ぜ虫 across a shop, hit the shopkeeper in between and angered it,
+// 2026-12-16).
 func throwLine(g *Game, p Point) (Point, bool) {
 	if v := p.Sub(g.Player); chebyshev(p, g.Player) == 1 {
 		return v, g.clearFrom(g.Player, v)
 	}
 	d, _, ok := g.lineTo(g.Player, p, throwRange)
-	return d, ok
+	if !ok {
+		return d, false
+	}
+	for q := g.Player.Add(d); q != p; q = q.Add(d) {
+		if g.MonsterAt(q) != nil {
+			return d, false
+		}
+	}
+	return d, true
 }
