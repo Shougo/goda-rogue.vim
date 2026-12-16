@@ -79,6 +79,22 @@ func TestBotThrowsMoney(t *testing.T) {
 	}
 }
 
+// TestBotMoneyNoJunk: a pile of money carried, no arrows nor an item of
+// no use, at a monster of synthesis that sucks the gear in: nothing to
+// fill it with (it threw nil: a panic in far 50F, 2026-12-16).
+func TestBotMoneyNoJunk(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	b := NewBot(BotCareful, 1)
+	def := g.Dungeon.moneyDef()
+	g.Inventory = append(g.Inventory, &Item{Def: def, Glyph: def.Glyph, Amount: 10})
+	m := place(g, kind("gou3"), Point{r.X + 3, r.Y + 3})
+	m.Dozing = false
+	g.Facing = "downright"
+	if a, _ := b.shoot(g); a != "" {
+		t.Fatalf("%s %+v", a, b.plan)
+	}
+}
+
 // TestBotPicksPile: the bot carries one pile of money to throw, picked
 // up; another goes in the purse.
 func TestBotPicksPile(t *testing.T) {

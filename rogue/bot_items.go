@@ -25,13 +25,11 @@ func (b *Bot) shoot(g *Game) (string, []string) {
 	}
 	pile := carried(g, func(it *Item) bool { return it.Def.Category == CategoryMoney })
 	var junk *Item
-	if arrows == nil && pile == nil {
-		if !b.FillSuckers {
-			return "", nil
-		}
-		if junk = junkToThrow(g); junk == nil {
-			return "", nil
-		}
+	if arrows == nil && b.FillSuckers {
+		junk = junkToThrow(g)
+	}
+	if arrows == nil && junk == nil && pile == nil {
+		return "", nil
 	}
 	count := 0
 	if arrows != nil {
@@ -40,7 +38,9 @@ func (b *Bot) shoot(g *Game) (string, []string) {
 	for _, m := range g.visibleEnemies() {
 		d := m.Pos.Sub(g.Player)
 		n := max(abs(d.X), abs(d.Y))
-		fill := b.FillSuckers && sucker(m) && !m.Dozing
+		// (With no arrows, the item of no use: none, a pile of money
+		// carried, it fills nothing.)
+		fill := b.FillSuckers && sucker(m) && !m.Dozing && (arrows != nil || junk != nil)
 		money := pile != nil && !fill && !sendsBack(m, reflectAll) && m.room() == 0 &&
 			(n >= 2 && b.wantsToShoot(g, m, count) || n == 1 && b.moneyAtNext(g, m, pile))
 		if !money && (!fill && (arrows == nil || !b.wantsToShoot(g, m, count) || m.room() > 0) || sendsBack(m, reflectArrows)) {
