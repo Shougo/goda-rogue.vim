@@ -1,8 +1,9 @@
 package rogue
 
 // The bot and money thrown (お金投げ): it carries a pile of money, picked
-// up instead of put in the purse, and throws it at an enemy next to it
-// in a danger (Shougo 2026-12-16).
+// up instead of put in the purse, and throws it as an arrow it would
+// shoot, before its arrows, and at an enemy next to it that a hit kills
+// (shoot; Shougo 2026-12-16).
 
 // moneyPiles is how many piles of money the bots carry to throw: one,
 // for a slot of the inventory.
@@ -37,14 +38,9 @@ func moneyDamage(g *Game, it *Item) int {
 	return max(it.Amount/g.Dungeon.Rules.GoldThrow, 1)
 }
 
-// moneyThrowDeath is the chance after throwing the money it at m next to
-// the player: if it hits, its damage, whatever the defense of m.
-func moneyThrowDeath(g *Game, ms []*Monster, m *Monster, it *Item) float64 {
-	miss := fightDeath(g, ms, g.HP, 1)
-	if m.room() > 0 {
-		// (One of synthesis swallows it.)
-		return miss
-	}
-	hit := throwHit(g)
-	return hit*fightDeath(g, hurt(ms, m, moneyDamage(g, it)), g.HP, 1) + (1-hit)*miss
+// moneyAtNext says whether the bot throws the money it at m next to the
+// player: a hit kills it, and a miss leaves no danger (Shougo
+// 2026-12-16; a danger is answered otherwise).
+func (b *Bot) moneyAtNext(g *Game, m *Monster, it *Item) bool {
+	return moneyDamage(g, it) >= m.HP && fightDeath(g, b.threats(g), g.HP, 1) < b.risk()
 }

@@ -1,23 +1,55 @@
 package rogue
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
-// TestBotThrowsMoney: in a danger, the bot throws the pile of money it
-// carries at the enemy next to it, its damage enough to kill it.
+// TestBotThrowsMoney: the bot throws the pile of money it carries where
+// it would shoot an arrow, before the arrows; at an enemy next to it only
+// when a hit kills it and a miss is no danger.
 func TestBotThrowsMoney(t *testing.T) {
-	g, r := roomGame(t, 6, 3)
-	g.Player = Point{r.X + 1, r.Y + 1}
-	m := place(g, kind("kuma1"), Point{r.X + 2, r.Y + 1})
-	g.MaxHP, g.HP = 60, 8
-	money := &Item{Def: g.Dungeon.moneyDef(), Amount: 10 * g.Dungeon.Rules.GoldThrow * m.HP}
-	money.Glyph = money.Def.Glyph
-	g.Inventory = append(g.Inventory, money)
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X, r.Y + 1}
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	m := place(g, kind("kuma1"), Point{r.X + 4, r.Y + 1})
+	m.Dozing = false
+	arrows := carry(g, "kiya", 0)
+	arrows.Count = 20
+	arrows.Equipped = true
 	g.Facing = "right"
 	b := NewBot(BotCareful, 1)
 	b.LookAhead = false
-	a, _ := b.Next(g)
-	if b.rule != "危険に答える" || a != "inventory" || len(b.plan) != 2 || b.plan[0].item != money || b.plan[1].label != commandThrow {
-		t.Fatalf("%s [%s] %+v", a, b.rule, b.plan)
+	if a, _ := b.shoot(g); a != "shoot" {
+		t.Fatalf("no arrow shot: %s", a)
+	}
+	def := g.Dungeon.moneyDef()
+	pile := &Item{Def: def, Glyph: def.Glyph, Amount: 30}
+	g.Inventory = append(g.Inventory, pile)
+	if a, _ := b.shoot(g); a != "inventory" || b.plan[0].item != pile || b.plan[1].label != commandThrow {
+		t.Fatalf("money not thrown before the arrows: %s %+v", a, b.plan)
+	}
+	// Next to it, strong enough to stand a miss: a pile that does not
+	// kill it is not thrown.
+	b.plan = nil
+	g.MaxHP, g.HP = 200, 200
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it == arrows })
+	m.Pos = Point{r.X + 1, r.Y + 1}
+	pile.Amount = g.Dungeon.Rules.GoldThrow * (m.HP - 1)
+	if a, _ := b.shoot(g); a != "" {
+		t.Fatalf("thrown, not killing it: %s %+v", a, b.plan)
+	}
+	pile.Amount = g.Dungeon.Rules.GoldThrow * m.HP
+	if a, _ := b.shoot(g); a != "inventory" || b.plan[0].item != pile {
+		t.Fatalf("not thrown, killing it: %s %+v (HP %d, death %v, risk %v)", a, b.plan, g.HP, fightDeath(g, b.threats(g), g.HP, 1), b.risk())
+	}
+	// A miss would be a danger: not thrown.
+	b.plan = nil
+	g.HP = 4
+	if a, _ := b.shoot(g); a != "" {
+		t.Fatalf("thrown with a miss a danger: %s %+v", a, b.plan)
 	}
 }
 

@@ -9,7 +9,10 @@ import (
 )
 
 // shoot shoots arrows at an enemy in a line from the player, not next to
-// it, within an arrow's range, nothing in between. A monster of synthesis
+// it, within an arrow's range, nothing in between; a pile of money
+// carried it throws first, instead of an arrow (Shougo 2026-12-16), and
+// at an enemy next to it too when a hit kills it and a miss is no
+// danger (moneyAtNext). A monster of synthesis
 // that sucks the gear in (sucker), with room left, it fills first with
 // arrows, or with an item of no use without them (FillSuckers): full, it
 // takes nothing (the bots lost the weapon worn to a 混ぜ主 143 times in
@@ -20,8 +23,9 @@ func (b *Bot) shoot(g *Game) (string, []string) {
 		// (Not paid for: they cannot be shot.)
 		arrows = nil
 	}
+	pile := carried(g, func(it *Item) bool { return it.Def.Category == CategoryMoney })
 	var junk *Item
-	if arrows == nil {
+	if arrows == nil && pile == nil {
 		if !b.FillSuckers {
 			return "", nil
 		}
@@ -29,16 +33,22 @@ func (b *Bot) shoot(g *Game) (string, []string) {
 			return "", nil
 		}
 	}
+	count := 0
+	if arrows != nil {
+		count = arrows.Count
+	}
 	for _, m := range g.visibleEnemies() {
+		d := m.Pos.Sub(g.Player)
+		n := max(abs(d.X), abs(d.Y))
 		fill := b.FillSuckers && sucker(m) && !m.Dozing
-		if !fill && (arrows == nil || !b.wantsToShoot(g, m, arrows.Count) || m.room() > 0) || sendsBack(m, reflectArrows) {
+		money := pile != nil && !fill && !sendsBack(m, reflectAll) && m.room() == 0 &&
+			(n >= 2 && b.wantsToShoot(g, m, count) || n == 1 && b.moneyAtNext(g, m, pile))
+		if !money && (!fill && (arrows == nil || !b.wantsToShoot(g, m, count) || m.room() > 0) || sendsBack(m, reflectArrows)) {
 			// (One of synthesis swallows the arrow; a mirror sends it
 			// back.)
 			continue
 		}
-		d := m.Pos.Sub(g.Player)
-		n := max(abs(d.X), abs(d.Y))
-		if n < 2 && !fill || n > throwRange || (d.X != 0 && d.Y != 0 && abs(d.X) != abs(d.Y)) {
+		if n < 2 && !fill && !money || n > throwRange || (d.X != 0 && d.Y != 0 && abs(d.X) != abs(d.Y)) {
 			continue
 		}
 		step := Point{sign(d.X), sign(d.Y)}
@@ -73,7 +83,10 @@ func (b *Bot) shoot(g *Game) (string, []string) {
 			b.shots, b.shotsOn = map[*Monster]int{}, g.Level
 		}
 		b.shots[m]++
-		if arrows == nil {
+		switch {
+		case money:
+			return b.use(pile, commandThrow)
+		case arrows == nil:
 			return b.use(junk, commandThrow)
 		}
 		return "shoot", nil
