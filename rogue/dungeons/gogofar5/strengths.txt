@@ -6,5 +6,14 @@
 # easy first floors. 1.0 times: 23% cleared, 14% fallen on 1-6F; 1.1
 # times 17.5% (seeds a, b, c, 200 runs each, 2026-12-09; the aim is
 # about 20%).
+# The monsters of rank 3 and 4 1.2 times in HP and attack (2026-12-17:
+# with the bots grown, 44% cleared, 400 runs, seeds rl to rl4); the
+# first floors, of rank 1 and 2, stay as they were: 20.5% cleared, the
+# deaths on 1-8F as before (63 against 53). Measured against
+# attack alone 1.25 times (31%), rank 2 1.2 times (36%, more deaths on
+# 1-8F) and the healing items and staffs as many as in ゴーゴー果て
+# (46%).
 対象	HP	攻撃	防御
 ランク2	1	1	-
+ランク3	6/5	6/5	-
+ランク4	6/5	6/5	-

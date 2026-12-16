@@ -1220,8 +1220,9 @@ The built-in dungeons:
 		on "gogofar": 果て's 99 floors in 20 (縮尺 5), with
 		ゴーゴー果て's rules, and its course of 20F; its weights
 		are ゴーゴー果て's, with the healing items and the staffs
-		half as many again, and its monsters of rank 2 as
-		strong as in 果て (not 1.5 times).
+		half as many again, its monsters of rank 2 as
+		strong as in 果て (not 1.5 times), and those of
+		rank 3 and 4 1.2 times in HP and attack.
 
 	header.txt		The name (名前), the description (説明) and
 				the number of floors (階数): key<TAB>value.
