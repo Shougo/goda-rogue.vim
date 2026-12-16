@@ -7,25 +7,48 @@ import (
 	"go.ymotongpoo.com/pbt"
 )
 
-// A run played by any sequence of the player's actions keeps the player
-// on the floor (inside the map, never on rock) and its HP between 0 and
-// its maximum (Shougo 2026-12-16: a first property-based test, with pbt;
+// A run played by any sequence of the player's actions, from any floor,
+// keeps the player on the floor (inside the map, never on rock) and its HP
+// between 0 and its maximum (Shougo 2026-12-16: a first property-based test, with pbt;
 // the library is before 1.0, so it stays in the tests).
 func TestPBTPlayerStaysInBounds(t *testing.T) {
 	dungeons := map[string]*Dungeon{}
+	floors := map[string][]int{}
 	for _, id := range []string{"cave", "far", "gogo"} {
 		d, err := LoadBuiltin(id)
 		if err != nil {
 			t.Fatal(err)
 		}
 		dungeons[id] = d
+		for n := range d.Floors {
+			floors[id] = append(floors[id], n+1)
+		}
 	}
 	ids := []string{"cave", "far", "gogo"}
 
 	pbt.Check(t, func(pt *pbt.T) {
 		id := pbt.SampledFrom(ids).Draw(pt, "dungeon")
 		seed := fmt.Sprint(pbt.IntRange(0, 1_000_000).Draw(pt, "seed"))
-		g := NewGame(dungeons[id], seed)
+		d := dungeons[id]
+		g := NewGame(d, seed)
+		g.DebugMode = true
+		// The run starts on a floor of the dungeon, half of them with the
+		// player invincible (Shougo 2026-12-16: random actions die on the
+		// first floors, and never reach the deep ones).
+		// (SampledFrom draws the floors evenly; IntRange keeps to the
+		// first ones.)
+		floor := pbt.SampledFrom(floors[id]).Draw(pt, "floor")
+		pt.Measure("start floor", float64(floor))
+		if floor > 1 {
+			if err := g.Do("debug", []string{debugFloor, fmt.Sprint(floor)}); err != nil {
+				pt.Fatal(err)
+			}
+		}
+		if pbt.Bool().Draw(pt, "invincible") {
+			if err := g.Do("debug", []string{debugInvincible}); err != nil {
+				pt.Fatal(err)
+			}
+		}
 		g.takeEvents()
 		if err := playerInvariant(g); err != nil {
 			pt.Fatalf("at the start: %v", err)
@@ -85,7 +108,7 @@ func TestPBTPlayerStaysInBounds(t *testing.T) {
 		prog := pbt.Commands(func() {}, commands, pbt.Length(1, 1000)).Draw(pt, "actions")
 		prog.RunSequential(pt)
 		pt.Classify(g.Over != "", "run over")
-		pt.Classify(g.Depth > 1, "went down")
+		pt.Classify(g.Invincible, "invincible")
 		pt.Measure("actions", float64(prog.Len()))
 		pt.Measure("floor", float64(g.Depth))
 	})
