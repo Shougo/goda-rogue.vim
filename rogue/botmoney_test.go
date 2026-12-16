@@ -53,7 +53,7 @@ func TestBotThrowsMoney(t *testing.T) {
 		t.Fatalf("thrown, a blow killing it: %s %+v", a, b.plan)
 	}
 	// But one that harms next to the player: thrown.
-	thief := place(g, kind("touzoku1"), Point{r.X, r.Y})
+	thief := place(g, kind("touzoku2"), Point{r.X, r.Y})
 	thief.HP = int(meanBlow(g, thief))
 	m.Pos = Point{r.X + 3, r.Y + 2}
 	g.Facing = "up"
@@ -61,6 +61,13 @@ func TestBotThrowsMoney(t *testing.T) {
 		t.Fatalf("not thrown at a thief: %s %+v", a, b.plan)
 	}
 	b.plan = nil
+	g.Monsters = slices.DeleteFunc(g.Monsters, func(o *Monster) bool { return o == thief })
+	// Not at a thief of money only.
+	thief = place(g, kind("touzoku1"), Point{r.X, r.Y})
+	thief.HP = int(meanBlow(g, thief))
+	if a, _ := b.shoot(g); a != "" {
+		t.Fatalf("thrown at a thief of money: %s %+v", a, b.plan)
+	}
 	g.Monsters = slices.DeleteFunc(g.Monsters, func(o *Monster) bool { return o == thief })
 	m.Pos = Point{r.X + 1, r.Y + 1}
 	m.HP = hp

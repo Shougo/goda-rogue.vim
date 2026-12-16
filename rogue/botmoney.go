@@ -58,9 +58,11 @@ var touchAbilities = []AbilityName{
 
 // touchy says whether m has one of touchAbilities, not sealed: the bot
 // would rather not let it stand next to the player (Shougo 2026-12-16).
+// Not a thief of money only: killed, it drops what it stole (the 盗人 of
+// the first floors took 57% of the throws next to the bot, Shougo: no).
 func touchy(m *Monster) bool {
 	for _, n := range touchAbilities {
-		if _, ok := m.ability(n); ok {
+		if a, ok := m.ability(n); ok && !(n == AbilitySteal && a.Values[1] == stealGold) {
 			return true
 		}
 	}
