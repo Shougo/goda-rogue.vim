@@ -143,10 +143,14 @@ type Bot struct {
 	// sets quickDown (analyze -quickdown).
 	QuickDown int
 	// ReadAnywhere, if set, reads an unknown scroll anywhere with no enemy
-	// in sight, not on the stairs only; DrinkAt, if above 0, drinks an
-	// unknown grass at that percent of HP or more, not at full HP only,
-	// as the player of issue #6 did (Shougo 2026-12-12; NewBot sets them,
-	// analyze -readanywhere, -drinkat).
+	// in sight, not on the stairs only, as the player of issue #6 did
+	// (analyze -readanywhere). Off: one read on 25F was 引き寄せ, and the
+	// monsters of the floor, a house's with them, killed the bot (Shougo
+	// 2026-12-16: try unknown scrolls, but not just anywhere); careful,
+	// 400 runs: cave 324 -> 338, far 50F 117 -> 141 cleared. DrinkAt, if
+	// above 0, drinks an unknown grass at that percent of HP or more, not
+	// at full HP only, as that player did (Shougo 2026-12-12; NewBot sets
+	// it, analyze -drinkat).
 	ReadAnywhere bool
 	// GoFor, set by NewBot, walks to the only enemy in sight it would
 	// beat (goForFoe) rather than go on exploring (analyze -gofor).
@@ -350,7 +354,7 @@ func NewBot(style BotStyle, seed uint64) *Bot {
 	return &Bot{Style: style, LookAhead: true, rng: rand.New(rand.NewPCG(seed, 0x60da)), risks: map[riskKey]bool{}, worst: map[worstKey]int{},
 		floorDangers: map[floorDangerKey]float64{}, leasts: map[*Item]*Item{},
 		kinds: map[*ItemDef]kindCount{}, ProbePots: true, NoMaterials: true, SkipPots: defaultSkipPots, QuickDown: quickDown,
-		ReadAnywhere: true, DrinkAt: drinkAt, GoFor: true, TrapEscape: true, Lure: true, CheckBySleepers: true, ShootSappers: true, FillSuckers: true}
+		DrinkAt: drinkAt, GoFor: true, TrapEscape: true, Lure: true, CheckBySleepers: true, ShootSappers: true, FillSuckers: true}
 }
 
 // Next returns the next action of the bot in g, and its arguments.

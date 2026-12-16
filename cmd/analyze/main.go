@@ -67,7 +67,7 @@ func main() {
 	moneyBack := flag.Bool("moneyback", false, "the money the bots try a pot with goes back to the purse (Bot.MoneyBack)")
 	skipPots := flag.String("skippots", "", "the effects of the pots tried the bots do not use, separated by commas: 鑑定, 強化, 解呪, 眠りの壺, 煙 (Bot.SkipPots)")
 	quickDown := flag.Int("quickdown", 75, "the careful bot goes down once it sees the stairs from the floors that deep, in percent of the course; 0: never (Bot.QuickDown)")
-	readAnywhere := flag.Bool("readanywhere", true, "the bots read an unknown scroll anywhere with no enemy in sight, not on the stairs only (Bot.ReadAnywhere)")
+	readAnywhere := flag.Bool("readanywhere", false, "the bots read an unknown scroll anywhere with no enemy in sight, not on the stairs only (Bot.ReadAnywhere)")
 	drinkAt := flag.Int("drinkat", 70, "the bots drink an unknown grass at this percent of HP or more; 0: at full HP (Bot.DrinkAt)")
 	goFor := flag.Bool("gofor", true, "the careful bot walks to the only enemy in sight it would beat (Bot.GoFor)")
 	trapEscape := flag.Bool("trapescape", true, "the bots step on a trap of warp or a pit found to get away from a danger (Bot.TrapEscape)")
