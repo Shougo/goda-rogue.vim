@@ -39,8 +39,30 @@ func moneyDamage(g *Game, it *Item) int {
 }
 
 // moneyAtNext says whether the bot throws the money it at m next to the
-// player: a hit kills it, and a miss leaves no danger (Shougo
+// player: a hit kills it where a blow does not (its mean damage: no money
+// spent on the weak, 13 throws a run of the cave without that), or m does
+// harm next to the player (touchy), and a miss leaves no danger (Shougo
 // 2026-12-16; a danger is answered otherwise).
 func (b *Bot) moneyAtNext(g *Game, m *Monster, it *Item) bool {
-	return moneyDamage(g, it) >= m.HP && fightDeath(g, b.threats(g), g.HP, 1) < b.risk()
+	return moneyDamage(g, it) >= m.HP && (meanBlow(g, m) < float64(m.HP) || touchy(m)) && fightDeath(g, b.threats(g), g.HP, 1) < b.risk()
+}
+
+// touchAbilities are the abilities by which a monster next to the player
+// does it a harm a blow does not: takes or spoils its items, curses,
+// starves, sends away or holds it, puts it in a bad state, poisons it or
+// drains its levels.
+var touchAbilities = []AbilityName{
+	AbilitySteal, AbilityRot, AbilityCurse, AbilityHunger, AbilityWarp, AbilityHold, AbilityRuin,
+	AbilityRust, AbilityForget, AbilityStrip, AbilityAfflict, AbilityPoison, AbilityLevelDrain,
+}
+
+// touchy says whether m has one of touchAbilities, not sealed: the bot
+// would rather not let it stand next to the player (Shougo 2026-12-16).
+func touchy(m *Monster) bool {
+	for _, n := range touchAbilities {
+		if _, ok := m.ability(n); ok {
+			return true
+		}
+	}
+	return false
 }

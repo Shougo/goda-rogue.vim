@@ -97,13 +97,17 @@ func killTurns(g *Game, m *Monster) float64 {
 		return riskTurns
 	}
 	r := g.Dungeon.Rules
-	k := float64(r.DefenseK)
-	// The blows it takes, each of the mean damage (at least 1), each
-	// hitting by the hit rate.
-	blow := max(float64(g.Attack())*k/(k+float64(m.Defense))*scentShare(g)*boostShare(g), 1)
-	blows := math.Ceil(float64(m.HP)/blow - 1e-9)
+	// The blows it takes, each of the mean damage, each hitting by the
+	// hit rate.
+	blows := math.Ceil(float64(m.HP)/meanBlow(g, m) - 1e-9)
 	// (Whiffing, the blows miss for its turns first.)
 	return float64(g.Whiff) + drainTurns(g, m, blows*100/float64(max(evaded(r.PlayerHitRate, m, false), 1)))
+}
+
+// meanBlow is the mean damage of a blow of the player on m (at least 1).
+func meanBlow(g *Game, m *Monster) float64 {
+	k := float64(g.Dungeon.Rules.DefenseK)
+	return max(float64(g.Attack())*k/(k+float64(m.Defense))*scentShare(g)*boostShare(g), 1)
 }
 
 // unreached returns the enemies in sight next to the player that strike

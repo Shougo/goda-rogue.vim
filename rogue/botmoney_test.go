@@ -45,8 +45,27 @@ func TestBotThrowsMoney(t *testing.T) {
 	if a, _ := b.shoot(g); a != "inventory" || b.plan[0].item != pile {
 		t.Fatalf("not thrown, killing it: %s %+v (HP %d, death %v, risk %v)", a, b.plan, g.HP, fightDeath(g, b.threats(g), g.HP, 1), b.risk())
 	}
-	// A miss would be a danger: not thrown.
+	// A blow of the player kills it as well: not thrown.
 	b.plan = nil
+	hp := m.HP
+	m.HP = int(meanBlow(g, m))
+	if a, _ := b.shoot(g); a != "" {
+		t.Fatalf("thrown, a blow killing it: %s %+v", a, b.plan)
+	}
+	// But one that harms next to the player: thrown.
+	thief := place(g, kind("touzoku1"), Point{r.X, r.Y})
+	thief.HP = int(meanBlow(g, thief))
+	m.Pos = Point{r.X + 3, r.Y + 2}
+	g.Facing = "up"
+	if a, _ := b.shoot(g); a != "inventory" || b.plan[0].item != pile {
+		t.Fatalf("not thrown at a thief: %s %+v", a, b.plan)
+	}
+	b.plan = nil
+	g.Monsters = slices.DeleteFunc(g.Monsters, func(o *Monster) bool { return o == thief })
+	m.Pos = Point{r.X + 1, r.Y + 1}
+	m.HP = hp
+	g.Facing = "right"
+	// A miss would be a danger: not thrown.
 	g.HP = 4
 	if a, _ := b.shoot(g); a != "" {
 		t.Fatalf("thrown with a miss a danger: %s %+v", a, b.plan)
