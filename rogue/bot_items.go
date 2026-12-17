@@ -560,6 +560,11 @@ func useless(g *Game, it *Item) bool {
 			// one, as many as those of 保存, three times as common.)
 			return it.Known && it.Charges <= 0
 		}
+		if g.identified[it.Def.ID] {
+			if keep, ok := keptPotKnown(g, it); ok {
+				return !keep
+			}
+		}
 		// The pots of synthesis, of incense, and those not known yet
 		// (botsynth.go) are kept; the others when they hold something.
 		if g.dropTried && g.identified[it.Def.ID] && !keptPot(g, it) {

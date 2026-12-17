@@ -250,8 +250,11 @@ func scentShare(g *Game) float64 {
 // incenseAnswers are the answers of burning a pot of incense the bot
 // knows, with the item it holds cheapest, at the enemies ms: the chance
 // of dying with the incense on the floor, the turn of burning taken.
-// (Not 目配り nor 視界不良, which change nothing of a fight it reckons; a
-// warp is no answer of its, so not 重力 either.)
+// 視界不良 too (Shougo 2026-12-17: an answer to a monster house, as a
+// scroll; the bot never burnt it), reckoned with the enemies next to the
+// player only: no one sees farther, so the others lose it. (Not 目配り,
+// which changes nothing of a fight it reckons; a warp is no answer of
+// its, so not 重力 either.)
 func (b *Bot) incenseAnswers(g *Game, ms []*Monster) []botAnswer {
 	var fuel *Item
 	low := math.Inf(1)
@@ -275,14 +278,23 @@ func (b *Bot) incenseAnswers(g *Game, ms []*Monster) []botAnswer {
 			continue
 		}
 		switch e {
-		case EffectIncenseGuard, EffectIncenseAttack, EffectIncenseFire, EffectIncenseDodge:
+		case EffectIncenseGuard, EffectIncenseAttack, EffectIncenseFire, EffectIncenseDodge, EffectIncenseFog:
 		default:
 			continue
 		}
 		seen[e] = true
 		was, turns := g.Incense, g.IncenseTurns
 		g.Incense, g.IncenseTurns = e, incenseTurns
-		chance := fightDeath(g, ms, g.HP, 1)
+		fight := ms
+		if e == EffectIncenseFog {
+			fight = nil
+			for _, m := range ms {
+				if chebyshev(m.Pos, g.Player) <= 1 {
+					fight = append(fight, m)
+				}
+			}
+		}
+		chance := fightDeath(g, fight, g.HP, 1)
 		g.Incense, g.IncenseTurns = was, turns
 		// (The room left as the player knows it.)
 		charges := unknownCharges

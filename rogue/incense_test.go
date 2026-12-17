@@ -162,3 +162,52 @@ func TestBotBurnsIncense(t *testing.T) {
 		t.Error("the reckoning left the incense on")
 	}
 }
+
+// TestBotBurnsFog: 視界不良 is an answer to a crowd (Shougo 2026-12-17:
+// for a monster house, as a scroll), reckoned with the enemies next to
+// the player only: the others no longer see it.
+func TestBotBurnsFog(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.HP, g.MaxHP = 30, 30
+	ms := []*Monster{place(g, kind("nezumi1"), Point{r.X + 1, r.Y})}
+	for i := range 4 {
+		ms = append(ms, place(g, kind("ryuu2"), Point{r.X + 3 + i, r.Y + 2}))
+	}
+	pot := incensePot(t, g, "shikaikou")
+	g.identified[pot.Def.ID] = true
+	carry(g, "yakusou", 0)
+	answers := NewBot(BotCareful, 0).incenseAnswers(g, ms)
+	if len(answers) != 1 || answers[0].item != pot {
+		t.Fatalf("answers %+v", answers)
+	}
+	if fight := fightDeath(g, ms, g.HP, 0); answers[0].chance >= fight {
+		t.Errorf("burnt %v, fight %v", answers[0].chance, fight)
+	}
+	if g.IncenseTurns != 0 {
+		t.Error("the reckoning left the incense on")
+	}
+}
+
+// TestBotKeepsPots: which pots known the bots keep (keptPotKnown):
+// 保存 always, 換金 and 目配り never, 攻め with room to spare only.
+func TestBotKeepsPots(t *testing.T) {
+	g, _ := roomGame(t, 3, 3)
+	pot := func(id string) *Item {
+		it := incensePot(t, g, id)
+		g.identified[it.Def.ID] = true
+		return it
+	}
+	keep, cash, watch, attack := pot("hozon"), pot("kankin"), pot("mekubarikou"), pot("semekou")
+	if useless(g, keep) || !useless(g, cash) || !useless(g, watch) {
+		t.Errorf("保存 %v, 換金 %v, 目配り %v", useless(g, keep), useless(g, cash), useless(g, watch))
+	}
+	if useless(g, attack) {
+		t.Error("攻め dropped with room")
+	}
+	for len(g.Inventory) < g.Dungeon.Rules.Capacity {
+		carry(g, "yakusou", 0)
+	}
+	if !useless(g, attack) {
+		t.Error("攻め kept in a full inventory")
+	}
+}
