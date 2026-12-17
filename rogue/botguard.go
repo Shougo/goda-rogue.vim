@@ -79,7 +79,7 @@ func (b *Bot) guardGear(g *Game) (string, []string) {
 	d := chebyshev(m.Pos, g.Player)
 	arrows := g.equipped(CategoryArrow)
 	switch {
-	case d == 1 && killTurns(g, m) <= 1:
+	case d == 1 && oneBlow(g, m):
 		return "", nil
 	case d > 1 && others == 0 && arrows != nil && !arrows.ForSale:
 		return "", nil
