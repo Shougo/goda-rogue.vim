@@ -152,9 +152,15 @@ func keptBase(g *Game, it *Item) bool {
 // keptMaterial says whether the bots keep it, a weapon or a shield weaker
 // than the one worn, as a material: one of the materialsKept best of its
 // category carried (on the floor: better than the worst of them).
+//
+// Without a pot to merge in (Bot.NoMaterials), materials are kept only
+// while the bot grows its gear (growing), and by quality (qualityKept).
 func keptMaterial(g *Game, it *Item) bool {
-	if !isMaterial(it) || g.noMaterials && !canMerge(g) {
+	if !isMaterial(it) {
 		return false
+	}
+	if g.noMaterials && !canMerge(g) {
+		return growing(g) && qualityKept(g, it)
 	}
 	better := 0
 	for _, o := range g.Inventory {
@@ -441,9 +447,9 @@ func (b *Bot) feedSynth(g *Game) (string, []string) {
 	}
 	base, fed := b.feeding[m]
 	var it *Item
-	// The gear worn, only with the monster held (synthHeld): it cannot hit
-	// the bot fighting on bare-handed so well.
-	worn := synthHeld(m)
+	// The gear worn, only with the monster held (synthHeld), or weak
+	// enough for the bot to fight on bare-handed (bareSafe).
+	worn := synthHeld(m) || bareSafe(g, m)
 	if !worn && b.wantsWorn(g, m, base, fed) {
 		// The gear worn would make a better merge: a staff that holds
 		// the monster first, as the player of issue #6 blinded its 混ぜ虫
@@ -458,10 +464,14 @@ func (b *Bot) feedSynth(g *Game) (string, []string) {
 	}
 	if fed {
 		it = synthFeed(g, base, worn)
+		if it == nil {
+			it = b.mixedFeed(g, base)
+		}
 	} else if m.swallowed == 0 {
 		it = synthBase(g, worn)
 		if it != nil {
 			b.feeding[m] = it
+			b.fed(g, it)
 		}
 	}
 	if it == nil {
@@ -562,15 +572,15 @@ func (b *Bot) wantsWorn(g *Game, m *Monster, base *Item, fed bool) bool {
 	return m.swallowed == 0 && synthBase(g, true) != synthBase(g, false)
 }
 
-// synthTarget is the monster feedSynth throws at: the first enemy not
-// dozing (asleep too) with room the player throws at along a line, else
+// synthTarget is the monster feedSynth throws at: the first enemy (dozing
+// and asleep too: seekSynth walks to them) with room the player throws at along a line, else
 // an ally with room so, with nothing in the way; nil with another enemy
 // near (no time for it).
 func synthTarget(g *Game) *Monster {
 	var m *Monster
 	for _, e := range g.visibleEnemies() {
 		// (Asleep too: put to sleep to feed it, synthHeld.)
-		if e.room() > 0 && !e.Dozing {
+		if e.room() > 0 {
 			if _, ok := throwLine(g, e.Pos); ok && m == nil {
 				m = e
 				continue
@@ -593,36 +603,86 @@ func synthTarget(g *Game) *Monster {
 }
 
 // synthBase is the material feedSynth throws first, the base of the
-// merge: of the first category (weapons, then shields) with two
-// materials at least (worn or not), the best (strength and upgrade).
+// merge (Shougo 2026-12-17: synthesis grows the gear the player wears,
+// or the one it is to switch to): of the first category (weapons, then
+// shields), the stronger one carried to switch to (higherBase), with the
+// gear worn too or two materials to feed after it; else the gear worn
+// (worn) with a material; else, its seals full, the best of two spare
+// materials at least, for a gear to switch to later (spareBase).
 func synthBase(g *Game, worn bool) *Item {
 	for _, c := range []Category{CategoryWeapon, CategoryShield} {
-		var ms []*Item
-		for _, o := range g.Inventory {
-			if !o.ForSale && (worn || !o.Equipped) && o.Def.Category == c && isMaterial(o) {
-				ms = append(ms, o)
-			}
-		}
-		if len(ms) < 2 {
+		w := g.equipped(c)
+		if w == nil || w.ForSale {
 			continue
 		}
-		best := ms[0]
-		for _, o := range ms[1:] {
-			if float64(o.Def.Strength)+upgradeOf(o) > float64(best.Def.Strength)+upgradeOf(best) {
-				best = o
+		mats := 0
+		for _, o := range g.Inventory {
+			if o != w && !o.ForSale && !o.Equipped && o.Def.Category == c && isMaterial(o) {
+				mats++
 			}
 		}
-		return best
+		if hb := higherBase(g, w); hb != nil && !hb.Cursed {
+			if worn || mats >= 2 {
+				return hb
+			}
+			continue
+		}
+		if worn && mats >= 1 && !w.Cursed {
+			return w
+		}
+		if w.slots()-len(w.Seals) <= 0 {
+			if sp := spareBase(g, c); sp != nil {
+				return sp
+			}
+		}
 	}
 	return nil
 }
 
+// spareBase is the best spare material of c (strength and upgrade), with
+// another to feed after it; nil if none.
+func spareBase(g *Game, c Category) *Item {
+	var ms []*Item
+	for _, o := range g.Inventory {
+		if !o.ForSale && !o.Equipped && o.Def.Category == c && isMaterial(o) {
+			ms = append(ms, o)
+		}
+	}
+	if len(ms) < 2 {
+		return nil
+	}
+	best := ms[0]
+	for _, o := range ms[1:] {
+		if float64(o.Def.Strength)+upgradeOf(o) > float64(best.Def.Strength)+upgradeOf(best) {
+			best = o
+		}
+	}
+	return best
+}
+
 // synthFeed is the material feedSynth throws after the base: another of
-// its category, worn or not.
+// its category, worn or not, the one bringing the most: both an upgrade
+// and seals first (Shougo 2026-12-17), then by upgrade and seals.
 func synthFeed(g *Game, base *Item, worn bool) *Item {
-	return carried(g, func(o *Item) bool {
-		return o != base && (worn || !o.Equipped) && o.Def.Category == base.Def.Category && isMaterial(o)
-	})
+	score := func(o *Item) float64 {
+		u, n := max(upgradeOf(o), 0), float64(len(o.Seals))
+		if o.Def.Seal != "" {
+			n++
+		}
+		if u > 0.5 && n > 0 {
+			return 100 + u + n
+		}
+		return u + n
+	}
+	var best *Item
+	for _, o := range g.Inventory {
+		if o != base && !o.ForSale && (worn || !o.Equipped) && o.Def.Category == base.Def.Category && isMaterial(o) {
+			if best == nil || score(o) > score(best) {
+				best = o
+			}
+		}
+	}
+	return best
 }
 
 // throwLine is the direction from the player to p, if what it throws

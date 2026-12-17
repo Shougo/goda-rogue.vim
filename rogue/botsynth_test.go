@@ -34,9 +34,11 @@ func TestBotSynthesis(t *testing.T) {
 }
 
 // TestBotFeedsSynth: a bot that sees a monster of synthesis on its line,
-// with materials of a category (two at least), throws the best of them
-// first (the base), then the other, and reckons what it brought to the
-// base (guess); not the weapon it wears.
+// the seals of the weapon it wears full, with materials of a category
+// (two at least), throws the best of them first (the base, a weapon to
+// switch to later), then the other, and reckons what it brought to the
+// base (guess); not the weapon it wears. With a slot free on the weapon
+// worn, spare materials alone are no merge.
 func TestBotFeedsSynth(t *testing.T) {
 	g, m := synthGame(t, "gou2")
 	m.Asleep = 0
@@ -48,6 +50,10 @@ func TestBotFeedsSynth(t *testing.T) {
 	// (Picked up: their upgrade values not known.)
 	weak.Known, strong.Known = false, false
 	b := NewBot(BotCareful, 1)
+	if action, _ := b.feedSynth(g); action != "" {
+		t.Fatalf("a slot free: %s %+v", action, b.plan)
+	}
+	worn.Seals = []string{"会", "会", "会", "会"}
 	for range 20 {
 		if len(m.belly) > 0 && m.swallowed >= 2 {
 			break
@@ -171,10 +177,15 @@ func TestSynthHold(t *testing.T) {
 	if action, _ := b.feedSynth(g); action != "" {
 		t.Errorf("no staff: %s %+v", action, b.plan)
 	}
-	// Another material not worn: the best of those.
+	// Another material not worn: still none, the sword worn with a slot
+	// free; its seals full, the best of those (a sword to switch to).
 	other.Upgrade = 1
+	if action, _ := b.feedSynth(g); action != "" {
+		t.Errorf("two not worn, a slot free: %s %+v", action, b.plan)
+	}
+	worn.Seals = []string{"会", "会", "会", "会"}
 	if action, _ := b.feedSynth(g); action != "inventory" || b.plan[0].item != other {
-		t.Errorf("two not worn: %s %+v", action, b.plan)
+		t.Errorf("two not worn, seals full: %s %+v", action, b.plan)
 	}
 }
 

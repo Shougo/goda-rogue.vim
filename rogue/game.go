@@ -116,6 +116,9 @@ type Game struct {
 	// noMaterials and moneyBack are Bot.NoMaterials and Bot.MoneyBack:
 	// false in play.
 	noMaterials, moneyBack bool
+	// synthSeen is the floor a bot last saw a monster of synthesis on
+	// (growing).
+	synthSeen *Level
 	// skipPots is Bot.SkipPots, for changingPot and cloudPot.
 	skipPots []Effect
 	// distQueue is the queue of workOutDistances, kept for the next one.

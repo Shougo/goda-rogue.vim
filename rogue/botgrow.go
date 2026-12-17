@@ -1,0 +1,220 @@
+package rogue
+
+import "slices"
+
+// Growing the gear by synthesis (Shougo 2026-12-17): in a long dungeon a
+// player gives up some safety on the first floors to grow the gear it
+// wears, and never wastes a chance of synthesis; that is where the gap to
+// the bots opened (far 99F: the bots' weapon stopped growing at 40F).
+// So the bots feed a monster of synthesis the gear worn (or the one to
+// switch to) as the base, with the materials bringing the most after it,
+// and the seals of known items of other categories (異種合成, the most
+// useful seal first); they walk to the monster to feed it, wear the base
+// again once it is back, and keep materials without a pot only while
+// growing, by quality. Careful 400 runs (rl..rl4): far 99F cleared 5 ->
+// 10, mean floor 50.4 -> 50.0, deaths at 51-60F 38% -> 26%, weapon seals
+// at 40F 1 -> 2; far 50F 154 -> 145, cave 334 -> 329 (within noise).
+
+// growing says whether the bots put the growth of the gear first: a
+// monster of synthesis seen on this floor, or in the first half of the
+// dungeon one in the monster table within incenseAhead floors (Shougo
+// 2026-12-17: synthesis first up to about half the last floor).
+func growing(g *Game) bool {
+	if g.synthSeen == g.Level && g.Level != nil {
+		return true
+	}
+	return g.Depth*2 < g.Dungeon.Floors && monstersAhead(g, func(m *MonsterDef) bool {
+		return m.has(AbilitySynthesis)
+	})
+}
+
+// qualityKept says whether the bots keep it, a material, without a pot
+// (Shougo 2026-12-17: the room is wanted): of its category the best one
+// with seals, and up to upgradedKept with an upgrade known above 0
+// (without seals); no plain ones.
+func qualityKept(g *Game, it *Item) bool {
+	sealed := func(o *Item) bool { return len(o.Seals) > 0 || o.Def.Seal != "" }
+	upgraded := func(o *Item) bool { return o.Known && o.Upgrade > 0 && !sealed(o) }
+	var class func(*Item) bool
+	kept := 1
+	switch {
+	case sealed(it):
+		class = sealed
+	case upgraded(it):
+		class, kept = upgraded, upgradedKept
+	default:
+		return false
+	}
+	better := 0
+	for _, o := range g.Inventory {
+		if o != it && !o.Equipped && !o.ForSale && o.Def.Category == it.Def.Category && isMaterial(o) && class(o) && materialWorth(o) >= materialWorth(it) {
+			better++
+		}
+	}
+	return better < kept
+}
+
+// upgradedKept is how many materials of a category with an upgrade (and
+// no seals) qualityKept keeps.
+const upgradedKept = 2
+
+// baseStrength is the strength of it of itself: its kind's and a relic's.
+func baseStrength(it *Item) int { return it.Def.Strength + it.RelicBonus }
+
+// higherBase is the weapon or shield carried, of worn's category, the
+// strongest of itself above worn (baseStrength), not known to be cursed,
+// with slots free for the seals worn brings: the gear the player is to
+// switch to, the base it merges the gear it grew into; nil if none.
+func higherBase(g *Game, worn *Item) *Item {
+	need := len(worn.Seals)
+	if worn.Def.Seal != "" {
+		need++
+	}
+	var best *Item
+	for _, it := range g.Inventory {
+		if it == worn || it.Equipped || it.ForSale || it.Def.Category != worn.Def.Category || it.curseKnown() {
+			continue
+		}
+		if baseStrength(it) <= baseStrength(worn) || it.slots()-len(it.Seals) < need {
+			continue
+		}
+		if best == nil || baseStrength(it) > baseStrength(best) {
+			best = it
+		}
+	}
+	return best
+}
+
+// bareSafe says whether the player may feed m its gear worn and fight on
+// without it: the damage m deals over the feeding and the kill (three
+// turns and half again the turns to kill it) under half the HP.
+func bareSafe(g *Game, m *Monster) bool {
+	per := 0.0
+	for d, p := range hitDamages(g, m) {
+		per += float64(d) * p
+	}
+	return per*(3+1.5*killTurns(g, m)) < float64(g.HP)/2
+}
+
+// mixedFeed is what feedSynth throws after the gear of base's category
+// (異種合成, Shougo 2026-12-17): a known item carried whose seal base
+// takes and has not (the staffs and scrolls of answers too), while base
+// has a slot free; the most useful seal first, the item worth least on a
+// tie.
+func (b *Bot) mixedFeed(g *Game, base *Item) *Item {
+	if base.slots()-len(base.Seals) <= 0 {
+		return nil
+	}
+	var best *Item
+	bw, bu := 0.0, 0.0
+	for _, o := range g.Inventory {
+		if o.Equipped || o.ForSale || !g.identified[o.Def.ID] || o.curseKnown() || !g.isMaterial(o.Def) {
+			continue
+		}
+		sd := g.Dungeon.SealOn(o.Def.Seal, base.Def.Category)
+		if sd == nil || o.Def.Seal == base.Def.Seal || slices.Contains(base.Seals, o.Def.Seal) {
+			continue
+		}
+		u := abilityWorth(sd.Effect, sd.AsSeal)
+		w := b.worth(g, o, false)
+		if best == nil || u > bu || u == bu && w < bw {
+			best, bw, bu = o, w, u
+		}
+	}
+	return best
+}
+
+// fed notes it, the base of a merge thrown at a monster of synthesis on
+// this floor: wearFed puts it on again once it is back.
+func (b *Bot) fed(g *Game, it *Item) {
+	if b.fedBases == nil {
+		b.fedBases = map[*Item]*Level{}
+	}
+	b.fedBases[it] = g.Level
+}
+
+// noteGrowth, each action: a monster of synthesis in sight is seen on
+// this floor (growing); a base fed is forgotten once worn again or on
+// another floor.
+func (b *Bot) noteGrowth(g *Game) {
+	for _, m := range g.visibleEnemies() {
+		if m.room() > 0 {
+			g.synthSeen = g.Level
+		}
+	}
+	for it, lv := range b.fedBases {
+		if lv != g.Level || it.Equipped && slices.Contains(g.Inventory, it) {
+			delete(b.fedBases, it)
+		}
+	}
+}
+
+// wearFed puts on again a base the bot fed to a monster of synthesis,
+// back in the inventory (merged, picked up), unless the gear worn of its
+// category is known cursed.
+func (b *Bot) wearFed(g *Game) (string, []string) {
+	for _, it := range g.Inventory {
+		if _, ok := b.fedBases[it]; !ok || it.Equipped || it.curseKnown() {
+			continue
+		}
+		if w := g.equipped(it.Def.Category); w != nil && w.Cursed && w.curseKnown() {
+			continue
+		}
+		return b.use(it, commandEquip)
+	}
+	return "", nil
+}
+
+// seekSynth walks to a monster of synthesis in sight, the nearest, with
+// HP to spare, no other enemy awake near and something to feed it: to a
+// tile with a throwing line to it, within twice goForReach; feedSynth
+// throws from there.
+func (b *Bot) seekSynth(g *Game) (string, []string) {
+	if g.HP*3 < g.MaxHP*2 {
+		return "", nil
+	}
+	var m *Monster
+	for _, e := range g.visibleEnemies() {
+		if e.room() > 0 && !e.Ally && !e.Fled {
+			if m == nil || chebyshev(e.Pos, g.Player) < chebyshev(m.Pos, g.Player) {
+				m = e
+			}
+		}
+	}
+	if m == nil {
+		return "", nil
+	}
+	for _, e := range g.visibleEnemies() {
+		if e != m && !e.Dozing && chebyshev(e.Pos, g.Player) <= comeReach {
+			return "", nil
+		}
+	}
+	if _, fed := b.feeding[m]; !fed && synthBase(g, true) == nil {
+		return "", nil
+	}
+	if _, ok := throwLine(g, m.Pos); ok {
+		return "", nil
+	}
+	next := func(p Point) bool {
+		if p == g.Player {
+			return false
+		}
+		if chebyshev(p, m.Pos) == 1 {
+			return g.clearFrom(p, m.Pos.Sub(p))
+		}
+		d, _, ok := g.lineTo(p, m.Pos, throwRange)
+		if !ok {
+			return false
+		}
+		for q := p.Add(d); q != m.Pos; q = q.Add(d) {
+			if g.MonsterAt(q) != nil {
+				return false
+			}
+		}
+		return true
+	}
+	if _, n, ok := b.route(g, next); !ok || n > 2*goForReach {
+		return "", nil
+	}
+	return b.walk(g, next)
+}

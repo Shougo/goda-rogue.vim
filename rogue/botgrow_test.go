@@ -1,0 +1,127 @@
+package rogue
+
+import "testing"
+
+// TestSynthBaseGrows: the base of a feeding is the gear worn (the
+// monster held), or a stronger one to switch to (with two materials
+// after it when the gear worn stays on); spare materials alone only when
+// the seals of the gear worn are full.
+func TestSynthBaseGrows(t *testing.T) {
+	g, _ := roomGame(t, 6, 4)
+	g.Inventory = nil
+	worn := carry(g, "tetsuken", 0)
+	g.equip(worn)
+	katana := carry(g, "katana", 0)
+	if base := synthBase(g, true); base != katana {
+		t.Errorf("held: %v, want the katana to switch to", base)
+	}
+	if base := synthBase(g, false); base != nil {
+		t.Errorf("not held, no materials: %s", g.Name(base))
+	}
+	// (Picked up: their upgrade values not known.)
+	carry(g, "bokutou", 0).Known = false
+	carry(g, "bokutou", 0).Known = false
+	if base := synthBase(g, false); base != katana {
+		t.Errorf("not held, two materials: %v", base)
+	}
+
+	g.Inventory = nil
+	worn = carry(g, "katana", 0)
+	g.equip(worn)
+	weak := carry(g, "bokutou", 0)
+	weak.Known = false
+	if base := synthBase(g, true); base != worn {
+		t.Errorf("held: %v, want the katana worn", base)
+	}
+	strong := carry(g, "tetsuken", 1)
+	strong.Known = true
+	if base := synthBase(g, false); base != nil {
+		t.Errorf("a slot free: %s", g.Name(base))
+	}
+	worn.Seals = []string{"会", "会", "会", "会"}
+	if base := synthBase(g, false); base != strong {
+		t.Errorf("seals full: %v, want the best spare (not %v)", base, weak)
+	}
+}
+
+// TestSynthFeedBrings: after the base, the material bringing both an
+// upgrade and a seal goes first, before a higher upgrade alone.
+func TestSynthFeedBrings(t *testing.T) {
+	g, _ := roomGame(t, 6, 4)
+	g.Inventory = nil
+	base := carry(g, "katana", 0)
+	g.equip(base)
+	up := carry(g, "bokutou", 4)
+	up.Known = true
+	both := carry(g, "kaishin", 1)
+	both.Known = true
+	if it := synthFeed(g, base, false); it != both {
+		t.Errorf("fed %v, want %s", it, g.Name(both))
+	}
+}
+
+// TestMixedFeed: a known staff whose seal the base takes is fed after the
+// gear (異種合成); not one not known, nor a seal the base has.
+func TestMixedFeed(t *testing.T) {
+	g, _ := roomGame(t, 6, 4)
+	g.Inventory = nil
+	base := carry(g, "katana", 0)
+	g.equip(base)
+	sleep := carry(g, "suiminzue", 0)
+	g.identified[sleep.Def.ID] = true
+	bind := carry(g, "kanashibarizue", 0)
+	g.identified[bind.Def.ID] = false
+	b := NewBot(BotCareful, 0)
+	if it := b.mixedFeed(g, base); it != sleep {
+		t.Fatalf("fed %v, want %s", it, g.Name(sleep))
+	}
+	base.Seals = []string{sleep.Def.Seal}
+	if it := b.mixedFeed(g, base); it != nil {
+		t.Errorf("the seal on already: %s", g.Name(it))
+	}
+}
+
+// TestQualityKept: without a pot (Bot.NoMaterials), materials are kept
+// only while growing: then one with seals and those with an upgrade
+// known, not a plain one.
+func TestQualityKept(t *testing.T) {
+	g, _ := roomGame(t, 6, 4)
+	g.noMaterials = true
+	g.Depth = g.Dungeon.Floors
+	worn := carry(g, "katana", 3)
+	worn.Known = true
+	g.equip(worn)
+	sealed := carry(g, "kaishin", 0)
+	up := carry(g, "bokutou", 2)
+	up.Known = true
+	plain := carry(g, "bokutou", 0)
+	plain.Known = true
+	if !useless(g, sealed) || !useless(g, up) {
+		t.Errorf("not growing: sealed kept %v, +2 kept %v", !useless(g, sealed), !useless(g, up))
+	}
+	g.synthSeen = g.Level
+	if useless(g, sealed) || useless(g, up) || !useless(g, plain) {
+		t.Errorf("growing: sealed kept %v, +2 kept %v, plain kept %v", !useless(g, sealed), !useless(g, up), !useless(g, plain))
+	}
+}
+
+// TestWearFed: a base fed on this floor, back in the inventory, is put on
+// again; forgotten on another floor.
+func TestWearFed(t *testing.T) {
+	g, _ := roomGame(t, 6, 4)
+	g.Inventory = nil
+	old := carry(g, "bokutou", 0)
+	g.equip(old)
+	base := carry(g, "katana", 0)
+	b := NewBot(BotCareful, 0)
+	b.fed(g, base)
+	if action, _ := b.wearFed(g); action != "inventory" || b.plan[0].item != base || b.plan[1].label != commandEquip {
+		t.Errorf("back: %s %+v", action, b.plan)
+	}
+	b.plan = nil
+	b.fedBases[base] = nil
+	b.noteGrowth(g)
+	if action, _ := b.wearFed(g); action != "" {
+		t.Errorf("another floor: %s %+v", action, b.plan)
+	}
+}
