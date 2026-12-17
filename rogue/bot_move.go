@@ -267,6 +267,10 @@ func (b *Bot) leaveBigHouse(g *Game) (string, []string) {
 			b.bigHouseDid = "read"
 			return b.take(g, &botAnswer{item: it, command: commandRead})
 		}
+		// No scroll: a pot for the whole room (housePot).
+		if a, ok := b.housePot(g); ok {
+			return b.take(g, &a)
+		}
 		// None known: a scroll not identified that may be one, a bet
 		// (Shougo 2026-12-07: an unknown item is the last bet; 7 of the 8
 		// floors the bots carried one on, they died).

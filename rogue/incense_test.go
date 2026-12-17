@@ -221,3 +221,63 @@ func TestBotKeepsPots(t *testing.T) {
 		t.Error("攻め kept in a full inventory")
 	}
 }
+
+// TestBotBurnsEcho: 山彦 is burnt with a caster of magic awake in sight,
+// not with a scent on.
+func TestBotBurnsEcho(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	pot := incensePot(t, g, "yamabikokou")
+	g.identified[pot.Def.ID] = true
+	carry(g, "yakusou", 0)
+	b := NewBot(BotCareful, 0)
+	if action, _ := b.burnEcho(g); action != "" {
+		t.Fatalf("no caster: %s", action)
+	}
+	place(g, kind("mahou1"), Point{r.X + 4, r.Y})
+	if action, _ := b.burnEcho(g); action != "inventory" || b.plan[0].item != pot {
+		t.Fatalf("caster: %s %+v", action, b.plan)
+	}
+	b.plan = nil
+	g.Incense, g.IncenseTurns = EffectIncenseGuard, 5
+	if action, _ := b.burnEcho(g); action != "" {
+		t.Errorf("a scent on: %s", action)
+	}
+}
+
+// TestHousePot: with no scroll, a pot of 煙 thrown at the nearest awake
+// on a line; without one, 視界不良 burnt.
+func TestHousePot(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player, g.probePots = Point{r.X, r.Y}, true
+	near := place(g, kind("nezumi1"), Point{r.X + 2, r.Y})
+	place(g, kind("nezumi1"), Point{r.X + 5, r.Y})
+	smoke := pot(g, "kemuritsubo", 3)
+	g.identified[smoke.Def.ID] = true
+	fog := incensePot(t, g, "shikaikou")
+	g.identified[fog.Def.ID] = true
+	carry(g, "yakusou", 0)
+	b := NewBot(BotCareful, 0)
+	if a, ok := b.housePot(g); !ok || a.item != smoke || a.target != near || a.command != commandThrow {
+		t.Fatalf("smoke: %+v", a)
+	}
+	g.discard(smoke)
+	if a, ok := b.housePot(g); !ok || a.item != fog || a.command != commandPutIn || a.fuel == nil {
+		t.Errorf("fog: %+v", a)
+	}
+}
+
+// TestOneIncenseOfKind: of two pots of the same incense, the one with
+// more room is kept.
+func TestOneIncenseOfKind(t *testing.T) {
+	g, _ := roomGame(t, 3, 3)
+	a := incensePot(t, g, "shikaikou")
+	b := incensePot(t, g, "shikaikou")
+	g.identified[a.Def.ID] = true
+	a.Charges, b.Charges = 2, 4
+	if keep, _ := keptPotKnown(g, a); keep {
+		t.Error("the smaller kept")
+	}
+	if keep, _ := keptPotKnown(g, b); !keep {
+		t.Error("the bigger not kept")
+	}
+}

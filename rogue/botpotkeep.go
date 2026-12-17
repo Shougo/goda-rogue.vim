@@ -28,6 +28,13 @@ const potSpare = 2
 // when this rule decides (ok); for the other pots, other rules of useless
 // do.
 func keptPotKnown(g *Game, it *Item) (keep, ok bool) {
+	if oneOfKind(it.Def.Effect) && slices.ContainsFunc(g.Inventory, func(o *Item) bool {
+		return o != it && !o.ForSale && o.Def.ID == it.Def.ID && (potRoom(o) > potRoom(it) ||
+			potRoom(o) == potRoom(it) && slices.Index(g.Inventory, o) < slices.Index(g.Inventory, it))
+	}) {
+		// One of a kind is enough: the one of more room is kept.
+		return false, true
+	}
 	switch it.Def.Effect {
 	case EffectKeep, EffectHealPot, EffectSlotPot, EffectSynthesis, EffectWeaker, EffectClearPot, EffectMendPot,
 		EffectIncenseFog, EffectSmokePot:
@@ -74,4 +81,76 @@ func monstersAhead(g *Game, ok func(*MonsterDef) bool) bool {
 // has says whether m has one of the abilities names.
 func (m *MonsterDef) has(names ...AbilityName) bool {
 	return slices.ContainsFunc(m.Abilities, func(a Ability) bool { return slices.Contains(names, a.Name) })
+}
+
+// (The rest of these rules, Shougo 2026-12-18: one pot of a kind that
+// uses up what goes in, 山彦 burnt (burnEcho), and a pot of 眠り or 煙 or
+// 視界不良 for a big monster house with no scroll (housePot). Careful 400
+// runs (rl..rl4): far 99F mean floor 50.0 -> 50.3, cleared 10 -> 6; far
+// 50F 145 -> 155; cave 329 -> 324: all within noise.)
+
+// oneOfKind says whether the bots keep one pot of the kind e at most
+// (Shougo 2026-12-17): those that use up what goes in (incense, 換金,
+// 底抜け); of the others, more hold more.
+func oneOfKind(e Effect) bool {
+	return isIncense(e) || e == EffectCash || e == EffectBottomless
+}
+
+// potRoom is the room left in a pot, as far as the player knows.
+func potRoom(it *Item) int { return it.Charges - len(it.Contents) }
+
+// housePot is the bot's answer, with no scroll for it, to the monsters of
+// a monster house awake about the player (Shougo 2026-12-17: 煙 and
+// 視界不良 answer a monster house as the scrolls do): a pot of 眠り or 煙
+// thrown at the nearest awake on a line (a cloud on the whole room),
+// else 視界不良 burnt (the enemies not next to the player lose it).
+func (b *Bot) housePot(g *Game) (botAnswer, bool) {
+	var target *Monster
+	for _, m := range g.visibleEnemies() {
+		if m.Dozing || m.Asleep > 0 {
+			continue
+		}
+		if _, ok := throwLine(g, m.Pos); ok && (target == nil || chebyshev(m.Pos, g.Player) < chebyshev(target.Pos, g.Player)) {
+			target = m
+		}
+	}
+	if target != nil && g.probePots {
+		for _, e := range []Effect{EffectSleepPot, EffectSmokePot} {
+			if pot := carried(g, func(it *Item) bool { return cloudPot(g, it) && it.Def.Effect == e }); pot != nil {
+				return botAnswer{item: pot, command: commandThrow, target: target}, true
+			}
+		}
+	}
+	if g.IncenseTurns > 0 {
+		return botAnswer{}, false
+	}
+	pot := carried(g, func(it *Item) bool {
+		return it.Def.Category == CategoryPot && it.Def.Effect == EffectIncenseFog && g.identified[it.Def.ID] &&
+			!(it.Known && it.Charges <= len(it.Contents))
+	})
+	fuel := b.cheapest(g)
+	if pot == nil || fuel == nil {
+		return botAnswer{}, false
+	}
+	return botAnswer{item: pot, command: commandPutIn, fuel: fuel}, true
+}
+
+// burnEcho burns 山彦 with a caster of magic awake in sight (Shougo
+// 2026-12-17: the bots carried it, never burnt), the item worth least
+// in it; not with another scent on.
+func (b *Bot) burnEcho(g *Game) (string, []string) {
+	if g.IncenseTurns > 0 || !slices.ContainsFunc(g.visibleEnemies(), func(m *Monster) bool {
+		return !m.Dozing && !m.Sealed && m.Def.has(AbilityMagic)
+	}) {
+		return "", nil
+	}
+	pot := carried(g, func(it *Item) bool {
+		return it.Def.Category == CategoryPot && it.Def.Effect == EffectIncenseEcho && g.identified[it.Def.ID] &&
+			!(it.Known && it.Charges <= len(it.Contents))
+	})
+	fuel := b.cheapest(g)
+	if pot == nil || fuel == nil {
+		return "", nil
+	}
+	return b.putIn(pot, fuel)
 }
