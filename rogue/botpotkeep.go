@@ -10,7 +10,8 @@ import "slices"
 // burns 視界不良 in danger: incenseAnswers); 耐炎耐爆, 身かわし and 山彦
 // only with a use in the monster table of this floor or the next ones
 // (incenseAhead); 呪い only with a bracelet of 呪い力 known; 攻め and 守り
-// (of a limited use) with room to spare; 換金 and 目配り never. Careful 400
+// (of a limited use) with room to spare; 目配り with a monster that sucks
+// the gear in or a thief ahead (guardGear); 換金 never. Careful 400
 // runs (rl..rl4) with 視界不良 burnt too (incenseAnswers): far 99F mean
 // floor 48.5 -> 50.1 (cleared 3 -> 3), far 50F cleared 141 -> 158, cave
 // 338 -> 335, ゴーゴー果て・極 75 -> 73.
@@ -43,7 +44,11 @@ func keptPotKnown(g *Game, it *Item) (keep, ok bool) {
 		}), true
 	case EffectIncenseAttack, EffectIncenseGuard:
 		return g.Dungeon.Rules.Capacity-len(g.Inventory) >= potSpare, true
-	case EffectCash, EffectIncenseWatch:
+	case EffectIncenseWatch:
+		// (Against the monsters that suck the gear in, and thieves:
+		// guardGear.)
+		return monstersAhead(g, watchDef), true
+	case EffectCash:
 		return false, true
 	}
 	return false, false

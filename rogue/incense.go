@@ -27,7 +27,8 @@ const (
 	// EffectIncenseDodge: nothing thrown or shot hits anyone.
 	EffectIncenseDodge Effect = "身かわしの香"
 	// EffectIncenseWatch: nothing is stolen, nothing dropped, nothing
-	// sucked in by a monster of synthesis.
+	// sucked in by a monster of synthesis, nothing stripped (Shougo
+	// 2026-12-17).
 	EffectIncenseWatch Effect = "目配りの香"
 	// EffectIncenseEcho: every creature sends the bolts of staffs back
 	// (山彦): the player's at a monster, a monster's at the player.

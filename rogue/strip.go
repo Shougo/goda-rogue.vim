@@ -40,9 +40,10 @@ func (g *Game) strip(n int, bracelets bool) int {
 // stripBy is the monster m next to the player taking its equipment off,
 // by its ability a (AbilityStrip), instead of a blow. It says whether it
 // did: with nothing to take off, it fails, but for the ones that take
-// all (stripAll), which attack then.
+// all (stripAll), which attack then; with 目配り on the floor, it attacks.
 func (g *Game) stripBy(m *Monster, a Ability) bool {
-	if g.rng.IntN(100) >= a.Values[0] {
+	if g.scented(EffectIncenseWatch) || g.rng.IntN(100) >= a.Values[0] {
+		// (目配り: nothing stripped; it attacks.)
 		return false
 	}
 	n, bracelets := a.Values[1], a.Values[2] == 1

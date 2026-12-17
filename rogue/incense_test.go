@@ -69,7 +69,7 @@ func TestIncenseGuard(t *testing.T) {
 }
 
 // TestIncenseWards: 耐炎耐爆 keeps fire and blasts off, 身かわし what is
-// thrown, 目配り thieves and the monsters of synthesis.
+// thrown, 目配り thieves, strippers and the monsters of synthesis.
 func TestIncenseWards(t *testing.T) {
 	g, r := roomGame(t, 8, 3)
 	g.HP, g.MaxHP = 50, 50
@@ -88,6 +88,15 @@ func TestIncenseWards(t *testing.T) {
 	if !g.unstealable() {
 		t.Error("watch: stolen")
 	}
+	// Nor stripped (Shougo 2026-12-17).
+	sword := carry(g, "katana", 0)
+	g.equip(sword)
+	hagi := place(g, kind("hagi4"), Point{r.X + 1, r.Y})
+	if a, ok := hagi.ability(AbilityStrip); !ok {
+		t.Error("no 装備外し")
+	} else if a.Values[0] = 100; g.stripBy(hagi, a) || !sword.Equipped {
+		t.Error("watch: stripped")
+	}
 	// Nor sucked in by a monster of synthesis.
 	g2, s := synthGame(t, "gou4")
 	s.Asleep = 0
@@ -100,7 +109,7 @@ func TestIncenseWards(t *testing.T) {
 			s.Def = &def
 		}
 	}
-	sword := carry(g2, "katana", 0)
+	sword = carry(g2, "katana", 0)
 	g2.Incense, g2.IncenseTurns = EffectIncenseWatch, 10
 	if g2.suck(s) || !slices.Contains(g2.Inventory, sword) {
 		t.Error("watch: sucked in")
@@ -189,7 +198,8 @@ func TestBotBurnsFog(t *testing.T) {
 }
 
 // TestBotKeepsPots: which pots known the bots keep (keptPotKnown):
-// 保存 always, 換金 and 目配り never, 攻め with room to spare only.
+// 保存 always, 換金 never, 目配り with a thief, a stripper or a monster
+// that sucks the gear in ahead, 攻め with room to spare only.
 func TestBotKeepsPots(t *testing.T) {
 	g, _ := roomGame(t, 3, 3)
 	pot := func(id string) *Item {
@@ -198,7 +208,7 @@ func TestBotKeepsPots(t *testing.T) {
 		return it
 	}
 	keep, cash, watch, attack := pot("hozon"), pot("kankin"), pot("mekubarikou"), pot("semekou")
-	if useless(g, keep) || !useless(g, cash) || !useless(g, watch) {
+	if useless(g, keep) || !useless(g, cash) || useless(g, watch) != !monstersAhead(g, watchDef) {
 		t.Errorf("保存 %v, 換金 %v, 目配り %v", useless(g, keep), useless(g, cash), useless(g, watch))
 	}
 	if useless(g, attack) {

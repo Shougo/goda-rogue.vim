@@ -615,7 +615,7 @@ HP が %d 回復する。HP が満タンなら最大 HP が上がる。	You reco
 入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、フロアの全員の与えるダメージと受けるダメージが 2 倍になる。	What you put in burns away: for 150 turns (until you leave the floor), everyone on the floor does and takes double damage.
 入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、フロアの誰も炎と爆発のダメージを受けない。	What you put in burns away: for 150 turns (until you leave the floor), no one on the floor takes damage from fire or explosions.
 入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、投げた物や矢がフロアの誰にも当たらない（狙った相手の足元に落ちる）。	What you put in burns away: for 150 turns (until you leave the floor), nothing thrown and no arrow hits anyone on the floor (it falls at the target's feet).
-入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、道具を盗まれず、落とさず、合成する敵にも吸い込まれない。	What you put in burns away: for 150 turns (until you leave the floor), your items are not stolen, dropped, nor sucked in by merging monsters.
+入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、道具を盗まれず、落とさず、合成する敵にも吸い込まれず、装備もはぎ取られない。	What you put in burns away: for 150 turns (until you leave the floor), your items are not stolen, dropped, nor sucked in by merging monsters, and your gear is not stripped.
 入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、杖の魔法弾が当たった相手からはね返る（主人公の杖も、敵の魔法も）。	What you put in burns away: for 150 turns (until you leave the floor), staff bolts bounce off whoever they hit (yours and the monsters' magic).
 入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、フロアの誰も隣のマスまでしか見えない。	What you put in burns away: for 150 turns (until you leave the floor), no one on the floor sees past the next tile.
 入れた道具は燃えてなくなり、150 ターン（フロアを出るまで）、誰もワープせず、浮遊の腕輪も効かない。浮いている敵は水路を渡れない。	What you put in burns away: for 150 turns (until you leave the floor), no one warps, and the floating bracelet does not work. Floating monsters cannot cross waterways.
