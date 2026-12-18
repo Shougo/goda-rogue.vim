@@ -1,6 +1,9 @@
 package rogue
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // TestSynthBaseGrows: the base of a feeding is the gear worn (the
 // monster held), or a stronger one to switch to (with two materials
@@ -176,5 +179,38 @@ func TestMergeFirst(t *testing.T) {
 	up2 := carry(g, "bokutou", 3)
 	if !useless(g, plain) || keptGrown(g, up) || !keptGrown(g, up2) || useless(g, up2) {
 		t.Errorf("plain kept %v, +2 kept %v, +3 kept %v", !useless(g, plain), keptGrown(g, up), !useless(g, up2))
+	}
+}
+
+// TestWearFedPicksUp: a base fed on this floor, dropped where the
+// monster fell, is picked up; not on a floor of 手ぶら.
+func TestWearFedPicksUp(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	g.Monsters = nil
+	g.Inventory = nil
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	b := NewBot(BotCareful, 0)
+	katana := &Item{Def: g.Dungeon.Item("katana"), Known: true, Pos: Point{r.X + 4, r.Y + 2}}
+	b.fed(g, katana)
+	g.Items = append(g.Items, katana)
+	g.Player = Point{r.X + 1, r.Y + 2}
+	g.NoPickup = true
+	if action, _ := b.wearFed(g); action != "" {
+		t.Errorf("nothing picked up on the floor: %s", action)
+	}
+	g.NoPickup = false
+	for range 6 {
+		action, args := b.wearFed(g)
+		if action == "" {
+			break
+		}
+		if err := g.Do(action, args); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !slices.Contains(g.Inventory, katana) {
+		t.Errorf("not picked up: at %v", g.Player)
 	}
 }

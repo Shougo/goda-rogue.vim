@@ -149,10 +149,28 @@ func (b *Bot) noteGrowth(g *Game) {
 	}
 }
 
-// wearFed puts on again a base the bot fed to a monster of synthesis,
-// back in the inventory (merged, picked up), unless the gear worn of its
-// category is known cursed.
+// wearFed picks up a base the bot fed to a monster of synthesis on this
+// floor, dropped where the monster fell, with no enemy awake in sight and
+// room for it (Shougo 2026-12-18, S2: far 99F, 40 of 788 bases fed were
+// left on the floor), not on a floor of 手ぶら (it tried each turn till
+// the wind), nor one of no use now (tidy put it down again at once, and
+// so on till the wind); and puts it on again once back in the inventory (merged,
+// picked up), unless the gear worn of its category is known cursed.
 func (b *Bot) wearFed(g *Game) (string, []string) {
+	if len(g.Inventory) < g.Dungeon.Rules.Capacity && !g.NoPickup && !foesAwake(g) {
+		// (By the items on the floor, in their order: not by the map's.)
+		for _, it := range g.Items {
+			if lv, ok := b.fedBases[it]; !ok || lv != g.Level || !g.IsSeen(it.Pos) || it.Stuck || useless(g, it) {
+				continue
+			}
+			if it.Pos == g.Player {
+				return "pickup", nil
+			}
+			if action, args := b.walk(g, func(p Point) bool { return p == it.Pos }); action != "" {
+				return action, args
+			}
+		}
+	}
 	for _, it := range g.Inventory {
 		if _, ok := b.fedBases[it]; !ok || it.Equipped || it.curseKnown() {
 			continue

@@ -538,9 +538,16 @@ func (b *Bot) finishSynth(g *Game) (string, []string) {
 	if arrows == nil || arrows.ForSale {
 		return "", nil
 	}
-	for m, base := range b.feeding {
+	for m := range b.feeding {
 		if !slices.Contains(g.Monsters, m) || m.HP <= 0 {
 			delete(b.feeding, m)
+		}
+	}
+	// (By the monsters, in their order: not by the map's, which Go
+	// shuffles, and a run would not play the same twice.)
+	for _, m := range g.Monsters {
+		base, ok := b.feeding[m]
+		if !ok {
 			continue
 		}
 		if m.room() > 0 && !(m.Ally && synthFeed(g, base, true) == nil) {
