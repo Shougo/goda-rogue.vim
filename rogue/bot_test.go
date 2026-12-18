@@ -2551,6 +2551,31 @@ func TestClumsyThrow(t *testing.T) {
 	}
 }
 
+// TestClumsyWorthOwnJunk: a bracelet of 投げ下手 is not worth wearing
+// with only itself to throw (put on and taken off each turn, 2026-12-18).
+func TestClumsyWorthOwnJunk(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X, r.Y + 1}
+	g.Inventory = nil
+	b := NewBot(BotCareful, 1)
+	it := carry(g, "hetanage", 0)
+	g.identified[it.Def.ID] = true
+	// (Another spare bracelet: with it, the one of 投げ下手 is of no use.)
+	carry(g, "tsuukon", 0)
+	if !useless(g, it) {
+		t.Fatal("the bracelet of 投げ下手 is of use")
+	}
+	trap(g, "jirai", Point{r.X + 2, r.Y + 1}).Found = true
+	if w := b.braceletWorth(g, it); w != worthNone {
+		t.Errorf("only itself to throw: worth %d", w)
+	}
+	junk := carry(g, "tonneru", 0)
+	junk.Known, junk.Charges = true, 0
+	if w := b.braceletWorth(g, it); w == worthNone {
+		t.Error("an empty staff to throw: worth none")
+	}
+}
+
 // TestBraceletWorthSense: the bracelets of sense are worth much, 道具感知
 // less than 気配察知; those of arrows most in a monster house.
 func TestBraceletWorthSense(t *testing.T) {

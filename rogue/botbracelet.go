@@ -484,10 +484,14 @@ func nearLureTrap(g *Game) bool {
 	return false
 }
 
-// junkToThrow is an item carried of no use to the bot, to throw.
+// junkToThrow is an item carried of no use to the bot, to throw: not a
+// bracelet of 投げ下手 (off, it was the junk that made it worth wearing,
+// and on, none was left: the bot put it on and took it off each turn
+// till the wind, far 99F 10F, 2026-12-18).
 func junkToThrow(g *Game) *Item {
 	return carried(g, func(it *Item) bool {
-		return !it.Equipped && !it.ForSale && it.Def.Category != CategoryPot && useless(g, it)
+		return !it.Equipped && !it.ForSale && it.Def.Category != CategoryPot && !(it.Def.Category == CategoryBracelet && it.Def.Effect == EffectClumsy) &&
+			useless(g, it)
 	})
 }
 
