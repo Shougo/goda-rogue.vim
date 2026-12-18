@@ -138,3 +138,22 @@ func TestHurryDown(t *testing.T) {
 		t.Errorf("wind near: %s, rests %v", action, b.canRest(g))
 	}
 }
+
+// TestUnexploredWater: a tile of water next to one not seen is not one
+// to explore from; a floor is.
+func TestUnexploredWater(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	b := NewBot(BotCareful, 0)
+	water, floor := Point{r.X + 2, r.Y + 2}, Point{r.X + 5, r.Y + 2}
+	g.Level.set(water, TileWater)
+	for _, p := range []Point{water, floor} {
+		i, _ := g.index(p.Add(Point{0, 1}))
+		g.Seen[i] = false
+	}
+	if b.unexplored(g, water) || !b.unexplored(g, floor) {
+		t.Errorf("water %v, floor %v", b.unexplored(g, water), b.unexplored(g, floor))
+	}
+}

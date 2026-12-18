@@ -458,9 +458,13 @@ func (b *Bot) explore(g *Game) (string, []string) {
 }
 
 // unexplored says whether p is a tile to explore from: next to one not
-// seen yet, and promising.
+// seen yet, not on water, and promising. (Water walked, with a bracelet
+// of 水渡り, holds no room nor item: a bot swept a dark lake tile by tile
+// for 700 turns, the way to the stairs by land not taken, till the wind,
+// far 99F 58F, 2026-12-18. With nothing else left, explore goes on to
+// any frontier, the water's too.)
 func (b *Bot) unexplored(g *Game, p Point) bool {
-	return frontier(g, p) && b.promising(g, p)
+	return frontier(g, p) && g.Level.At(p) != TileWater && b.promising(g, p)
 }
 
 // promising says whether exploring on from p may find a room: a floor is
