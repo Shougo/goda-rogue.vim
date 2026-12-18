@@ -173,7 +173,7 @@ func keptMaterial(g *Game, it *Item) bool {
 		return false
 	}
 	if g.noMaterials && !canMerge(g) {
-		return growing(g) && qualityKept(g, it)
+		return growing(g) && qualityKept(g, it) || keptGrown(g, it)
 	}
 	better := 0
 	for _, o := range g.Inventory {

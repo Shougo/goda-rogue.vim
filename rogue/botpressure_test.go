@@ -22,7 +22,7 @@ func TestPressureMeasures(t *testing.T) {
 	// NoMaterials: no material without a pot of synthesis.
 	g.equip(carry(g, "katana", 0))
 	mat := carry(g, "bokutou", 0)
-	mat.Known, mat.Upgrade = true, 2
+	mat.Known, mat.Upgrade = true, 1
 	if !keptMaterial(g, mat) {
 		t.Fatal("a material in play")
 	}

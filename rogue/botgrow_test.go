@@ -92,16 +92,17 @@ func TestQualityKept(t *testing.T) {
 	worn.Known = true
 	g.equip(worn)
 	sealed := carry(g, "kaishin", 0)
-	up := carry(g, "bokutou", 2)
+	// (+1: from +2 a spare is grown, kept by keptGrown.)
+	up := carry(g, "bokutou", 1)
 	up.Known = true
 	plain := carry(g, "bokutou", 0)
 	plain.Known = true
 	if !useless(g, sealed) || !useless(g, up) {
-		t.Errorf("not growing: sealed kept %v, +2 kept %v", !useless(g, sealed), !useless(g, up))
+		t.Errorf("not growing: sealed kept %v, +1 kept %v", !useless(g, sealed), !useless(g, up))
 	}
 	g.synthSeen = g.Level
 	if useless(g, sealed) || useless(g, up) || !useless(g, plain) {
-		t.Errorf("growing: sealed kept %v, +2 kept %v, plain kept %v", !useless(g, sealed), !useless(g, up), !useless(g, plain))
+		t.Errorf("growing: sealed kept %v, +1 kept %v, plain kept %v", !useless(g, sealed), !useless(g, up), !useless(g, plain))
 	}
 }
 
@@ -139,5 +140,41 @@ func TestSynthOrder(t *testing.T) {
 	worn.Seals = []string{"会"}
 	if o := synthOrder(g); o[0] != CategoryWeapon {
 		t.Errorf("seals: %v", o)
+	}
+}
+
+// TestMergeFirst: with a known pot of synthesis with room, the bot keeps
+// the grown gear worn on rather than switch to a stronger base, and keeps
+// a grown spare as a material without a pot.
+func TestMergeFirst(t *testing.T) {
+	g, _ := roomGame(t, 6, 4)
+	g.Inventory = nil
+	worn := carry(g, "tetsuken", 0)
+	worn.Seals = []string{"会"}
+	g.equip(worn)
+	katana := carry(g, "katana", 0)
+	if mergeFirst(g, worn, katana) {
+		t.Error("no pot: kept from switching")
+	}
+	pot := carry(g, "gousei", 0)
+	pot.Charges = 3
+	g.identified["gousei"] = true
+	if !mergeFirst(g, worn, katana) {
+		t.Error("a pot with room: switched")
+	}
+	worn.Seals = nil
+	if mergeFirst(g, worn, katana) {
+		t.Error("worn not grown: kept from switching")
+	}
+
+	g.noMaterials = true
+	g.Depth = g.Dungeon.Floors
+	g.Inventory = nil
+	g.equip(carry(g, "katana", 0))
+	plain := carry(g, "bokutou", 0)
+	up := carry(g, "bokutou", 2)
+	up2 := carry(g, "bokutou", 3)
+	if !useless(g, plain) || keptGrown(g, up) || !keptGrown(g, up2) || useless(g, up2) {
+		t.Errorf("plain kept %v, +2 kept %v, +3 kept %v", !useless(g, plain), keptGrown(g, up), !useless(g, up2))
 	}
 }

@@ -243,3 +243,59 @@ func synthOrder(g *Game) []Category {
 	}
 	return []Category{CategoryShield, CategoryWeapon}
 }
+
+// Merging before switching (Shougo 2026-12-18): a player switching to a
+// stronger base gear merges the gear it grew into it, not leaving it on
+// the floor (far 99F: the seals merged into the weapon at 40F, 1.74 in
+// the runs reaching 71F, were 0.75 there, the old gear left on the floor
+// 70% of the time). So with a pot of synthesis to merge in, the bots keep
+// the grown gear worn on and the stronger one aside (mergeFirst), and keep
+// a grown spare (keptGrown) as a material without a pot too. Careful 400
+// runs (rl..rl4) on far 99F: cleared 7 -> 11, mean floor 48.8 -> 49.9,
+// shield seals at 71F 0.32 -> 0.61 (weapon 0.75 -> 0.79), deaths down in
+// every 5-floor band of 51-85F; merges in pots 0.50 -> 0.47 a run.
+
+// grown says whether it, a weapon or a shield, was grown: seals merged
+// into it, or an upgrade of 2 or more known; not known to be cursed.
+func grown(it *Item) bool {
+	return !it.curseKnown() && (len(it.Seals) > 0 || it.Known && it.Upgrade >= grownUpgrade)
+}
+
+// grownUpgrade is the upgrade known from which gear counts as grown.
+const grownUpgrade = 2
+
+// keptGrown says whether the bots keep it, grown gear not worn, as a
+// material to merge into the gear worn later: the best one carried of its
+// category (materialWorth).
+func keptGrown(g *Game, it *Item) bool {
+	if !grown(it) {
+		return false
+	}
+	for _, o := range g.Inventory {
+		if o != it && !o.Equipped && !o.ForSale && o.Def.Category == it.Def.Category && grown(o) && materialWorth(o) > materialWorth(it) {
+			return false
+		}
+	}
+	return true
+}
+
+// mergeFirst says whether the bot leaves it, gear stronger than worn,
+// unequipped: worn grew, it is of a higher base with the slots free for
+// the seals worn brings, and a known pot of synthesis carried has room for
+// both, so the bot merges worn into it (synthPot) before wearing it.
+func mergeFirst(g *Game, worn, it *Item) bool {
+	if worn == nil || worn.Cursed || !grown(worn) || it.curseKnown() || baseStrength(it) <= baseStrength(worn) {
+		return false
+	}
+	need := len(worn.Seals)
+	if worn.Def.Seal != "" {
+		need++
+	}
+	if it.slots()-len(it.Seals) < need {
+		return false
+	}
+	return slices.ContainsFunc(g.Inventory, func(p *Item) bool {
+		return p.Def.Category == CategoryPot && p.Def.Effect == EffectSynthesis && g.identified[p.Def.ID] &&
+			!p.ForSale && !p.curseKnown() && p.Charges-len(p.Contents) >= 2
+	})
+}

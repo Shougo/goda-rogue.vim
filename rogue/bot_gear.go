@@ -57,7 +57,7 @@ func (b *Bot) equip(g *Game) (string, []string) {
 				case worn == nil:
 					return true
 				case c == CategoryWeapon || c == CategoryShield:
-					return gearWorth(g, it) > gearWorth(g, worn)
+					return gearWorth(g, it) > gearWorth(g, worn) && !mergeFirst(g, worn, it)
 				}
 				return false
 			})
