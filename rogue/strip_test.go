@@ -152,6 +152,19 @@ func TestBotStripTrap(t *testing.T) {
 		t.Errorf("to the trap at %v with nothing better: %s", tr.Pos, a)
 	}
 	b.deciding = false
+
+	// The wooden sword again, a 若木 rooted afar in sight: to the trap.
+	g, tr = setup()
+	weak = carry(g, "bokutou", 0)
+	weak.Equipped, weak.Cursed, weak.CurseTold = true, true, true
+	carry(g, "tetsuken", 3)
+	place(g, kind("ki1"), Point{tr.Pos.X + 2, tr.Pos.Y - 1})
+	b = NewBot(BotCareful, 1)
+	b.begin()
+	if a, _ := b.stripTrap(g); a == "" {
+		t.Error("not to the trap with a tree rooted afar")
+	}
+	b.deciding = false
 }
 
 // TestStripBigStomach: a bracelet of 胃拡張 stripped in the turn of the

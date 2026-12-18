@@ -487,9 +487,13 @@ func (b *Bot) cursedOn(g *Game) *Item {
 // stripTrap steps on a trap of 装備外し the bot has found, to be rid of an
 // item it is stuck with (cursedOn): all the equipment comes off, and
 // the rule to equip puts the rest back on (not the cursed one: bestGear,
-// spareBracelet). Not with an enemy in sight: that takes turns.
+// spareBracelet). Not with an enemy awake in sight (foesAwake): that takes
+// turns. (Any enemy in sight stopped it: a 若木 rooted by a doorway came
+// into sight a step on and went out of it a step back, and the bot walked
+// to the trap and to the stairs by turns till the wind, far 99F 15F,
+// 2026-12-18.)
 func (b *Bot) stripTrap(g *Game) (string, []string) {
-	if len(g.visibleEnemies()) > 0 || b.cursedOn(g) == nil {
+	if foesAwake(g) || b.cursedOn(g) == nil {
 		return "", nil
 	}
 	return b.stepOnTrap(g, TrapStrip)
