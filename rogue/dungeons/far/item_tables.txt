@@ -176,7 +176,8 @@
 床	1	99	fuuin	1
 床	1	99	fukou	1
 床	1	99	hozon	3
-床	2	99	gousei	1
+床	2	40	gousei	1
+床	41	99	gousei	2
 床	3	99	kaifukutsubo	1
 床	1	99	sokonuke	1
 床	1	99	futsuu	2
