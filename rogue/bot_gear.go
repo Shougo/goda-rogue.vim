@@ -31,6 +31,10 @@ func (b *Bot) eat(g *Game) (string, []string) {
 func (b *Bot) equip(g *Game) (string, []string) {
 	for _, c := range []Category{CategoryWeapon, CategoryShield, CategoryBracelet, CategoryArrow} {
 		worn := g.equipped(c)
+		if worn == nil && (c == CategoryWeapon || c == CategoryShield) && !g.wears(EffectNoRust) && rustNear(g) {
+			// Bare against a monster of rust (bareForRust).
+			continue
+		}
 		if worn != nil && worn.Cursed || b.merging(g, c) || b.potting(g, c) {
 			// It does not come off; or the merge goes on.
 			continue
