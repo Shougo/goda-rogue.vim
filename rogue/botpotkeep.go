@@ -28,9 +28,19 @@ const potSpare = 2
 // when this rule decides (ok); for the other pots, other rules of useless
 // do.
 func keptPotKnown(g *Game, it *Item) (keep, ok bool) {
+	// (One not carried, as on the floor at the feet, comes after those
+	// carried: else of two of the same room, the one carried and the one
+	// on the floor were each kept by turns, and the bots swapped them
+	// back and forth, up to 86 times on a floor.)
+	at := func(o *Item) int {
+		if i := slices.Index(g.Inventory, o); i >= 0 {
+			return i
+		}
+		return len(g.Inventory)
+	}
 	if oneOfKind(it.Def.Effect) && slices.ContainsFunc(g.Inventory, func(o *Item) bool {
 		return o != it && !o.ForSale && o.Def.ID == it.Def.ID && (potRoom(o) > potRoom(it) ||
-			potRoom(o) == potRoom(it) && slices.Index(g.Inventory, o) < slices.Index(g.Inventory, it))
+			potRoom(o) == potRoom(it) && at(o) < at(it))
 	}) {
 		// One of a kind is enough: the one of more room is kept.
 		return false, true

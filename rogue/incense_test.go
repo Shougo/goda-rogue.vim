@@ -280,4 +280,17 @@ func TestOneIncenseOfKind(t *testing.T) {
 	if keep, _ := keptPotKnown(g, b); !keep {
 		t.Error("the bigger not kept")
 	}
+	// One on the floor of the same room as the one carried is not
+	// kept (it was, and the bots swapped the two back and forth); one
+	// of more room is.
+	c := incensePot(t, g, "shikaikou")
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it == c })
+	c.Charges = 4
+	if keep, _ := keptPotKnown(g, c); keep {
+		t.Error("the one on the floor of the same room kept")
+	}
+	c.Charges = 5
+	if keep, _ := keptPotKnown(g, c); !keep {
+		t.Error("the one on the floor of more room not kept")
+	}
 }
