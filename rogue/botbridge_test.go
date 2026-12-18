@@ -39,3 +39,29 @@ func TestBotBridges(t *testing.T) {
 	}
 	t.Fatalf("not picked up: at %v, last rule %s, %q", g.Player, b.rule, g.Message)
 }
+
+// TestFoesAwake: an enemy asleep, or rooted farther than a step, keeps
+// the bot from no bridge nor pit; one awake, or rooted next to it, does.
+func TestFoesAwake(t *testing.T) {
+	g, r := roomGame(t, 9, 5)
+	g.Monsters = nil
+	g.Player = Point{r.X, r.Y + 2}
+	tree := place(g, kind("ki2"), Point{r.X + 4, r.Y + 2})
+	if !tree.still() || foesAwake(g) {
+		t.Fatalf("a tree rooted afar: still %v, awake %v", tree.still(), foesAwake(g))
+	}
+	g.Player = Point{r.X + 3, r.Y + 2}
+	if !foesAwake(g) {
+		t.Error("a tree rooted next to the player")
+	}
+	g.Monsters = nil
+	g.Player = Point{r.X, r.Y + 2}
+	rat := place(g, kind("nezumi1"), Point{r.X + 4, r.Y + 2})
+	if !foesAwake(g) {
+		t.Error("a rat awake")
+	}
+	rat.Dozing = true
+	if foesAwake(g) {
+		t.Error("a rat asleep")
+	}
+}

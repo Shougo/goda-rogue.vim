@@ -16,16 +16,16 @@ const bridgeMax = 3
 // say, would be waved again and again).
 const bridgeWaves = 6
 
-// bridge is the rule of the bridge: with no enemy in sight, a staff of
-// 壁作り known with charges, and an item the bot wants on an island it
-// cannot walk to, it walks to the nearest tile of the shore with water
-// in a line to the island, as many tiles as the staff has charges at
-// most (bridgeMax), and bridges it.
+// bridge is the rule of the bridge: with no enemy awake in sight
+// (foesAwake), a staff of 壁作り known with charges, and an item the bot
+// wants on an island it cannot walk to, it walks to the nearest tile of
+// the shore with water in a line to the island, as many tiles as the
+// staff has charges at most (bridgeMax), and bridges it.
 func (b *Bot) bridge(g *Game) (string, []string) {
 	if b.bridgedOn != g.Level {
 		b.bridgedOn, b.bridged = g.Level, 0
 	}
-	if b.bridged >= bridgeWaves || len(g.visibleEnemies()) > 0 || keeperInSight(g) {
+	if b.bridged >= bridgeWaves || foesAwake(g) || keeperInSight(g) {
 		return "", nil
 	}
 	staff := knownStaff(g, func(e Effect) bool { return e == EffectWall })
