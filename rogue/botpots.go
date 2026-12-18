@@ -210,7 +210,12 @@ func (b *Bot) usePot(g *Game) (string, []string) {
 		}
 	}
 	if up != nil || slot != nil {
-		for _, c := range []Category{CategoryWeapon, CategoryShield} {
+		cats := []Category{CategoryWeapon, CategoryShield}
+		if up != nil {
+			// Upgrades to the shield first (Shougo 2026-12-17).
+			cats = []Category{CategoryShield, CategoryWeapon}
+		}
+		for _, c := range cats {
 			if worn := g.equipped(c); worn != nil && !worn.Cursed && (up != nil || slotted(worn)) {
 				b.offForPot = worn
 				return b.use(worn, commandUnequip)

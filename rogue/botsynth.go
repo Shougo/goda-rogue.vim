@@ -30,9 +30,17 @@ func (b *Bot) synthesize(g *Game) (string, []string) {
 			b.unworn = nil
 			return "", nil
 		}
-		for _, c := range []Category{CategoryWeapon, CategoryShield} {
+		for _, c := range synthOrder(g) {
 			worn := g.equipped(c)
-			if room >= 2 && worn != nil && !worn.Cursed && b.material(g, worn) != nil {
+			if room < 2 || worn == nil || worn.Cursed {
+				continue
+			}
+			if hb := higherBase(g, worn); hb != nil && bringsSome(worn) {
+				// The gear grown into a stronger base (Shougo
+				// 2026-12-17): that base goes in first.
+				return b.putIn(pot, hb)
+			}
+			if b.material(g, worn) != nil {
 				b.unworn = worn
 				return b.use(worn, commandUnequip)
 			}
@@ -42,6 +50,11 @@ func (b *Bot) synthesize(g *Game) (string, []string) {
 	b.unworn = nil
 	if m := b.material(g, base); m != nil && room > 0 {
 		return b.putIn(pot, m)
+	}
+	if worn := g.equipped(base.Def.Category); room > 0 && worn != nil && !worn.Cursed && bringsSome(worn) && baseStrength(base) > baseStrength(worn) {
+		// The gear worn, weaker of itself than the base, goes in too:
+		// its upgrade and seals onto the stronger base.
+		return b.use(worn, commandUnequip)
 	}
 	return b.breakPot(g, pot)
 }
@@ -610,7 +623,7 @@ func synthTarget(g *Game) *Monster {
 // (worn) with a material; else, its seals full, the best of two spare
 // materials at least, for a gear to switch to later (spareBase).
 func synthBase(g *Game, worn bool) *Item {
-	for _, c := range []Category{CategoryWeapon, CategoryShield} {
+	for _, c := range synthOrder(g) {
 		w := g.equipped(c)
 		if w == nil || w.ForSale {
 			continue

@@ -125,3 +125,19 @@ func TestWearFed(t *testing.T) {
 		t.Errorf("another floor: %s %+v", action, b.plan)
 	}
 }
+
+// TestSynthOrder: the shield first, but for a weapon carried with seals.
+func TestSynthOrder(t *testing.T) {
+	g, _ := roomGame(t, 6, 4)
+	g.Inventory = nil
+	worn := carry(g, "tetsuken", 2)
+	worn.Known = true
+	g.equip(worn)
+	if o := synthOrder(g); o[0] != CategoryShield {
+		t.Errorf("no seals: %v", o)
+	}
+	worn.Seals = []string{"会"}
+	if o := synthOrder(g); o[0] != CategoryWeapon {
+		t.Errorf("seals: %v", o)
+	}
+}

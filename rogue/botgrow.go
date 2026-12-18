@@ -218,3 +218,28 @@ func (b *Bot) seekSynth(g *Game) (string, []string) {
 	}
 	return b.walk(g, next)
 }
+
+// bringsSome says whether it brings something to a merge as a material:
+// an upgrade value above 0 (as the bot reckons), or seals.
+func bringsSome(it *Item) bool {
+	return upgradeOf(it) > 0.5 || len(it.Seals) > 0 || it.Def.Seal != ""
+}
+
+// (B, Shougo 2026-12-17: the gear grown merged into a stronger base in a
+// pot, seals to the weapon and upgrades to the shield. Careful 400 runs
+// (rl..rl4): far 99F mean floor 49.5 -> 49.0, cleared 8 -> 6; far 50F
+// 156 -> 150; cave 322 -> 333: within noise. Keeping the stronger base
+// on a full inventory as well cost far 99F 1.7 floors: the bot let go of
+// sealed materials for it, seals at 40F 2 -> 1; so it is not kept.)
+
+// synthOrder is the order of the categories to merge (Shougo 2026-12-17:
+// seals to the weapon, upgrades to the shield): the weapon first when a
+// weapon carried brings seals, the shield first otherwise.
+func synthOrder(g *Game) []Category {
+	if slices.ContainsFunc(g.Inventory, func(it *Item) bool {
+		return it.Def.Category == CategoryWeapon && !it.ForSale && (len(it.Seals) > 0 || it.Def.Seal != "")
+	}) {
+		return []Category{CategoryWeapon, CategoryShield}
+	}
+	return []Category{CategoryShield, CategoryWeapon}
+}
