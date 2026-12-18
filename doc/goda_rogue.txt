@@ -131,10 +131,11 @@ An item that can be cursed may be blessed instead (薬草（祝）), never
 both.  A blessing takes a bad effect on its item in its place, once:
 rust, rot, a curse (of a monster or of a trap; not a theft).  A blessed grass,
 scroll or food is not used up: used, or thrown at a monster, it has its effect
-and loses its blessing.  A blessed staff keeps its charges when waved, and
-loses its blessing half of the time.  A blessing shows as a curse does; a shop
-sells and buys a blessed item at twice its price.  Synthesis does not carry a
-blessing over, but the blessing of either item takes the curse of the other.
+and loses its blessing; a scroll of 吸い出し is used up all the same.  A
+blessed staff keeps its charges when waved, and loses its blessing half of the
+time.  A blessing shows as a curse does; a shop sells and buys a blessed item
+at twice its price.  Synthesis does not carry a blessing over, but the
+blessing of either item takes the curse of the other.
 
 Grasses, scrolls, staffs, bracelets and pots are unidentified at first:
 they go by names such as 赤い草 (with a "?" in the inventory), different

@@ -191,3 +191,35 @@ func TestMixedSynthesisCurse(t *testing.T) {
 		t.Errorf("a curse on a blessing: cursed %v, blessed %v", sword.Cursed, sword.Blessed)
 	}
 }
+
+// TestBlessedSuckUsedUp: a blessed scroll of 吸い出し is used up all the
+// same (issue #8): read on a pot of 祝福 holding another, the two blessed
+// each other and what was put with them again and again.
+func TestBlessedSuckUsedUp(t *testing.T) {
+	g, _ := roomGame(t, 6, 4)
+	pot := carry(g, "shukufukutsubo", 0)
+	pot.Charges = 3
+	s1, s2 := carry(g, "suidashi", 0), carry(g, "suidashi", 0)
+	s1.Blessed, s1.CurseTold = true, true
+	herb := carry(g, "chikarakusa", 0)
+	g.identified[s1.Def.ID] = true
+	if info := g.info(s1); !slices.Contains(info, "祝福されている（悪い効果を一度防ぐ）") {
+		t.Errorf("info %q", info)
+	}
+	g.putIn(pot, s2)
+	g.putIn(pot, herb)
+	if !s2.Blessed || !herb.Blessed {
+		t.Fatalf("in the pot: blessed %v %v", s2.Blessed, herb.Blessed)
+	}
+	g.useItem(s1)
+	if g.Prompt == nil {
+		t.Fatalf("no prompt: %q", g.Message)
+	}
+	g.chosen(g.Prompt, pot)
+	if slices.Contains(g.Inventory, s1) || strings.Contains(g.Message, "祝福の力") {
+		t.Errorf("blessed 吸い出し kept: %q", g.Message)
+	}
+	if len(pot.Contents) != 0 || !slices.Contains(g.Items, s2) || !slices.Contains(g.Items, herb) {
+		t.Errorf("not sucked out: pot %d, floor %d", len(pot.Contents), len(g.Items))
+	}
+}

@@ -14,8 +14,11 @@ func (g *Game) useItem(it *Item) {
 	name := g.Name(it)
 	// (The name before the blessing shows.)
 	blessed := it.Blessed
-	if it.Def.Category != CategoryStaff && !g.kept(it) {
-		g.discard(it)
+	spared := false
+	if it.Def.Category != CategoryStaff {
+		if spared = g.kept(it); !spared {
+			g.discard(it)
+		}
 	}
 	g.event("use %s", it.Def.ID)
 	switch it.Def.Category {
@@ -46,7 +49,7 @@ func (g *Game) useItem(it *Item) {
 		g.sayf("%sを食べた。", name)
 	}
 
-	if blessed && it.Def.Category != CategoryStaff {
+	if spared {
 		g.sayf("祝福の力で%sはなくならなかった。", name)
 	}
 

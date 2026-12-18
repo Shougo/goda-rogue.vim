@@ -11,7 +11,8 @@ import "math/rand/v2"
 // monster of synthesis).
 //
 // A blessed grass, scroll or food is not used up: used, or thrown at a
-// monster, it has its effect and loses its blessing. A blessed staff
+// monster, it has its effect and loses its blessing; but a scroll of
+// 吸い出し (spares). A blessed staff
 // keeps its charges when waved, and loses its blessing half of the time
 // (blessedStaff). A weapon, a shield, a bracelet or a pot only has the
 // protection.
@@ -57,10 +58,22 @@ func (g *Game) shielded(it *Item) bool {
 	return true
 }
 
+// spares says whether a blessing keeps it when it is used up: a grass,
+// a scroll or a food, but a scroll of 吸い出し (issue #8, Shougo
+// 2026-12-18: it empties a pot of 祝福 without breaking it, so two of
+// them blessed each other there and everything else again and again).
+func spares(it *Item) bool {
+	switch it.Def.Category {
+	case CategoryGrass, CategoryScroll, CategoryFood:
+		return it.Def.Effect != EffectSuck
+	}
+	return false
+}
+
 // kept is the player using the grass, scroll or food it up, and says
 // whether a blessing kept it: the blessing is gone instead.
 func (g *Game) kept(it *Item) bool {
-	if !it.Blessed {
+	if !it.Blessed || !spares(it) {
 		return false
 	}
 	it.Blessed, it.CurseTold = false, true

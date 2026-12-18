@@ -249,6 +249,10 @@ func (b *Bot) toBless(g *Game) *Item {
 		default:
 			continue
 		}
+		if it.Def.Effect == EffectSuck {
+			// (Blessed, it is used up all the same: spares.)
+			continue
+		}
 		if it.Equipped || it.ForSale || it.Blessed || spoiled(it) || it.Def.Effect == EffectRotten || useless(g, it) {
 			continue
 		}

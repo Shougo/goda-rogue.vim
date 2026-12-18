@@ -370,10 +370,12 @@ func (g *Game) info(it *Item) []string {
 		lines = append(lines, tr("呪われている（使えない）"))
 	}
 	if it.blessKnown() {
-		switch def.Category {
-		case CategoryGrass, CategoryScroll, CategoryFood:
+		switch {
+		// (Of a scroll not known, as of the others: the line must not
+		// tell it is 吸い出し.)
+		case spares(it) || def.Category == CategoryScroll && !g.identified[def.ID]:
 			lines = append(lines, tr("祝福されている（一度使ってもなくならない。悪い効果を一度防ぐ）"))
-		case CategoryStaff:
+		case def.Category == CategoryStaff:
 			lines = append(lines, tr("祝福されている（振っても回数が減らない。悪い効果を一度防ぐ）"))
 		default:
 			lines = append(lines, tr("祝福されている（悪い効果を一度防ぐ）"))
