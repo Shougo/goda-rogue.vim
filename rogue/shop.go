@@ -290,7 +290,31 @@ func (g *Game) actKeeper(m *Monster) {
 			o.Pos, m.Pos = m.Pos, to
 			return
 		}
-		g.stepToward(m, to)
+		if !g.stepToward(m, to) {
+			g.keeperSwap(m, to)
+		}
+	}
+}
+
+// keeperSwap: a shopkeeper with no step toward to changes places with an
+// ally of the player next to it on a shorter way (Shougo 2026-12-18: an
+// ally stood between the door and the keeper's place round a corner; the
+// keeper stayed in the door, the player inside, till the wind).
+func (g *Game) keeperSwap(m *Monster, to Point) {
+	dist := g.distances(to, false)
+	here, ok := g.index(m.Pos)
+	if !ok || dist[here] < 0 {
+		return
+	}
+	for _, d := range around {
+		p := m.Pos.Add(d)
+		i, ok := g.index(p)
+		o := g.MonsterAt(p)
+		if !ok || o == nil || !o.Ally || dist[i] < 0 || dist[i] >= dist[here] || !g.clearFrom(m.Pos, d) {
+			continue
+		}
+		o.Pos, m.Pos = m.Pos, p
+		return
 	}
 }
 

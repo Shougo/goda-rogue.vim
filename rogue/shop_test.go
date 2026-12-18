@@ -676,3 +676,23 @@ func TestShootGoods(t *testing.T) {
 		t.Errorf("the bot: %q", act)
 	}
 }
+
+// TestKeeperSwap: a shopkeeper with no step toward its place changes
+// places with an ally of the player next to it on the way (the ally stood
+// between the door and the place round a corner).
+func TestKeeperSwap(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	k := place(g, kind("nezumi1"), Point{r.X, r.Y + 1})
+	ally := place(g, kind("nezumi1"), Point{r.X + 1, r.Y + 1})
+	other := place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
+	to := Point{r.X + 4, r.Y + 1}
+	g.keeperSwap(k, to)
+	if k.Pos != (Point{r.X, r.Y + 1}) {
+		t.Errorf("swapped with an enemy: %v", k.Pos)
+	}
+	ally.Ally = true
+	g.keeperSwap(k, to)
+	if k.Pos != (Point{r.X + 1, r.Y + 1}) || ally.Pos != (Point{r.X, r.Y + 1}) || other.Pos != (Point{r.X + 1, r.Y}) {
+		t.Errorf("keeper %v, ally %v, other %v", k.Pos, ally.Pos, other.Pos)
+	}
+}

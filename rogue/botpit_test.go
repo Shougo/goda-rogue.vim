@@ -29,6 +29,10 @@ func TestFallDown(t *testing.T) {
 	if action, _ := b.fallDown(g); action != "" {
 		t.Errorf("an enemy in sight: %s", action)
 	}
+	g.Monsters[0].Dozing = true
+	if action, _ := b.fallDown(g); action != "foot" {
+		t.Errorf("an enemy asleep in sight: %s", action)
+	}
 	g.Monsters = nil
 	g.HP = g.MaxHP / 2
 	if action, _ := b.fallDown(g); action != "" {
@@ -102,5 +106,35 @@ func TestGoForFoe(t *testing.T) {
 	o.Dozing = false
 	if a, _ := b.goForFoe(g); a != "" {
 		t.Errorf("two: %s", a)
+	}
+}
+
+// TestHurryDown: with the mouth sealed and no food, or the wind near, the
+// careful bot walks to no item and does not rest.
+func TestHurryDown(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	g.Inventory = nil
+	b := NewBot(BotCareful, 0)
+	item(g, "yakusou", Point{r.X + 5, r.Y + 3})
+	if action, _ := b.pick(g); action == "" {
+		t.Fatal("no walk to the grass")
+	}
+	b.plan = nil
+	g.Sealed = true
+	g.Fullness = 1
+	if !b.sealedHungry(g) {
+		t.Fatal("not sealed and hungry")
+	}
+	if action, _ := b.pick(g); action != "" || b.canRest(g) {
+		t.Errorf("sealed and hungry: %s, rests %v", action, b.canRest(g))
+	}
+	g.Sealed = false
+	g.Fullness = g.Dungeon.Rules.Fullness
+	g.FloorTurns = g.Dungeon.Rules.WindTurns[0] - windSearch/2
+	if action, _ := b.pick(g); action != "" || b.canRest(g) {
+		t.Errorf("wind near: %s, rests %v", action, b.canRest(g))
 	}
 }

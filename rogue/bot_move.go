@@ -82,6 +82,9 @@ const restWalk = 10
 func (b *Bot) canRest(g *Game) bool {
 	// (Not on a floor of one big room that is a monster house: they
 	// wake about it, Shougo 2026-12-07.)
+	if b.windShort(g) || b.sealedHungry(g) {
+		return false
+	}
 	return len(g.visibleEnemies()) == 0 && len(struck(g)) == 0 && !b.windNear(g) && !(g.House >= 0 && g.Level.big()) &&
 		g.Fullness*100 > g.Dungeon.Rules.Fullness*40
 }
@@ -381,6 +384,9 @@ func (b *Bot) seesStairs(g *Game) bool {
 // enough a step farther from the rest of it, turn to the stairs, and so
 // on, back and forth.
 func (b *Bot) pick(g *Game) (string, []string) {
+	if b.sealedHungry(g) || b.Style == BotCareful && b.windShort(g) {
+		return "", nil
+	}
 	want := func(p Point) bool { return b.wants(g, p) }
 	if b.Style == BotCareful && b.seesStairs(g) {
 		if _, n, ok := b.route(g, want); !ok || n > 2*b.reach(g) {
@@ -434,6 +440,9 @@ func keepersSpot(g *Game, p Point) bool {
 // may lead somewhere (promising); with no such tile and no way to the
 // stairs yet, to any.
 func (b *Bot) explore(g *Game) (string, []string) {
+	if action, args := b.towardStairs(g); action != "" {
+		return action, args
+	}
 	if action, args := b.senseItems(g); action != "" {
 		return action, args
 	}
@@ -1084,3 +1093,66 @@ func (b *Bot) stepOnTrap(g *Game, e TrapEffect) (string, []string) {
 		return false
 	})
 }
+
+// Hurrying down (Shougo 2026-12-18): with the mouth sealed (for the
+// floor) and food low, the stairs come first, and with the wind near no
+// rest nor walk to an item. Far 99F, 26 starved of 400, 8 of them with
+// food they could not eat on a floor of 口封じ, the stairs seen and no
+// way to them yet. With the stalls of 2F and 11F (keeperSwap, fallDown)
+// careful 400 runs (rl..rl4) on far 99F: starved 26 -> 14, blown away
+// 8 -> 6, mean floor 48.8 -> 49.4, cleared 7 -> 6.
+
+// windShort says whether the wind comes too soon for a rest or a walk to
+// an item: windNear, or the way down not known yet with less than
+// windSearch turns before the first wind.
+func (b *Bot) windShort(g *Game) bool {
+	if b.windNear(g) {
+		return true
+	}
+	if _, _, ok := b.route(g, func(p Point) bool { return b.stairs(g, p) }); ok {
+		return false
+	}
+	return g.FloorTurns >= g.Dungeon.Rules.WindTurns[0]-windSearch
+}
+
+// windSearch is how many turns before the first wind a bot not knowing
+// the way down stops resting and picking up.
+const windSearch = 400
+
+// sealedHungry says whether the player's mouth is sealed with food low:
+// nothing carried can be eaten, the stairs open it.
+func (b *Bot) sealedHungry(g *Game) bool {
+	return g.Sealed && b.lowOnFood(g)
+}
+
+// towardStairs explores, the stairs seen with no way to them yet and the
+// bot wanting down (or sealedHungry), toward the tiles not seen nearest
+// the stairs.
+func (b *Bot) towardStairs(g *Game) (string, []string) {
+	if !b.seesStairs(g) || !b.wantsDown(g) && !b.sealedHungry(g) {
+		return "", nil
+	}
+	if _, _, ok := b.route(g, func(p Point) bool { return b.stairs(g, p) }); ok {
+		return "", nil
+	}
+	l := g.Level
+	best := -1
+	for y := 0; y < l.H; y++ {
+		for x := 0; x < l.W; x++ {
+			p := Point{x, y}
+			if frontier(g, p) {
+				if d := chebyshev(p, g.Stairs); best < 0 || d < best {
+					best = d
+				}
+			}
+		}
+	}
+	if best < 0 {
+		return "", nil
+	}
+	return b.approach(g, func(p Point) bool { return frontier(g, p) && chebyshev(p, g.Stairs) <= best+stairsSlack })
+}
+
+// stairsSlack is how much farther from the stairs than the nearest a tile
+// not seen towardStairs walks to may be.
+const stairsSlack = 3

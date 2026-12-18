@@ -15,7 +15,14 @@ import "slices"
 // 底抜け broken at its feet (pitFall). Not with HP too low for the fall
 // (resting comes first), nor on the last floor (no pit opens there).
 func (b *Bot) fallDown(g *Game) (string, []string) {
-	if g.Depth >= g.Dungeon.Floors || !b.alliesAlong(g) || len(g.visibleEnemies()) > 0 ||
+	awake := slices.ContainsFunc(g.visibleEnemies(), func(m *Monster) bool {
+		// (Not one asleep, nor one rooted farther than a step that strikes
+		// nothing from there: a 神樹 in sight kept the bot from the pit, a
+		// sleeping 蛙 too, and it walked to the stairs and back till the
+		// wind, Shougo 2026-12-18.)
+		return !(m.asleep() || m.still() && chebyshev(m.Pos, g.Player) > 1 && farHits(g, m) == nil)
+	})
+	if g.Depth >= g.Dungeon.Floors || !b.alliesAlong(g) || awake ||
 		g.HP*10 < g.MaxHP*7 || g.HP <= 2*g.weakened(pitHurt(g)) || !b.wantsDown(g) {
 		return "", nil
 	}
