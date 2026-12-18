@@ -139,12 +139,11 @@ func spareBag(g *Game, it *Item) bool {
 // usePot is a step of using a pot tried (ProbePots), with no enemy in
 // sight and half the HP or more: it puts in the weapon, shield or
 // bracelet taken off for a pot of 強化, 印 or 修理; an item it is unsure
-// of (識別), a cursed one (解呪), the grasses, scrolls, staffs and food
-// worth most (祝福, Shougo 2026-12-11: a staff keeps its charges while
-// blessed), what it has no use for (変化: another item at random; 換金:
-// money); takes off the weapon, then the shield, for a pot of 強化 or 印,
-// a cracked bracelet for one of 修理; and breaks a pot with something put
-// in to use and nothing more to put in.
+// of (識別), a cursed one (解呪), the grass, scroll, staff or food a
+// blessing is worth most on now (祝福: toBless), what it has no use for
+// (変化: another item at random; 換金: money); takes off the weapon, then the shield, for a pot of 強化 or 印,
+// a cracked bracelet for one of 修理; and empties a pot with something
+// put in to use and nothing more to put in (emptyPot).
 func (b *Bot) usePot(g *Game) (string, []string) {
 	if !b.ProbePots || len(g.visibleEnemies()) > 0 || keeperInSight(g) || g.HP*2 < g.MaxHP {
 		return "", nil
@@ -231,18 +230,45 @@ func (b *Bot) usePot(g *Game) (string, []string) {
 	if p := carried(g, func(it *Item) bool {
 		return changingPot(g, it) && slices.ContainsFunc(it.Contents, func(x *Item) bool { return b.putForUse[x] })
 	}); p != nil {
-		return b.breakPot(g, p)
+		return b.emptyPot(g, p)
 	}
 	return "", nil
 }
 
+// growthFirst says whether the bots put growth first in blessing: in the
+// first half of the dungeon, as synthesis (growing).
+func growthFirst(g *Game) bool { return g.Depth*2 < g.Dungeon.Floors }
+
+// blessPot returns the pot of 祝福 the bot carries, known, with room and
+// not known to be cursed, or nil.
+func blessPot(g *Game) *Item {
+	return carried(g, func(it *Item) bool {
+		return changingPot(g, it) && it.Def.Effect == EffectBlessPot && !fullPot(it) && !it.curseKnown()
+	})
+}
+
 // toBless is the grass, scroll, staff or food the bot carries that a
-// blessing is worth most on (usePot): by what it is worth (Bot.worth),
-// twice for a staff (blessed, it keeps its charges, and loses the
-// blessing half of the times it is waved: blessedStaff).
+// blessing is worth most on now (usePot; Shougo 2026-12-18: not by its
+// price). A blessing is one more use of it (a staff, two: blessedStaff),
+// so an answer is worth what that use adds to the score of the hand
+// (handScore: the fights in a row it answers, against one and against
+// many, the weaker of the two: the balance of the hand now), by the
+// rates of the deck of the dungeon; one that adds nothing is not
+// blessed. As the growth of the gear by synthesis (an answer is used up,
+// a growth stays), what makes the player stronger for good (growth) comes
+// first in the first half of the dungeon (growthFirst), last in the
+// second; food while it holds little (foodWorth) before the answers.
 func (b *Bot) toBless(g *Game) *Item {
+	first := growthFirst(g)
+	r := deckRatesOf(g.Dungeon.ID)
+	var cards []DeckCard
+	base := 0.0
+	if r != nil {
+		cards = b.handCards(g)
+		base = r.handScore(g, cards)
+	}
 	var best *Item
-	most := 0.0
+	most, top := 0.0, -2
 	for _, it := range g.Inventory {
 		switch it.Def.Category {
 		case CategoryGrass, CategoryScroll, CategoryStaff, CategoryFood:
@@ -256,15 +282,42 @@ func (b *Bot) toBless(g *Game) *Item {
 		if it.Equipped || it.ForSale || it.Blessed || spoiled(it) || it.Def.Effect == EffectRotten || useless(g, it) {
 			continue
 		}
-		w := b.worth(g, it, false)
-		if it.Def.Category == CategoryStaff {
-			if it.Known && it.Charges == 0 {
+		if it.Def.Category == CategoryStaff && it.Known && it.Charges == 0 {
+			continue
+		}
+		var rank int
+		var w float64
+		switch {
+		case b.growth(g, it):
+			rank, w = -1, 1
+			if first {
+				rank = 3
+			}
+		case it.Def.Category == CategoryFood:
+			if foodWorth(g, it) <= 1 {
 				continue
 			}
-			w *= 2
+			rank, w = 2, foodWorth(g, it)
+		case r != nil:
+			// One more use of it, in the hand.
+			c := b.cardOf(g, it)
+			c.Uses = 1
+			if it.Def.Category == CategoryStaff {
+				c.Uses = 100 / blessedStaff
+			}
+			rank, w = 1, r.handScore(g, append(slices.Clone(cards), c))-base
+			if w <= 0 {
+				continue
+			}
+		default:
+			// (No rates of the deck: by its worth.)
+			rank, w = 0, b.worth(g, it, false)
+			if math.IsInf(w, 1) || w <= 0 {
+				continue
+			}
 		}
-		if w > most && !math.IsInf(w, 1) {
-			best, most = it, w
+		if rank > top || rank == top && w > most {
+			best, most, top = it, w, rank
 		}
 	}
 	return best
@@ -401,7 +454,7 @@ func (b *Bot) unstore(g *Game) (string, []string) {
 	if p := carried(g, func(p *Item) bool {
 		return p.Def.Category == CategoryPot && slices.ContainsFunc(p.Contents, food)
 	}); p != nil {
-		return b.breakPot(g, p)
+		return b.emptyPot(g, p)
 	}
 	return "", nil
 }
@@ -498,4 +551,18 @@ func cloudDeath(g *Game, ms []*Monster, m *Monster, e MagicEffect) float64 {
 		}
 	}
 	return fightDeath(g, in, g.HP, 1)
+}
+
+// emptyPot gets what is in pot out: a pot of 祝福 by a scroll of 吸い出し
+// known, if it carries one, to bless again (Shougo 2026-12-18: the best
+// pot to read it on); else it breaks the pot.
+func (b *Bot) emptyPot(g *Game, pot *Item) (string, []string) {
+	if pot.Def.Effect == EffectBlessPot && changingPot(g, pot) {
+		if s := carried(g, func(it *Item) bool { return b.known(g, it, EffectSuck) && !it.curseKnown() }); s != nil {
+			action, args := b.use(s, commandRead)
+			b.plan = append(b.plan, botStep{item: pot})
+			return action, args
+		}
+	}
+	return b.breakPot(g, pot)
 }

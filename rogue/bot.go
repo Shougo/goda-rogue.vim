@@ -654,7 +654,8 @@ func (b *Bot) answer(g *Game) (string, []string) {
 			func(it *Item) bool { return it.Equipped && it.Def.Category != CategoryBracelet && ok(g, it) },
 			bracelet)
 	}
-	// (The prompts of おにぎり and 吸い出し: it keeps what it has.)
+	// (The prompt of おにぎり, and of 吸い出し read by no plan: it keeps
+	// what it has.)
 	if len(b.plan) == 0 {
 		return "cancel", nil
 	}
@@ -672,6 +673,9 @@ func (b *Bot) answer(g *Game) (string, []string) {
 			// or money to put in the purse, purseFoot.)
 			i = slices.Index(p.items, footIndex)
 		}
+	case step.item != nil && p.kind == promptSuck:
+		// The pot to empty (emptyPot).
+		i = slices.Index(p.targets, step.item)
 	case step.item != nil && p.kind == promptPot:
 		// What is in the pot looked in (takeOutOf).
 		i = slices.Index(g.potAt(p.item).Contents, step.item)

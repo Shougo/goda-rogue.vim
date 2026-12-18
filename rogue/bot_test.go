@@ -2764,3 +2764,61 @@ func TestBotFillsSucker(t *testing.T) {
 		t.Error("混ぜ虫 sucks")
 	}
 }
+
+// TestBotBlessPot: with a pot of 祝福 known with room, the bots keep a
+// grass of strength for it, put it in before the rest, and empty the pot
+// by a scroll of 吸い出し known, to keep it (Shougo 2026-12-18).
+func TestBotBlessPot(t *testing.T) {
+	g, _ := roomGame(t, 6, 5)
+	b := NewBot(BotCareful, 0)
+	g.probePots = true
+	pot := carry(g, "shukufukutsubo", 0)
+	pot.Charges = 1
+	strength := carry(g, "chikarakusa", 0)
+	carry(g, "yakusou", 0)
+	for _, it := range g.Inventory {
+		g.identified[it.Def.ID] = true
+	}
+	if a, args := b.boost(g); a != "" {
+		t.Errorf("boost with the pot: %s %v", a, args)
+	}
+	if it := b.toBless(g); it != strength {
+		t.Fatalf("to bless %v", it)
+	}
+	// In the second half, the grass is drunk.
+	depth := g.Depth
+	g.Depth = g.Dungeon.Floors - 1
+	if a, _ := b.boost(g); a == "" {
+		t.Error("late: growth kept")
+	}
+	g.Depth, b.plan = depth, nil
+	b.putForUse = map[*Item]bool{strength: true}
+	g.putIn(pot, strength)
+	if !strength.Blessed || blessPot(g) != nil {
+		t.Fatalf("blessed %v, pot with room %v", strength.Blessed, blessPot(g) != nil)
+	}
+	suck := carry(g, "suidashi", 0)
+	g.identified[suck.Def.ID] = true
+	if a, _ := b.usePot(g); a != "inventory" || len(b.plan) != 3 || b.plan[0].item != suck || b.plan[2].item != pot {
+		t.Fatalf("empty: %s %+v", a, b.plan)
+	}
+	if err := g.Do("inventory", nil); err != nil {
+		t.Fatal(err)
+	}
+	for len(b.plan) > 0 && g.Prompt != nil {
+		a, args := b.Next(g)
+		if err := g.Do(a, args); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !slices.Contains(g.Inventory, pot) || len(pot.Contents) != 0 || slices.Contains(g.Inventory, suck) || !slices.Contains(g.Items, strength) {
+		t.Fatalf("pot kept %v, contents %d, scroll %v, grass out %v: %q",
+			slices.Contains(g.Inventory, pot), len(pot.Contents), slices.Contains(g.Inventory, suck), slices.Contains(g.Items, strength), g.Message)
+	}
+	// With no scroll, the pot is broken.
+	g.Items = nil
+	g.putIn(pot, strength)
+	if a, _ := b.usePot(g); a == "" || len(b.plan) > 0 && b.plan[0].item == suck {
+		t.Errorf("break: %s %+v", a, b.plan)
+	}
+}

@@ -104,9 +104,14 @@ func sucker(m *Monster) bool {
 // boost drinks the known grasses that only do good (strength, max HP),
 // and reads the known scrolls that make the equipped weapon or shield
 // stronger, or that take a curse it knows of away.
+//
+// Not blessed, in the first half of the dungeon (growthFirst), they wait
+// while it carries a pot of 祝福 known with room: they go in first
+// (toBless), and come out blessed, to be used twice (Shougo 2026-12-18).
 func (b *Bot) boost(g *Game) (string, []string) {
+	wait := func(it *Item) bool { return !it.Blessed && growthFirst(g) && blessPot(g) != nil }
 	if it := carried(g, func(it *Item) bool {
-		return it.Def.Category == CategoryGrass && !it.ForSale && (b.known(g, it, EffectStrength) || b.known(g, it, EffectMaxHP))
+		return it.Def.Category == CategoryGrass && !it.ForSale && (b.known(g, it, EffectStrength) || b.known(g, it, EffectMaxHP)) && !wait(it)
 	}); it != nil {
 		return b.use(it, commandDrink)
 	}
@@ -118,11 +123,22 @@ func (b *Bot) boost(g *Game) (string, []string) {
 	}
 	if it := carried(g, func(it *Item) bool {
 		return !it.ForSale && (b.known(g, it, EffectUpWeapon) && g.equipped(CategoryWeapon) != nil ||
-			b.known(g, it, EffectUpShield) && g.equipped(CategoryShield) != nil)
+			b.known(g, it, EffectUpShield) && g.equipped(CategoryShield) != nil) && !wait(it)
 	}); it != nil {
 		return b.use(it, commandRead)
 	}
 	return "", nil
+}
+
+// growth says whether it is a grass or a scroll known to make the player
+// stronger for good (boost; しあわせ草 too), the best to bless (toBless).
+func (b *Bot) growth(g *Game, it *Item) bool {
+	for _, e := range []Effect{EffectStrength, EffectMaxHP, EffectUpWeapon, EffectUpShield} {
+		if b.known(g, it, e) {
+			return true
+		}
+	}
+	return it.Def.Category == CategoryGrass && b.known(g, it, Effect(MagicLevelUp))
 }
 
 // light reads a known scroll of light when the stairs are not found and
