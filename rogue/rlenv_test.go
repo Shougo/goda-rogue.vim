@@ -392,6 +392,7 @@ func TestRLEnvStairsStep(t *testing.T) {
 	e.Reset("way")
 	g := e.Game
 	g.Monsters = nil
+	g.Traps = nil // a trap on the way can move the player off it
 	at := slices.Index(RLStats, "stairs_step_dx")
 	s := e.Stats(nil)
 	walk := int(s[at+2])
