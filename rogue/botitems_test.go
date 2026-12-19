@@ -92,6 +92,14 @@ func TestAffected(t *testing.T) {
 	if c := drinkDeath(g, ms, g.Dungeon.Item("suimin")); c <= fight {
 		t.Errorf("asleep: chance %.3f, not above %.3f", c, fight)
 	}
+	// Slowed by the wave, the fight is reckoned as the wave was
+	// (foeAttacks: it was reckoned as fast as before).
+	slowed := fightDeath(g, affected(g, ms, m, MagicSlow), g.HP, 1)
+	m.Slowed = slowTurns
+	if c := fightDeath(g, ms, g.HP, 1); c != slowed || c >= fight {
+		t.Errorf("slowed: chance %.3f, want %.3f (under %.3f)", c, slowed, fight)
+	}
+	m.Slowed = 0
 }
 
 // TestBotReckonsHelp: what the bots reckon of the items that help with

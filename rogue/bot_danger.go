@@ -259,6 +259,20 @@ type foe struct {
 	tail float64
 }
 
+// foeAttacks is how many times m attacks t turns from now: by its speed,
+// and slowed (鈍足, the staff) every other turn at most while it lasts,
+// as Monster.States.actions does. (Not counted, the bots reckoned a
+// monster they slowed as fast as before: far 99F, 85F, a 竜王 slowed,
+// fight 77% before and after the wave the reckoning of the wave called
+// 1%, and the bot gave up on answers.)
+func foeAttacks(g *Game, m *Monster, t int) int {
+	n := m.Speed.attacks(g.Turn + t)
+	if t <= m.Slowed {
+		n = min(n, (g.Turn+t)%2)
+	}
+	return n
+}
+
 // fightDeath returns the chance that the player with hp dies fighting
 // the enemies ms, after delay turns of doing something else (using an
 // item) while they attack. An enemy not next to the player joins the
@@ -284,9 +298,9 @@ func fightLoss(g *Game, ms []*Monster) float64 {
 			mean += float64(d) * q
 		}
 		for t := f.first; t <= f.last; t++ {
-			loss += mean * float64(f.m.Speed.attacks(g.Turn+t))
+			loss += mean * float64(foeAttacks(g, f.m, t))
 		}
-		loss += f.tail * mean * float64(f.m.Speed.attacks(g.Turn+f.last+1))
+		loss += f.tail * mean * float64(foeAttacks(g, f.m, f.last+1))
 	}
 	return loss
 }
@@ -373,6 +387,10 @@ func arrival(g *Game, m *Monster) int {
 		return 0
 	}
 	steps := chebyshev(m.Pos, g.Player) - 1
+	if m.Slowed > 0 {
+		// (Slowed, it acts every other turn: Monster.States.actions.)
+		return 2 * steps
+	}
 	switch m.Speed {
 	case SpeedDouble, SpeedMoveDouble:
 		return (steps + 1) / 2
@@ -565,6 +583,7 @@ func (c *deathCache) key(turn, hp int, foes []foe) string {
 		b = binary.AppendVarint(b, int64(f.last))
 		b = binary.LittleEndian.AppendUint64(b, math.Float64bits(f.tail))
 		b = binary.AppendVarint(b, int64(f.m.Speed))
+		b = binary.AppendVarint(b, int64(f.m.Slowed))
 	}
 	c.buf = b
 	return string(b)
@@ -601,7 +620,7 @@ func workOutDeath(g *Game, hp int, foes []foe) float64 {
 			if t == f.last+1 {
 				bs = tail[i]
 			}
-			for range f.m.Speed.attacks(g.Turn + t) {
+			for range foeAttacks(g, f.m, t) {
 				var n []float64
 				n, lo, hi = strike(alive, next, bs, &dead, lo, hi)
 				alive, next = n, alive
@@ -1207,7 +1226,7 @@ func (b *Bot) pullerAnswer(g *Game, ms []*Monster, step Point, dist int, cost fl
 			for d, q := range hits {
 				mean += float64(d) * q
 			}
-			lost += mean * float64(o.Speed.attacks(g.Turn+1)*(k-first+1))
+			lost += mean * float64(foeAttacks(g, o, 1)*(k-first+1))
 		}
 		kill := deathDP(g, g.HP, foes)
 		flee := 1.0

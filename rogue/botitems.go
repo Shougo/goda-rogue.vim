@@ -52,13 +52,8 @@ func affected(g *Game, ms []*Monster, m *Monster, e MagicEffect) []*Monster {
 			// waved at a slowed tree turn after turn).
 			return ms
 		}
-		// Every other turn: about a speed down.
-		switch c.Speed {
-		case SpeedNormal:
-			c.Speed = SpeedSlow
-		case SpeedDouble, SpeedMoveDouble:
-			c.Speed = SpeedNormal
-		}
+		// Every other turn at most, while it lasts (foeAttacks).
+		c.Slowed = slowTurns
 	case MagicLevel1, MagicLevel3:
 		for range levels(e) {
 			if prev := g.Dungeon.prevRank(c.Def); prev != nil {
