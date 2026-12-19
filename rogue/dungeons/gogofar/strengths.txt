@@ -4,5 +4,13 @@
 # time): rank 2, HP and attack 1.5 times. The careful bot clears 20F
 # about 35% of the time (200 runs each, seeds analyze, s2, s3: 42, 34,
 # 30%; the floors alone move it that much).
+# The monsters of rank 3 and 4 1.5 times too (Shougo 2026-12-20): with
+# the bots grown, rank 2 alone left 65.8% cleared (400 runs, seeds rl
+# to rl4; the aim is 30-40%). Rank 3 and 4 1.2 times 58.5%, 1.4 times
+# 41.5%, 1.5 times 34.5%, with the deaths on the last floors and the
+# first floors as easy as before; rank 2 1.75 times 46.0%, the deaths on
+# 5-12F instead.
 対象	HP	攻撃	防御
 ランク2	3/2	3/2	-
+ランク3	3/2	3/2	-
+ランク4	3/2	3/2	-

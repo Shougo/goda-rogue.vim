@@ -3,8 +3,8 @@ package rogue
 import "testing"
 
 // TestStrengths: strengths.txt changes the numbers of the monsters by
-// rates, by rank or by ID (ゴーゴー果て: rank 2, HP and attack 1.5 times; ゴーゴー果て・極 its
-// own, which keeps them as 果て's).
+// rates, by rank or by ID (ゴーゴー果て: ranks 2 to 4, HP and attack 1.5
+// times; ゴーゴー果て・極 its own, which keeps rank 2 as 果て's).
 func TestStrengths(t *testing.T) {
 	far, _ := LoadBuiltin("far")
 	d, err := LoadBuiltin("gogofar")
@@ -14,7 +14,7 @@ func TestStrengths(t *testing.T) {
 	for _, m := range d.Monsters {
 		f := far.Monster(m.ID)
 		want := [3]int{f.HP, f.Attack, f.Defense}
-		if m.Rank == 2 {
+		if m.Rank >= 2 {
 			want[0], want[1] = (f.HP*15+5)/10, (f.Attack*15+5)/10
 		}
 		if got := [3]int{m.HP, m.Attack, m.Defense}; got != want {
