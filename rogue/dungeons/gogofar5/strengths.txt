@@ -13,7 +13,11 @@
 # attack alone 1.25 times (31%), rank 2 1.2 times (36%, more deaths on
 # 1-8F) and the healing items and staffs as many as in ゴーゴー果て
 # (46%).
+# 1.3 times (2026-12-19): 果て's monster table, stretched past 56F (19b),
+# reaches these floors too (縮尺 5), and the bots had grown again: 1.2
+# times cleared 26% before the stretch and 32.5% after it; 1.3 times
+# 22%, 1.4 times 14% (400 runs, seeds rl to rl4).
 対象	HP	攻撃	防御
 ランク2	1	1	-
-ランク3	6/5	6/5	-
-ランク4	6/5	6/5	-
+ランク3	13/10	13/10	-
+ランク4	13/10	13/10	-
