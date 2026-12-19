@@ -141,3 +141,32 @@ func TestRestToFull(t *testing.T) {
 		t.Errorf("began again at 80%%: %q", action)
 	}
 }
+
+// TestRestHungry: below half its HP the bot rests with 15% to 40% of
+// fullness if it carries food, not without food, nor at half or more.
+func TestRestHungry(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	g.Player = Point{r.X + 2, r.Y + 2}
+	b := NewBot(BotCareful, 0)
+	g.Fullness = g.Dungeon.Rules.Fullness * 30 / 100
+	g.HP = g.MaxHP / 3
+	if b.canRest(g) {
+		t.Error("rests hungry with no food")
+	}
+	g.Inventory = append(g.Inventory, &Item{Def: g.Dungeon.Item("onigiri")})
+	if !b.canRest(g) {
+		t.Error("does not rest hurt and hungry with food")
+	}
+	g.HP = g.MaxHP * 6 / 10
+	if b.canRest(g) {
+		t.Error("rests hungry at 60% HP")
+	}
+	g.HP = g.MaxHP / 3
+	g.Fullness = g.Dungeon.Rules.Fullness * 10 / 100
+	if b.canRest(g) {
+		t.Error("rests at 10% fullness")
+	}
+}

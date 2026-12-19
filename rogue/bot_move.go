@@ -78,7 +78,8 @@ func nextToEntrance(g *Game, p Point) bool {
 const restWalk = 10
 
 // canRest says whether the player can rest: no enemy in sight, the wind
-// far, and food enough (resting costs food).
+// far, and food enough (resting costs food): fullness over 40%, or below
+// half its HP, over restHungry with food carried (in pots too).
 func (b *Bot) canRest(g *Game) bool {
 	// (Not on a floor of one big room that is a monster house: they
 	// wake about it, Shougo 2026-12-07.)
@@ -86,8 +87,13 @@ func (b *Bot) canRest(g *Game) bool {
 		return false
 	}
 	return len(g.visibleEnemies()) == 0 && len(struck(g)) == 0 && !b.windNear(g) && !(g.House >= 0 && g.Level.big()) &&
-		g.Fullness*100 > g.Dungeon.Rules.Fullness*40
+		(g.Fullness*100 > g.Dungeon.Rules.Fullness*40 || g.HP*2 < g.MaxHP && g.Fullness*100 > g.Dungeon.Rules.Fullness*restHungry && foodTotal(g) > g.Fullness)
 }
+
+// restHungry is the fullness, in % of the max, over which the bot rests
+// below half its HP with food carried (D3, Shougo 2026-12-19: far 99F, it
+// explored 93F at 87 of 428 HP and 32% full, food carried, and met 魔鎧).
+const restHungry = 15
 
 // windNear says whether the first wind is near: time to leave.
 func (b *Bot) windNear(g *Game) bool {
