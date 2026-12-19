@@ -1,0 +1,12 @@
+# ゴーゴー洞窟's own strengths (Shougo 2026-12-20): the monsters of rank
+# 2 to 4 1.15 times in HP and attack. With the bots grown, the cave's
+# monsters as they are let the careful bot clear 10F 82.5% of the time
+# (400 runs, seeds rl to rl4; the aim is 65%). Rank 2 to 4 1.1 times
+# cleared 70% (1200 runs, seeds rl to rl4, a to h), 1.15 times 67%, the
+# deaths on 1-4F little more (9 -> 13%); 1.3 times 42% and all ranks
+# 1.2 times 45%; rank 3 and 4 1.5 times 80% (few of them on these
+# floors); 敵の先行 10 63%, with 24% of the deaths on 1-4F.
+対象	HP	攻撃	防御
+ランク2	23/20	23/20	-
+ランク3	23/20	23/20	-
+ランク4	23/20	23/20	-
