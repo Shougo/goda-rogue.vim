@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"iter"
 	"slices"
 	"strings"
 )
@@ -195,7 +196,7 @@ func (a anAbility) strength() int {
 // up (攻撃, 防御).
 func (g *Game) sealStrength(e SealEffect) int {
 	n := 0
-	for _, a := range g.equippedAbilities() {
+	for a := range g.equippedAbilities() {
 		if a.def.Effect == e {
 			n += a.strength()
 		}
@@ -208,7 +209,7 @@ func (g *Game) sealStrength(e SealEffect) int {
 // percents of chances that add up as chances do.
 func (g *Game) sealShare(e SealEffect) float64 {
 	not := 1.0
-	for _, a := range g.equippedAbilities() {
+	for a := range g.equippedAbilities() {
 		if a.def.Effect == e {
 			not *= 1 - float64(min(a.strength(), 100))/100
 		}
@@ -244,7 +245,7 @@ func (g *Game) sealChance(e SealEffect) bool {
 // by the seals of slaying of its attributes, adding up as chances do.
 func (g *Game) slayShare(m *Monster) float64 {
 	not := 1.0
-	for _, a := range g.equippedAbilities() {
+	for a := range g.equippedAbilities() {
 		if a.def.Effect == SealSlay && slices.Contains(m.Def.Attrs, a.def.Target) {
 			not *= 1 - float64(min(a.strength(), 100))/100
 		}
@@ -285,31 +286,44 @@ func (g *Game) grow() {
 
 // equippedAbilities are the innate abilities and the seals of the
 // equipped weapon and shield, and the ability of the equipped bracelet.
-func (g *Game) equippedAbilities() []anAbility {
-	var as []anAbility
-	for _, c := range []Category{CategoryWeapon, CategoryShield} {
-		it := g.equipped(c)
-		if it == nil {
-			continue
+func (g *Game) equippedAbilities() iter.Seq[anAbility] {
+	// (An iterator, not a slice: Game.Defense asks it at every blow the
+	// bots reckon, a tenth of the time of far 50F, 2026-12-20.)
+	return func(yield func(anAbility) bool) {
+		for _, c := range []Category{CategoryWeapon, CategoryShield} {
+			it := g.equipped(c)
+			if it == nil {
+				continue
+			}
+			if s := g.Dungeon.SealOn(it.Def.Seal, c); s != nil && !yield(anAbility{s, true}) {
+				return
+			}
+			for _, glyph := range it.Seals {
+				if s := g.Dungeon.SealOn(glyph, c); s != nil && !yield(anAbility{s, false}) {
+					return
+				}
+			}
 		}
-		if s := g.Dungeon.SealOn(it.Def.Seal, c); s != nil {
-			as = append(as, anAbility{s, true})
-		}
-		for _, glyph := range it.Seals {
-			if s := g.Dungeon.SealOn(glyph, c); s != nil {
-				as = append(as, anAbility{s, false})
+		// A bracelet with a seal (会心の腕輪...) has its ability at the
+		// strength it is born with, as a weapon or a shield.
+		var worn [4]*SealDef
+		n := 0
+		for _, b := range g.Inventory {
+			if !b.Equipped || b.Def.Category != CategoryBracelet {
+				continue
+			}
+			// (Two of the same kind do as much as one.)
+			s := g.Dungeon.Seal(b.Def.Seal)
+			if s == nil || slices.Contains(worn[:n], s) {
+				continue
+			}
+			if n < len(worn) {
+				worn[n] = s
+				n++
+			}
+			if !yield(anAbility{s, true}) {
+				return
 			}
 		}
 	}
-	// A bracelet with a seal (会心の腕輪...) has its ability at the
-	// strength it is born with, as a weapon or a shield.
-	var worn []*SealDef
-	for _, b := range g.bracelets() {
-		// (Two of the same kind do as much as one.)
-		if s := g.Dungeon.Seal(b.Def.Seal); s != nil && !slices.Contains(worn, s) {
-			worn = append(worn, s)
-			as = append(as, anAbility{s, true})
-		}
-	}
-	return as
 }
