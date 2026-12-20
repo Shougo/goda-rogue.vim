@@ -2908,3 +2908,23 @@ func TestBotAvoidsSleeper(t *testing.T) {
 		t.Error("no way to a goal next to it")
 	}
 }
+
+// TestBotFightsThreat: of two enemies next to the player, it strikes the
+// one that does the most damage for the turns it takes to kill, not the
+// one with the fewer HP; asleep, that one comes after.
+func TestBotFightsThreat(t *testing.T) {
+	g, r := roomGame(t, 4, 3)
+	b := NewBot(BotCareful, 1)
+	rat := place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
+	bear := place(g, kind("kuma1"), Point{r.X, r.Y + 1})
+	rat.Dozing, bear.Dozing = false, false
+	bear.HP = rat.HP + 1
+	g.Facing = "right"
+	if a, args := b.fight(g); a != "turn" || !slices.Equal(args, []string{"down"}) {
+		t.Fatalf("%s %v", a, args)
+	}
+	bear.Asleep = 5
+	if a, _ := b.fight(g); a != "attack" {
+		t.Fatalf("bear asleep: %s", a)
+	}
+}

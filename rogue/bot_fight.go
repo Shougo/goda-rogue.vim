@@ -30,13 +30,21 @@ func (b *Bot) holdSanctuary(g *Game) (string, []string) {
 	return "wait", nil
 }
 
-// fight attacks an enemy next to the player, the weakest first.
+// fight attacks an enemy next to the player: the one that does the most
+// damage for the turns it takes to kill (threat), then the weakest. (The
+// weakest alone: a bot of HP 13 struck a 下忍 of HP 18 come up, not the
+// 熊 of HP 19 next to it, and the 熊 killed it with a blow of 16.)
 func (b *Bot) fight(g *Game) (string, []string) {
 	ms := b.adjacent(g)
 	if len(ms) == 0 {
 		return "", nil
 	}
-	m := slices.MinFunc(ms, func(a, c *Monster) int { return a.HP - c.HP })
+	m := slices.MinFunc(ms, func(a, c *Monster) int {
+		if ta, tc := threat(g, a), threat(g, c); ta != tc {
+			return cmpFloat(tc, ta)
+		}
+		return a.HP - c.HP
+	})
 	// The one on an ally first (Shougo 2026-12-01: the bots keep their
 	// allies alive, with 仲間を失わない or not).
 	if i := slices.IndexFunc(ms, func(e *Monster) bool { return b.onAlly(g, e) }); i >= 0 {
@@ -52,6 +60,19 @@ func (b *Bot) fight(g *Game) (string, []string) {
 		return "turn", []string{name}
 	}
 	return "attack", nil
+}
+
+// threat is the mean damage m does the player in a turn for each turn it
+// takes to kill (killTurns): 0 asleep.
+func threat(g *Game, m *Monster) float64 {
+	if m.asleep() {
+		return 0
+	}
+	mean := 0.0
+	for d, p := range hitDamages(g, m) {
+		mean += float64(d) * p
+	}
+	return mean * float64(m.Speed.attacks(g.Turn)) / max(killTurns(g, m), 1)
 }
 
 // onAlly says whether the enemy m is next to an ally.
