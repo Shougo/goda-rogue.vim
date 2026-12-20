@@ -103,3 +103,29 @@ func TestChargeFlee(t *testing.T) {
 		t.Error("charged through a monster")
 	}
 }
+
+// TestFarHitsMagic: a 大魔導 on a line with the player halves its HP by
+// its share of the chance, and its bolts of sleep make the fight longer;
+// next to the player, neither.
+func TestFarHitsMagic(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.HP, g.MaxHP = 100, 100
+	m := place(g, kind("mahou3"), Point{r.X + 4, r.Y})
+	m.Dozing = false
+	a, _ := m.ability(AbilityMagic)
+	hits := farHits(g, m)
+	if hits == nil {
+		t.Fatal("no bolt from afar")
+	}
+	per := float64(a.Values[1]) / 100 / float64(len(a.Effects))
+	if len(hits) != 51 || math.Abs(hits[50]-per) > 1e-9 || math.Abs(hits[0]-(1-per)) > 1e-9 {
+		t.Errorf("bolts %v", hits)
+	}
+	if heldShare(g, []*Monster{m}) <= 1 {
+		t.Error("sleep not counted")
+	}
+	m.Pos = Point{r.X + 1, r.Y}
+	if farHits(g, m) != nil || heldShare(g, []*Monster{m}) != 1 {
+		t.Error("next to the player")
+	}
+}

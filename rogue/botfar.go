@@ -33,6 +33,27 @@ func farHits(g *Game, m *Monster) []float64 {
 			return chanceOf(float64(a.Values[1])/100, hits)
 		}
 	}
+	if a, ok := m.ability(AbilityMagic); ok && magicReaches(g, m, a) {
+		// The bolts that take HP away (HP1/2, HP1/4), each by its
+		// share of the chance; the states they bring: heldShare.
+		hits := []float64{1}
+		per := float64(a.Values[1]) / 100 / float64(len(a.Effects))
+		for _, e := range a.Effects {
+			if e != MagicHalf && e != MagicQuarter {
+				continue
+			}
+			if lost := g.HP - max(g.HP/fraction(e), 1); lost > 0 {
+				for len(hits) <= lost {
+					hits = append(hits, 0)
+				}
+				hits[lost] += per
+				hits[0] -= per
+			}
+		}
+		if len(hits) > 1 {
+			return hits
+		}
+	}
 	r := g.Dungeon.Rules
 	throwRate := float64(r.MonsterThrowRate) / 100
 	if g.scented(EffectIncenseDodge) {
@@ -111,6 +132,20 @@ func breathReaches(g *Game, m *Monster, a Ability) bool {
 		return chebyshev(m.Pos, g.Player) <= reach
 	}
 	return true
+}
+
+// magicReaches says whether the bolts of m (AbilityMagic a) reach the
+// player from where it is: not next to it, on one of its lines within
+// its reach, in sight (castAt), and not sent back by 山彦. (The bolts
+// were not reckoned: a 大魔導 halved the HP of the bot shooting arrows
+// at it, put it to sleep and killed it, 195 HP to 0 in two of its
+// actions; gogofar 16F, 2026-12-20.)
+func magicReaches(g *Game, m *Monster, a Ability) bool {
+	if chebyshev(m.Pos, g.Player) < 2 || g.scented(EffectIncenseEcho) {
+		return false
+	}
+	_, _, line := g.lineTo(m.Pos, g.Player, a.Values[0])
+	return line && g.sees(m.Pos, g.Player)
 }
 
 // farOnLine says whether what m does from afar needs the player on one of
@@ -196,6 +231,19 @@ func heldShare(g *Game, ms []*Monster) float64 {
 				lost = 0
 			}
 			rate += float64(a.Values[0]) / 100 * float64(a.Values[3]) * lost * float64(m.Speed.attacks(g.Turn))
+		}
+		if a, ok := m.ability(AbilityMagic); ok && magicReaches(g, m, a) {
+			// Its bolts of sleep and confusion, each by its share of
+			// the chance.
+			per := float64(a.Values[1]) / 100 / float64(len(a.Effects)) * float64(m.Speed.attacks(g.Turn))
+			for _, e := range a.Effects {
+				switch {
+				case e == MagicSleep && !g.wears(EffectNoSleep):
+					rate += per * sleepTurns
+				case e == MagicConfuse && !g.wears(EffectNoConfuse):
+					rate += per * confuseTurns * 0.75
+				}
+			}
 		}
 		if a, ok := m.ability(AbilityFrost); ok && !near && breathReaches(g, m, a) {
 			// Slow, the player acts every other turn for slowTurns of
