@@ -97,11 +97,40 @@ func killTurns(g *Game, m *Monster) float64 {
 		return riskTurns
 	}
 	r := g.Dungeon.Rules
-	// The blows it takes, each of the mean damage, each hitting by the
-	// hit rate.
-	blows := math.Ceil(float64(m.HP)/meanBlow(g, m) - 1e-9)
+	// The blows it takes, each hitting by the hit rate.
+	blows := blowsToKill(meanBlow(g, m), m.HP, r.Fixed)
 	// (Whiffing, the blows miss for its turns first.)
 	return float64(g.Whiff) + drainTurns(g, m, blows*100/float64(max(evaded(r.PlayerHitRate, m, false), 1)))
+}
+
+// blowsToKill is the mean number of blows of the mean damage mean that
+// take hp away: by the spread of the damage (damage: +-1/8, rounded), not
+// the mean alone (fixed: no spread). A bot reckoned a 鉄鎧 of HP 18 dead
+// at its next blow of 18.75 (1 blow, dying 8%), struck 17 and was killed
+// (a blow of 18 or more is 3 in 4).
+func blowsToKill(mean float64, hp int, fixed bool) float64 {
+	if fixed {
+		return math.Ceil(float64(hp)/mean - 1e-9)
+	}
+	// The sum of n blows, below hp, by n: exact for one (uniform),
+	// near normal for more.
+	const spread = 0.25
+	h := float64(hp) - 0.5
+	blows := 1.0
+	for n := 1; ; n++ {
+		var below float64
+		if n == 1 {
+			below = min(max((h/mean-(1-spread/2))/spread, 0), 1)
+		} else {
+			nf := float64(n)
+			sd := math.Sqrt(nf * (mean*mean*spread*spread + 1) / 12)
+			below = 0.5 * math.Erfc((nf*mean-h)/(sd*math.Sqrt2))
+		}
+		if below < 1e-4 {
+			return blows
+		}
+		blows += below
+	}
 }
 
 // meanBlow is the mean damage of a blow of the player on m (at least 1).

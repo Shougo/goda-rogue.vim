@@ -326,6 +326,24 @@ func TestBotDangerIdleAndHeals(t *testing.T) {
 	}
 }
 
+// TestBlowsToKill: the blows to kill by the spread of the damage: HP 18
+// to blows of 18.75 takes one 3 times in 4 (a blow of 18 or more), HP 19
+// one a bit more than half the time; HP 38, two blows half the time (the
+// mean alone said 1 and 3). Fixed rules, the mean alone.
+func TestBlowsToKill(t *testing.T) {
+	for _, c := range []struct {
+		hp   int
+		want float64
+	}{{17, 1.02}, {18, 1.233}, {19, 1.447}, {38, 2.5}} {
+		if got := blowsToKill(18.75, c.hp, false); math.Abs(got-c.want) > 0.01 {
+			t.Errorf("HP %d: %v, want %v", c.hp, got, c.want)
+		}
+	}
+	if got := blowsToKill(18.75, 19, true); got != 2 {
+		t.Errorf("fixed: %v", got)
+	}
+}
+
 // TestDeathTailTwice: one that moves twice, alive on the turn after its
 // last by a chance, makes both its attacks then by that chance, not each
 // by it apart (C11, 2026-12-20: a 蜂 at 1F of gogo reckoned 0.6%).
