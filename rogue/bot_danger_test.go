@@ -348,3 +348,22 @@ func TestDeathTailTwice(t *testing.T) {
 		t.Errorf("once: death %v", got)
 	}
 }
+
+// TestDeathAnger: a 赤鬼 that gets angry halfway through the fight is
+// deadlier than one that would not (its attack doubled once at half
+// HP); one angry already is reckoned at its attack as it is.
+func TestDeathAnger(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.HP, g.MaxHP = 45, 45
+	m := place(g, kind("oni3"), Point{r.X + 1, r.Y})
+	calm := *m
+	calm.Enraged = true
+	angry, without := oneOnOneDeath(g, m), oneOnOneDeath(g, &calm)
+	if angry <= without {
+		t.Errorf("with anger %v, without %v", angry, without)
+	}
+	f, after := angerFoes(g, m, killedFoe(g, m, 1, 4), 0, 4)
+	if len(after) != 1 || f.last >= after[0].first || after[0].m.Attack != m.Attack*2 {
+		t.Errorf("split %+v %+v", f, after)
+	}
+}

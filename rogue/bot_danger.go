@@ -370,8 +370,11 @@ func fightFoes(g *Game, ms []*Monster, delay int) []foe {
 		if m.Bound > 0 {
 			first = max(first, min(int(start), delay+m.Bound)+1)
 		}
-		t = start + turns(byArrival[i].killTurn*held)
-		foes[i] = killedFoe(g, m, first, t)
+		end := start + turns(byArrival[i].killTurn*held)
+		var angry []foe
+		foes[i], angry = angerFoes(g, m, killedFoe(g, m, first, end), start, end)
+		foes = append(foes, angry...)
+		t = end
 		// From afar, it attacks before it comes (botfar.go).
 		if f, ok := farFoe(g, m, 0); ok {
 			foes = append(foes, f)
@@ -795,8 +798,36 @@ func (b *Bot) dangerousOne(g *Game, m *Monster, attack, defense int) bool {
 // or one in sight. (The cache of dangerous keeps no place: a monster
 // reckoned far away must not count as harmless next to the player.)
 func oneOnOneDeath(g *Game, m *Monster) float64 {
-	f := killedFoe(g, m, 1, killTurns(g, m)*heldShare(g, []*Monster{m}))
-	return deathDP(g, g.HP, []foe{f})
+	end := killTurns(g, m) * heldShare(g, []*Monster{m})
+	f, angry := angerFoes(g, m, killedFoe(g, m, 1, end), 0, end)
+	return deathDP(g, g.HP, append([]foe{f}, angry...))
+}
+
+// angerFoes splits f, the foe m killed from the turn start to end, at the
+// turn its anger (AbilityAnger) would raise its attack, as the blows of
+// the player bring it down to its share of HP: f up to then, and the
+// angry one after (none if it is not angry before it dies). Reckoned at
+// its attack of before, a 赤鬼 was a fight of 0% at 45 HP, and struck 26
+// once angry (gogofar 6F, 2026-12-20).
+func angerFoes(g *Game, m *Monster, f foe, start, end float64) (foe, []foe) {
+	a, ok := m.ability(AbilityAnger)
+	if !ok || m.Enraged || m.HP <= 0 {
+		return f, nil
+	}
+	calm := max(m.HP-m.MaxHP*a.Values[0]/100, 0)
+	turn := max(int(math.Ceil(start+(end-start)*float64(calm)/float64(m.HP)-1e-9)), 1)
+	if turn > f.last+1 || turn == f.last+1 && f.tail == 0 {
+		return f, nil
+	}
+	angry := *m
+	angry.Attack = m.Attack * a.Values[1] / 100
+	angry.Enraged = true
+	after := foe{hitDamages(g, &angry), max(f.first, turn), f.last, &angry, f.tail}
+	f.last, f.tail = min(f.last, turn-1), 0
+	if f.last < f.first {
+		return after, nil
+	}
+	return f, []foe{after}
 }
 
 // riskKey is what the chance of dying one on one depends on.
