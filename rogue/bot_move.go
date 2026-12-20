@@ -666,6 +666,14 @@ func (b *Bot) route(g *Game, goal func(Point) bool) (Point, int, bool) {
 	return q, m, direct
 }
 
+// routeIf is route when some tile may be a goal (any): else no way.
+func (b *Bot) routeIf(g *Game, any bool, goal func(Point) bool) (Point, int, bool) {
+	if !any {
+		return Point{}, 0, false
+	}
+	return b.route(g, goal)
+}
+
 // withSleepers returns lines and the tiles next to the enemies in
 // sight asleep that may wake there (WakeNear), as a new map: a step
 // there may wake them, so round them too if there is a way (Shougo,
@@ -1101,11 +1109,17 @@ func (b *Bot) warpOff(g *Game) (string, []string) {
 // and steps on it: next to it, onto it, and on it on purpose
 // (commandStep) if it did not go off (the rule 見つけた罠 安全).
 func (b *Bot) stepOnTrap(g *Game, e TrapEffect) (string, []string) {
-	trap := func(p Point) bool {
-		t := g.foundTrapAt(p)
-		_, item := g.ItemAt(p)
-		return t != nil && t.Def.Effect == e && !item
+	// (Gathered once, not looked for round every tile the walk reaches.)
+	var traps []Point
+	for _, t := range g.Traps {
+		if _, item := g.ItemAt(t.Pos); t.Found && t.Def.Effect == e && !item {
+			traps = append(traps, t.Pos)
+		}
 	}
+	if len(traps) == 0 {
+		return "", nil
+	}
+	trap := func(p Point) bool { return slices.Contains(traps, p) }
 	if trap(g.Player) {
 		b.plan = []botStep{{label: commandStep}}
 		return "foot", nil
@@ -1122,12 +1136,7 @@ func (b *Bot) stepOnTrap(g *Game, e TrapEffect) (string, []string) {
 		if p == g.Player {
 			return false
 		}
-		for _, d := range around {
-			if trap(p.Add(d)) {
-				return true
-			}
-		}
-		return false
+		return slices.ContainsFunc(traps, func(q Point) bool { return chebyshev(p, q) == 1 })
 	})
 }
 

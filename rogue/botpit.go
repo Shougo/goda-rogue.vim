@@ -19,17 +19,21 @@ func (b *Bot) fallDown(g *Game) (string, []string) {
 		g.HP*10 < g.MaxHP*7 || g.HP <= 2*g.weakened(pitHurt(g)) || !b.wantsDown(g) {
 		return "", nil
 	}
-	pit := func(p Point) bool {
-		t := g.foundTrapAt(p)
-		_, item := g.ItemAt(p)
-		return t != nil && t.Def.Effect == TrapPit && !item
+	// The pits found with no item on them, gathered once (not looked
+	// for round every tile the walk reaches: 2% of the time of the runs,
+	// 2026-12-21).
+	var pits []Point
+	for _, t := range g.Traps {
+		if _, item := g.ItemAt(t.Pos); t.Found && t.Def.Effect == TrapPit && !item {
+			pits = append(pits, t.Pos)
+		}
 	}
 	// (The way to a pit found is to a tile next to it: the walks keep off
 	// the traps found, as stepOnTrap does.)
 	near := func(p Point) bool {
-		return slices.ContainsFunc(around, func(d Point) bool { return pit(p.Add(d)) })
+		return slices.ContainsFunc(pits, func(q Point) bool { return chebyshev(p, q) == 1 })
 	}
-	if _, n, ok := b.route(g, near); ok || pit(g.Player) {
+	if _, n, ok := b.routeIf(g, len(pits) > 0, near); ok || slices.Contains(pits, g.Player) {
 		if _, m, stairs := b.route(g, func(p Point) bool { return b.stairs(g, p) }); !stairs || n+1 < m {
 			if action, args := b.stepOnTrap(g, TrapPit); action != "" {
 				b.goDown(g)
