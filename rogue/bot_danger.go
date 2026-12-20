@@ -623,6 +623,20 @@ func (c *deathCache) key(turn, hp int, foes []foe) string {
 
 // workOutDeath is deathDP, worked out.
 func workOutDeath(g *Game, hp int, foes []foe) float64 {
+	dead, _ := workOut(g, hp, foes)
+	return dead
+}
+
+// workOutAlive is the chances of the HP left after the fight with foes
+// from hp (index 0 unused): workOutDeath, but the living.
+func workOutAlive(g *Game, hp int, foes []foe) []float64 {
+	_, alive := workOut(g, hp, foes)
+	return alive
+}
+
+// workOut is the chance of dying of the fight with foes from hp, and the
+// chances of the HP left alive (workOutDeath).
+func workOut(g *Game, hp int, foes []foe) (float64, []float64) {
 	// alive[h] is the chance of having h HP left (and being alive).
 	alive := make([]float64, hp+1)
 	alive[hp] = 1
@@ -665,7 +679,14 @@ func workOutDeath(g *Game, hp int, foes []foe) float64 {
 			}
 		}
 	}
-	return dead
+	// (Out of lo..hi, alive may hold what an earlier blow left: none.)
+	if hi < lo {
+		clear(alive)
+	} else {
+		clear(alive[:lo])
+		clear(alive[hi+1:])
+	}
+	return dead, alive
 }
 
 // blowChance is a damage a blow deals and its chance.
@@ -782,8 +803,23 @@ func strike(alive, next []float64, bs []blowChance, dead *float64, lo, hi int) (
 			to[i] += p * q
 		}
 	}
-	return next, max(lo-bs[len(bs)-1].d, 1), hi - bs[0].d
+	lo, hi = max(lo-bs[len(bs)-1].d, 1), hi-bs[0].d
+	// (The HP whose chances are past telling at the ends dropped: they
+	// widen the range blow by blow for nothing.)
+	for lo <= hi && next[lo] < negligible {
+		*dead += next[lo]
+		next[lo] = 0
+		lo++
+	}
+	for hi >= lo && next[hi] < negligible {
+		next[hi] = 0
+		hi--
+	}
+	return next, lo, hi
 }
+
+// negligible is a chance of HP left too small to count in a fight.
+const negligible = 1e-15
 
 // cmpFloat compares a and c.
 func cmpFloat(a, c float64) int {
@@ -1730,22 +1766,34 @@ func (b *Bot) healFight(g *Game, ms []*Monster, answers []botAnswer, fight float
 // 0 when even 4 times the max HP leaves it worse (the reckoning is as
 // long as the HP: a bigger one was the most of the time of the runs).
 func idleHP(g *Game, ms []*Monster) int {
-	lo, hi := g.HP, max(g.HP, 1)
-	for fightDeath(g, ms, hi, 1) > 0.5 {
-		if hi >= 4*g.MaxHP {
+	foes := fightFoes(g, ms, 1)
+	if foes == nil {
+		return max(g.HP, 1)
+	}
+	// The blows do not depend on the HP: the chance of dying with h is
+	// that of taking h or more in the whole fight, and one reckoning at
+	// the most HP gives it for all (the HP left there, top down, is the
+	// damage taken), not one at each HP tried (a fifth of the time of
+	// the runs, 2026-12-21).
+	// (Tried at the HP, then twice as much, up to 4 times the max HP.)
+	limit := 4 * g.MaxHP
+	if g.HP > limit {
+		return 0
+	}
+	for top := max(g.HP, 1); ; top = min(top*2, limit) {
+		alive := workOutAlive(g, top, foes)
+		// below: the chance of taking less than h.
+		below := 0.0
+		for h := 1; h <= top; h++ {
+			below += alive[top-h+1]
+			if h >= max(g.HP, 1) && 1-below <= 0.5 {
+				return h
+			}
+		}
+		if top >= limit {
 			return 0
 		}
-		lo, hi = hi, min(hi*2, 4*g.MaxHP)
 	}
-	for hi-lo > 1 {
-		mid := (lo + hi) / 2
-		if fightDeath(g, ms, mid, 1) > 0.5 {
-			lo = mid
-		} else {
-			hi = mid
-		}
-	}
-	return hi
 }
 
 // dropIdle takes out of answers, every one hopeless (fighting on too),

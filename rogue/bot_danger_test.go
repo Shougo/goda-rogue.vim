@@ -191,8 +191,8 @@ func TestBotDangerTrap(t *testing.T) {
 }
 
 // TestStrikeExact: strike, going through the HP with a chance only,
-// damage by damage, gives the chances of the plain way, HP by HP, to the
-// bit (the bots decide alike).
+// damage by damage, gives the chances of the plain way, HP by HP, but
+// for the negligible ones it drops at the ends (off by 1e-10 at most).
 func TestStrikeExact(t *testing.T) {
 	plain := func(alive, next []float64, bs []blowChance, dead *float64) []float64 {
 		clear(next)
@@ -219,6 +219,16 @@ func TestStrikeExact(t *testing.T) {
 				hits[d] = rng.Float64()
 			}
 		}
+		// (Chances, summing to 1, as a blow's.)
+		sum := 0.0
+		for _, q := range hits {
+			sum += q
+		}
+		for d := range hits {
+			if sum > 0 {
+				hits[d] /= sum
+			}
+		}
 		bs := blowChances(hits)
 		a, an := make([]float64, hp+1), make([]float64, hp+1)
 		b, bn := make([]float64, hp+1), make([]float64, hp+1)
@@ -230,11 +240,11 @@ func TestStrikeExact(t *testing.T) {
 			var n []float64
 			n, lo, hi = strike(b, bn, bs, &db, lo, hi)
 			b, bn = n, b
-			if da != db {
+			if math.Abs(da-db) > 1e-10 {
 				t.Fatalf("dead %v, plainly %v", db, da)
 			}
 			for h := range a {
-				if h >= lo && h <= hi && a[h] != b[h] || (h < lo || h > hi) && a[h] != 0 {
+				if h >= lo && h <= hi && math.Abs(a[h]-b[h]) > 1e-10 || (h < lo || h > hi) && a[h] > 1e-10 {
 					t.Fatalf("HP %d: %v, plainly %v (lo %d, hi %d)", h, b[h], a[h], lo, hi)
 				}
 			}
