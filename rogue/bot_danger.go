@@ -322,16 +322,22 @@ func fightDeath(g *Game, ms []*Monster, hp, delay int) float64 {
 func fightLoss(g *Game, ms []*Monster) float64 {
 	loss := 0.0
 	for _, f := range fightFoes(g, ms, 0) {
-		mean := 0.0
-		for d, q := range f.hits {
-			mean += float64(d) * q
-		}
+		mean := meanHit(f.hits)
 		for t := f.first; t <= f.last; t++ {
 			loss += mean * float64(foeAttacks(g, f.m, t))
 		}
 		loss += f.tail * mean * float64(foeAttacks(g, f.m, f.last+1))
 	}
 	return loss
+}
+
+// meanHit is the mean damage of hits (the chance of each damage).
+func meanHit(hits []float64) float64 {
+	mean := 0.0
+	for d, q := range hits {
+		mean += float64(d) * q
+	}
+	return mean
 }
 
 // fightFoes are the foes of the fight of fightDeath: nil for none.
@@ -1349,11 +1355,7 @@ func (b *Bot) pullerAnswer(g *Game, ms []*Monster, step Point, dist int, cost fl
 			}
 			hits := hitDamages(g, o)
 			foes = append(foes, foe{hits, first, k, o, 0})
-			mean := 0.0
-			for d, q := range hits {
-				mean += float64(d) * q
-			}
-			lost += mean * float64(foeAttacks(g, o, 1)*(k-first+1))
+			lost += meanHit(hits) * float64(foeAttacks(g, o, 1)*(k-first+1))
 		}
 		kill := deathDP(g, g.HP, foes)
 		flee := 1.0

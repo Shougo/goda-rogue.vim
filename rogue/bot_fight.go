@@ -68,11 +68,7 @@ func threat(g *Game, m *Monster) float64 {
 	if m.asleep() {
 		return 0
 	}
-	mean := 0.0
-	for d, p := range hitDamages(g, m) {
-		mean += float64(d) * p
-	}
-	return mean * float64(m.Speed.attacks(g.Turn)) / max(killTurns(g, m), 1)
+	return meanHit(hitDamages(g, m)) * float64(m.Speed.attacks(g.Turn)) / max(killTurns(g, m), 1)
 }
 
 // onAlly says whether the enemy m is next to an ally.

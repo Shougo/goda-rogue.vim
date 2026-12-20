@@ -421,10 +421,7 @@ func tableLoss(g *Game, x braceletBoost) float64 {
 		m := g.deepen(newMonster(def))
 		blow := max(attack*k/(k+float64(m.Defense)), 1) * (1 + x.crit) * (1 + x.rate)
 		hit := float64(max(evaded(r.PlayerHitRate, m, false), 1)) / 100
-		taken := 0.0
-		for d, p := range asIfHit(g, cutDefense(r.DefenseK, g.Defense(), x.cut), m) {
-			taken += float64(d) * p
-		}
+		taken := meanHit(asIfHit(g, cutDefense(r.DefenseK, g.Defense(), x.cut), m))
 		if m.Speed == SpeedDouble {
 			taken *= 2
 		}

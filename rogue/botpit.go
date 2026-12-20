@@ -22,12 +22,7 @@ func (b *Bot) fallDown(g *Game) (string, []string) {
 	// The pits found with no item on them, gathered once (not looked
 	// for round every tile the walk reaches: 2% of the time of the runs,
 	// 2026-12-21).
-	var pits []Point
-	for _, t := range g.Traps {
-		if _, item := g.ItemAt(t.Pos); t.Found && t.Def.Effect == TrapPit && !item {
-			pits = append(pits, t.Pos)
-		}
-	}
+	pits := foundTraps(g, TrapPit)
 	// (The way to a pit found is to a tile next to it: the walks keep off
 	// the traps found, as stepOnTrap does.)
 	near := func(p Point) bool {

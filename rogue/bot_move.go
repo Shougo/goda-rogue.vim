@@ -666,6 +666,18 @@ func (b *Bot) route(g *Game, goal func(Point) bool) (Point, int, bool) {
 	return q, m, direct
 }
 
+// foundTraps are where the traps of e the player has found lie, with no
+// item on them (one to step on).
+func foundTraps(g *Game, e TrapEffect) []Point {
+	var at []Point
+	for _, t := range g.Traps {
+		if _, item := g.ItemAt(t.Pos); t.Found && t.Def.Effect == e && !item {
+			at = append(at, t.Pos)
+		}
+	}
+	return at
+}
+
 // routeIf is route when some tile may be a goal (any): else no way.
 func (b *Bot) routeIf(g *Game, any bool, goal func(Point) bool) (Point, int, bool) {
 	if !any {
@@ -1110,12 +1122,7 @@ func (b *Bot) warpOff(g *Game) (string, []string) {
 // (commandStep) if it did not go off (the rule 見つけた罠 安全).
 func (b *Bot) stepOnTrap(g *Game, e TrapEffect) (string, []string) {
 	// (Gathered once, not looked for round every tile the walk reaches.)
-	var traps []Point
-	for _, t := range g.Traps {
-		if _, item := g.ItemAt(t.Pos); t.Found && t.Def.Effect == e && !item {
-			traps = append(traps, t.Pos)
-		}
-	}
+	traps := foundTraps(g, e)
 	if len(traps) == 0 {
 		return "", nil
 	}

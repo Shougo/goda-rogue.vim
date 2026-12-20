@@ -89,11 +89,7 @@ func higherBase(g *Game, worn *Item) *Item {
 // without it: the damage m deals over the feeding and the kill (three
 // turns and half again the turns to kill it) under half the HP.
 func bareSafe(g *Game, m *Monster) bool {
-	per := 0.0
-	for d, p := range hitDamages(g, m) {
-		per += float64(d) * p
-	}
-	return per*(3+1.5*killTurns(g, m)) < float64(g.HP)/2
+	return meanHit(hitDamages(g, m))*(3+1.5*killTurns(g, m)) < float64(g.HP)/2
 }
 
 // mixedFeed is what feedSynth throws after the gear of base's category
