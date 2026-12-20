@@ -20,3 +20,5 @@
 20	50	wasurewana	2
 # 装備外し (Shougo 2026-12-04): as 呪い.
 10	50	sougihazushi	2
+# ひび割れの罠 (Shougo 2026-12-20): from 15F, as 砕 (16F).
+15	50	hibiwarewana	2

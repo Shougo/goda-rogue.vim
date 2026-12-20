@@ -1,6 +1,10 @@
 # The traps added to those of the cave (traps.txt, 元), of the same
 # columns: 物忘れの罠 (効果 物忘れ), so many kinds of item identified are
-# forgotten, as by 物忘れ草 (Shougo 2026-12-02). Only in 奈落 and 果て:
-# the cave keeps its traps (and the hash of its runs).
+# forgotten, as by 物忘れ草 (Shougo 2026-12-02); ひび割れの罠 (効果 ひび), a
+# bracelet worn, one of two at random, cracks 強さ times at once and breaks
+# past ひびの段階, as by 砕 (Shougo 2026-12-20; nothing with none worn, nor
+# on a monster). Only in 奈落 and 果て: the cave keeps its traps (and the
+# hash of its runs).
 ID	名前	効果	強さ	不発率	消える率
 wasurewana	物忘れの罠	物忘れ	1	-	-
+hibiwarewana	ひび割れの罠	ひび	1	-	-

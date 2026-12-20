@@ -267,30 +267,43 @@ func (g *Game) buyPrice(it *Item) int {
 }
 
 // crackBy is the monster m cracking a bracelet the player wears, by its
-// ability of states (afflictCrack; Shougo 2026-12-13): one of those worn
-// at random gets a crack at once, and one with all its cracks
-// (ひびの段階) breaks, as wearAndTear does. With no bracelet worn, it
-// fails (its action spent).
+// ability of states (afflictCrack; Shougo 2026-12-13): crack, once. With
+// no bracelet worn, it fails (its action spent).
 func (g *Game) crackBy(m *Monster) {
-	bs := g.bracelets()
-	if len(bs) == 0 {
+	if len(g.bracelets()) == 0 {
 		g.sayf("%sは腕輪を傷めようとした。しかし何も起こらなかった。", m.Name)
 		return
 	}
-	b := bs[g.rng.IntN(len(bs))]
 	g.sayf("%sは腕輪を傷めつけた！", m.Name)
 	g.event("cracked %s", m.Def.ID)
-	switch {
-	case b.Cracks >= g.Dungeon.Rules.CrackStages:
-		g.lose(b)
-		g.sayf("%sが壊れた。", g.Name(b))
-		// (Off a bracelet of 水渡り over water, the player falls in.)
-		g.overboard()
-	case b.Cracks == 0:
+	g.crack(1)
+}
+
+// crack cracks one of the bracelets the player wears, at random, n times
+// at once; one with all its cracks (ひびの段階) breaks, as wearAndTear
+// does. It says whether a bracelet was worn.
+func (g *Game) crack(n int) bool {
+	bs := g.bracelets()
+	if len(bs) == 0 {
+		return false
+	}
+	b := bs[g.rng.IntN(len(bs))]
+	was := b.Cracks
+	for range n {
+		if b.Cracks >= g.Dungeon.Rules.CrackStages {
+			g.lose(b)
+			g.sayf("%sが壊れた。", g.Name(b))
+			// (Off a bracelet of 水渡り over water, the player falls
+			// in.)
+			g.overboard()
+			return true
+		}
 		b.Cracks++
+	}
+	if was == 0 {
 		g.sayf("%sにひびが入った。", g.Name(b))
-	default:
-		b.Cracks++
+	} else {
 		g.sayf("%sのひびが広がった。", g.Name(b))
 	}
+	return true
 }

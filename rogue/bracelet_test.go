@@ -804,3 +804,38 @@ func TestCrackBy(t *testing.T) {
 		t.Error("rank 3 reaches 4 tiles")
 	}
 }
+
+// TestCrackTrap: the trap of ひび割れ (果て) cracks the bracelet worn 強さ
+// times at once, breaks it past its stages, and does nothing with none
+// worn.
+func TestCrackTrap(t *testing.T) {
+	g, _ := roomGame(t, 5, 3)
+	d, err := LoadBuiltin("far")
+	if err != nil {
+		t.Fatal(err)
+	}
+	def := d.Trap("hibiwarewana")
+	if def == nil || def.Effect != TrapCrack || def.Strength != 1 {
+		t.Fatalf("trap %+v", def)
+	}
+	g.spring(&Trap{Def: def, Pos: g.Player}, true)
+	if !strings.Contains(g.Message, "何も起こらなかった") {
+		t.Errorf("no bracelet: %q", g.Message)
+	}
+
+	b := wear(g, "chikara")
+	g.spring(&Trap{Def: def, Pos: g.Player}, true)
+	if b.Cracks != 1 || !strings.Contains(g.Message, "ひびが入った") {
+		t.Fatalf("cracks %d: %q", b.Cracks, g.Message)
+	}
+	strong := *def
+	strong.Strength = g.Dungeon.Rules.CrackStages - 1
+	g.spring(&Trap{Def: &strong, Pos: g.Player}, true)
+	if !slices.Contains(g.Inventory, b) || b.Cracks != g.Dungeon.Rules.CrackStages {
+		t.Fatalf("cracks %d, want %d", b.Cracks, g.Dungeon.Rules.CrackStages)
+	}
+	g.spring(&Trap{Def: def, Pos: g.Player}, true)
+	if slices.Contains(g.Inventory, b) || !strings.Contains(g.Message, "壊れた") {
+		t.Errorf("not broken past the stages: %q", g.Message)
+	}
+}

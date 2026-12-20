@@ -51,9 +51,13 @@ const (
 	// TrapStrip takes the weapon, the shield and the bracelets equipped
 	// off, cursed or not (strip; Shougo 2026-12-04).
 	TrapStrip TrapEffect = "装備外し"
+	// TrapCrack cracks a bracelet the player wears, one of two at random,
+	// 強さ times, breaking it past ひびの段階, as 砕 does (Shougo
+	// 2026-12-20).
+	TrapCrack TrapEffect = "ひび"
 )
 
-var trapEffects = []TrapEffect{TrapPit, TrapMine, TrapBigMine, TrapSnare, TrapPoison, TrapSleep, TrapWarp, TrapHunger, TrapRust, TrapRot, TrapCurse, TrapOnigiri, TrapSeal, TrapWhiff, TrapForget, TrapStrip}
+var trapEffects = []TrapEffect{TrapPit, TrapMine, TrapBigMine, TrapSnare, TrapPoison, TrapSleep, TrapWarp, TrapHunger, TrapRust, TrapRot, TrapCurse, TrapOnigiri, TrapSeal, TrapWhiff, TrapForget, TrapStrip, TrapCrack}
 
 // Trap is a trap on the floor; Found says whether the player knows it.
 type Trap struct {
@@ -305,6 +309,10 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		}
 	case TrapStrip:
 		if g.strip(stripAll, true) == 0 {
+			g.say("何も起こらなかった。")
+		}
+	case TrapCrack:
+		if !g.crack(max(n, 1)) {
 			g.say("何も起こらなかった。")
 		}
 	}
