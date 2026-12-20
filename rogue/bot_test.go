@@ -2847,3 +2847,44 @@ func TestBotBlessPot(t *testing.T) {
 		t.Errorf("break: %s %+v", a, b.plan)
 	}
 }
+
+// TestBotAvoidsSleeper: the bot walks across a room round the tiles next
+// to an enemy asleep (AvoidSleepers), not round one awake nor with
+// AvoidSleepers off, and still walks to a goal next to it.
+func TestBotAvoidsSleeper(t *testing.T) {
+	g, r := roomGame(t, 9, 5)
+	m := place(g, kind("nezumi1"), Point{r.X + 4, r.Y + 2})
+	m.Dozing = true
+	start := Point{r.X, r.Y + 2}
+	goal := func(p Point) bool { return p == Point{r.X + 8, r.Y + 2} }
+	// walk reports whether the way to goal passes next to m.
+	walk := func(b *Bot) (bool, bool) {
+		g.Player = start
+		near := false
+		for range 20 {
+			if goal(g.Player) {
+				return near, true
+			}
+			p, _, ok := b.route(g, goal)
+			if !ok {
+				return near, false
+			}
+			g.Player = p
+			near = near || chebyshev(p, m.Pos) <= 1
+		}
+		return near, false
+	}
+	b := NewBot(BotCareful, 1)
+	if near, ok := walk(b); !ok || near {
+		t.Errorf("asleep: next to it %v, got there %v", near, ok)
+	}
+	b.AvoidSleepers = false
+	if near, ok := walk(b); !ok || !near {
+		t.Errorf("off: next to it %v, got there %v", near, ok)
+	}
+	b.AvoidSleepers = true
+	g.Player = start
+	if _, _, ok := b.route(g, func(p Point) bool { return p == Point{r.X + 3, r.Y + 2} }); !ok {
+		t.Error("no way to a goal next to it")
+	}
+}

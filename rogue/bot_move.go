@@ -5,6 +5,7 @@ package rogue
 
 import (
 	"container/heap"
+	"maps"
 	"math"
 	"slices"
 )
@@ -648,6 +649,9 @@ func (b *Bot) route(g *Game, goal func(Point) bool) (Point, int, bool) {
 	// up (passBy): a bot walked 79 steps round a cannon's lines to stairs
 	// 5 steps off, lost sight of the cannon on the way, and came back.
 	lines := b.lines(g)
+	if b.AvoidSleepers {
+		lines = b.withSleepers(g, lines)
+	}
 	if len(lines) == 0 {
 		return b.routeAvoiding(g, goal, nil)
 	}
@@ -660,6 +664,29 @@ func (b *Bot) route(g *Game, goal func(Point) bool) (Point, int, bool) {
 		return p, n, true
 	}
 	return q, m, direct
+}
+
+// withSleepers returns lines and the tiles next to the enemies in
+// sight asleep that may wake there (WakeNear), as a new map: a step
+// there may wake them, so round them too if there is a way (Shougo,
+// 2026-12-20).
+func (b *Bot) withSleepers(g *Game, lines map[Point]bool) map[Point]bool {
+	var out map[Point]bool
+	for _, m := range g.visibleEnemies() {
+		if !m.Dozing || m.Def.WakeNear == 0 {
+			continue
+		}
+		if out == nil {
+			out = maps.Clone(lines)
+		}
+		for _, d := range around {
+			out = addLine(out, m.Pos.Add(d))
+		}
+	}
+	if out == nil {
+		return lines
+	}
+	return out
 }
 
 // detourMax is how many steps the bots go round the lines of enemies

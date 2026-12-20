@@ -167,6 +167,10 @@ type Bot struct {
 	// asleep for a trap before stepping on it (checkFirst; analyze
 	// -checksleepers).
 	CheckBySleepers bool
+	// AvoidSleepers, set by NewBot, walks round the tiles next to an
+	// enemy asleep, if there is a way not much longer (route; analyze
+	// -avoidsleepers).
+	AvoidSleepers bool
 	// ShootSappers, set by NewBot, shoots an enemy that lowers the
 	// strength or two levels (saps) whenever it can (wantsToShoot;
 	// analyze -shootsappers).
@@ -361,7 +365,7 @@ func NewBot(style BotStyle, seed uint64) *Bot {
 	return &Bot{Style: style, LookAhead: true, rng: rand.New(rand.NewPCG(seed, 0x60da)), risks: map[riskKey]bool{}, worst: map[worstKey]int{},
 		floorDangers: map[floorDangerKey]float64{}, leasts: map[*Item]*Item{},
 		kinds: map[*ItemDef]kindCount{}, ProbePots: true, NoMaterials: true, SkipPots: defaultSkipPots, QuickDown: quickDown,
-		DrinkAt: drinkAt, GoFor: true, TrapEscape: true, Lure: true, CheckBySleepers: true, ShootSappers: true, FillSuckers: true}
+		DrinkAt: drinkAt, GoFor: true, TrapEscape: true, Lure: true, CheckBySleepers: true, AvoidSleepers: true, ShootSappers: true, FillSuckers: true}
 }
 
 // Next returns the next action of the bot in g, and its arguments.

@@ -75,6 +75,7 @@ func main() {
 	lure := flag.Bool("lure", true, "the bots wearing a bracelet of the trapper lure enemies onto traps (Bot.Lure)")
 	fillSuckers := flag.Bool("fillsuckers", true, "the bots fill a monster of synthesis that sucks the gear in with arrows or junk (Bot.FillSuckers)")
 	shootSappers := flag.Bool("shootsappers", true, "the bots shoot an enemy that lowers the strength or two levels whenever they can (Bot.ShootSappers)")
+	avoidSleepers := flag.Bool("avoidsleepers", true, "the bots walk round the tiles next to an enemy asleep if the way is not much longer (Bot.AvoidSleepers)")
 	checkSleepers := flag.Bool("checksleepers", true, "the bots check a tile next to an enemy asleep for a trap before stepping on it (Bot.CheckBySleepers)")
 	audit := flag.Bool("audit", false, "print the audit of the design (audit.go): by floor left, the turns stayed and what the second half of the stay grew; by bracelet, the turns worn and the runs that cleared or died wearing it; the hand at death, instead of the summary")
 	cpuprofile := flag.String("cpuprofile", "", "write a CPU profile of the runs to the file, to see where the time goes (go tool pprof)")
@@ -158,6 +159,7 @@ func main() {
 		b.ReadAnywhere, b.DrinkAt, b.GoFor = *readAnywhere, *drinkAt, *goFor
 		b.TrapEscape, b.Lure = *trapEscape, *lure
 		b.CheckBySleepers, b.ShootSappers, b.FillSuckers = *checkSleepers, *shootSappers, *fillSuckers
+		b.AvoidSleepers = *avoidSleepers
 		b.ArrowHP = *arrowHP
 		b.Wear = *wear
 	}
