@@ -128,7 +128,7 @@ func (b *Bot) swapAway(g *Game) (string, float64, bool) {
 				break
 			}
 		}
-		if hit == nil || hit.Ally || magicProof(hit) || sendsBack(hit, reflectStaffs) {
+		if hit == nil || hit.Ally || magicProof(hit) || sendsBack(g, hit, reflectStaffs) {
 			continue
 		}
 		// One next to the player: only past it, to the stairs in sight

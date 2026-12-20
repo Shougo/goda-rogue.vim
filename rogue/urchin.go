@@ -401,8 +401,13 @@ func (g *Game) rustTargets(a Ability, its []*Item) (targets []*Item, done bool) 
 }
 
 // sendsBack says whether m may send back what (reflectStaffs, ...), as a
-// player who knows its kind would know.
-func sendsBack(m *Monster, what int) bool {
+// player who knows its kind would know; under 山彦, every one sends the
+// bolts of staffs back (reflects): a bot waved a 激減の杖 under its own
+// incense and was left 6 HP.
+func sendsBack(g *Game, m *Monster, what int) bool {
+	if what == reflectStaffs && g.scented(EffectIncenseEcho) {
+		return true
+	}
 	a, ok := m.ability(AbilityReflect)
 	return ok && what <= a.Values[1]
 }

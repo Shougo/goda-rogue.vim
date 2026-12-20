@@ -53,9 +53,9 @@ func (b *Bot) shoot(g *Game) (string, []string) {
 		// (With no arrows, the item of no use: none, a pile of money
 		// carried, it fills nothing.)
 		fill := b.FillSuckers && sucker(m) && !m.Dozing && (arrows != nil || junk != nil)
-		money := pile != nil && !fill && !sendsBack(m, reflectAll) && m.room() == 0 &&
+		money := pile != nil && !fill && !sendsBack(g, m, reflectAll) && m.room() == 0 &&
 			(n >= 2 && b.wantsToShoot(g, m, count) || n == 1 && b.moneyAtNext(g, m, pile))
-		if !money && (!fill && (arrows == nil || !b.wantsToShoot(g, m, count) || m.room() > 0) || sendsBack(m, reflectArrows)) {
+		if !money && (!fill && (arrows == nil || !b.wantsToShoot(g, m, count) || m.room() > 0) || sendsBack(g, m, reflectArrows)) {
 			// (One of synthesis swallows the arrow; a mirror sends it
 			// back.)
 			continue

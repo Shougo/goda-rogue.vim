@@ -101,7 +101,7 @@ func (b *Bot) stopper(g *Game, m *Monster) (botAnswer, bool) {
 		var command string
 		switch it.Def.Category {
 		case CategoryStaff:
-			if it.Charges == 0 && it.Known || !line || sendsBack(m, reflectStaffs) {
+			if it.Charges == 0 && it.Known || !line || sendsBack(g, m, reflectStaffs) {
 				continue
 			}
 			command = commandWave

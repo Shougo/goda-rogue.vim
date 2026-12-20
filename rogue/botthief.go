@@ -135,7 +135,7 @@ func (b *Bot) strikeAt(g *Game, m *Monster) (string, []string) {
 // shootAt turns to m and shoots, along a clear line (throwLine), unless
 // m sends arrows back.
 func (b *Bot) shootAt(g *Game, m *Monster) (string, []string) {
-	if sendsBack(m, reflectArrows) {
+	if sendsBack(g, m, reflectArrows) {
 		return "", nil
 	}
 	v, ok := throwLine(g, m.Pos)

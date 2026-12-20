@@ -1030,7 +1030,7 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 			if it.Def.Effect == EffectSmokePot {
 				e = MagicBlind
 			}
-			if target, chance := b.best(throwAt(near), func(m *Monster) float64 { return cloudDeath(g, ms, m, e) }); target != nil && chance < 1 {
+			if target, chance := b.best(throwAt(g, near), func(m *Monster) float64 { return cloudDeath(g, ms, m, e) }); target != nil && chance < 1 {
 				return []botAnswer{{cost, chance, it, commandThrow, target, nil, false, ""}}
 			}
 		}
@@ -1038,7 +1038,7 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 		// broken at its feet (botpots.go).
 		if g.probePots && pitPot(g, it) {
 			var answers []botAnswer
-			if target, chance := b.best(throwAt(near), func(m *Monster) float64 { return pitDeath(g, ms, m) }); target != nil && chance < 1 {
+			if target, chance := b.best(throwAt(g, near), func(m *Monster) float64 { return pitDeath(g, ms, m) }); target != nil && chance < 1 {
 				answers = append(answers, botAnswer{cost, chance, it, commandThrow, target, nil, false, ""})
 			}
 			if dir, chance, ok := pitFall(g); ok {
@@ -1059,7 +1059,7 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 		if it.Known && it.Charges == 0 {
 			// Thrown, an empty staff does what its bolt does, if it
 			// hits (game: staffHits).
-			target, chance := b.best(throwAt(near), func(m *Monster) float64 {
+			target, chance := b.best(throwAt(g, near), func(m *Monster) float64 {
 				return meanOf(g, kinds, func(def *ItemDef) float64 { return staffThrowDeath(g, ms, m, def) })
 			})
 			if target == nil {
@@ -1070,7 +1070,7 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 		var answers []botAnswer
 		// At the enemy next to it on which it helps most, for what the
 		// staff may be.
-		target, chance := b.best(staffAt(near), func(m *Monster) float64 {
+		target, chance := b.best(staffAt(g, near), func(m *Monster) float64 {
 			return meanOf(g, kinds, func(def *ItemDef) float64 { return waveDeath(g, ms, m, def) })
 		})
 		if target != nil {
@@ -1112,10 +1112,10 @@ func foesNear(def *ItemDef) bool {
 
 // throwAt are the monsters of near an item is thrown at: not one that
 // sends it back.
-func throwAt(near []*Monster) []*Monster {
+func throwAt(g *Game, near []*Monster) []*Monster {
 	var at []*Monster
 	for _, m := range near {
-		if !sendsBack(m, reflectAll) {
+		if !sendsBack(g, m, reflectAll) {
 			at = append(at, m)
 		}
 	}
@@ -1124,10 +1124,10 @@ func throwAt(near []*Monster) []*Monster {
 
 // staffAt are the monsters of near a staff is waved at: not a mirror (it
 // sends the bolt back).
-func staffAt(near []*Monster) []*Monster {
+func staffAt(g *Game, near []*Monster) []*Monster {
 	var at []*Monster
 	for _, m := range near {
-		if !sendsBack(m, reflectStaffs) {
+		if !sendsBack(g, m, reflectStaffs) {
 			at = append(at, m)
 		}
 	}

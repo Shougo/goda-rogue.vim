@@ -691,7 +691,7 @@ func (b *Bot) probeStaff(g *Game) (string, []string) {
 		return "", nil
 	}
 	for _, m := range g.visibleEnemies() {
-		if m.Keeper || m.room() > 0 || sendsBack(m, reflectStaffs) {
+		if m.Keeper || m.room() > 0 || sendsBack(g, m, reflectStaffs) {
 			continue
 		}
 		d, _, ok := g.lineTo(g.Player, m.Pos, maxReach)

@@ -203,13 +203,19 @@ func TestRustBy(t *testing.T) {
 	}
 }
 
-// TestSendsBack: what a mirror sends back, by its rank.
+// TestSendsBack: what a mirror sends back, by its rank; under 山彦, any
+// one the bolts of staffs.
 func TestSendsBack(t *testing.T) {
 	g, _ := roomGame(t, 4, 3)
 	one := place(g, kind("kagami1"), Point{-1, -1})
 	three := place(g, kind("kagami3"), Point{-2, -2})
-	if !sendsBack(one, reflectStaffs) || sendsBack(one, reflectArrows) || !sendsBack(three, reflectArrows) || sendsBack(three, reflectAll) {
+	if !sendsBack(g, one, reflectStaffs) || sendsBack(g, one, reflectArrows) || !sendsBack(g, three, reflectArrows) || sendsBack(g, three, reflectAll) {
 		t.Error("what a mirror sends back")
+	}
+	rat := place(g, kind("nezumi1"), Point{-3, -3})
+	g.Incense, g.IncenseTurns = EffectIncenseEcho, 10
+	if !sendsBack(g, rat, reflectStaffs) || sendsBack(g, rat, reflectArrows) {
+		t.Error("山彦: the bolts of staffs, nothing else")
 	}
 }
 
