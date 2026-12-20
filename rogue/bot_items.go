@@ -17,6 +17,10 @@ import (
 // arrows, or with an item of no use without them (FillSuckers): full, it
 // takes nothing (the bots lost the weapon worn to a 混ぜ主 143 times in
 // 400 runs of far 50F, and died bare-handed 5 times).
+//
+// With an awake enemy next to the player, it shoots none farther off
+// (pressed): a bot on far 24F shot at a 砲台 with a 大猪 and a 鬼 beating
+// it to death (51 of 493 deaths shot so in their last 15 actions).
 func (b *Bot) shoot(g *Game) (string, []string) {
 	arrows := g.equipped(CategoryArrow)
 	if arrows != nil && arrows.ForSale {
@@ -35,9 +39,17 @@ func (b *Bot) shoot(g *Game) (string, []string) {
 	if arrows != nil {
 		count = arrows.Count
 	}
-	for _, m := range g.visibleEnemies() {
+	ms := g.visibleEnemies()
+	pressed := slices.ContainsFunc(ms, func(m *Monster) bool {
+		d := m.Pos.Sub(g.Player)
+		return max(abs(d.X), abs(d.Y)) == 1 && !m.asleep()
+	})
+	for _, m := range ms {
 		d := m.Pos.Sub(g.Player)
 		n := max(abs(d.X), abs(d.Y))
+		if pressed && n >= 2 {
+			continue
+		}
 		// (With no arrows, the item of no use: none, a pile of money
 		// carried, it fills nothing.)
 		fill := b.FillSuckers && sucker(m) && !m.Dozing && (arrows != nil || junk != nil)

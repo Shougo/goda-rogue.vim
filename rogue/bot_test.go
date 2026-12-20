@@ -178,6 +178,26 @@ func TestBotShoots(t *testing.T) {
 	}
 }
 
+// TestBotShootsPressed: no arrow at an enemy farther off while an awake
+// one is next to the player; one dozing there does not stop it.
+func TestBotShootsPressed(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	b := NewBot(BotCareful, 1)
+	arrows(g, "kiya", plentyArrows)
+	g.Inventory[0].Equipped = true
+	place(g, kind("kuma1"), Point{r.X + 3, r.Y + 3})
+	next := place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
+	next.Dozing = false
+	g.Facing = "downright"
+	if a, args := b.shoot(g); a != "" {
+		t.Fatalf("pressed: %s %v", a, args)
+	}
+	next.Dozing = true
+	if a, _ := b.shoot(g); a != "shoot" {
+		t.Fatalf("one next to it dozing: %s", a)
+	}
+}
+
 // TestBotShootsByBlows: with ArrowHP 4, arrows only at an enemy whose
 // blows in a turn could kill the player, many arrows or few.
 func TestBotShootsByBlows(t *testing.T) {
