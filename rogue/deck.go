@@ -484,3 +484,38 @@ func (b *Bot) deckLosses(g *Game, answers []botAnswer) map[lossKey]float64 {
 	}
 	return losses
 }
+
+// ReplayRun plays the replay rp again on d (the first of ReplayDungeons)
+// and counts its run by floor as PlayBot counts the bots' (BotRun.Floors:
+// the player on arriving, its hand among it, the kills, the damage taken
+// and the lowest HP on each floor), for analyze -floors to set against
+// the bots' (C14, C15: a player's run by floor, its deck scored).
+func ReplayRun(rp *Replay, d *Dungeon) (BotRun, error) {
+	g, err := rp.NewReplayGame(d)
+	if err != nil {
+		return BotRun{}, err
+	}
+	b := NewBot(BotCareful, 0)
+	r := BotRun{Seed: rp.Seed, Picked: map[Category]int{}, Used: map[Category]int{}}
+	r.Floors = append(r.Floors, b.arriving(g))
+	for _, a := range rp.Actions {
+		if g.Over != "" {
+			break
+		}
+		depth := g.Depth
+		events, err := g.replayEvents(a)
+		if err != nil {
+			return r, err
+		}
+		r.Actions++
+		r.count(g.Dungeon, events)
+		if g.Depth != depth && g.Over == "" {
+			r.Floors = append(r.Floors, b.arriving(g))
+		} else if fl := &r.Floors[len(r.Floors)-1]; g.Depth == depth {
+			fl.LowHP = min(fl.LowHP, g.HP)
+		}
+	}
+	r.Cleared, r.Over, r.Depth, r.Turns, r.Level = g.Cleared, g.Over, g.Depth, g.Turn, g.PlayerLevel
+	r.Cause = cause(g)
+	return r, nil
+}

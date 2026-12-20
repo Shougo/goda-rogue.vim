@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"math/rand/v2"
+	"strings"
 	"testing"
 )
 
@@ -375,5 +376,48 @@ func TestDeckThrough(t *testing.T) {
 	h.Cards = []DeckCard{{Kinds: []string{"a"}, Uses: 3}}
 	if s := p.Score(h, 5, rng); s != 5 {
 		t.Errorf("3 cards: %v, want 5", s)
+	}
+}
+
+// TestReplayRun: the run of a bot's replay, counted again by ReplayRun,
+// has its floors as PlayBot counted them: arriving, the kills, the
+// damage taken and the lowest HP on each.
+func TestReplayRun(t *testing.T) {
+	d := cave()
+	// (A seed whose run gets past 1F.)
+	var b *Bot
+	var r BotRun
+	for i := 0; i < 10 && r.Depth < 2; i++ {
+		b = NewBot(BotReckless, 7)
+		b.Replay = &strings.Builder{}
+		var err error
+		if r, err = PlayBot(d, fmt.Sprint("replayrun", i), b, 1500); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rp, err := ParseReplay(strings.NewReader(b.Replay.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := ReplayRun(rp, d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Depth != r.Depth || got.Turns != r.Turns || got.Kills != r.Kills || got.Damage != r.Damage || len(got.Floors) != len(r.Floors) {
+		t.Fatalf("replayed %+v\nplayed %+v", got, r)
+	}
+	taken := 0
+	for i, f := range got.Floors {
+		p := r.Floors[i]
+		if f.Depth != p.Depth || f.Turn != p.Turn || f.Level != p.Level || f.MaxHP != p.MaxHP || f.Kills != p.Kills || f.Taken != p.Taken || f.LowHP != p.LowHP {
+			t.Errorf("floor %d: replayed %+v\nplayed %+v", i, f, p)
+		}
+		if f.LowHP > f.HP || f.LowHP < 0 && got.Over == "" {
+			t.Errorf("floor %d: lowest HP %d, arriving %d", i, f.LowHP, f.HP)
+		}
+		taken += f.Taken
+	}
+	if taken != r.Damage || r.Damage == 0 || len(r.Floors) < 2 {
+		t.Errorf("taken %d of %d, %d floors", taken, r.Damage, len(r.Floors))
 	}
 }

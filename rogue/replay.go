@@ -403,30 +403,38 @@ func (rp *Replay) Play(d *Dungeon, n int) (*Game, error) {
 
 // replayAction does the action a of a replay, and checks its events.
 func (g *Game) replayAction(a ReplayAction) error {
+	_, err := g.replayEvents(a)
+	return err
+}
+
+// replayEvents is replayAction, returning the events of the action
+// (none for a suspend, a reseed, or an answer to a list left out).
+func (g *Game) replayEvents(a ReplayAction) ([]string, error) {
 	switch a.Action {
 	case replaySuspend:
-		return nil
+		return nil, nil
 	case replayReseed:
 		if len(a.Args) != 1 {
-			return fmt.Errorf("%w: line %d: reseed takes a seed", ErrReplayMismatch, a.Line)
+			return nil, fmt.Errorf("%w: line %d: reseed takes a seed", ErrReplayMismatch, a.Line)
 		}
 		g.Reseed(a.Args[0])
-		return nil
+		return nil, nil
 	}
 	if (a.Action == "choose" || a.Action == "cancel" || a.Action == "back") && g.Prompt == nil {
 		// The answer to a list not in the replay (Game.Records): the
 		// replays made before it was left out have it, and nothing to
 		// answer.
-		return nil
+		return nil, nil
 	}
 	if err := g.Do(a.Action, a.Args); err != nil {
-		return fmt.Errorf("%w: line %d: %v", ErrReplayMismatch, a.Line, err)
+		return nil, fmt.Errorf("%w: line %d: %v", ErrReplayMismatch, a.Line, err)
 	}
 	g.Played, g.Started = a.Time, time.Now()
 	if g.Over != "" {
 		g.Ended = g.Started
 	}
-	return g.checkEvents(a.Line, a.Events, g.takeEvents())
+	events := g.takeEvents()
+	return events, g.checkEvents(a.Line, a.Events, events)
 }
 
 // checkEvents says whether the events recorded at the line are those

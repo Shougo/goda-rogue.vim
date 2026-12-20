@@ -165,10 +165,13 @@ type BotFloor struct {
 	// effect, and Had those that had it on the floor (as they crack:
 	// wearAndTear).
 	Kills int
-	Mid   *BotSnap
-	Worn  map[string]int
-	Fired map[string]int
-	Had   map[string]bool
+	// Taken is the damage the player took on the floor, and LowHP its
+	// lowest HP there (analyze -floors: a run by floor against the bots').
+	Taken, LowHP int
+	Mid          *BotSnap
+	Worn         map[string]int
+	Fired        map[string]int
+	Had          map[string]bool
 }
 
 // GearWorn is a weapon or a shield worn: its kind, the strength of its
@@ -229,7 +232,7 @@ type PotProbe struct {
 // newBotFloor returns the floor g is on, as the player arrives.
 func newBotFloor(g *Game) BotFloor {
 	return BotFloor{
-		Depth: g.Depth, Turn: g.Turn, HP: g.HP, MaxHP: g.MaxHP,
+		Depth: g.Depth, Turn: g.Turn, HP: g.HP, MaxHP: g.MaxHP, LowHP: g.HP,
 		Level: g.PlayerLevel, Attack: g.Attack(), Defense: g.Defense(),
 		Picked: map[Category]int{}, Used: map[Category]int{},
 		Shield: shieldUpgrade(g),
@@ -414,6 +417,9 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 		}
 		b.bigHouseDid = ""
 		r.count(d, events)
+		if fl := &r.Floors[len(r.Floors)-1]; g.Depth == depth {
+			fl.LowHP = min(fl.LowHP, g.HP)
+		}
 		if potHeals(g) < pots {
 			r.Heals++
 		}
@@ -637,6 +643,9 @@ func (r *BotRun) count(d *Dungeon, events []string) {
 			var n int
 			if _, err := fmt.Sscan(f[1], &n); err == nil {
 				r.Damage += n
+				if k := len(r.Floors); k > 0 {
+					r.Floors[k-1].Taken += n
+				}
 			}
 		}
 	}

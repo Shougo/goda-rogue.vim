@@ -46,6 +46,7 @@ func main() {
 	ground := flag.Bool("ground", false, "with -hands, print how the scores of the hands on arriving on a floor tell the deaths on it (by the rates of the deck of the dungeon, written from other runs), instead")
 	hands := flag.Bool("hands", false, "print, for each item a bot may use in a fight, the fights with a danger it would have answered had the bot held it known, and the deaths it would have saved (Bot.Hands), instead of the summary")
 	blows := flag.Bool("blows", false, "print, for each floor, the player on arriving and the blows to kill its monsters and to be killed by them, instead of the summary")
+	floors := flag.String("floors", "", "a replay file: print its run by floor, on arriving (the measures of -curve, the deck scored) and on the floor (turns, damage taken, lowest HP, kills), each with its rank among the runs of the careful bot (-runs, -seed) arriving there, instead of playing")
 	judge := flag.String("judge", "", "a replay file: print the fights with a danger of its run, as the careful bot reckons them, with the score of the hand at their start against those of the bots' runs on the dungeon (-runs, -seed), instead of playing")
 	compare := flag.String("compare", "", "a replay file: print where the first of the bots would have done another kind of thing than its player, instead of playing")
 	gear := flag.String("gear", "", "the upgrade of the weapon and the shield worn, at least, by floor: floor:upgrade pairs separated by commas, in between by a straight line from 0 at 1F (Bot.GearAt); \"25:3,50:8,99:20\" is what a player merges (2026-11-29)")
@@ -94,6 +95,13 @@ func main() {
 			fmt.Fprintln(os.Stderr, "analyze:", err)
 			os.Exit(1)
 		}
+	}
+	if *floors != "" {
+		if err := floorsReplay(os.Stdout, *floors, *seed, *runs, *jobs); err != nil {
+			fmt.Fprintln(os.Stderr, "analyze:", err)
+			os.Exit(1)
+		}
+		return
 	}
 	if *judge != "" {
 		if err := judgeReplay(os.Stdout, *judge, *seed, *runs, *jobs); err != nil {
