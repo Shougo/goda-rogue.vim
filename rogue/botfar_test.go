@@ -81,7 +81,8 @@ func TestDrainTurns(t *testing.T) {
 }
 
 // TestChargeFlee: a boar on the player's line charges it from afar, for
-// its damage, never missing; walking away it charges again and again
+// its damage, never missing, and blowAwayDamage more for the wall behind
+// the player; walking away it charges again and again
 // (Shougo 2026-12-13: the bot fled a boar reckoning one charge, holding
 // a 無敵草), so two of its charges are deadly; with a monster in the way
 // it does not charge.
@@ -92,7 +93,7 @@ func TestChargeFlee(t *testing.T) {
 	a, _ := m.ability(AbilityCharge)
 	g.HP, g.MaxHP = a.Values[1]+5, a.Values[1]+5
 	hits := farHits(g, m)
-	if len(hits) != a.Values[1]+1 || hits[a.Values[1]] != 1 {
+	if n := a.Values[1] + blowAwayDamage; len(hits) != n+1 || hits[n] != 1 {
 		t.Fatalf("charge %v", hits)
 	}
 	if d := fleeDeath(g, []*Monster{m}, g.HP, 4, Point{r.X, r.Y + 1}); d < 0.5 {

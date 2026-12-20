@@ -83,7 +83,12 @@ func farHits(g *Game, m *Monster) []float64 {
 		// It rushes up for so much, never missing (charge; Shougo
 		// 2026-12-13: the bot fled on a boar's line, reckoned safe,
 		// and was charged to death holding a 無敵草).
+		// Blown away against a wall or a creature, the player takes
+		// blowAwayDamage more (flingPlayer): a 大猪 does 15, not 10.
 		n := g.weakened(a.Values[1])
+		if d, _, _ := g.lineTo(m.Pos, g.Player, a.Values[0]); playerFlight(g, d) < blowAwayTiles {
+			n += g.weakened(blowAwayDamage)
+		}
 		hits := make([]float64, max(n, 1)+1)
 		hits[len(hits)-1] = 1
 		return hits
@@ -116,6 +121,20 @@ func chargeReaches(g *Game, m *Monster, a Ability) bool {
 		}
 	}
 	return true
+}
+
+// playerFlight is how many tiles the player blown away by d flies before
+// it hits a wall or a creature (flingPlayer), blowAwayTiles at most.
+func playerFlight(g *Game, d Point) int {
+	p := g.Player
+	for n := range blowAwayTiles {
+		next := p.Add(d)
+		if !g.clearFrom(p, d) || !g.Level.At(next).Open() || g.occupied(next) {
+			return n
+		}
+		p = next
+	}
+	return blowAwayTiles
 }
 
 // breathReaches says whether the breath a of m reaches the player from
