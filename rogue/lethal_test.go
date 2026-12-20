@@ -27,3 +27,34 @@ func TestLethalWarning(t *testing.T) {
 		t.Fatal("warned of one asleep")
 	}
 }
+
+// TestLethalWarningFar: a dragon whose breath reaches the player from
+// afar warns when the breath could kill it, though its blow next to the
+// player could not; not when the breath does not reach.
+func TestLethalWarningFar(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	m := place(g, kind("ryuu2"), Point{r.X + 5, r.Y + 2})
+	m.Dozing = false
+	a, _ := m.ability(AbilityBreath)
+	if farHits(g, m) == nil {
+		t.Fatal("no breath from afar")
+	}
+	if lethalBlows(g, m) >= a.Values[2] {
+		t.Skipf("the blow %d is not below the breath %d", lethalBlows(g, m), a.Values[2])
+	}
+	g.HP, g.MaxHP = a.Values[2]+1, 100
+	if s := g.Render(Size{80, 24}); strings.Contains(s.Lines[0], "危険！") {
+		t.Fatalf("warned: %q", s.Lines[0])
+	}
+	g.HP--
+	if s := g.Render(Size{80, 24}); !strings.Contains(s.Lines[0], "危険！") || len(s.Highlights[hlLethal]) != 1 {
+		t.Fatalf("not warned of the breath: %q %v", s.Lines[0], s.Highlights[hlLethal])
+	}
+	if !g.lethal(m) {
+		t.Fatal("not lethal")
+	}
+	g.HP = lethalBlows(g, m) + 1
+	if g.lethal(m) != (farLethalBlows(g, m) >= g.HP) {
+		t.Fatal("far blows not counted")
+	}
+}

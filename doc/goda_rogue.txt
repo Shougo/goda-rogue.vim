@@ -1004,7 +1004,9 @@ twice, at least the HP left) is lethal: its tile gets a background
 ("GodaRogueLethal", over the facing one), and the top line says 危険！
 ("GodaRogueLethalText") with the HP bar in the color of low HP.  A blow of
 the player that misses would let it strike: use an item, or keep away.
-Blows from afar (arrows, breath) are not counted.
+So is one that could kill the player from where it is in its next turn
+(an arrow, a breath, a thing thrown, a charge), when it reaches the player
+from there: keep out of its reach.
 
 The top line shows what matters all the time: the floor, the level, HP with a
 bar, the fullness and its max as HP's (percents: 104/110%), and the
