@@ -1713,3 +1713,7 @@
 97	99	hyouryu4	1
 97	99	dokuryu4	1
 97	99	inoshishi4	1
+10	18	zou1	1
+20	42	zou2	1
+44	95	zou3	1
+97	99	zou4	1
