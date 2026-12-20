@@ -61,3 +61,5 @@
 敵	kudaki1	0
 敵	kudaki2	0
 敵	kudaki3	0
+# Nor the trap of ひび割れ (Shougo 2026-12-20: 果て only, as 砕).
+罠	hibiwarewana	0

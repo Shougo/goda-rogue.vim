@@ -837,6 +837,9 @@ type loader struct {
 	// floorsOver, if not 0, are the floors of the dungeon, over its header's
 	// (the tables of a course: courseTables).
 	floorsOver int
+	// trapWeights are the rows of weights.txt for trap_table.txt, read
+	// before it (loadWeights; the order of the files makes the hash).
+	trapWeights []trapWeight
 }
 
 func (l *loader) errorf(file string, line int, format string, args ...any) {
@@ -1584,6 +1587,7 @@ func (l *loader) loadTraps() {
 		d.Traps = append(d.Traps, t)
 	}
 	d.TrapRows = l.appearance("trap_table.txt", func(id string) bool { return d.Trap(id) != nil })
+	l.weighTraps(d)
 	if _, err := fs.Stat(l.fsys, "floor_types.txt"); err == nil {
 		for _, row := range l.table("floor_types.txt", "開始", "終了", "型", "頻度") {
 			r := FloorRow{ID: row.cols["型"], Weight: l.int(row, "頻度", 1)}

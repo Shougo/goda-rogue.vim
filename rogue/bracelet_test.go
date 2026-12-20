@@ -807,7 +807,8 @@ func TestCrackBy(t *testing.T) {
 
 // TestCrackTrap: the trap of ひび割れ (果て) cracks the bracelet worn 強さ
 // times at once, breaks it past its stages, and does nothing with none
-// worn.
+// worn. It is in 果て's tables, not in those of the ゴーゴー果て
+// dungeons (weights.txt 罠).
 func TestCrackTrap(t *testing.T) {
 	g, _ := roomGame(t, 5, 3)
 	d, err := LoadBuiltin("far")
@@ -817,6 +818,16 @@ func TestCrackTrap(t *testing.T) {
 	def := d.Trap("hibiwarewana")
 	if def == nil || def.Effect != TrapCrack || def.Strength != 1 {
 		t.Fatalf("trap %+v", def)
+	}
+	for _, id := range []string{"far", "gogofar", "gogofar5"} {
+		dd, err := LoadBuiltin(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		in := slices.ContainsFunc(dd.TrapRows, func(r FloorRow) bool { return r.ID == def.ID })
+		if in != (id == "far") {
+			t.Errorf("%s: in the trap table %v", id, in)
+		}
 	}
 	g.spring(&Trap{Def: def, Pos: g.Player}, true)
 	if !strings.Contains(g.Message, "何も起こらなかった") {

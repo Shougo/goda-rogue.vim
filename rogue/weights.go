@@ -17,12 +17,16 @@ import (
 //	床	kyouka	3/2
 //	敵	ランク4	1/2
 //
-// 表 is an item table (category_tables.txt), 敵 (monster_table.txt) or
+// 表 is an item table (category_tables.txt), 敵 (monster_table.txt), 罠
+// (trap_table.txt; Shougo 2026-12-20: ひび割れの罠 in 果て only, as 砕) or
 // 必ず (guaranteed_items.txt: an item left out with 0, the only rate).
 // 対象 is, of an item table, a kind of items (the weight of the kind) or
 // an item (its weight among those of its kind); of 敵, a monster or ランク
-// N (the monsters of the rank). 倍率 is N, N/M or a decimal: the weights
+// N (the monsters of the rank); of 罠, a trap. 倍率 is N, N/M or a decimal: the weights
 // times it, rounded, 1 at least where it was more than 0 (0 to leave out).
+
+// trapTable is the 表 of weights.txt for trap_table.txt.
+const trapTable = "罠"
 
 // guaranteedTable is the 表 of weights.txt for guaranteed_items.txt.
 const guaranteedTable = "必ず"
@@ -64,8 +68,12 @@ func (l *loader) loadWeights(d *Dungeon) {
 					d.MonsterRows[i].Weight, found = times(r.Weight), true
 				}
 			}
+		} else if row.cols["表"] == trapTable {
+			// (After trap_table.txt: weighTraps.)
+			l.trapWeights = append(l.trapWeights, trapWeight{row, rate})
+			continue
 		} else if t := d.ItemTable(row.cols["表"]); t == nil {
-			l.errorf(row.file, row.n, "表: no item table %q, nor 敵", row.cols["表"])
+			l.errorf(row.file, row.n, "表: no item table %q, nor 敵 or %s", row.cols["表"], trapTable)
 			continue
 		} else {
 			for i, r := range t.Categories {
@@ -85,4 +93,27 @@ func (l *loader) loadWeights(d *Dungeon) {
 	}
 	// (Kinds or monsters left out of a floor: as if not in the tables.)
 	d.MonsterRows = slices.DeleteFunc(d.MonsterRows, func(r FloorRow) bool { return r.Weight <= 0 })
+}
+
+// trapWeight is a row of weights.txt for trap_table.txt, and its rate.
+type trapWeight struct {
+	row  row
+	rate *big.Rat
+}
+
+// weighTraps changes the weights of trap_table.txt by the rows of
+// weights.txt for it (表 罠), read before it.
+func (l *loader) weighTraps(d *Dungeon) {
+	for _, w := range l.trapWeights {
+		found := false
+		for i, r := range d.TrapRows {
+			if r.ID == w.row.cols["対象"] {
+				d.TrapRows[i].Weight, found = rateTimes(w.rate, r.Weight), true
+			}
+		}
+		if !found {
+			l.errorf(w.row.file, w.row.n, "対象: %q is not in %s", w.row.cols["対象"], trapTable)
+		}
+	}
+	d.TrapRows = slices.DeleteFunc(d.TrapRows, func(r FloorRow) bool { return r.Weight <= 0 })
 }
