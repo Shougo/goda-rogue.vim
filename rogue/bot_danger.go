@@ -607,8 +607,7 @@ func workOutDeath(g *Game, hp int, foes []foe) float64 {
 	for i, f := range foes {
 		body[i] = blowChances(f.hits)
 		if f.tail > 0 {
-			h, _ := f.hitsAt(f.last + 1)
-			tail[i] = blowChances(h)
+			tail[i] = blowChances(f.tailHits(foeAttacks(g, f.m, f.last+1)))
 		}
 	}
 	for t, end := 1, fightEnd(foes); t <= end; t++ {
@@ -616,10 +615,17 @@ func workOutDeath(g *Game, hp int, foes []foe) float64 {
 			if _, ok := f.hitsAt(t); !ok {
 				continue
 			}
-			bs := body[i]
 			if t == f.last+1 {
-				bs = tail[i]
+				// Its attacks of the turn after its last as one
+				// blow: alive, it makes them all.
+				if foeAttacks(g, f.m, t) > 0 {
+					var n []float64
+					n, lo, hi = strike(alive, next, tail[i], &dead, lo, hi)
+					alive, next = n, alive
+				}
+				continue
 			}
+			bs := body[i]
 			for range foeAttacks(g, f.m, t) {
 				var n []float64
 				n, lo, hi = strike(alive, next, bs, &dead, lo, hi)
@@ -658,6 +664,31 @@ func fightEnd(foes []foe) int {
 		}
 	}
 	return end
+}
+
+// tailHits is the damage f deals on the turn after its last by its n
+// attacks then, together, by its chance: all of them if it is alive
+// (tail), none if not. One that moves twice, alive by a small chance,
+// was reckoned to strike twice by that chance each, apart: a 蜂 next to
+// the player with 7 HP, two blows of 4 its due if the blow of the player
+// missed (8%), a death reckoned 0.6% (gogo 1F, it died; C11, 大蜂 at
+// 18F reckoned 1% the turn before it killed, 2026-12-20).
+func (f foe) tailHits(n int) []float64 {
+	sum := []float64{1}
+	for range n {
+		c := make([]float64, len(sum)+len(f.hits)-1)
+		for a, p := range sum {
+			for d, q := range f.hits {
+				c[a+d] += p * q
+			}
+		}
+		sum = c
+	}
+	for d := range sum {
+		sum[d] *= f.tail
+	}
+	sum[0] += 1 - f.tail
+	return sum
 }
 
 // hitsAt is the damage f deals by a blow on the turn t, by its chance,

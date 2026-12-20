@@ -325,3 +325,26 @@ func TestBotDangerIdleAndHeals(t *testing.T) {
 		t.Error("dropped drinking 薬草")
 	}
 }
+
+// TestDeathTailTwice: one that moves twice, alive on the turn after its
+// last by a chance, makes both its attacks then by that chance, not each
+// by it apart (C11, 2026-12-20: a 蜂 at 1F of gogo reckoned 0.6%).
+func TestDeathTailTwice(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	m := place(g, kind("hachi1"), Point{r.X + 1, r.Y})
+	m.Speed = SpeedDouble
+	hits := []float64{0.12, 0, 0, 0, 0.88}
+	f := foe{hits, 1, 0, m, 0.087}
+	if n := foeAttacks(g, m, 1); n != 2 {
+		t.Fatalf("attacks %d", n)
+	}
+	want := 0.087 * 0.88 * 0.88
+	if got := deathDP(g, 7, []foe{f}); math.Abs(got-want) > 1e-12 {
+		t.Errorf("death %v, want %v", got, want)
+	}
+	// One that moves once: as before, its blow by the chance.
+	m.Speed = SpeedNormal
+	if got := deathDP(g, 4, []foe{f}); math.Abs(got-0.087*0.88) > 1e-12 {
+		t.Errorf("once: death %v", got)
+	}
+}
