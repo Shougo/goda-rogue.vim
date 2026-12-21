@@ -696,3 +696,13 @@ func TestKeeperSwap(t *testing.T) {
 		t.Errorf("keeper %v, ally %v, other %v", k.Pos, ally.Pos, other.Pos)
 	}
 }
+
+// TestBigRoomNoKeepers: the scroll of 大部屋 read with goods unpaid and
+// no shopkeeper left does not panic (2026-12-21).
+func TestBigRoomNoKeepers(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	pickUpGoods(t, g)
+	g.Monsters = slices.DeleteFunc(g.Monsters, func(m *Monster) bool { return m.Keeper })
+	g.Shop.Keepers = nil
+	g.bigRoom()
+}

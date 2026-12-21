@@ -590,6 +590,11 @@ func (g *Game) keepersToStairs() {
 		}
 		m.Pos, m.door, m.home = to, g.Stairs, to
 	}
+	if len(g.Shop.Keepers) == 0 {
+		// (None left, the goods carried unpaid: 果て 30F, 2026-12-21,
+		// the bot read it so and Keepers[0] panicked.)
+		return
+	}
 	if k := g.Shop.Keepers[0]; owes && k.Pos == g.Stairs {
 		// Its place is still by the stairs, once paid: a tile none of
 		// the others stands on (it stayed on the stairs, its place
