@@ -75,7 +75,8 @@ func (g *Game) magicOnPlayer(e MagicEffect, d Point, m *Monster) {
 		g.Rage = rageTurns
 		g.say("怒りがわいてきた！")
 	case MagicInvisible:
-		g.say("しかし何も起こらなかった。")
+		g.Unseen = unseenTurns
+		g.say("姿が見えなくなった！")
 	case MagicBlow:
 		g.say("吹き飛ばされた。")
 		g.flingPlayer(d, m)

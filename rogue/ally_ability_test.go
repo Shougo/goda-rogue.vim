@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -324,5 +325,69 @@ func TestEnemySparesUnseenAlly(t *testing.T) {
 	a.Invisible = false
 	if !g.attackNext(e) {
 		t.Error("the enemy did not attack the ally it sees")
+	}
+}
+
+// TestPlayerUnseen: an ally makes the player unseen (透明) in a fight; the
+// enemies then do not attack it, fight the allies they see instead, and a
+// shopkeeper does not talk with it.
+func TestPlayerUnseen(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	a := place(g, abilityKind(t, "魔法:10:100:透明"), Point{r.X + 3, r.Y})
+	a.Ally, a.Order = true, OrderWait
+	a.HP, a.MaxHP = 9999, 9999
+	e := place(g, kind("nezumi1"), Point{r.X + 7, r.Y + 3})
+	e.HP, e.MaxHP = 9999, 9999
+	for range 100 {
+		if g.Unseen > 0 {
+			break
+		}
+		g.act(a)
+	}
+	if g.Unseen != unseenTurns {
+		t.Fatalf("player unseen %d, want %d", g.Unseen, unseenTurns)
+	}
+
+	// Next to the player and the ally: it hits the ally only.
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.MonsterHitRate = 100 })
+	e.Pos = Point{r.X + 1, r.Y}
+	a.Pos = Point{r.X + 2, r.Y}
+	hp := g.HP
+	for range 5 {
+		g.act(e)
+	}
+	if g.HP != hp || a.HP == 9999 {
+		t.Errorf("unseen: player HP %d -> %d, ally %d: want the ally hit only", hp, g.HP, a.HP)
+	}
+	// Seen again, it hits the player.
+	g.Unseen = 0
+	g.Monsters = slices.DeleteFunc(g.Monsters, func(m *Monster) bool { return m == a })
+	g.act(e)
+	if g.HP == hp {
+		t.Error("seen, the enemy did not hit the player")
+	}
+
+	// A shopkeeper does not talk with an unseen player.
+	g.Unseen = 5
+	g.talkTo(e)
+	if g.Prompt != nil || !strings.Contains(g.Message, "店主と話せない") {
+		t.Errorf("talked unseen: %q", g.Message)
+	}
+}
+
+// TestUnseenStateAttr: a state file keeps the player's turns unseen
+// (透明=N) apart from a monster's lasting 透明.
+func TestUnseenStateAttr(t *testing.T) {
+	var s States
+	s.Unseen, s.Invisible = 7, true
+	var back States
+	for _, a := range statesAttrs(s) {
+		k, v, _ := strings.Cut(a, "=")
+		if ok, err := stateAttr(&back, k, v); !ok || err != nil {
+			t.Fatalf("%s: %v %v", a, ok, err)
+		}
+	}
+	if back != s {
+		t.Errorf("read back %+v, want %+v", back, s)
 	}
 }

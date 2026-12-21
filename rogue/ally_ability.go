@@ -101,9 +101,8 @@ func (g *Game) allyReach(m *Monster) bool {
 
 // helpBolts are the bolts that help the one they take: an ally waves
 // them now and then at a friend instead of an enemy (Shougo 2026-12-21).
-// レベル+1 gives a friend EXP (levelUpShare), not a rank. 透明 is waved
-// at an ally only (on the player it does nothing yet), and never in a
-// shop (an unseen one could not talk with the shopkeeper).
+// レベル+1 gives a friend EXP (levelUpShare), not a rank. 透明 is never
+// waved in a shop (an unseen player could not talk with the shopkeeper).
 var helpBolts = []MagicEffect{MagicHaste, MagicHeal, MagicUnhurt, MagicRage, MagicLevelUp, MagicInvisible}
 
 // unhurtsPerFloor and levelUpsPerFloor are how many times a floor an ally
@@ -112,6 +111,8 @@ var helpBolts = []MagicEffect{MagicHaste, MagicHeal, MagicUnhurt, MagicRage, Mag
 const (
 	unhurtsPerFloor  = 1
 	levelUpsPerFloor = 1
+	// unseensPerFloor is how many times a floor an ally waves 透明.
+	unseensPerFloor = 1
 )
 
 // levelUpShare is the share (%) of the EXP from its level to the next a
@@ -146,8 +147,8 @@ const helpShare = 5
 // helps (helpBolts) at the player or another ally in its room, on its
 // line with no one in between, now and then (helpShare): healing one
 // hurt, giving one EXP (levelUpShare, levelUpsPerFloor), or making one
-// faster, unhurt (unhurtsPerFloor), enraged or unseen (not in a shop)
-// while an awake enemy is in the room. It says whether it did.
+// faster, unhurt (unhurtsPerFloor), enraged or unseen (unseensPerFloor,
+// not in a shop) while an awake enemy is in the room. It says whether it did.
 func (g *Game) allyHelp(m *Monster) bool {
 	a, ok := m.ability(AbilityMagic)
 	if !ok {
@@ -182,7 +183,7 @@ func (g *Game) allyHelp(m *Monster) bool {
 		for _, e := range a.Effects {
 			if e == MagicUnhurt && m.unhurts.on(g.Depth) >= unhurtsPerFloor ||
 				e == MagicLevelUp && m.levelUps.on(g.Depth) >= levelUpsPerFloor ||
-				e == MagicInvisible && g.inShop(m.Pos) {
+				e == MagicInvisible && (g.inShop(m.Pos) || m.unseens.on(g.Depth) >= unseensPerFloor) {
 				continue
 			}
 			if slices.Contains(helpBolts, e) && g.helps(fr.f, e, fight) {
@@ -200,6 +201,8 @@ func (g *Game) allyHelp(m *Monster) bool {
 		switch {
 		case e == MagicUnhurt:
 			m.unhurts.add(g.Depth)
+		case e == MagicInvisible:
+			m.unseens.add(g.Depth)
 		case e == MagicLevelUp:
 			m.levelUps.add(g.Depth)
 			g.levelUpBolt(fr.f)
@@ -249,7 +252,10 @@ func (g *Game) helps(f *Monster, e MagicEffect, fight bool) bool {
 	case MagicRage:
 		return s.Rage == 0
 	case MagicInvisible:
-		return f != nil && !s.Invisible && !g.inShop(f.Pos)
+		if f == nil {
+			return s.Unseen == 0 && !g.inShop(g.Player)
+		}
+		return !s.Invisible && !g.inShop(f.Pos)
 	}
 	return false
 }

@@ -319,8 +319,13 @@ func (g *Game) keeperSwap(m *Monster, to Point) {
 }
 
 // talkTo is the player walking into the shopkeeper m: it asks to pay what
-// the player owes.
+// the player owes; not while the player is unseen.
 func (g *Game) talkTo(m *Monster) {
+	if g.Unseen > 0 {
+		// (Shougo 2026-12-21: unseen, the player cannot talk with it.)
+		g.say("姿が見えないので、店主と話せない。")
+		return
+	}
 	debt := g.debt()
 	if debt == 0 {
 		g.say(sayWelcome)

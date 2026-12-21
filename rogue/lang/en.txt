@@ -1039,3 +1039,6 @@ HP %d/%d  与 %s（%d発）  受 %s（%d発）	HP %d/%d  deal %s (%d blows)  tak
 %sは主のHPを%d回復した。	%s healed %d of your HP.
 主は経験値を%d得た。	You gained %d EXP.
 %sは経験値を%d得た。	%s gained %d EXP.
+姿が見えるようになった。	You can be seen again.
+姿が見えなくなった！	You became unseen!
+姿が見えないので、店主と話せない。	Unseen, you cannot talk with the shopkeeper.

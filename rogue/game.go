@@ -1338,6 +1338,7 @@ func (g *Game) tick(rest bool) {
 	g.wearOff(&g.Confused, phrase("混乱が治った。"))
 	g.wearOff(&g.Blind, phrase("目が見えるようになった。"))
 	g.wearOff(&g.Unhurt, phrase("無敵の効果が切れた。"))
+	g.wearOff(&g.Unseen, phrase("姿が見えるようになった。"))
 	g.wearOff(&g.Whiff, phrase("攻撃が当たるようになった。"))
 	for _, w := range []*int{&g.AttackDown, &g.DefenseDown} {
 		if *w > 0 {

@@ -32,6 +32,9 @@ type States struct {
 	// miss; its special attacks and shots, thrown things and staffs do
 	// not.
 	Whiff int
+	// Unseen is the turns left the player is unseen (透明, a bolt of an
+	// ally, Shougo 2026-12-21): the enemies do not find it (unseenBy).
+	Unseen int
 	// Invisible says that a monster is seen no more (the staff of 透明),
 	// as one of 影, until 目薬草.
 	Invisible bool
@@ -51,6 +54,8 @@ const (
 	hasteTurns = 20
 	// unhurtTurns is how long 無敵草 keeps from harm (Shiren 1 DS).
 	unhurtTurns = 20
+	// unseenTurns is how long the player stays unseen (透明).
+	unseenTurns = 20
 )
 
 // stateTexts are what is said when a bolt brings a state: to the player,
@@ -122,7 +127,7 @@ func (s States) names(sealed string, bound bool) []string {
 	}{
 		{s.Confused, phrase("混乱")}, {s.Slowed, phrase("鈍足")}, {s.Hasted, phrase("倍速")},
 		{s.Asleep, phrase("睡眠")}, {lasting(s.Sealed), sealed}, {s.Blind, phrase("目つぶし")}, {s.Bound, phrase("かなしばり")}, {s.Zowa, phrase("同士討ち")}, {s.Unhurt, phrase("無敵")},
-		{s.Rage, phrase("怒り")}, {s.Whiff, phrase("空振り")}, {lasting(s.Invisible), phrase("透明")},
+		{s.Rage, phrase("怒り")}, {s.Whiff, phrase("空振り")}, {lasting(s.Invisible), phrase("透明")}, {s.Unseen, phrase("透明")},
 	} {
 		switch {
 		case st.turns == 0:

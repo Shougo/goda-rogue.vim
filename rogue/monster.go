@@ -104,9 +104,9 @@ type Monster struct {
 	// prayedOn is the floor an ally prayed for the player on, and prayers
 	// how many times there (AbilityCheer).
 	prayedOn, prayers int
-	// unhurts and levelUps count the bolts of 無敵 and レベル+1 an ally
-	// waved at a friend on a floor (allyHelp).
-	unhurts, levelUps floorCount
+	// unhurts, levelUps and unseens count the bolts of 無敵, レベル+1 and
+	// 透明 an ally waved at a friend on a floor (allyHelp).
+	unhurts, levelUps, unseens floorCount
 	// regen counts the turns toward the next HP of an ally (alliesRegen).
 	regen int
 	// breathWait is the actions it waits before it breathes again
@@ -245,6 +245,9 @@ func (g *Game) act(m *Monster) bool {
 	if acted, hit := g.actState(m); acted {
 		return hit
 	}
+	if g.unseenBy(m) {
+		return g.actUnseen(m)
+	}
 	if acted, hit := g.actPlan(m); acted {
 		return hit
 	}
@@ -329,6 +332,12 @@ func (g *Game) attackNext(m *Monster) bool {
 			return true
 		}
 	}
+	return g.attackAlly(m)
+}
+
+// attackAlly attacks an ally next to m that it sees (not one made
+// unseen). It says whether m attacked.
+func (g *Game) attackAlly(m *Monster) bool {
 	for _, d := range around {
 		// (An unseen ally (透明) it does not find: Shougo 2026-12-21.)
 		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.Ally && !f.Invisible && m.strikes(g, d) {

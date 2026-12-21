@@ -778,7 +778,7 @@ func statesAttrs(s States) []string {
 		n    int
 		name string
 	}{{s.Confused, "混乱"}, {s.Slowed, "鈍足"}, {s.Hasted, "倍速"}, {s.Asleep, "睡眠"}, {s.Blind, "目つぶし"}, {s.Bound, "かなしばり"}, {s.Zowa, "同士討ち"}, {s.Whiff, "空振り"},
-		{s.Unhurt, "無敵"}, {s.Rage, "怒り"}} {
+		{s.Unhurt, "無敵"}, {s.Rage, "怒り"}, {s.Unseen, "透明"}} {
 		if f.n > 0 {
 			a = append(a, fmt.Sprintf("%s=%d", f.name, f.n))
 		}
@@ -800,12 +800,14 @@ func stateAttr(s *States, k, v string) (bool, error) {
 		s.Sealed = true
 		return true, nil
 	case "透明":
-		s.Invisible = true
-		return true, nil
+		if v == "" {
+			s.Invisible = true
+			return true, nil
+		}
 	}
 	turns := map[string]*int{"混乱": &s.Confused, "鈍足": &s.Slowed, "倍速": &s.Hasted, "睡眠": &s.Asleep,
 		"目つぶし": &s.Blind, "かなしばり": &s.Bound, "同士討ち": &s.Zowa, "空振り": &s.Whiff,
-		"無敵": &s.Unhurt, "怒り": &s.Rage}
+		"無敵": &s.Unhurt, "怒り": &s.Rage, "透明": &s.Unseen}
 	p, ok := turns[k]
 	if !ok {
 		return false, nil
