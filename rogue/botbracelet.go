@@ -240,11 +240,15 @@ func hasWater(g *Game) bool {
 	return false
 }
 
-// supplies is how many items the player carries, not equipped.
+// supplies is how many items the player carries, not equipped, but
+// bracelets: one put on or taken off would change the worth of 垂れ流し
+// (腕輪の迷宮 2026-12-21: with one carried at the edge of fewSupplies,
+// the bot took it off for 垂れ流し, then, 垂れ流し worth nothing, put it
+// on again, 200 times on a floor).
 func supplies(g *Game) int {
 	n := 0
 	for _, it := range g.Inventory {
-		if !it.Equipped && !it.ForSale {
+		if !it.Equipped && !it.ForSale && it.Def.Category != CategoryBracelet {
 			n++
 		}
 	}
