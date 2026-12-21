@@ -23,6 +23,12 @@ func (g *Game) throughWalls(m *Monster, to Point) bool {
 	if _, ok := m.ability(AbilityWalls); !ok {
 		return false
 	}
+	return g.wallStep(m, to)
+}
+
+// wallStep is m stepping toward to through rock as throughWalls, whatever
+// its abilities (an ally of ふらふら: allyStep).
+func (g *Game) wallStep(m *Monster, to Point) bool {
 	best, bestScore := m.Pos, chebyshev(m.Pos, to)*2
 	if !g.Level.At(m.Pos).Walkable() {
 		bestScore++

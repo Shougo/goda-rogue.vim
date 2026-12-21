@@ -49,6 +49,10 @@ func (g *Game) allies() []*Monster {
 // marked), under the title status (its status, as looking tells it),
 // unless the player's mouth is sealed.
 func (g *Game) askOrder(m *Monster, status string) {
+	if m.splitOff {
+		g.sayf("%sは言うことを聞かない。", m.Name)
+		return
+	}
 	if g.Sealed {
 		g.say("口が封じられていて命令できない。")
 		return
@@ -118,6 +122,7 @@ func (g *Game) recruitMonster(m *Monster) {
 		g.say("これ以上仲間を連れて行けない。")
 	default:
 		m.Ally, m.Order = true, OrderFollow
+		m.poses()
 		m.Dozing, m.Hunter, m.Angry, m.House, m.hasTarget, m.tracking = false, false, false, false, false, false
 		m.Asleep, m.Confused = 0, 0
 		g.sayf("%sが仲間になった！", m.Name)

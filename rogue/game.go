@@ -531,6 +531,7 @@ func (g *Game) bringAllies(along []*Monster) {
 				ally.Order = OrderFollow
 			}
 			ally.hasTarget = false
+			ally.poses()
 			g.Monsters = append(g.Monsters, ally)
 		}
 	}

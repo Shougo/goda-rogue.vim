@@ -107,6 +107,19 @@ type Monster struct {
 	// unhurts, levelUps and unseens count the bolts of 無敵, レベル+1 and
 	// 透明 an ally waved at a friend on a floor (allyHelp).
 	unhurts, levelUps, unseens floorCount
+	// steals counts what an ally of 盗み made enemies drop on a floor
+	// (allySteal).
+	steals floorCount
+	// posing says whether an ally of 擬態 is not found out by the enemies
+	// yet on the floor (it attacked no one: allyPoses).
+	posing bool
+	// splitOff says whether an ally came of another of 分裂 splitting: it
+	// splits no more, takes no orders and goes where it likes (allySplit).
+	splitOff bool
+	// robbed, stripped and hexed say what allies did to an enemy, once
+	// each: made it drop what it had (allySteal), stripped it (allyStrip),
+	// halved its HP by a curse (allyHex).
+	robbed, stripped, hexed bool
 	// regen counts the turns toward the next HP of an ally (alliesRegen).
 	regen int
 	// breathWait is the actions it waits before it breathes again
@@ -340,7 +353,9 @@ func (g *Game) attackNext(m *Monster) bool {
 func (g *Game) attackAlly(m *Monster) bool {
 	for _, d := range around {
 		// (An unseen ally (透明) it does not find: Shougo 2026-12-21.)
-		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.Ally && !f.Invisible && m.strikes(g, d) {
+		// (Nor one of 擬態 yet to be found out, nor one in rock unless it
+		// goes through rock itself: Shougo 2026-12-21.)
+		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.Ally && !f.Invisible && !f.posing && m.strikes(g, d) && (!g.inRock(f) || m.goesThroughRock()) {
 			g.hitMonster(m, f)
 			return true
 		}
@@ -410,15 +425,28 @@ func (g *Game) head(m *Monster) {
 	}
 }
 
-// actAlly is one action of an ally: heal (AbilityHeal), attack an enemy
-// next to it (or do what it does instead of a blow), pray, use an ability
-// on an enemy from afar (allyReach) or a bolt that helps on a friend
-// (allyHelp), then as it was told: follow the
-// player (no enemy it goes for: Shiren 6's stay by the player and strike
-// what comes next to them, Shougo 2026-12-01), go where it likes, or wait.
-// It says whether the ally attacked.
+// actAlly is one action of an ally: heal (AbilityHeal), step into rock
+// next to an enemy (ふらふら: allyIntoWall), attack an enemy next to it (or
+// do what it does instead of a blow), pray, use an ability on an enemy
+// from afar (allyReach) or a bolt that helps on a friend (allyHelp), then
+// as it was told: follow the player (and go to an enemy near it:
+// allyJoinReach), go where it likes, or wait. It says whether the ally
+// attacked; one that did is found out (擬態: posing).
 func (g *Game) actAlly(m *Monster) bool {
+	attacked := g.allyActs(m)
+	if attacked {
+		// (Found out by the enemies: 擬態.)
+		m.posing = false
+	}
+	return attacked
+}
+
+// allyActs is the action of actAlly; it says whether the ally attacked.
+func (g *Game) allyActs(m *Monster) bool {
 	if g.allyHeal(m) {
+		return false
+	}
+	if g.allyIntoWall(m) {
 		return false
 	}
 	for _, d := range around {
@@ -447,7 +475,7 @@ func (g *Game) actAlly(m *Monster) bool {
 		} else if !m.hasTarget || m.Pos == m.target {
 			m.target, m.hasTarget = g.wanderTarget(), true
 		}
-		if !g.stepToward(m, m.target) {
+		if !g.allyStep(m, m.target) {
 			m.hasTarget = false
 		}
 	default:
@@ -455,11 +483,11 @@ func (g *Game) actAlly(m *Monster) bool {
 			return false
 		}
 		// An enemy near the player: to it, to fight at its side.
-		if f := g.allyTarget(m); f != nil && chebyshev(f.Pos, g.Player) <= allyJoinReach && g.stepToward(m, f.Pos) {
+		if f := g.allyTarget(m); f != nil && chebyshev(f.Pos, g.Player) <= allyJoinReach && g.allyStep(m, f.Pos) {
 			return false
 		}
 		if chebyshev(m.Pos, g.Player) > 1 {
-			g.stepToward(m, g.Player)
+			g.allyStep(m, g.Player)
 		}
 	}
 	return false
@@ -823,6 +851,9 @@ func (g *Game) hitMonster(a, m *Monster) {
 		g.wounded(m)
 		if a.Ally {
 			g.allyBlow(a, m)
+			g.allyBlowTraits(a, m)
+		} else if m.Ally {
+			g.allySplit(m)
 		}
 	}
 	if m.HP <= 0 {
@@ -857,7 +888,7 @@ func (g *Game) kill(m, by *Monster, byPlayer, shown bool) {
 	}
 	g.dropStolen(m)
 	g.dropBelly(m)
-	if by != nil && !byPlayer {
+	if by != nil && !byPlayer && !m.splitOff {
 		g.rankUpBy(by, shown)
 	}
 }
@@ -877,7 +908,7 @@ func (g *Game) defeated(m *Monster) {
 	if m.Spawned || m.EXP == 0 {
 		return
 	}
-	if !stole {
+	if !stole && !m.robbed {
 		g.dropFrom(m)
 	}
 	g.EXP += g.happy(m.EXP)
@@ -1038,6 +1069,13 @@ func (g *Game) dropFrom(m *Monster) {
 		g.land(it, m.Pos)
 		return
 	}
+	g.dropAt(what, m.Pos)
+}
+
+// dropAt makes an item of what a monster drops (an item of the floor's
+// table, money, a category or an item of its own) fall on p.
+func (g *Game) dropAt(what string, p Point) {
+	d := g.Dungeon
 	var def *ItemDef
 	switch what {
 	case DropItem:
@@ -1059,9 +1097,9 @@ func (g *Game) dropFrom(m *Monster) {
 	if def == nil {
 		return
 	}
-	it := g.newItemOf(g.rng, def, m.Pos)
-	g.land(it, m.Pos)
-	if it.Relic > 0 && g.Visible(m.Pos) {
+	it := g.newItemOf(g.rng, def, p)
+	g.land(it, p)
+	if it.Relic > 0 && g.Visible(p) {
 		g.say("何かが光った！")
 	}
 }
