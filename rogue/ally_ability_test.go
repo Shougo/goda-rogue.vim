@@ -413,3 +413,21 @@ func TestAllyRage(t *testing.T) {
 		t.Errorf("angry damage %d vs calm %d: want about %d%%", angry, calm, rageRate)
 	}
 }
+
+// TestAllyHappyGrass: しあわせ草 thrown at an ally raises its level, not
+// its rank; at an enemy, its rank.
+func TestAllyHappyGrass(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	a := place(g, kind("oni1"), Point{r.X + 3, r.Y})
+	a.Ally = true
+	hp := a.MaxHP
+	g.magicOn(a, MagicLevelUp, Point{1, 0})
+	if a.Def.ID != "oni1" || a.Level != 2 || a.MaxHP <= hp {
+		t.Errorf("ally %s level %d max HP %d: want oni1 at level 2", a.Def.ID, a.Level, a.MaxHP)
+	}
+	e := place(g, kind("oni1"), Point{r.X + 5, r.Y})
+	g.magicOn(e, MagicLevelUp, Point{1, 0})
+	if e.Def.ID != "oni2" {
+		t.Errorf("enemy %s, want oni2", e.Def.ID)
+	}
+}

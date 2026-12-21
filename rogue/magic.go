@@ -183,6 +183,12 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 			g.sayf("%sは%sになった。", name, f.Name)
 		}
 	case MagicLevelUp:
+		if f.Ally {
+			// An ally goes up a level, not a rank (Shougo 2026-12-21:
+			// it grows).
+			g.allyLevelUp(f)
+			break
+		}
 		name := f.Name
 		g.rankUp(f)
 		if shown && f.Name != name {

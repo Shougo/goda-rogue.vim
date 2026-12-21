@@ -841,3 +841,17 @@ func (g *Game) levelUpBolt(f *Monster) {
 	}
 	g.allyGains(f, exp)
 }
+
+// allyLevelUp is the ally f going up a level (a bolt or a grass of
+// レベル+1: しあわせ草 thrown at it): it gains the EXP to its next level,
+// not a rank. At the top level nothing happens.
+func (g *Game) allyLevelUp(f *Monster) {
+	growth := g.Dungeon.Growth[f.Def.Growth]
+	if f.Level-1 >= len(growth) {
+		if g.sees(g.Player, f.Pos) {
+			g.say("しかし何も起こらなかった。")
+		}
+		return
+	}
+	g.allyGains(f, growth[f.Level-1].EXP-f.Gained)
+}

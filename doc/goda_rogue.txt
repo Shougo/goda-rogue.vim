@@ -246,7 +246,8 @@ curses, rust, ...), nor a bolt that would help it: those (倍速, 回復, 無敵
 its room instead: 回復 on one hurt; レベル+1 gives a third of the EXP to the
 next level, once a floor; the others only with an awake enemy in the room,
 無敵 and 透明 once a floor, 透明 not in a shop.  An enemy does not attack
-an ally made unseen.  The player made unseen (20 turns) is not found by the
+an ally made unseen.  レベル+1 (しあわせ草 thrown) raises an ally's level,
+not its rank.  The player made unseen (20 turns) is not found by the
 enemies but those that sense it (察知): they do not attack it nor aim at it,
 fight the allies they see, and wander; a shopkeeper does not talk with it.
 At the end of a run, the
@@ -1245,10 +1246,11 @@ The built-in dungeons:
 		a staff of 仲間 (3 charges); the staffs of 仲間 three
 		times as likely, the weapons and shields a quarter, the
 		items that help an ally (healing, 体力の草, 元気草,
-		韋駄天草, 無敵草, the staffs of 回復, 加速, 透明 and
-		怒り) twice (weights.txt).  The player needs twice the
-		EXP a level, the allies grow by the table 仲間 (half of
-		普通's EXP, and more a level: 仲間の成長 of rules.txt).
+		韋駄天草, 無敵草, しあわせ草, the staffs of 回復, 加速,
+		透明 and 怒り) twice (weights.txt).  The player needs
+		twice the EXP a level, the allies grow by the table
+		仲間 (half of 普通's EXP, and more a level: 仲間の成長 of
+		rules.txt).
 		Not balanced yet.
 	udewa	腕輪の迷宮: 50 floors, based on "far", with the tables
 		of its course 50F, where bracelets are many and wear
