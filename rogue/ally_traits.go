@@ -321,3 +321,33 @@ func (g *Game) allyBurn(m, f *Monster, n int) {
 	g.allySay(m, f, "%sの炎が%sを焼いた！", m.Name, f.Name)
 	g.allyHurt(m, f, back)
 }
+
+// makeWay steps the ally m that follows out of the way of another that
+// follows it and has no step nearer the player (the one behind in a
+// corridor, m at its mouth), to a tile in the player's room or next to
+// the player: both then come along down the stairs. It says whether it
+// stepped.
+func (g *Game) makeWay(m *Monster) bool {
+	blocked := slices.ContainsFunc(g.allies(), func(o *Monster) bool {
+		if o == m || o.order() != OrderFollow || chebyshev(o.Pos, m.Pos) != 1 || chebyshev(o.Pos, g.Player) <= chebyshev(m.Pos, g.Player) || g.comesAlong(o) {
+			return false
+		}
+		_, ok := g.stepFor(o, g.Player)
+		return !ok
+	})
+	if !blocked {
+		return false
+	}
+	room := g.Level.RoomAt(g.Player)
+	for _, d := range around {
+		p := m.Pos.Add(d)
+		if p == g.Player || g.occupied(p) || !g.clearFrom(m.Pos, d) || !g.passable(m, p) {
+			continue
+		}
+		if chebyshev(p, g.Player) <= 1 || room >= 0 && g.Level.RoomAt(p) == room {
+			m.Pos = p
+			return true
+		}
+	}
+	return false
+}

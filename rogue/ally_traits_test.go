@@ -336,3 +336,29 @@ func TestRecruitSealedMirror(t *testing.T) {
 		t.Errorf("the sealed mirror is no ally: %q", g.Message)
 	}
 }
+
+// TestMakeWay: an ally that follows at the mouth of the player's room
+// steps in when another behind it in the corridor cannot pass (the
+// player two tiles in: the one at the mouth comes along already).
+func TestMakeWay(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	g.Player = Point{r.X + 1, r.Y + 1}
+	door := Point{r.X - 1, r.Y + 1}
+	behind := Point{r.X - 2, r.Y + 1}
+	// A corridor of one tile's width: rock round it.
+	for _, p := range []Point{{r.X - 1, r.Y}, {r.X - 1, r.Y + 2}, {r.X - 2, r.Y}, {r.X - 2, r.Y + 2}, {r.X - 3, r.Y}, {r.X - 3, r.Y + 1}, {r.X - 3, r.Y + 2}} {
+		g.Level.set(p, TileRock)
+	}
+	g.Level.set(door, TileCorridor)
+	g.Level.set(behind, TileCorridor)
+	a := place(g, kind("oni1"), door)
+	o := place(g, kind("oni1"), behind)
+	a.Ally, o.Ally = true, true
+	a.Order, o.Order = OrderFollow, OrderFollow
+	if g.comesAlong(o) {
+		t.Fatal("the one behind comes along already")
+	}
+	if !g.makeWay(a) || a.Pos == door {
+		t.Fatalf("makeWay: at %v, want out of the mouth", a.Pos)
+	}
+}

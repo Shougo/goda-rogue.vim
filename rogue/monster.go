@@ -496,6 +496,11 @@ func (g *Game) allyActs(m *Monster) bool {
 		if f := g.allyTarget(m); f != nil && chebyshev(f.Pos, g.Player) <= allyJoinReach && g.allyStep(m, f.Pos) {
 			return false
 		}
+		// One at the mouth of the room with another behind it that
+		// cannot pass: out of its way.
+		if g.makeWay(m) {
+			return false
+		}
 		if chebyshev(m.Pos, g.Player) > 1 {
 			g.allyStep(m, g.Player)
 		}
