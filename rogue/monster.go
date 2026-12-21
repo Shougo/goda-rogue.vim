@@ -203,7 +203,7 @@ func (g *Game) sees(a, b Point) bool {
 	if chebyshev(a, b) <= 1 {
 		return true
 	}
-	if g.scented(EffectIncenseFog) {
+	if g.fogged() {
 		// (視界不良: next to it only.)
 		return false
 	}

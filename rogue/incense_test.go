@@ -294,3 +294,40 @@ func TestOneIncenseOfKind(t *testing.T) {
 		t.Error("the one on the floor of more room not kept")
 	}
 }
+
+// TestFogRule: in a dungeon of rules.txt 視界 隣 (暗闇の回廊) no one sees
+// past the next tiles, with no incense, and every floor is dark; the
+// dungeon has no bracelet of 気配察知 nor incense of 視界不良.
+func TestFogRule(t *testing.T) {
+	d, err := LoadBuiltin("kurayami")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !d.Rules.Fog {
+		t.Fatal("kurayami: no fog")
+	}
+	for _, tb := range d.ItemTables {
+		for _, r := range tb.Items {
+			if (r.ID == "kehai" || r.ID == "shikaikou") && r.Weight > 0 {
+				t.Errorf("%s: %s", tb.Name, r.ID)
+			}
+		}
+	}
+	if g := NewGame(d, "fog"); !g.Dark || g.Lit {
+		t.Errorf("dark %v, lit %v", g.Dark, g.Lit)
+	}
+	g, r := roomGame(t, 8, 3)
+	m := place(g, kind("nezumi1"), Point{r.X + 3, r.Y})
+	far := Point{r.X + 3, r.Y}
+	if !g.Visible(far) || !g.sees(m.Pos, g.Player) {
+		t.Fatal("no fog: not seen")
+	}
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.Fog = true })
+	if g.Visible(far) || g.sees(m.Pos, g.Player) || !g.Visible(Point{r.X + 1, r.Y}) {
+		t.Error("fog rule: seen from afar")
+	}
+	g.light()
+	if g.Visible(far) {
+		t.Error("fog rule, lit: seen from afar")
+	}
+}

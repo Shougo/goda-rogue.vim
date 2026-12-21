@@ -414,6 +414,9 @@ func (g *Game) newLevel(rng *rand.Rand) {
 	g.Safe = make([]bool, len(g.Level.Tiles))
 	g.Clear = false
 	switch d := c.Brightness; {
+	case g.Dungeon.Rules.Fog:
+		// (視界 隣: every floor dark, even one of 明るい.)
+		g.Dark = true
 	case d == BrightnessBright:
 		g.light()
 	default:
@@ -633,9 +636,9 @@ func (g *Game) IsSafe(p Point) bool {
 // floor; only next to it on a dark one.
 func (g *Game) Visible(p Point) bool {
 	switch {
-	case g.Lit && g.Blind == 0 && !g.scented(EffectIncenseFog):
+	case g.Lit && g.Blind == 0 && !g.fogged():
 		return true
-	case g.Dark, g.Blind > 0, g.scented(EffectIncenseFog):
+	case g.Dark, g.Blind > 0, g.fogged():
 		return chebyshev(g.Player, p) <= 1
 	}
 	return g.sees(g.Player, p)

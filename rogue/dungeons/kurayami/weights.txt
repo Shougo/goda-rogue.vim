@@ -1,0 +1,8 @@
+# Nothing that sees in the dark (Shougo 2026-12-21): no bracelets of 気配
+# 察知, and no incense of 視界不良 (the whole dungeon is so).
+表	対象	倍率
+床	kehai	0
+よろず	kehai	0
+腕輪	kehai	0
+床	shikaikou	0
+よろず	shikaikou	0

@@ -1,0 +1,5 @@
+# The rules that differ from the cave's (rules.txt, 元 of 果て): no one
+# sees farther than next to it, on every floor (Shougo 2026-12-21). 果て's
+# correction by depth (from its 26F) is left out: these 25 floors end
+# before it.
+視界	隣

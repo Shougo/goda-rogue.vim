@@ -64,7 +64,8 @@ plugin, and Vim talks to it through goda.vim.
 This is version 0.2.0 (|goda_rogue#version()|): はじまりの洞窟 (30 floors),
 ゴーゴー洞窟 (10 floors) and ゴーゴー果て (20 floors) are balanced,
 果ての洞窟 (its courses of 50 and 99 floors), 物忘れの迷宮, ゴーゴー
-果て・極, 腕輪の迷宮 and 仲間の洞窟 are not yet (調整中 in the menu).
+果て・極, 腕輪の迷宮, 仲間の洞窟 and 暗闇の回廊 are not yet (調整中 in
+the menu).
 The player moves around and attacks, and the enemies wander, chase and
 attack the player.  An enemy that loses sight of the player follows its
 footprints, the last 14 tiles it stepped on: 15 tiles away from where it
@@ -1261,6 +1262,14 @@ The built-in dungeons:
 		come more often and earlier.  The scroll and the pot
 		of identification come twice as often.  Its courses
 		are 30F and 50F.  Not balanced yet.
+	kurayami 暗闇の回廊: 25 floors, based on "far": its first 50
+		floors in 25 (縮尺 2), where no one sees farther than
+		next to it, the player, its allies and the monsters
+		alike, and every floor is dark (視界 隣 of rules.txt).
+		The monsters come 10 of 果て's floors ahead (敵の先行),
+		so strong ones meet the player from 1F: a dungeon to
+		run through.  No bracelets of 気配察知 nor incense of
+		視界不良 (weights.txt).  Not balanced yet.
 
 	header.txt		The name (名前), the description (説明) and
 				the number of floors (階数): key<TAB>value.
@@ -1356,7 +1365,11 @@ The built-in dungeons:
 				default 1), the weights of the upgrade
 				values of the weapons and shields made
 				(修正値, value:weight by spaces, default
-				"0:14 1:3 2:1 3:1 -1:1"), and whether every
+				"0:14 1:3 2:1 3:1 -1:1"), whether no one
+				sees farther than next to it on every
+				floor, the floors all dark, as under the
+				incense of 視界不良 (視界: 隣 or 通常,
+				default 通常), and whether every
 				item is known (道具の識別: 済み or 未識別,
 				the default): its kind from the start, its
 				upgrade value, charges and curse as it is

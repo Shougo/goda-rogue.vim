@@ -80,6 +80,10 @@ func (g *Game) burnIncense(pot, it *Item) {
 // scented says whether the incense e fills the floor.
 func (g *Game) scented(e Effect) bool { return g.IncenseTurns > 0 && g.Incense == e }
 
+// fogged says whether no one sees farther than next to it: under the
+// incense of 視界不良, or on every floor of a dungeon of rules.txt 視界 隣.
+func (g *Game) fogged() bool { return g.Dungeon.Rules.Fog || g.scented(EffectIncenseFog) }
+
 // incensePasses is a turn of the incense.
 func (g *Game) incensePasses() {
 	if g.IncenseTurns > 0 {
