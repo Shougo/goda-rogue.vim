@@ -1266,7 +1266,7 @@ The built-in dungeons:
 		floors in 25 (縮尺 2), where no one sees farther than
 		next to it, the player, its allies and the monsters
 		alike, and every floor is dark (視界 隣 of rules.txt).
-		The monsters come 4 of 果て's floors ahead (敵の先行),
+		The monsters come 6 of 果て's floors ahead (敵の先行),
 		at 4/5 of their HP and attack (strengths.txt): a
 		dungeon to run through.  The wind comes later (風 1200,
 		1350, 1500) and the monsters spawn half as often (湧き
