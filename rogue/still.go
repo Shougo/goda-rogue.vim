@@ -25,13 +25,84 @@ func (g *Game) holdBy(m *Monster) {
 }
 
 // stillHeld says whether the player is still held, Stuck: by a snare, or
-// by a monster there and next to it. A monster gone lets it go.
+// by a monster there and next to it. A monster gone,
+// or made an ally, lets it go.
 func (g *Game) stillHeld() bool {
-	if m := g.heldBy; m != nil && (!slices.Contains(g.Monsters, m) || chebyshev(m.Pos, g.Player) > 1) {
+	if m := g.heldBy; m != nil && (!slices.Contains(g.Monsters, m) || chebyshev(m.Pos, g.Player) > 1 || m.Ally) {
 		g.Stuck, g.heldBy = 0, nil
 		return false
 	}
 	return true
+}
+
+// holdDrain is m draining those it holds (AbilityHold), before what else
+// it does: they lose the HP, defense aside, and m gains it (Shougo
+// 2026-12-22: an ally does it to the enemies too).
+func (g *Game) holdDrain(m *Monster) {
+	a, ok := m.ability(AbilityHold)
+	if !ok || a.Values[2] == 0 {
+		return
+	}
+	if g.holds(m) {
+		g.drainPlayer(m, m.Name, a.Values[2])
+	}
+	// (A copy: one may die of it.)
+	for _, f := range slices.Clone(g.Monsters) {
+		if g.Over == "" && f.holder == m && g.held(f) {
+			g.drainMonster(m, f, a.Values[2])
+		}
+	}
+}
+
+// holdMonster is m, after a blow that hit f, an ally or an enemy of it,
+// holding f as it holds the player (holdBy): f does not step for so many
+// of its actions.
+func (g *Game) holdMonster(m, f *Monster) {
+	a, ok := m.ability(AbilityHold)
+	if !ok || g.rng.IntN(100) >= a.Values[0] || g.held(f) && f.heldFor >= a.Values[1] {
+		return
+	}
+	f.holder, f.heldFor = m, a.Values[1]
+	g.allySay(m, f, "%sは%sを捕まえた！", m.Name, f.Name)
+}
+
+// held says whether the monster f is held now: by one there, next to it
+// and not on its side.
+func (g *Game) held(f *Monster) bool {
+	m := f.holder
+	if m == nil {
+		return false
+	}
+	if f.heldFor <= 0 || m.Ally == f.Ally || chebyshev(m.Pos, f.Pos) > 1 || !slices.Contains(g.Monsters, m) {
+		f.holder, f.heldFor = nil, 0
+		return false
+	}
+	return true
+}
+
+// actHeld is an action of the monster f held: a blow at a foe next to it,
+// and no step; in a web, confused, blind or ぞわぞわ it does nothing. It
+// says whether f attacked.
+func (g *Game) actHeld(f *Monster) bool {
+	f.heldFor--
+	for _, n := range []*int{&f.Webbed, &f.Confused, &f.Blind, &f.Zowa} {
+		if *n > 0 {
+			*n--
+			return false
+		}
+	}
+	switch {
+	case f.Ally:
+		return g.allyStrike(f)
+	case g.sanctuary(g.Player) || g.unseenBy(f):
+		return g.attackAlly(f)
+	}
+	return g.attackNext(f)
+}
+
+// holds says whether m holds the player now.
+func (g *Game) holds(m *Monster) bool {
+	return g.heldBy == m && g.Stuck > 0 && g.stillHeld()
 }
 
 // burn is the item it, thrown or shot by the player, reaching m: a
@@ -55,5 +126,9 @@ func (g *Game) burn(m *Monster, it *Item) bool {
 
 // holdText describes AbilityHold.
 func holdText(v []int) string {
-	return trf("攻撃が当たると%d%%で%dターン捕まえる。離れられない", v[0], v[1])
+	s := trf("攻撃が当たると%d%%で%dターン捕まえる。離れられない", v[0], v[1])
+	if v[2] > 0 {
+		s += trf("。捕まえている間は毎ターン、防御に関係なくHPを%d吸い取る", v[2])
+	}
+	return s
 }

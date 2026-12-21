@@ -459,7 +459,7 @@ var itemEvents = []string{"pickup", "use", "swallowed", "identify", "forget", "r
 
 // monsterEvents are the events of a monster kind (its ID, the last
 // field), written in a replay by its name (publicEvents).
-var monsterEvents = []string{"hurt", "afflicted", "starved", "forgetting", "mimic", "kill", "strip",
+var monsterEvents = []string{"hurt", "afflicted", "starved", "webbed", "forgetting", "mimic", "kill", "strip",
 	"part", "cursed", "stolen", "ruined", "rusted", "warped", "cracked"}
 
 // publicEvents are events as a replay has them: an item by the name the

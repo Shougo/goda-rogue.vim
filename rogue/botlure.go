@@ -3,7 +3,7 @@ package rogue
 // lureTraps are the traps that do something to a monster stepping on one
 // (monsterSprings): those the bot lures an enemy onto.
 var lureTraps = map[TrapEffect]bool{
-	TrapPit: true, TrapMine: true, TrapBigMine: true, TrapPoison: true, TrapSnare: true,
+	TrapPit: true, TrapMine: true, TrapBigMine: true, TrapPoison: true, TrapSnare: true, TrapWeb: true,
 	TrapSleep: true, TrapWhiff: true, TrapForget: true, TrapWarp: true, TrapOnigiri: true,
 }
 

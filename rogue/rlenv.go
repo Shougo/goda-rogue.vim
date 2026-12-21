@@ -427,6 +427,10 @@ func (e *RLEnv) Mask() uint32 {
 	if _, _, ok := e.fetchStep(); ok {
 		m |= 1 << rlFetch
 	}
+	if g.Webbed > 0 {
+		// (In a web it only walks: no turn otherwise.)
+		m &^= 1<<rlAttack | 1<<rlEat | 1<<rlPutBack | 1<<rlHeal | 1<<rlRead | 1<<rlEquip
+	}
 	return m
 }
 

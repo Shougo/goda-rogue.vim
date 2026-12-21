@@ -239,6 +239,10 @@ func hitDamages(g *Game, m *Monster) []float64 {
 		q[n] += (1 - p[0]) * c
 		p = q
 	}
+	if a, ok := m.ability(AbilityHold); ok && a.Values[2] > 0 && g.holds(m) {
+		// Holding the player, it drains it every turn, its blow besides.
+		p = append(make([]float64, a.Values[2]), p...)
+	}
 	return p
 }
 

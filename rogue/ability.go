@@ -89,8 +89,15 @@ const (
 	AbilityStill AbilityName = "不動"
 	// AbilityHold: next to the player, by a chance (a percent), a blow
 	// that hits holds it too: it cannot step away for so many turns, or
-	// until the monster is gone or no more next to it (still.go).
+	// until the monster is gone or no more next to it; with a third
+	// number, it drains so much HP from the player each turn it holds it,
+	// healing itself (still.go; Shougo 2026-12-22).
 	AbilityHold AbilityName = "捕縛"
+	// AbilityWeb: with the player in sight on one of its lines within a
+	// reach and not next to it, by a chance (a percent), it shoots a web:
+	// the first creature it meets can only walk for so many turns
+	// (web.go).
+	AbilityWeb AbilityName = "糸"
 	// AbilityBurn: what is thrown or shot at it burns, with no effect;
 	// only blows hurt it (still.go).
 	AbilityBurn AbilityName = "燃える"
@@ -311,7 +318,7 @@ type abilityDef struct {
 
 // abilityLeast is, for the abilities whose last numbers may be left out
 // (0 then), how many must be given.
-var abilityLeast = map[AbilityName]int{AbilityCheer: 1, AbilityPoison: 2}
+var abilityLeast = map[AbilityName]int{AbilityCheer: 1, AbilityPoison: 2, AbilityHold: 2}
 
 var abilityDefs = map[AbilityName]abilityDef{
 	AbilityAnger:      {[]string{"HP %", "attack %"}, []int{1, 100}, []int{99, 1000}, 0},
@@ -326,7 +333,8 @@ var abilityDefs = map[AbilityName]abilityDef{
 	AbilityRot:        {[]string{"chance %", "onigiri", "any item"}, []int{1, 1, 0}, []int{100, 5, 1}, 0},
 	AbilitySynthesis:  {[]string{"items", "suck %"}, []int{1, 0}, []int{9, 100}, 0},
 	AbilityStill:      {nil, nil, nil, 0},
-	AbilityHold:       {[]string{"chance %", "turns"}, []int{1, 1}, []int{100, 20}, 0},
+	AbilityHold:       {[]string{"chance %", "turns", "drain"}, []int{1, 1, 0}, []int{100, 20, 999}, 0},
+	AbilityWeb:        {[]string{"reach", "chance %", "turns"}, []int{2, 1, 1}, []int{maxReach, 100, 20}, 0},
 	AbilityBurn:       {nil, nil, nil, 0},
 	AbilityHeal:       {[]string{"chance %", "HP"}, []int{1, 1}, []int{100, 999}, 0},
 	AbilityCheer:      {[]string{"chance %", "EXP %", "a floor"}, []int{1, 0, 0}, []int{100, 100, 99}, 0},
@@ -367,11 +375,11 @@ const maxReach = 20
 
 // abilityNames are the abilities in a fixed order, for the error that
 // lists them.
-var abilityNames = []AbilityName{AbilityAnger, AbilityCritical, AbilityErratic, AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityMimic, AbilitySteal, AbilitySplit, AbilityRot, AbilitySynthesis, AbilityCurse, AbilityHunger, AbilityWarp, AbilityStill, AbilityHold, AbilityBurn, AbilityHeal, AbilityCheer, AbilityRevive, AbilityExplode, AbilityPack, AbilityFlee, AbilityTrap, AbilityLong, AbilityBlink, AbilityKnight, AbilityInvisible, AbilityWalls, AbilitySense, AbilityThrow, AbilityReflect, AbilityRuin, AbilityRust, AbilityAfflict, AbilityBreath, AbilityPoison, AbilityDrain, AbilityLevelDrain, AbilityFrost, AbilityVenom, AbilityDodge, AbilityNoMagic, AbilityForget, AbilityStrip}
+var abilityNames = []AbilityName{AbilityAnger, AbilityCritical, AbilityErratic, AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityMimic, AbilitySteal, AbilitySplit, AbilityRot, AbilitySynthesis, AbilityCurse, AbilityHunger, AbilityWarp, AbilityStill, AbilityHold, AbilityWeb, AbilityBurn, AbilityHeal, AbilityCheer, AbilityRevive, AbilityExplode, AbilityPack, AbilityFlee, AbilityTrap, AbilityLong, AbilityBlink, AbilityKnight, AbilityInvisible, AbilityWalls, AbilitySense, AbilityThrow, AbilityReflect, AbilityRuin, AbilityRust, AbilityAfflict, AbilityBreath, AbilityPoison, AbilityDrain, AbilityLevelDrain, AbilityFrost, AbilityVenom, AbilityDodge, AbilityNoMagic, AbilityForget, AbilityStrip}
 
 // lineAbilities are the abilities that reach the player from afar along
 // a line, their reach their first number.
-var lineAbilities = []AbilityName{AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic}
+var lineAbilities = []AbilityName{AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityWeb}
 
 // Ability is an ability of a kind of monster, with its numbers (0 in the
 // place of its text) and its text, if it takes one: the ID of an item
@@ -580,6 +588,9 @@ func (g *Game) reachAbility(m *Monster) bool {
 		return true
 	}
 	if a, ok := m.ability(AbilityAfflict); ok && a.Values[1] >= 1 && g.afflictBy(m, a) {
+		return true
+	}
+	if a, ok := m.ability(AbilityWeb); ok && g.webAt(m, a) {
 		return true
 	}
 	if a, ok := m.ability(AbilityMagic); ok && g.castAt(m, a) {

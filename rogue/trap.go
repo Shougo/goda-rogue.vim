@@ -29,6 +29,7 @@ const (
 	// TrapBigMine: as a mine, down to a quarter of the HP.
 	TrapBigMine TrapEffect = "大型地雷"
 	TrapSnare   TrapEffect = "トラばさみ"
+	TrapWeb     TrapEffect = "糸"
 	TrapPoison  TrapEffect = "毒矢"
 	TrapSleep   TrapEffect = "睡眠"
 	TrapWarp    TrapEffect = "ワープ"
@@ -57,7 +58,7 @@ const (
 	TrapCrack TrapEffect = "ひび"
 )
 
-var trapEffects = []TrapEffect{TrapPit, TrapMine, TrapBigMine, TrapSnare, TrapPoison, TrapSleep, TrapWarp, TrapHunger, TrapRust, TrapRot, TrapCurse, TrapOnigiri, TrapSeal, TrapWhiff, TrapForget, TrapStrip, TrapCrack}
+var trapEffects = []TrapEffect{TrapPit, TrapMine, TrapBigMine, TrapSnare, TrapWeb, TrapPoison, TrapSleep, TrapWarp, TrapHunger, TrapRust, TrapRot, TrapCurse, TrapOnigiri, TrapSeal, TrapWhiff, TrapForget, TrapStrip, TrapCrack}
 
 // Trap is a trap on the floor; Found says whether the player knows it.
 type Trap struct {
@@ -171,6 +172,7 @@ var trapTexts = map[TrapEffect]string{
 	TrapMine:    phrase("爆発して HP が半分になる。"),
 	TrapBigMine: phrase("大爆発して HP が 1/4 になる。"),
 	TrapSnare:   phrase("しばらく動けなくなる。"),
+	TrapWeb:     phrase("糸に絡まり、しばらく移動しかできなくなる。"),
 	TrapPoison:  phrase("毒矢でダメージを受け、ちからが下がる。"),
 	TrapSleep:   phrase("しばらく眠ってしまう。"),
 	TrapWarp:    phrase("フロアのどこかへ飛ばされる。"),
@@ -255,6 +257,8 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		g.HP -= lost
 		g.sayf("%dのダメージを受けた。", lost)
 		g.grillCarried()
+	case TrapWeb:
+		g.webPlayer(n)
 	case TrapSnare:
 		g.Stuck, g.heldBy = n, nil
 		g.say("トラばさみにかかった。")
@@ -450,6 +454,8 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		if m.HP <= 0 {
 			g.kill(m, nil, true, shown)
 		}
+	case TrapWeb:
+		g.web(m, n)
 	case TrapSnare, TrapSleep:
 		if m.Asleep == 0 {
 			m.Asleep = n

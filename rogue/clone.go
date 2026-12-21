@@ -131,5 +131,6 @@ func (cl cloner) monster(m *Monster) *Monster {
 	c.loot = cl.item(m.loot)
 	c.stolen = cl.itemList(m.stolen)
 	c.belly = cl.itemList(m.belly)
+	c.holder = cl.monster(m.holder)
 	return &c
 }

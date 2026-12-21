@@ -88,9 +88,10 @@
 #              room instead (its allies left behind); with M 1, to the
 #              room with the most enemies
 #   不動  it never moves by itself (a staff or a blow may move it)
-#   捕縛:C:T  a blow of it that hits holds the player C% of the time: it
+#   捕縛:C:T[:N]  a blow of it that hits holds the player C% of the time: it
 #              cannot step away for T turns, or until the monster is gone
-#              or no more next to it
+#              or no more next to it; each turn it holds it, it drains
+#              N HP from it, defense aside (N left out: 0)
 #   燃える  what is thrown or shot at it burns, with no effect: only
 #              blows hurt it
 #   回復:C:N  C% of its actions heal another hurt monster it sees by N HP
@@ -358,10 +359,10 @@ bushi1	武	浪人	1	22	8	4	5	通常	-	-	痛恨:25:150	-	道具:4	-	-	-
 bushi2	武	武者	2	46	14	7	16	通常	-	-	痛恨:25:200	-	道具:6	-	-	-
 bushi3	武	剣豪	3	74	20	10	48	通常	-	-	痛恨:33:200	-	道具:9	-	-	-
 bushi4	武	剣聖	4	110	28	14	144	通常	-	-	痛恨:33:250	-	道具:12	-	-	-
-ki1	樹	若木	1	14	2	3	4	通常	-	植物	不動 捕縛:33:3	0	道具:2	-	-	-
-ki2	樹	樹	2	34	5	6	12	通常	-	植物	不動 捕縛:33:4	0	道具:3	-	-	-
-ki3	樹	古樹	3	54	9	9	36	通常	-	植物	不動 捕縛:50:4	0	道具:4	-	-	-
-ki4	樹	神樹	4	82	12	12	108	通常	-	植物	不動 捕縛:50:5	0	道具:6	-	-	-
+ki1	樹	若木	1	14	2	3	4	通常	-	植物	不動 捕縛:33:3:4	0	道具:2	-	-	-
+ki2	樹	樹	2	34	5	6	12	通常	-	植物	不動 捕縛:33:4:7	0	道具:3	-	-	-
+ki3	樹	古樹	3	54	9	9	36	通常	-	植物	不動 捕縛:50:4:10	0	道具:4	-	-	-
+ki4	樹	神樹	4	82	12	12	108	通常	-	植物	不動 捕縛:50:5:14	0	道具:6	-	-	-
 houdai1	砲	砲台	1	20	6	6	5	通常	-	-	不動 射撃:10:50:tetsudama:0	0	道具:4	-	-	-
 houdai2	砲	大砲台	2	40	10	10	16	通常	-	-	不動 射撃:10:50:tetsudama:0	0	道具:6	-	-	-
 houdai3	砲	鉄砲台	3	64	14	14	48	通常	-	-	不動 射撃:10:50:tetsudama:0	0	道具:9	-	-	-
@@ -481,3 +482,11 @@ zou1	像	銅像	1	22	9	12	10	通常	-	金属	-	100	道具:20	-	0	100
 zou2	像	鉄像	2	46	15	20	32	通常	-	金属	-	100	道具:25	-	0	100
 zou3	像	鋼像	3	74	22	28	100	通常	-	金属	-	100	道具:30	-	0	100
 zou4	像	金剛像	4	110	32	40	300	通常	-	金属	-	100	道具:30	-	0	100
+# 蜘 (Shougo 2026-12-21): the spider, its web from afar (web.go), on the
+# floors of 狗. Of 仙's strength, and its web lasting 5 to 10 turns (Shougo
+# 2026-12-22): careful bot, far 50F, 400 runs, a web cost 3% of the max HP
+# with 黙's strength and 3 or 4 turns, 14% so.
+kumo1	蜘	子蜘蛛	1	22	8	4	5	通常	-	-	糸:3:25:5	-	道具:4	-	-	-
+kumo2	蜘	大蜘蛛	2	46	14	7	16	通常	-	-	糸:5:25:8	-	道具:6	-	-	-
+kumo3	蜘	土蜘蛛	3	74	20	10	48	通常	-	-	糸:7:25:10	-	道具:9	-	-	-
+kumo4	蜘	女郎蜘蛛	4	110	28	14	144	通常	-	-	糸:10:33:10	-	道具:12	-	-	-

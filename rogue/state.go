@@ -32,6 +32,8 @@ type States struct {
 	// miss; its special attacks and shots, thrown things and staffs do
 	// not.
 	Whiff int
+	// Webbed is the turns left in a web (糸, web.go): it can only walk.
+	Webbed int
 	// Unseen is the turns left the player is unseen (透明, a bolt of an
 	// ally, Shougo 2026-12-21): the enemies do not find it (unseenBy).
 	Unseen int
@@ -132,7 +134,7 @@ func (s States) names(sealed string, bound bool) []string {
 	}{
 		{s.Confused, phrase("混乱")}, {s.Slowed, phrase("鈍足")}, {s.Hasted, phrase("倍速")},
 		{s.Asleep, phrase("睡眠")}, {lasting(s.Sealed), sealed}, {s.Blind, phrase("目つぶし")}, {s.Bound, phrase("かなしばり")}, {s.Zowa, phrase("同士討ち")}, {s.Unhurt, phrase("無敵")},
-		{s.Rage, phrase("怒り")}, {s.Whiff, phrase("空振り")}, {lasting(s.Invisible), phrase("透明")}, {s.Unseen, phrase("透明")},
+		{s.Rage, phrase("怒り")}, {s.Whiff, phrase("空振り")}, {s.Webbed, phrase("糸")}, {lasting(s.Invisible), phrase("透明")}, {s.Unseen, phrase("透明")},
 		{lasting(s.Revival), phrase("復活")},
 	} {
 		switch {

@@ -164,6 +164,10 @@ type Monster struct {
 	// risen is what its attack rose by the items swallowed
 	// (synthAttackRate).
 	risen int
+	// holder is the monster that holds it (AbilityHold), for heldFor more
+	// of its actions (Game.held).
+	holder  *Monster
+	heldFor int
 }
 
 func newMonster(def *MonsterDef) *Monster {
@@ -274,6 +278,9 @@ func (g *Game) act(m *Monster) bool {
 	if g.unseenBy(m) {
 		return g.actUnseen(m)
 	}
+	if g.holdDrain(m); g.Over != "" {
+		return true
+	}
 	if acted, hit := g.actPlan(m); acted {
 		return hit
 	}
@@ -285,9 +292,9 @@ func (g *Game) act(m *Monster) bool {
 }
 
 // actState is the action of m in a state that decides it: a calm
-// shopkeeper, a monster about to explode, dozing, confused, blind, an
-// ally, ぞわぞわ, the player on a sanctuary, or a step at random. It says
-// whether m acted so, and whether it attacked.
+// shopkeeper, a monster about to explode, dozing, held, in a web,
+// confused, blind, an ally, ぞわぞわ, the player on a sanctuary, or a step
+// at random. It says whether m acted so, and whether it attacked.
 func (g *Game) actState(m *Monster) (acted, hit bool) {
 	switch {
 	case m.Keeper && !m.Angry:
@@ -302,6 +309,14 @@ func (g *Game) actState(m *Monster) (acted, hit bool) {
 		return true, false
 	case m.Dozing:
 		g.stir(m)
+		return true, false
+	case g.held(m):
+		if m.Ally {
+			g.holdDrain(m)
+		}
+		return true, g.actHeld(m)
+	case m.Webbed > 0:
+		g.actWebbed(m)
 		return true, false
 	case m.Confused > 0:
 		return true, g.actConfused(m)
@@ -460,19 +475,15 @@ func (g *Game) actAlly(m *Monster) bool {
 
 // allyActs is the action of actAlly; it says whether the ally attacked.
 func (g *Game) allyActs(m *Monster) bool {
+	g.holdDrain(m)
 	if g.allyHeal(m) {
 		return false
 	}
 	if g.allyIntoWall(m) {
 		return false
 	}
-	for _, d := range around {
-		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.hostile() && g.clearFrom(m.Pos, d) {
-			if !g.allyInstead(m, f) && !g.allyDrainLevel(m, f) {
-				g.hitMonster(m, f)
-			}
-			return true
-		}
+	if g.allyStrike(m) {
+		return true
 	}
 	if g.pray(m) {
 		return false
@@ -510,6 +521,20 @@ func (g *Game) allyActs(m *Monster) bool {
 		}
 		if chebyshev(m.Pos, g.Player) > 1 {
 			g.allyStep(m, g.Player)
+		}
+	}
+	return false
+}
+
+// allyStrike is the ally m attacking an enemy next to it (or doing what it
+// does instead of a blow); it says whether it did.
+func (g *Game) allyStrike(m *Monster) bool {
+	for _, d := range around {
+		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.hostile() && g.clearFrom(m.Pos, d) {
+			if !g.allyInstead(m, f) && !g.allyDrainLevel(m, f) {
+				g.hitMonster(m, f)
+			}
+			return true
 		}
 	}
 	return false
@@ -773,7 +798,9 @@ func (g *Game) hitPlayer(m *Monster) {
 		return
 	}
 	if a, ok := m.ability(AbilityDrain); ok && g.rng.IntN(100) < a.Values[0] {
-		g.drainPlayer(m, name, a.Values[1])
+		if g.drainPlayer(m, name, a.Values[1]); g.Over == "" {
+			g.holdBy(m)
+		}
 		return
 	}
 	if m.Whiff > 0 {
@@ -818,9 +845,7 @@ func (g *Game) drainPlayer(m *Monster, name string, n int) {
 	if g.HP <= 0 {
 		g.HP = 0
 		g.end(false, "%sに倒された", m.Name)
-		return
 	}
-	g.holdBy(m)
 }
 
 // hitMonster is an attack of a monster on another (an ally and an enemy).
@@ -836,18 +861,7 @@ func (g *Game) hitMonster(a, m *Monster) {
 		return
 	}
 	if d, ok := a.ability(AbilityDrain); ok && g.rng.IntN(100) < d.Values[0] {
-		n := min(g.harm(m, d.Values[1]), max(m.HP, 0))
-		m.HP -= n
-		a.HP = min(a.HP+n, a.MaxHP)
-		m.Bound = 0
-		if shown {
-			g.sayf("%sは%sのHPを%d吸い取った。", a.Name, m.Name, n)
-		}
-		if m.HP > 0 {
-			g.wounded(m)
-		} else {
-			g.kill(m, a, false, shown)
-		}
+		g.drainMonster(a, m, d.Values[1])
 		return
 	}
 	if a.Whiff > 0 {
@@ -873,6 +887,7 @@ func (g *Game) hitMonster(a, m *Monster) {
 	}
 	if m.HP > 0 {
 		g.wounded(m)
+		g.holdMonster(a, m)
 		if a.Ally {
 			g.allyBlow(a, m)
 			g.allyBlowTraits(a, m)
@@ -884,6 +899,24 @@ func (g *Game) hitMonster(a, m *Monster) {
 		g.allyBurn(m, a, n)
 	}
 	if m.HP <= 0 {
+		g.kill(m, a, false, shown)
+	}
+}
+
+// drainMonster is a taking n HP of the monster m, defense aside, and
+// healed as much as it took.
+func (g *Game) drainMonster(a, m *Monster, n int) {
+	shown := g.sees(g.Player, a.Pos) || g.sees(g.Player, m.Pos)
+	n = min(g.harm(m, n), max(m.HP, 0))
+	m.HP -= n
+	a.HP = min(a.HP+n, a.MaxHP)
+	m.Bound = 0
+	if shown {
+		g.sayf("%sは%sのHPを%d吸い取った。", a.Name, m.Name, n)
+	}
+	if m.HP > 0 {
+		g.wounded(m)
+	} else {
 		g.kill(m, a, false, shown)
 	}
 }

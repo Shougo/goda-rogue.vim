@@ -1070,3 +1070,14 @@ HP %d/%d  与 %s（%d発）  受 %s（%d発）	HP %d/%d  deal %s (%d blows)  tak
 転んだ！	You tripped!
 %sは転んだ！	%s tripped!
 %sを落とした。	You dropped %s.
+%sは糸を飛ばした！	%s shot a web!
+糸は当たらなかった。	The web missed.
+糸に絡まった！移動しかできない！	You are caught in a web! You can only walk!
+%sは糸に絡まった！	%s is caught in a web!
+糸に絡まっていて、移動しかできない。	Caught in a web, you can only walk.
+糸が取れた。	The web came off.
+糸	webbed
+%d%%で糸を飛ばす。当たると%dターン、移動しかできない	shoots a web at %d%%: you can only walk for %d turns
+糸に絡まり、しばらく移動しかできなくなる。	Caught in a web, you can only walk for a while.
+。捕まえている間は毎ターン、防御に関係なくHPを%d吸い取る	. While it holds you, it drains %d HP every turn, defense aside
+%sは%sを捕まえた！	%s caught %s!

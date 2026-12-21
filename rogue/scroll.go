@@ -446,12 +446,12 @@ func (g *Game) bindAround() {
 // badStates says whether the player is in a bad state (those 予防 wards
 // off; 睡眠 and 口封じ keep it from reading a scroll anyway).
 func (g *Game) badStates() bool {
-	return g.Confused > 0 || g.Slowed > 0 || g.Blind > 0 || g.AttackDown > 0 || g.DefenseDown > 0
+	return g.Confused > 0 || g.Slowed > 0 || g.Blind > 0 || g.Webbed > 0 || g.AttackDown > 0 || g.DefenseDown > 0
 }
 
 // cure takes the bad states of the player away.
 func (g *Game) cure() {
-	g.Confused, g.Slowed, g.Blind, g.AttackDown, g.DefenseDown = 0, 0, 0, 0, 0
+	g.Confused, g.Slowed, g.Blind, g.Webbed, g.AttackDown, g.DefenseDown = 0, 0, 0, 0, 0, 0
 	g.say("体の調子が元に戻った。")
 }
 

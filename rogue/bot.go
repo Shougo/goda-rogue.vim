@@ -404,6 +404,9 @@ func (b *Bot) Next(g *Game) (string, []string) {
 			return "move", []string{ways[b.rng.IntN(len(ways))]}
 		}
 	}
+	if g.Webbed > 0 {
+		return b.webbed(g)
+	}
 	if b.sameTurn(g) > sameTurnMax {
 		// Rules undoing each other in the turn (one turns to an enemy,
 		// another back to another, a turn taking no turn): a bot did so

@@ -93,6 +93,9 @@ func (g *Game) allyReach(m *Monster) bool {
 			}
 		}
 	}
+	if a, ok := m.ability(AbilityWeb); ok && g.allyWeb(m, a, foes) {
+		return true
+	}
 	if a, ok := m.ability(AbilityMagic); ok && g.allyCast(m, a, foes) {
 		return true
 	}

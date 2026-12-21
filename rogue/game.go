@@ -377,7 +377,7 @@ func (g *Game) newLevel(rng *rand.Rand) {
 	// The bad states pass with the floor too (Shougo 2026-12-01, as マカ:
 	// a state may be heavy, but for the floor only); the good ones
 	// (倍速, 無敵, 怒り, パワーアップ) last.
-	g.Confused, g.Slowed, g.Asleep, g.Blind, g.Bound, g.Zowa, g.Whiff = 0, 0, 0, 0, 0, 0, 0
+	g.Confused, g.Slowed, g.Asleep, g.Blind, g.Bound, g.Zowa, g.Whiff, g.Webbed = 0, 0, 0, 0, 0, 0, 0, 0
 	c := g.Dungeon.counts(g.Depth)
 	switch n := c.BigRoom + c.Maze; {
 	case n == 0:
@@ -771,6 +771,9 @@ var actions = map[string]func(g *Game, action string, args []string) error{
 	"dash": (*Game).doDash,
 	"attack": func(g *Game, _ string, _ []string) error {
 		g.beginAction()
+		if g.webBlocks("") {
+			return nil
+		}
 		if g.Confused > 0 {
 			g.Facing, _ = g.confusedDirection()
 		}
@@ -781,7 +784,7 @@ var actions = map[string]func(g *Game, action string, args []string) error{
 	},
 	"shoot": func(g *Game, _ string, _ []string) error {
 		g.beginAction()
-		if g.shoot() {
+		if !g.webBlocks("") && g.shoot() {
 			g.endTurn(false)
 		}
 		return nil
@@ -1344,6 +1347,7 @@ func (g *Game) tick(rest bool) {
 	g.wearOff(&g.Unhurt, phrase("無敵の効果が切れた。"))
 	g.wearOff(&g.Unseen, phrase("姿が見えるようになった。"))
 	g.wearOff(&g.Whiff, phrase("攻撃が当たるようになった。"))
+	g.wearOff(&g.Webbed, phrase("糸が取れた。"))
 	for _, w := range []*int{&g.AttackDown, &g.DefenseDown} {
 		if *w > 0 {
 			*w--
