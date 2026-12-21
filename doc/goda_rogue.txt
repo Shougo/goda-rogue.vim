@@ -1703,7 +1703,14 @@ The built-in dungeons:
 				             up again where it is with full
 				             HP, once; one of synthesis
 				             drops what it merged; 仲間の
-				             洞窟's staff).
+				             洞窟's staff), 転び (it loses
+				             its next action; an enemy
+				             drops what it carries, once,
+				             a thief of money its money;
+				             one of synthesis, an ally
+				             too, what it merged; the
+				             player drops an item not
+				             worn).
 				             A state brought again (a
 				             monster, a trap, a staff)
 				             leaves the turns left as
@@ -1819,7 +1826,7 @@ The built-in dungeons:
 				魔法 of monsters.txt: ワープ 倍速 混乱 鈍足
 				睡眠 封印 HP1/2 HP1/4 レベル-1 レベル-3
 				かなしばり レベル+1 無敵 毒 引き寄せ 回復
-				透明 怒り 吸収 空振り 復活
+				透明 怒り 吸収 空振り 復活 転び
 				目つぶし: 10 turns, the player sees only
 				next to it: the floor seen stays on the
 				map, the monsters and the items on it

@@ -119,15 +119,18 @@ type Monster struct {
 	// splitOff says whether an ally came of another of 分裂 splitting: it
 	// splits no more, takes no orders and goes where it likes (allySplit).
 	splitOff bool
-	// robbed, stripped and hexed say what allies did to an enemy, once
-	// each: made it drop what it had (allySteal), stripped it (allyStrip),
-	// halved its HP by a curse (allyHex).
+	// robbed, stripped and hexed say what was done to an enemy, once
+	// each: made to drop what it had (an ally's allySteal, or the staff
+	// of 転び: robDrop), stripped (allyStrip), its HP halved by a curse
+	// (allyHex).
 	robbed, stripped, hexed bool
 	// rusted says that an ally of サビ rusted it (allyBlowTraits); lost
 	// and muted are the turns left it lost the player (物忘れ) and has its
 	// abilities off (荒らし).
 	rusted      bool
 	lost, muted int
+	// tripped says that it lost its next action, tripped (転び, trip).
+	tripped bool
 	// regen counts the turns toward the next HP of an ally (alliesRegen).
 	regen int
 	// breathWait is the actions it waits before it breathes again
@@ -293,6 +296,10 @@ func (g *Game) actState(m *Monster) (acted, hit bool) {
 	case m.Fused:
 		g.explode(m)
 		return true, true
+	case m.tripped:
+		// (Tripped by the staff of 転び: it gets up.)
+		m.tripped = false
+		return true, false
 	case m.Dozing:
 		g.stir(m)
 		return true, false

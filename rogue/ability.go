@@ -254,6 +254,10 @@ const (
 	// MagicRevive: the one it takes gets up again with full HP where it
 	// falls on the floor (Shougo 2026-12-21: the staff of 復活).
 	MagicRevive MagicEffect = "復活"
+	// MagicTrip: the one it takes trips and loses its next action; an
+	// enemy drops what it carries, once, one of synthesis what it merged
+	// (Shougo 2026-12-21: the staff of 転び, to farm the drops).
+	MagicTrip MagicEffect = "転び"
 )
 
 // magicEffects are the effects, in a fixed order, for the error that lists
@@ -263,7 +267,7 @@ var magicEffects = []MagicEffect{
 	MagicSeal, MagicHalf, MagicQuarter, MagicLevel1, MagicLevel3, MagicBlind,
 	MagicBind, MagicLevelUp, MagicUnhurt, MagicPoison,
 	MagicPull, MagicHeal, MagicInvisible, MagicRage, MagicDrain, MagicWhiff,
-	MagicRevive,
+	MagicRevive, MagicTrip,
 }
 
 // The strengths of the bolts of 2026-11-28.

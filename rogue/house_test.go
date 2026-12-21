@@ -183,8 +183,11 @@ func TestBotLeavesBigHouse(t *testing.T) {
 	if b.canRest(g) {
 		t.Error("rests in a big monster house")
 	}
-	// Several awake near: a scroll for the whole room first.
+	// Several awake near: a scroll for the whole room first (the player
+	// in the middle: by a wall some of them would stand in the rock).
 	g.HP = g.MaxHP
+	r := g.Level.Rooms[0]
+	g.Player = Point{r.X + r.W/2, r.Y + r.H/2}
 	n := 0
 	for _, m := range g.Monsters {
 		if n < bigHouseAwake {

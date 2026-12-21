@@ -96,14 +96,20 @@ func (g *Game) allySteal(m, f *Monster, a Ability) {
 	if f.robbed || m.steals.on(g.Depth) >= stealsPerFloor || g.rng.IntN(100) >= a.Values[0] {
 		return
 	}
-	f.robbed = true
 	m.steals.add(g.Depth)
 	g.allySay(m, f, "%sは%sの持ち物を落とさせた！", m.Name, f.Name)
-	if a.Values[1] == stealGold {
+	g.robDrop(f, a.Values[1] == stealGold)
+}
+
+// robDrop makes the enemy f drop what it carries, once (robbed: it drops
+// nothing more when it is defeated): money, or an item of the floor's
+// table, not money.
+func (g *Game) robDrop(f *Monster, gold bool) {
+	f.robbed = true
+	if gold {
 		g.dropAt(DropMoney, f.Pos)
 		return
 	}
-	// An item of the floor's table, not money (a thief of items).
 	d := g.Dungeon
 	for range 20 {
 		def := d.ItemTable(d.counts(g.Depth).ItemTable).pick(g.rng, d, g.Depth)

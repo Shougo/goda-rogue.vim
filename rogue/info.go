@@ -142,6 +142,7 @@ var magicTexts = map[MagicEffect]string{
 	MagicPull:      phrase("%sを、魔法弾を放った者の目の前まで引き寄せる。"),
 	MagicHeal:      phrase("%sの HP を 100 回復する。"),
 	MagicInvisible: phrase("%sの姿を見えなくする（目薬草で見える）。"),
+	MagicTrip:      phrase("%sを転ばせ、次の行動を休ませる。敵は持ち物を一度落とす（合成の敵、仲間も、合成した物を落とす）。"),
 	MagicRevive:    phrase("%sに、そのフロアで倒れたらその場で HP 満タンで起き上がる力を与える（合成の敵は合成した物を落とす）。"),
 	MagicRage:      phrase("%sを 20 ターン怒らせる（与えるダメージが 1.5 倍）。"),
 	MagicWhiff:     phrase("%sを 15 ターン空振りさせる（通常の攻撃が当たらない。特技や射撃は当たる）。"),

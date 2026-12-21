@@ -1066,3 +1066,7 @@ HP %d/%d  与 %s（%d発）  受 %s（%d発）	HP %d/%d  deal %s (%d blows)  tak
 %sは%sを錆びさせた！	%s rusted %s!
 %sは%sを仕掛けた。	%s set %s.
 %sの炎が%sを焼いた！	The flames of %s burned %s!
+%sを転ばせ、次の行動を休ませる。敵は持ち物を一度落とす（合成の敵、仲間も、合成した物を落とす）。	Trips %s: it rests its next action. An enemy drops what it carries, once (one of synthesis, an ally too, drops what it merged).
+転んだ！	You tripped!
+%sは転んだ！	%s tripped!
+%sを落とした。	You dropped %s.

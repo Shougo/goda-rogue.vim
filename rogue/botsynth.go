@@ -532,8 +532,12 @@ func knownStaff(g *Game, ok func(Effect) bool) *Item {
 // 2026-12-12: it hits harder for what it swallowed, synthAttackRate): an
 // enemy next to the player blown away first by a staff it knows, an ally
 // (not to be struck) shot where it stands. Arrows it would swallow are
-// not shot while it has room.
+// not shot while it has room. A staff of 転び it knows comes first: what
+// it merged drops, the monster standing (tripSynth).
 func (b *Bot) finishSynth(g *Game) (string, []string) {
+	if action, args := b.tripSynth(g); action != "" {
+		return action, args
+	}
 	arrows := g.equipped(CategoryArrow)
 	if arrows == nil || arrows.ForSale {
 		return "", nil

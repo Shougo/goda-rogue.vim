@@ -1878,7 +1878,10 @@ func TestBotStruck(t *testing.T) {
 // the bot has the answer of walking off the rock, where it must come out
 // to strike; in the middle of the room, none.
 func TestBotAway(t *testing.T) {
-	g, r := roomGame(t, 7, 5)
+	// (Rock left of the room there, not a doorway: the ghost stands in it.)
+	g, r := roomGameWhere(t, 7, 5, func(g *Game) bool {
+		return g.Level.At(g.Player.Add(Point{-1, 2})) == TileRock
+	})
 	g.Player = Point{r.X, r.Y + 2}
 	m := place(g, kind("mei1"), Point{r.X - 1, r.Y + 2})
 	g.Turn = 10
