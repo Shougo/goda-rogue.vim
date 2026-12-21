@@ -6,3 +6,50 @@
 腕輪	kehai	0
 床	shikaikou	0
 よろず	shikaikou	0
+# More of what gets the player out of a fight it cannot win, and of what
+# shows the way in the dark (Shougo 2026-12-21: more items to answer the
+# strong monsters): the grasses of 転移, 韋駄天 and 睡眠, the scrolls of
+# 眠り, 敵鈍足, 救い, 金縛り, あかり and 千里眼, the staffs of 吹き飛ばし,
+# 入れ替え, 鈍足, 封印, 追い払い, 睡眠, かなしばり and 導き, the pots of
+# 煙 and 眠り, twice as likely; food too (the floors take longer to walk
+# in the dark: the careful bot starved in 13% of its runs even so).
+床	食料	2
+よろず	食料	2
+床	takatobi	2
+床	subayasa	2
+床	suimin	2
+床	bakusui	2
+床	tekidonsoku	2
+床	komatta	2
+床	kanashibari	2
+床	akari	2
+床	senrigan	2
+床	fukitobashi	2
+床	bashogae	2
+床	donsoku	2
+床	fuuin	2
+床	ichijishinogi	2
+床	suiminzue	2
+床	kanashibarizue	2
+床	michibikizue	2
+床	kemuritsubo	2
+床	nemuritsubo	2
+よろず	takatobi	2
+よろず	subayasa	2
+よろず	suimin	2
+よろず	bakusui	2
+よろず	tekidonsoku	2
+よろず	komatta	2
+よろず	kanashibari	2
+よろず	akari	2
+よろず	senrigan	2
+よろず	fukitobashi	2
+よろず	bashogae	2
+よろず	donsoku	2
+よろず	fuuin	2
+よろず	ichijishinogi	2
+よろず	suiminzue	2
+よろず	kanashibarizue	2
+よろず	michibikizue	2
+よろず	kemuritsubo	2
+よろず	nemuritsubo	2

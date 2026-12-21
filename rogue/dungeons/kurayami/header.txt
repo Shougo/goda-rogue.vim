@@ -1,16 +1,19 @@
 # 暗闇の回廊 (Shougo 2026-12-21): a dungeon to run through. No one sees
 # farther than next to it, the player, its allies and the monsters alike,
 # and every floor is dark (extra_rules.txt 視界 隣); the strong monsters
-# come from the first floors (敵の先行), so the player slips past them.
-# 果て's first 50 floors in 25 (縮尺 2: its tables read 2 floors a
-# floor, scaled.go). No bracelets of 気配察知 nor incense of 視界不良
-# (weights.txt). The files not here are 果て's (元), and through it the
-# cave's.
+# come from the first floors (敵の先行), weaker than elsewhere
+# (strengths.txt), so the player slips past them or puts them away with
+# the items to answer them, twice as many (weights.txt). 果て's first 50
+# floors in 25 (縮尺 2: its tables read 2 floors a floor, scaled.go). No
+# bracelets of 気配察知 nor incense of 視界不良 (weights.txt). The files
+# not here are 果て's (元), and through it the cave's.
+# (敵の先行 10 at the monsters' full strength, the careful bot cleared
+# none of 100 runs, 69% dead on 1F; 0: 8.7% of 1600.)
 名前	暗闇の回廊
 説明	敵も味方も隣のマスまでしか見えない25階のダンジョン。序盤から強い敵が出るので、見つからないように逃げながら進む。
 階数	25
 元	far
 縮尺	2
-敵の先行	10
+敵の先行	4
 # Not balanced yet: shown in the menu and the description.
 調整中	バランスはまだ合わせていない。

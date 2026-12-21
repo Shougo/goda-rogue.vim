@@ -1266,10 +1266,15 @@ The built-in dungeons:
 		floors in 25 (縮尺 2), where no one sees farther than
 		next to it, the player, its allies and the monsters
 		alike, and every floor is dark (視界 隣 of rules.txt).
-		The monsters come 10 of 果て's floors ahead (敵の先行),
-		so strong ones meet the player from 1F: a dungeon to
-		run through.  No bracelets of 気配察知 nor incense of
-		視界不良 (weights.txt).  Not balanced yet.
+		The monsters come 4 of 果て's floors ahead (敵の先行),
+		at 4/5 of their HP and attack (strengths.txt): a
+		dungeon to run through.  The wind comes later (風 1200,
+		1350, 1500) and the monsters spawn half as often (湧き
+		ターン 80).  The items that get the player out of a
+		fight (転移草, 眠りの巻物, 吹き飛ばしの杖, 煙の壺 and
+		more), あかり, 千里眼, 導きの杖 and food twice as
+		likely; no bracelets of 気配察知 nor incense of 視界
+		不良 (weights.txt).  Not balanced yet.
 
 	header.txt		The name (名前), the description (説明) and
 				the number of floors (階数): key<TAB>value.
