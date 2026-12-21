@@ -120,8 +120,25 @@ func sucker(m *Monster) bool {
 // Not blessed, in the first half of the dungeon (growthFirst), they wait
 // while it carries a pot of 祝福 known with room: they go in first
 // (toBless), and come out blessed, to be used twice (Shougo 2026-12-18).
+//
+// With the strength lowered, it drinks a grass of 解毒 known at once,
+// and a grass of strength waits till the strength is back to its max:
+// drunk under it, it only gives a point back, not one more of the max
+// (Shougo 2026-12-21: the bots drank 58% of them so, and never drank a
+// 解毒 known). Careful far 99F, 400 runs (rl..rl4): cleared 29 -> 38
+// (on 26f3c72: 22 -> 33, the strength on 99F 5.4/10.8 -> 6.3/11.2,
+// now/max; drinking 解毒 at 2, 3 or 4 points lowered cleared 31, 29,
+// 27); cave 347 -> 345, far 50F 136 -> 129 (noise).
 func (b *Bot) boost(g *Game) (string, []string) {
-	wait := func(it *Item) bool { return !it.Blessed && growthFirst(g) && blessPot(g) != nil }
+	weak := g.Strength < g.MaxStrength
+	if weak {
+		if it := carried(g, func(it *Item) bool { return !it.ForSale && b.known(g, it, EffectAntidote) }); it != nil {
+			return b.use(it, commandDrink)
+		}
+	}
+	wait := func(it *Item) bool {
+		return !it.Blessed && growthFirst(g) && blessPot(g) != nil || weak && b.known(g, it, EffectStrength)
+	}
 	if it := carried(g, func(it *Item) bool {
 		return it.Def.Category == CategoryGrass && !it.ForSale && (b.known(g, it, EffectStrength) || b.known(g, it, EffectMaxHP)) && !wait(it)
 	}); it != nil {

@@ -2810,6 +2810,32 @@ func TestBotFillsSucker(t *testing.T) {
 	}
 }
 
+// TestBotAntidote: with the strength lowered, the bots drink a grass of
+// 解毒 known first, and keep a grass of strength till the strength is
+// back to its max (Shougo 2026-12-21).
+func TestBotAntidote(t *testing.T) {
+	g, _ := roomGame(t, 6, 5)
+	b := NewBot(BotCareful, 0)
+	strength := carry(g, "chikarakusa", 0)
+	for _, it := range g.Inventory {
+		g.identified[it.Def.ID] = true
+	}
+	g.Strength = g.MaxStrength - 1
+	if a, args := b.boost(g); a != "" {
+		t.Errorf("weak, no 解毒: %s %v", a, args)
+	}
+	antidote := carry(g, "gedoku", 0)
+	g.identified[antidote.Def.ID] = true
+	if a, _ := b.boost(g); a != "inventory" || b.plan[0].item != antidote {
+		t.Fatalf("weak with 解毒: %q %+v", a, b.plan)
+	}
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it == antidote })
+	g.Strength, b.plan = g.MaxStrength, nil
+	if a, _ := b.boost(g); a == "" {
+		t.Errorf("at max: %v kept", strength)
+	}
+}
+
 // TestBotBlessPot: with a pot of 祝福 known with room, the bots keep a
 // grass of strength for it, put it in before the rest, and empty the pot
 // by a scroll of 吸い出し known, to keep it (Shougo 2026-12-18).
