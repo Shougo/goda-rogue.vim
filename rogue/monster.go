@@ -397,19 +397,29 @@ func (g *Game) head(m *Monster) {
 	}
 }
 
-// actAlly is one action of an ally: attack an enemy next to it, then as
-// it was told: follow the player (no enemy it goes for: Shiren 6's stay
-// by the player and strike what comes next to them, Shougo 2026-12-01),
-// go where it likes, or wait. It says whether the ally attacked.
+// actAlly is one action of an ally: heal (AbilityHeal), attack an enemy
+// next to it (or do what it does instead of a blow), pray, use an ability
+// on an enemy from afar (allyReach), then as it was told: follow the
+// player (no enemy it goes for: Shiren 6's stay by the player and strike
+// what comes next to them, Shougo 2026-12-01), go where it likes, or wait.
+// It says whether the ally attacked.
 func (g *Game) actAlly(m *Monster) bool {
+	if g.allyHeal(m) {
+		return false
+	}
 	for _, d := range around {
 		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.hostile() && g.clearFrom(m.Pos, d) {
-			g.hitMonster(m, f)
+			if !g.allyInstead(m, f) && !g.allyDrainLevel(m, f) {
+				g.hitMonster(m, f)
+			}
 			return true
 		}
 	}
 	if g.pray(m) {
 		return false
+	}
+	if g.allyReach(m) {
+		return true
 	}
 	switch m.order() {
 	case OrderWait:
@@ -777,6 +787,9 @@ func (g *Game) hitMonster(a, m *Monster) {
 	}
 	if m.HP > 0 {
 		g.wounded(m)
+		if a.Ally {
+			g.allyBlow(a, m)
+		}
 	}
 	if m.HP <= 0 {
 		g.kill(m, a, false, shown)

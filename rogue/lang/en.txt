@@ -1022,3 +1022,18 @@ HP %d/%d  与 %s（%d発）  受 %s（%d発）	HP %d/%d  deal %s (%d blows)  tak
 持ち物がいっぱい：入れ替えるほどの値打ちがない（%.0f）	full: not worth a trade (%.0f)
 持ち物がいっぱい：%sと入れ替える（%.0f と %.0f）	full: trades %s for it (%.0f for %.0f)
 （飲み込んだ %d 個 攻撃 +%d）	 (%d swallowed, attack +%d)
+%sが%sに舞い降りた！	%s swooped down on %s!
+%sが%sの目の前に現れた！	%s appeared in front of %s!
+%sが%sに突進した！	%s charged at %s!
+%sは%sを引き寄せた！	%s pulled %s in!
+%sは%sに冷気を吐いた！	%s breathed cold on %s!
+%sは%sに毒の息を吐いた！	%s breathed venom on %s!
+%sは%sに炎を吐いた！	%s breathed fire on %s!
+%sは%sを%sに投げつけた！	%s threw %s at %s!
+%sは%sに力を向けた！	%s cast its power on %s!
+%sの攻撃力が下がった！	The attack of %s fell!
+%sの防御力が下がった！	The defense of %s fell!
+%sは毒で攻撃力が下がった。	The poison lowered the attack of %s.
+%sは%sをワープさせた！	%s warped %s away!
+%sは%sの経験を吸い取った！%sは%sになった。	%s drained the experience of %s! %s became %s.
+%sは主のHPを%d回復した。	%s healed %d of your HP.

@@ -235,7 +235,13 @@ player, fight only the enemies that come next to it, and step off the
 lines of those that charge, pull or shoot from afar; so it does at first),
 自由に (go where it likes and fight the enemies it sees) or 待って (stay there
 and fight the enemies next to it), or 別れる (part with it: it leaves the
-dungeon; a turn).  A sealed mouth gives no orders.  At the end of a run, the
+dungeon; a turn).  A sealed mouth gives no orders.  An ally uses its
+abilities on the awake enemies as an enemy uses them on the player: from afar
+along a line with no one in between (arrows, staffs, breaths, charges,
+pulls), next to one instead of a blow (warps, states, levels), or with its
+blows (poison lowers the enemy's attack); one that heals heals the player
+or another ally.  It does not use what does nothing to an enemy (stealing,
+curses, rust, ...), nor a bolt that would help it.  At the end of a run, the
 result screen shows how it ended, the floor, the level, the enemies defeated,
 the turns, the play time and the seed, and under it the floor as it was at the
 end, with the last messages, to see what happened.
