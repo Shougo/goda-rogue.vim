@@ -1,0 +1,6 @@
+# The whole dungeon, with a staff of 仲間 (Shougo 2026-12-21: no ally at
+# the start, the staff to make one).
+コース	15F
+説明	15F まで。仲間の杖（3 回）を持って始まる。
+突破	15
+持ち物	nakama 回数=3 識別

@@ -1042,3 +1042,5 @@ HP %d/%d  与 %s（%d発）  受 %s（%d発）	HP %d/%d  deal %s (%d blows)  tak
 姿が見えるようになった。	You can be seen again.
 姿が見えなくなった！	You became unseen!
 姿が見えないので、店主と話せない。	Unseen, you cannot talk with the shopkeeper.
+15F まで。仲間の杖（3 回）を持って始まる。	To 15F. Starts with a staff of 仲間 (3 charges).
+15階を仲間と進むダンジョン。仲間の杖を持って始まる。武器と盾は少なく、主はゆっくり、仲間は速く育つ。	A dungeon of 15 floors to go through with allies. Starts with a staff of 仲間. Few weapons and shields; you grow slowly, your allies fast.

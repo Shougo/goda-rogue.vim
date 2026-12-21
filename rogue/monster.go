@@ -794,7 +794,13 @@ func (g *Game) hitMonster(a, m *Monster) {
 		}
 		return
 	}
-	n, _ := g.critical(a, damage(g.rng, a.Attack, m.Defense, r), shown)
+	base := damage(g.rng, a.Attack, m.Defense, r)
+	if a.Rage > 0 {
+		// (Angry, as on the player: an ally made angry by a staff hits
+		// harder too.)
+		base = base * rageRate / 100
+	}
+	n, _ := g.critical(a, base, shown)
 	n = g.harm(m, n)
 	m.HP -= n
 	// (A blow frees it of かなしばり.)

@@ -64,7 +64,7 @@ plugin, and Vim talks to it through goda.vim.
 This is version 0.2.0 (|goda_rogue#version()|): はじまりの洞窟 (30 floors),
 ゴーゴー洞窟 (10 floors) and ゴーゴー果て (20 floors) are balanced,
 果ての洞窟 (its courses of 50 and 99 floors), 物忘れの迷宮, ゴーゴー
-果て・極 and 腕輪の迷宮 are not yet (調整中 in the menu).
+果て・極, 腕輪の迷宮 and 仲間の洞窟 are not yet (調整中 in the menu).
 The player moves around and attacks, and the enemies wander, chase and
 attack the player.  An enemy that loses sight of the player follows its
 footprints, the last 14 tiles it stepped on: 15 tiles away from where it
@@ -1240,6 +1240,16 @@ The built-in dungeons:
 		half as many again, its monsters of rank 2 as
 		strong as in 果て (not 1.5 times), and those of
 		rank 3 and 4 1.2 times in HP and attack.
+	nakama	仲間の洞窟: 15 floors with allies, based on the cave:
+		its 30 floors in 15 (縮尺 2).  Its course 15F starts with
+		a staff of 仲間 (3 charges); the staffs of 仲間 three
+		times as likely, the weapons and shields a quarter, the
+		items that help an ally (healing, 体力の草, 元気草,
+		韋駄天草, 無敵草, the staffs of 回復, 加速, 透明 and
+		怒り) twice (weights.txt).  The player needs twice the
+		EXP a level, the allies grow by the table 仲間 (half of
+		普通's EXP, and more a level: 仲間の成長 of rules.txt).
+		Not balanced yet.
 	udewa	腕輪の迷宮: 50 floors, based on "far", with the tables
 		of its course 50F, where bracelets are many and wear
 		out fast: three times as many on the floors and in the
@@ -1279,7 +1289,10 @@ The built-in dungeons:
 				強敵ランク差: how many ranks above the
 				floor's the monster of the second wind is),
 				combat constants, the growth table of the
-				player, the first ally, how many allies at
+				player, the growth table of the monsters
+				as allies without one of their own (仲間の
+				成長, optional, default the player's), the
+				first ally, how many allies at
 				most (仲間の上限, optional, default 3), how
 				rarely a weapon or a shield, a bracelet, food
 				and another item are cursed, one in so many

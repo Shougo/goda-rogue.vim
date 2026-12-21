@@ -391,3 +391,25 @@ func TestUnseenStateAttr(t *testing.T) {
 		t.Errorf("read back %+v, want %+v", back, s)
 	}
 }
+
+// TestAllyRage: an ally made angry (the staff of 怒り) hits an enemy
+// harder.
+func TestAllyRage(t *testing.T) {
+	g, a, e := allyAndFoe(t, "-", kind("oni2"), 1)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.AllyHitRate = 100 })
+	a.Attack = 20
+	total := func() int {
+		sum := 0
+		for range 200 {
+			e.HP = 9999
+			g.hitMonster(a, e)
+			sum += 9999 - e.HP
+		}
+		return sum
+	}
+	calm := total()
+	a.Rage = 1000
+	if angry := total(); angry*100 < calm*130 {
+		t.Errorf("angry damage %d vs calm %d: want about %d%%", angry, calm, rageRate)
+	}
+}

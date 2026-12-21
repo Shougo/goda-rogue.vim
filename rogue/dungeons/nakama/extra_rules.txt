@@ -1,0 +1,4 @@
+# The rules that differ from the cave's (rules.txt), Shougo 2026-12-21: the
+# player grows slowly, the allies fast (growth.txt 仲間).
+経験値の倍率	2
+仲間の成長	仲間

@@ -184,6 +184,10 @@ type Rules struct {
 	// Growth is the growth table of the player and of monsters without
 	// one of their own.
 	Growth string
+	// AllyGrowth is the growth table of the monsters without one of their
+	// own, as allies (rules.txt 仲間の成長, Shougo 2026-12-21: the allies
+	// of the companion dungeon grow fast; Growth without it).
+	AllyGrowth string
 	// FirstAlly is the monster that comes along from the start ("" for
 	// none).
 	FirstAlly string
@@ -1056,7 +1060,7 @@ func (l *loader) loadRules() {
 	d := l.d
 	known := []string{
 		"最大HP", "ちから", "回復ターン", "全回復ターン", "湧きターン", "最大モンスター数",
-		"風1", "風2", "風3", "防御K", "主の命中", "敵の命中", "成長", "最初の仲間", "強敵ランク差",
+		"風1", "風2", "風3", "防御K", "主の命中", "敵の命中", "成長", "仲間の成長", "最初の仲間", "強敵ランク差",
 		"持ち物の数", "ひびの段階", "腕輪の傷みやすさ", "神器", "満腹度", "腹減りターン", "見つけた罠", "デバッグ",
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
 		"超過攻撃", "超過防御", "特殊モンスターハウス", "特殊モンスターハウス（巻物）",
@@ -1127,6 +1131,10 @@ func (l *loader) loadRules() {
 		r.Growth = ln.fields[1]
 	} else {
 		l.errorf("rules.txt", 0, "no %q", "成長")
+	}
+	r.AllyGrowth = r.Growth
+	if ln, ok := rk["仲間の成長"]; ok {
+		r.AllyGrowth = ln.fields[1]
 	}
 	if ln, ok := rk["最初の仲間"]; ok {
 		r.FirstAlly = ln.fields[1]
@@ -1237,6 +1245,9 @@ func (l *loader) loadGrowth() {
 	if _, ok := d.Growth[r.Growth]; !ok && r.Growth != "" {
 		l.errorf("rules.txt", l.rules["成長"].n, "no growth table %q", r.Growth)
 	}
+	if _, ok := d.Growth[r.AllyGrowth]; !ok && r.AllyGrowth != r.Growth {
+		l.errorf("rules.txt", l.rules["仲間の成長"].n, "no growth table %q", r.AllyGrowth)
+	}
 }
 
 // loadMonsters reads the monsters.
@@ -1307,7 +1318,8 @@ func (l *loader) readMonster(r row) *MonsterDef {
 		l.errorf(r.file, r.n, "種別: want -, 店主 or 番犬, not %q", k)
 	}
 	if m.Growth == "" {
-		m.Growth = d.Rules.Growth
+		// (A monster grows only as an ally.)
+		m.Growth = d.Rules.AllyGrowth
 	} else if _, ok := d.Growth[m.Growth]; !ok {
 		l.errorf(r.file, r.n, "no growth table %q", m.Growth)
 	}

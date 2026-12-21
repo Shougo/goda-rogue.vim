@@ -1,0 +1,12 @@
+# The companion dungeon (Shougo 2026-12-21): 15 floors with allies. The
+# cave's 30 floors in 15 (縮尺 2: its tables read 2 floors a floor,
+# scaled.go). The player starts with a staff of 仲間 (courses/15f.txt),
+# finds more of them, and few weapons and shields (weights.txt); it grows
+# slowly and its allies fast (extra_rules.txt, growth.txt). The files not
+# here are the cave's (元).
+名前	仲間の洞窟
+説明	15階を仲間と進むダンジョン。仲間の杖を持って始まる。武器と盾は少なく、主はゆっくり、仲間は速く育つ。
+階数	15
+元	cave
+縮尺	2
+調整中	バランスはまだ合わせていない。
