@@ -120,6 +120,10 @@ func (b *Bot) leave(g *Game) (string, []string) {
 	if !last && !b.wantsDown(g) {
 		return "", nil
 	}
+	if !last && b.allyLags(g) {
+		// (Its allies follow it: a few turns bring them.)
+		return "wait", nil
+	}
 	b.goDown(g)
 	return b.toStairs(g)
 }
@@ -173,6 +177,30 @@ func (b *Bot) alliesAlong(g *Game) bool {
 	}
 	return !slices.ContainsFunc(g.allies(), func(m *Monster) bool { return !g.comesAlong(m) })
 }
+
+// allyLags says whether the bot waits for an ally before it goes down
+// (Shougo 2026-12-21: the bots use their allies): one near (guardReach)
+// that would not come along, for allyWaitTurns a floor at most, and none
+// awake enemy in sight.
+func (b *Bot) allyLags(g *Game) bool {
+	if b.allyWait.depth != g.Depth {
+		b.allyWait.depth, b.allyWait.turns = g.Depth, 0
+	}
+	if b.allyWait.turns >= allyWaitTurns || foesAwake(g) {
+		return false
+	}
+	if !slices.ContainsFunc(g.allies(), func(m *Monster) bool {
+		return !g.comesAlong(m) && chebyshev(m.Pos, g.Player) <= guardReach && m.order() == OrderFollow
+	}) {
+		return false
+	}
+	b.allyWait.turns++
+	return true
+}
+
+// allyWaitTurns is how many turns a floor the bot waits for its allies at
+// its way down (allyLags).
+const allyWaitTurns = 20
 
 // leaveTurns is for how many turns a bot that turned to the stairs keeps
 // going to them.
