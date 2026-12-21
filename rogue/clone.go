@@ -19,6 +19,16 @@ func (g *Game) Clone() *Game {
 	lv.Rooms = slices.Clone(g.Level.Rooms)
 	lv.Made = maps.Clone(g.Level.Made)
 	lv.Bridged = maps.Clone(g.Level.Bridged)
+	// (Breaking a pillar takes it out of the map and puts its item on
+	// the floor: the clone breaks its own.)
+	if g.Level.Hidden != nil {
+		lv.Hidden = make(map[Point]*Hidden, len(g.Level.Hidden))
+		for p, h := range g.Level.Hidden {
+			hh := *h
+			hh.Item = cl.item(h.Item)
+			lv.Hidden[p] = &hh
+		}
+	}
 	c.Level = &lv
 	c.distCache = distCache{}
 	c.deaths = deathCache{}

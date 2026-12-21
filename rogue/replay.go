@@ -449,7 +449,8 @@ func (g *Game) checkEvents(line int, recorded, made []string) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("%w: line %d: events %q, replaying makes %q", ErrReplayMismatch, line, recorded, made)
+	// (Named as the replays write them now, not by the IDs.)
+	return fmt.Errorf("%w: line %d: events %q, replaying makes %q", ErrReplayMismatch, line, recorded, g.publicEvents(made))
 }
 
 // itemEvents are the events of an item kind (its ID), written in a replay

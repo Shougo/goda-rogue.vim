@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"math/rand/v2"
+	"slices"
 	"testing"
 )
 
@@ -47,5 +48,31 @@ func TestClone(t *testing.T) {
 		if got, want := state(g), state(c); got != want {
 			t.Errorf("run %d: the game and its clone part:\n%s\n---\n%s", i, got, want)
 		}
+	}
+}
+
+// TestCloneHidden: a clone that breaks a pillar leaves the game's pillar
+// standing, with what it hides (a far 50F run's replay broke a pillar the
+// bot had broken in a look-ahead only: 2026-12-21).
+func TestCloneHidden(t *testing.T) {
+	g := NewGame(cave(), "hidden")
+	r := g.Level.Rooms[0]
+	p := Point{r.X + 1, r.Y + 1}
+	if p == g.Player {
+		p.X++
+	}
+	h := &Hidden{Kind: HiddenPillar, Item: g.newTreasure(rand.New(rand.NewPCG(1, 2)), p)}
+	g.Level.set(p, TileRock)
+	g.Level.Hidden = map[Point]*Hidden{p: h}
+	pos := h.Item.Pos
+	c := g.Clone()
+	if !c.breakHidden(p) {
+		t.Fatalf("the clone has no pillar at %v", p)
+	}
+	if g.Level.Hidden[p] != h || g.Level.At(p) != TileRock || h.Item.Pos != pos || slices.Contains(g.Items, h.Item) {
+		t.Fatalf("breaking the clone's pillar at %v broke the game's", p)
+	}
+	if !g.breakHidden(p) {
+		t.Fatalf("the game's pillar at %v is gone", p)
 	}
 }
