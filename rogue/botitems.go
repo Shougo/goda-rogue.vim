@@ -156,6 +156,13 @@ func throwDeath(g *Game, ms []*Monster, m *Monster, def *ItemDef) float64 {
 		hit := throwHit(g)
 		return hit*fightDeath(g, hurt(ms, m, (def.Strength+fireAround)/2), g.HP, 1) + (1-hit)*miss
 	}
+	if def.Effect == EffectAntidote && lowersMax(m) && m.room() == 0 {
+		// It kills one of poison; the bots throw it at those that lower
+		// the max strength only (lowersMax).
+		hit := throwHit(g)
+		without := fightDeath(g, slices.DeleteFunc(slices.Clone(ms), func(o *Monster) bool { return o == m }), g.HP, 1)
+		return hit*without + (1-hit)*miss
+	}
 	e := MagicEffect(def.Effect)
 	if !castable(CategoryGrass, e) || m.room() > 0 {
 		// (One of synthesis swallows it.)

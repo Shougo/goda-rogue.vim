@@ -261,6 +261,18 @@ func (g *Game) loseStrength(n int) {
 	g.sayf("ちからが%d下がった。", n)
 }
 
+// loseMaxStrength takes n of the max strength of the player away (not
+// under 1), and the strength above the max left.
+func (g *Game) loseMaxStrength(n int) {
+	n = min(n, g.MaxStrength-1)
+	if n <= 0 {
+		return
+	}
+	g.MaxStrength -= n
+	g.Strength = min(g.Strength, g.MaxStrength)
+	g.sayf("ちからの最大値が%d下がった。", n)
+}
+
 // fraction is what the bolt e divides HP by.
 func fraction(e MagicEffect) int {
 	if e == MagicQuarter {

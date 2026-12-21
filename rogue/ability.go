@@ -191,7 +191,8 @@ const (
 	AbilityBreath AbilityName = "炎"
 	// AbilityPoison: by a chance (a percent), a blow of it that hits
 	// poisons the player: its strength goes down by so much (蛇, Shougo
-	// 2026-11-28).
+	// 2026-11-28), and its max strength by the third number, if given
+	// (大蛇, Shougo 2026-12-21: a 解毒 does not bring that back).
 	AbilityPoison AbilityName = "毒"
 	// AbilityDrain: by a chance (a percent), a blow of it that hits
 	// drains so much HP instead, defense aside, and heals it as much
@@ -306,7 +307,7 @@ type abilityDef struct {
 
 // abilityLeast is, for the abilities whose last numbers may be left out
 // (0 then), how many must be given.
-var abilityLeast = map[AbilityName]int{AbilityCheer: 1}
+var abilityLeast = map[AbilityName]int{AbilityCheer: 1, AbilityPoison: 2}
 
 var abilityDefs = map[AbilityName]abilityDef{
 	AbilityAnger:      {[]string{"HP %", "attack %"}, []int{1, 100}, []int{99, 1000}, 0},
@@ -347,7 +348,7 @@ var abilityDefs = map[AbilityName]abilityDef{
 	AbilityWarp:       {[]string{"chance %", "crowded"}, []int{1, 0}, []int{100, 1}, 0},
 	AbilityCurse:      {[]string{"chance %", "what", "items"}, []int{1, curseArms, 1}, []int{100, curseAny, 5}, 0},
 	AbilitySteal:      {[]string{"chance %", "what", "items", "equipped"}, []int{1, stealGold, 0, 0}, []int{100, stealItems, 5, 1}, 0},
-	AbilityPoison:     {[]string{"chance %", "strength"}, []int{1, 1}, []int{100, 9}, 0},
+	AbilityPoison:     {[]string{"chance %", "strength", "max strength"}, []int{1, 1, 0}, []int{100, 9, 9}, 0},
 	AbilityDrain:      {[]string{"chance %", "HP"}, []int{1, 1}, []int{100, 999}, 0},
 	AbilityLevelDrain: {[]string{"chance %", "levels"}, []int{1, 1}, []int{100, 9}, 0},
 	AbilityFrost:      {[]string{"reach", "chance %", "damage"}, []int{0, 1, 1}, []int{breathFloor, 100, 999}, 0},

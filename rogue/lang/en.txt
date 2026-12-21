@@ -276,6 +276,7 @@ HPが%dになった。	Your HP became %d.
 %sに%dのダメージ。攻撃力が下がり、遅くなった。	%s took %d damage, and got weaker and slower.
 盾が毒を防いだ。	Your shield kept the poison away.
 ちからが%d下がった。	Your strength fell by %d.
+ちからの最大値が%d下がった。	Your max strength fell by %d.
 主はレベル%dに下がった。	You fell to level %d.
 口が封じられていて%sことができない。	Your mouth is sealed: you cannot %s.
 %sは消えてしまった。	%s disappeared.
@@ -800,6 +801,7 @@ HPが%d%%以下になると怒り、攻撃が%d%%になる	At %d%% HP or less, g
 %d%%で引き寄せる	pulls you in at %d%%
 （そのあと殴る）	 (and hits you)
 殴りが当たると%d%%で、ちからを%d下げる	A hit lowers your strength by %[2]d at %[1]d%%
+殴りが当たると%d%%で、ちからを%d、ちからの最大値を%d下げる	A hit lowers your strength by %[2]d and your max strength by %[3]d at %[1]d%%
 隣から%d%%で、殴る代わりにレベルを%d下げる（外れない）	Next to you, at %d%%, lowers your level by %d instead of hitting (never misses)
 隣から%d%%で、殴る代わりに物忘れの呪文：識別した道具を%dつ忘れさせる（2つ目からは最初と同じ種類の道具）	Next to you, at %d%%, casts a spell of forgetting instead of hitting: you forget %d items you identified (after the first, of the same category)
 殴りが当たると%d%%で、防御に関係なくHPを%d吸い取る	A hit drains %[2]d HP at %[1]d%%, whatever your defense

@@ -787,6 +787,7 @@ func (g *Game) hitPlayer(m *Monster) {
 	if a, ok := m.ability(AbilityPoison); ok && g.rng.IntN(100) < a.Values[0] && !g.poisonWarded() {
 		g.say("毒が回った。")
 		g.loseStrength(a.Values[1])
+		g.loseMaxStrength(a.Values[2])
 	}
 	if back := g.counter(n); back > 0 {
 		g.say("反撃した！")

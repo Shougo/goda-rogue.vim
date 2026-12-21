@@ -318,6 +318,11 @@ func TestBoltItems(t *testing.T) {
 		g.Monsters = nil
 		m := place(g, kind("nezumi4"), Point{r.X + 2, r.Y + 1})
 		m.HP, m.MaxHP = 999, 999
+		if tc.id == "ichijishinogi" {
+			// Bound, it does not walk back to where it stood, warped
+			// next to it (a warp lands anywhere).
+			m.Bound = 99
+		}
 		if tc.id == "kuchinashisou" {
 			command(t, g, carry(g, tc.id, 0), commandThrow)
 		} else {

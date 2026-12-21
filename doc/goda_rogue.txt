@@ -1726,10 +1726,11 @@ The built-in dungeons:
 				             D damage, and S of the player's
 				             strength (予防 and 毒よけ ward
 				             that off)
-				  毒:C:N     C% of its blows that hit take
+				  毒:C:N:M   C% of its blows that hit take
 				             N of the strength of the player
-				             away (not under 1); 予防 and
-				             毒よけ ward it off
+				             away (not under 1), and M of
+				             its max strength (optional);
+				             予防 and 毒よけ ward it off
 				  吸収:C:N   C% of its blows that hit
 				             drain N HP instead, defense
 				             aside, and heal it as much

@@ -296,7 +296,8 @@ func TestSeals(t *testing.T) {
 
 	// サビよけ.
 	g.Monsters = nil
-	trap(g, "sabi", Point{r.X + 1, r.Y})
+	// (Never idle: the seal is what keeps the rust off.)
+	ownIdle(trap(g, "sabi", Point{r.X + 1, r.Y}), 0)
 	move(t, g, "right")
 	if sword.Upgrade != 0 || !strings.Contains(g.Message, "サビよけの印で守られた。") {
 		t.Errorf("upgrade %d, message %q", sword.Upgrade, g.Message)

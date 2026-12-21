@@ -2779,6 +2779,50 @@ func TestBotShootsSappers(t *testing.T) {
 	}
 }
 
+// TestBotCuresMaxLowerer: a grass of 解毒 known is thrown at an awake
+// enemy whose poison lowers the max strength (大蛇), not at one that
+// lowers the strength only (Shougo 2026-12-21).
+func TestBotCuresMaxLowerer(t *testing.T) {
+	for id, want := range map[string]bool{"hebi1": false, "hebi3": false, "hebi4": true} {
+		if got := lowersMax(newMonster(kind(id))); got != want {
+			t.Errorf("%s: %v", id, got)
+		}
+	}
+	for _, id := range []string{"hebi3", "hebi4"} {
+		g, r := roomGame(t, 8, 5)
+		b := NewBot(BotCareful, 1)
+		antidote := carry(g, "gedoku", 0)
+		g.identified[antidote.Def.ID] = true
+		m := place(g, kind(id), Point{r.X + 3, r.Y + 3})
+		m.Dozing = false
+		g.Facing = "downright"
+		a, _ := b.shoot(g)
+		if thrown := a == "inventory" && b.plan[0].item == antidote; thrown != (id == "hebi4") {
+			t.Errorf("%s: %q %+v", id, a, b.plan)
+		}
+	}
+}
+
+// TestPoisonMaxStrength: the blow of 大蛇 poisoning takes the max
+// strength too, not under 1.
+func TestPoisonMaxStrength(t *testing.T) {
+	g, _ := roomGame(t, 6, 5)
+	g.Strength, g.MaxStrength = 8, 10
+	g.loseMaxStrength(1)
+	if g.Strength != 8 || g.MaxStrength != 9 {
+		t.Errorf("%d/%d", g.Strength, g.MaxStrength)
+	}
+	g.loseMaxStrength(2)
+	if g.Strength != 7 || g.MaxStrength != 7 {
+		t.Errorf("%d/%d", g.Strength, g.MaxStrength)
+	}
+	g.Strength, g.MaxStrength = 1, 1
+	g.loseMaxStrength(1)
+	if g.MaxStrength != 1 {
+		t.Errorf("max %d", g.MaxStrength)
+	}
+}
+
 // TestBotFillsSucker: arrows at an awake monster of synthesis that sucks
 // the gear in, while it has room (FillSuckers); not at one that does not
 // suck, nor with FillSuckers off.

@@ -238,6 +238,14 @@ func saps(m *Monster) bool {
 	return ok && a.Values[1] >= 2
 }
 
+// lowersMax says whether m's poison takes the max strength of the player
+// too (大蛇): the bots throw a grass of 解毒 known at it, which kills it
+// (Shougo 2026-12-21: only at such a one; else drinking it is quicker).
+func lowersMax(m *Monster) bool {
+	a, ok := m.ability(AbilityPoison)
+	return ok && a.Values[2] > 0
+}
+
 // pulledBackMax is how many times in a row the bot flees and is back on
 // the tile it fled from (pulled back: a frog of 引き寄せ, its reach 3, at
 // 100%) before it stops fleeing for shutTurns: a bot did so 860 times in a

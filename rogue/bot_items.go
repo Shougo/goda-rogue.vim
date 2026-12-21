@@ -32,7 +32,8 @@ func (b *Bot) shoot(g *Game) (string, []string) {
 	if arrows == nil && b.FillSuckers {
 		junk = junkToThrow(g)
 	}
-	if arrows == nil && junk == nil && pile == nil {
+	antidote := carried(g, func(it *Item) bool { return b.known(g, it, EffectAntidote) })
+	if arrows == nil && junk == nil && pile == nil && antidote == nil {
 		return "", nil
 	}
 	count := 0
@@ -55,12 +56,15 @@ func (b *Bot) shoot(g *Game) (string, []string) {
 		fill := b.FillSuckers && sucker(m) && !m.Dozing && (arrows != nil || junk != nil)
 		money := pile != nil && !fill && !sendsBack(g, m, reflectAll) && m.room() == 0 &&
 			(n >= 2 && b.wantsToShoot(g, m, count) || n == 1 && b.moneyAtNext(g, m, pile))
-		if !money && (!fill && (arrows == nil || !b.wantsToShoot(g, m, count) || m.room() > 0) || sendsBack(g, m, reflectArrows)) {
+		// A grass of 解毒 kills one whose poison lowers the max strength
+		// (lowersMax), next to the player too.
+		cure := antidote != nil && lowersMax(m) && !m.asleep() && m.room() == 0 && !sendsBack(g, m, reflectAll)
+		if !cure && !money && (!fill && (arrows == nil || !b.wantsToShoot(g, m, count) || m.room() > 0) || sendsBack(g, m, reflectArrows)) {
 			// (One of synthesis swallows the arrow; a mirror sends it
 			// back.)
 			continue
 		}
-		if n < 2 && !fill && !money || n > throwRange || (d.X != 0 && d.Y != 0 && abs(d.X) != abs(d.Y)) {
+		if n < 2 && !fill && !money && !cure || n > throwRange || (d.X != 0 && d.Y != 0 && abs(d.X) != abs(d.Y)) {
 			continue
 		}
 		step := Point{sign(d.X), sign(d.Y)}
@@ -96,6 +100,8 @@ func (b *Bot) shoot(g *Game) (string, []string) {
 		}
 		b.shots[m]++
 		switch {
+		case cure:
+			return b.use(antidote, commandThrow)
 		case money:
 			return b.use(pile, commandThrow)
 		case arrows == nil:

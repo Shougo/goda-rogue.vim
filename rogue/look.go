@@ -276,6 +276,9 @@ func (g *Game) abilityText(a Ability) string {
 		}
 		return s
 	case AbilityPoison:
+		if v[2] > 0 {
+			return trf("殴りが当たると%d%%で、ちからを%d、ちからの最大値を%d下げる", v[0], v[1], v[2])
+		}
 		return trf("殴りが当たると%d%%で、ちからを%d下げる", v[0], v[1])
 	case AbilityForget:
 		return trf("隣から%d%%で、殴る代わりに物忘れの呪文：識別した道具を%dつ忘れさせる（2つ目からは最初と同じ種類の道具）", v[0], v[1])

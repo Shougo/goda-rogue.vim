@@ -151,8 +151,9 @@
 #              one taken away), the others watch; a seal of サビよけ is
 #              taken away first (with H 2; else it wards the rust off and
 #              stays), one born with it makes it fail
-#   毒:C:N    C% of its blows that hit take N of the strength of the player
-#              away (not under 1); 予防 and 毒よけ ward it off
+#   毒:C:N:M  C% of its blows that hit take N of the strength of the player
+#              away (not under 1), and M of its max strength (optional:
+#              0; Shougo 2026-12-21: 大蛇); 予防 and 毒よけ ward it off
 #   吸収:C:N   C% of its blows that hit drain N HP instead, defense aside,
 #              and heal it as much as it took
 #   レベル:C:N  C% of its attacks next to the player take N levels from it
@@ -213,7 +214,7 @@ nezumi4	鼠	鉄鼠	4	48	12	8	90	通常	-	-	-	-	道具:6	-	-	-
 hebi1	蛇	蛇	1	14	5	3	5	通常	-	-	毒:10:1	-	道具:2	-	-	-
 hebi2	蛇	青大将	2	30	9	6	14	通常	-	-	毒:20:1	-	道具:3	-	-	-
 hebi3	蛇	毒蛇	3	55	14	10	40	通常	-	-	毒:25:1	-	道具:4	-	-	-
-hebi4	蛇	大蛇	4	100	22	16	120	通常	-	-	毒:25:2	-	道具:6	-	-	-
+hebi4	蛇	大蛇	4	100	22	16	120	通常	-	-	毒:25:2:1	-	道具:6	-	-	-
 ookami1	狼	山犬	1	5	2	0	3	移動倍速	-	-	-	-	道具:2	-	-	-
 ookami2	狼	狼	2	14	5	3	10	移動倍速	-	-	-	-	道具:3	-	-	-
 ookami3	狼	大狼	3	22	7	4	30	移動倍速	-	-	-	-	道具:4	-	-	-
