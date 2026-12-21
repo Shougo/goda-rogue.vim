@@ -40,3 +40,18 @@ func TestSuppliesNoBracelets(t *testing.T) {
 		t.Errorf("put on %d times", equips)
 	}
 }
+
+// TestBotNoKnownCursedBracelet: a bracelet known cursed, taken off by a
+// trap of 装備外し, is not put on again (2026-12-21: one of 呪い力 went on
+// and to the trap again, 100 times a run of 果て 50F).
+func TestBotNoKnownCursedBracelet(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	g.Depth = g.Dungeon.Floors / 2
+	b := NewBot(BotCareful, 1)
+	carry(g, "oharai", 0)
+	it := carry(g, "noroiryoku", 0)
+	it.Cursed, it.CurseTold = true, true
+	if a, _ := b.equip(g); a != "" && b.plan[0].item == it {
+		t.Errorf("a cursed bracelet known put on: %s %+v", a, b.plan)
+	}
+}

@@ -148,7 +148,10 @@ func (b *Bot) bracelet(g *Game, worn *Item) (string, []string) {
 	// The best one carried, not of a kind worn (two add nothing).
 	var best *Item
 	for _, it := range g.Inventory {
-		if it.Def.Category != CategoryBracelet || it.Equipped || it.ForSale || worth[it] == worthNone ||
+		// (Not one known cursed: it would stick. One of 呪い力, cursed,
+		// stripped by a trap of 装備外し, went on again and on to the trap
+		// again, 100 times a run, 2026-12-21.)
+		if it.Def.Category != CategoryBracelet || it.Equipped || it.ForSale || worth[it] == worthNone || it.curseKnown() ||
 			slices.ContainsFunc(bs, func(o *Item) bool { return o.Def == it.Def }) {
 			continue
 		}
