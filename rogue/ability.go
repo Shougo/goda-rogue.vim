@@ -439,7 +439,7 @@ func parseAbilities(s string) ([]Ability, error) {
 // ability returns the ability of m named n, if it has it (and is not
 // sealed).
 func (m *Monster) ability(n AbilityName) (Ability, bool) {
-	if m.Sealed {
+	if m.Sealed || m.muted > 0 {
 		return Ability{}, false
 	}
 	for _, a := range m.Def.Abilities {

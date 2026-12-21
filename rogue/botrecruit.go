@@ -3,7 +3,7 @@ package rogue
 // The bots make allies (Shougo 2026-12-21: in 仲間の洞窟 they start with a
 // staff of 仲間): with room for one more, they wave a staff of 仲間 they
 // know at the enemy worth most as an ally on one of their lines. Not one
-// that cannot follow them (不動), keeps away (逃げる) or explodes (爆発).
+// that keeps away (逃げる) or explodes (爆発); one of 不動 moves as an ally.
 // They keep recruitReserve charges known for a danger (the staff answers
 // one, bot_danger.go): waving all at once on the first floors, the
 // careful bot cleared 仲間の洞窟 less (400 runs: 140 against 163 without
@@ -55,7 +55,7 @@ const recruitReserve = 2
 // recruitable says whether the bots make m an ally: an enemy of the
 // floors that can be one and that would be of use.
 func recruitable(m *Monster) bool {
-	if !m.hostile() || m.Keeper || m.Def.Kind != "" || m.still() {
+	if !m.hostile() || m.Keeper || m.Def.Kind != "" {
 		return false
 	}
 	for _, n := range []AbilityName{AbilityFlee, AbilityExplode} {

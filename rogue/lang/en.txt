@@ -1059,3 +1059,8 @@ HP %d/%d  与 %s（%d発）  受 %s（%d発）	HP %d/%d  deal %s (%d blows)  tak
 復活の力で起き上がった！	You got up again by the power of revival!
 %sは倒れたが、復活の力で起き上がった！	%s fell, but got up again by the power of revival!
 復活	Revival
+%sは%sに主を忘れさせた！	%s made %s forget you!
+%sは%sの特技を荒らした！	%s ruined the abilities of %s!
+%sは%sを錆びさせた！	%s rusted %s!
+%sは%sを仕掛けた。	%s set %s.
+%sの炎が%sを焼いた！	The flames of %s burned %s!

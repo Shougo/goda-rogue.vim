@@ -194,3 +194,145 @@ func TestAllySeenNoTrap(t *testing.T) {
 		t.Error("the ally of 罠 left a trap")
 	}
 }
+
+// TestAllyTraps: an ally of 罠 sets a seen trap toward an enemy once a
+// floor, which the player does not set off; with it along, an enemy sets
+// off a trap found.
+func TestAllyTraps(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	a := place(g, kind("karakuri1"), Point{r.X + 2, r.Y + 1})
+	a.Ally = true
+	e := place(g, kind("nezumi1"), Point{r.X + 6, r.Y + 1})
+	e.Dozing = false
+	if !g.allySetTrap(a) || len(g.Traps) != 1 {
+		t.Fatalf("no trap set: %d", len(g.Traps))
+	}
+	tr := g.Traps[0]
+	if !tr.Found || !tr.ForEnemies || chebyshev(tr.Pos, a.Pos) != 1 || chebyshev(tr.Pos, e.Pos) >= chebyshev(a.Pos, e.Pos) {
+		t.Errorf("trap %+v at %v, ally at %v, enemy at %v", *tr, tr.Pos, a.Pos, e.Pos)
+	}
+	if g.allySetTrap(a) {
+		t.Error("a second trap on the floor")
+	}
+	if g.spring(tr, false) {
+		t.Error("the player set off the ally's trap")
+	}
+	found := &Trap{Def: tr.Def, Found: true}
+	if !g.enemySetsOff(found) {
+		t.Error("with an ally of 罠, an enemy does not set off a trap found")
+	}
+	a.Ally = false
+	if g.enemySetsOff(found) || g.enemySetsOff(&Trap{Def: tr.Def}) {
+		t.Error("without one, an enemy sets off traps")
+	}
+}
+
+// TestAllyStillMoves: a monster of 不動 made an ally follows the player.
+func TestAllyStillMoves(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	a := place(g, kind("houdai1"), Point{r.X + 5, r.Y + 1})
+	if !a.still() {
+		t.Fatal("the enemy of 不動 moves")
+	}
+	a.Ally = true
+	from := a.Pos
+	g.act(a)
+	if a.Pos == from {
+		t.Error("the ally of 不動 did not move toward the player")
+	}
+}
+
+// TestAllyUnseenPoses: an ally of 透明 is not struck until it attacks.
+func TestAllyUnseenPoses(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	a := place(g, kind("kage1"), Point{r.X + 3, r.Y + 1})
+	g.recruitMonster(a)
+	e := place(g, kind("nezumi1"), Point{r.X + 4, r.Y + 1})
+	e.HP, e.MaxHP = 9999, 9999
+	if !a.posing || g.attackAlly(e) {
+		t.Errorf("posing %v: the enemy struck the new ally of 透明", a.posing)
+	}
+}
+
+// TestAllyMoreTraits: 物忘れ makes the enemy lose the player, 荒らし
+// takes its abilities a while, サビ lowers its defense (more a metal
+// one's), 群れ hits harder by the allies next to the enemy, 燃える burns
+// back the enemy that strikes it.
+func TestAllyMoreTraits(t *testing.T) {
+	g, _, a, e := traitsGame(t, "wasure1")
+	a.Attack = 1
+	for range 300 {
+		if e.lost > 0 {
+			break
+		}
+		g.hitMonster(a, e)
+	}
+	if e.lost == 0 || !g.unseenBy(e) {
+		t.Errorf("物忘れ: lost %d", e.lost)
+	}
+
+	g, _, a, e = traitsGame(t, "karasu1")
+	a.Attack = 1
+	e.Def = kind("hebi1")
+	for range 300 {
+		if e.muted > 0 {
+			break
+		}
+		g.hitMonster(a, e)
+	}
+	if _, ok := e.ability(AbilityPoison); ok || e.muted == 0 {
+		t.Errorf("荒らし: muted %d, poison kept %v", e.muted, ok)
+	}
+	for range ruinTurns {
+		g.act(e)
+	}
+	if _, ok := e.ability(AbilityPoison); !ok {
+		t.Error("荒らし: the abilities did not come back")
+	}
+
+	for _, c := range []struct {
+		foe  string
+		want int
+	}{{"nezumi1", 40}, {"sabimushi1", 30}} {
+		g, _, a, e = traitsGame(t, "sabimushi1")
+		e.Def = kind(c.foe)
+		a.Attack = 1
+		for range 300 {
+			g.hitMonster(a, e)
+		}
+		if !e.rusted || e.Defense != c.want {
+			t.Errorf("サビ on %s: defense %d, want %d", c.foe, e.Defense, c.want)
+		}
+	}
+
+	g, r, a, e := traitsGame(t, "ari1")
+	if g.packRate(a, e) != 100 {
+		t.Errorf("群れ alone: %d", g.packRate(a, e))
+	}
+	o := place(g, kind("nezumi1"), Point{r.X + 4, r.Y + 1})
+	o.Ally = true
+	if got := g.packRate(a, e); got != 100+packShare {
+		t.Errorf("群れ with another ally next to the enemy: %d", got)
+	}
+
+	g, _, a, e = traitsGame(t, "honoo1")
+	e.Attack = 20
+	hp := e.HP
+	g.hitMonster(e, a)
+	if e.HP >= hp {
+		t.Error("燃える: the enemy that struck the ally did not burn")
+	}
+}
+
+// TestRecruitSealedMirror: a mirror sealed takes the staff of 仲間.
+func TestRecruitSealedMirror(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Facing = "right"
+	m := place(g, kind("kagami1"), Point{r.X + 2, r.Y})
+	m.Dozing = true
+	m.Sealed = true
+	wave(t, g, "nakama")
+	if !m.Ally {
+		t.Errorf("the sealed mirror is no ally: %q", g.Message)
+	}
+}

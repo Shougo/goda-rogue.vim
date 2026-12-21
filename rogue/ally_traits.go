@@ -1,10 +1,33 @@
 package rogue
 
+import "slices"
+
 // The abilities of the monsters that did nothing on an ally, given a use
 // as one (Shougo 2026-12-21: allies of 盗み, ふらふら, 擬態, 分裂, 腐らせる,
 // 飢え, 装備外し and 呪い were half of the time with an ally in 仲間の洞窟,
 // and did nothing for the player). The chances are those of the
 // abilities on the player (the first number of monsters.txt 能力).
+
+// forgetTurns and ruinTurns are how long an enemy struck by an ally of
+// 物忘れ loses the player (wandering, fighting the allies it sees: the
+// player unseen to it, unseenBy) and one struck by an ally of 荒らし has
+// its abilities off (Shougo 2026-12-21: a while).
+const (
+	forgetTurns = 10
+	ruinTurns   = 10
+)
+
+// rustShare is how much (%) of its defense an enemy rusted by an ally of
+// サビ loses, once; twice as much a metal one (金属).
+const rustShare = 20
+
+// packShare is how much (%) more an ally of 群れ hits for each other ally
+// next to the enemy it strikes.
+const packShare = 25
+
+// burnShare is the share (%) of the damage of a blow an ally of 燃える
+// takes that burns the enemy that dealt it (1 at least).
+const burnShare = 50
 
 // stealsPerFloor is how many times a floor an ally of 盗み makes an enemy
 // drop what it has (Shougo 2026-12-21: limited a floor).
@@ -40,6 +63,23 @@ func (g *Game) allyBlowTraits(m, f *Monster) {
 	}
 	if a, ok := m.ability(AbilityStrip); ok && !f.stripped && g.rng.IntN(100) < a.Values[0] {
 		g.allyStrip(m, f)
+	}
+	if a, ok := m.ability(AbilityForget); ok && f.lost == 0 && g.rng.IntN(100) < a.Values[0] {
+		f.lost = forgetTurns
+		g.allySay(m, f, "%sは%sに主を忘れさせた！", m.Name, f.Name)
+	}
+	if a, ok := m.ability(AbilityRuin); ok && f.muted == 0 && g.rng.IntN(100) < a.Values[0] {
+		f.muted = ruinTurns
+		g.allySay(m, f, "%sは%sの特技を荒らした！", m.Name, f.Name)
+	}
+	if a, ok := m.ability(AbilityRust); ok && !f.rusted && g.rng.IntN(100) < a.Values[0] {
+		f.rusted = true
+		share := rustShare
+		if slices.Contains(f.Def.Attrs, AttrMetal) {
+			share *= 2
+		}
+		f.Defense = f.Defense * (100 - share) / 100
+		g.allySay(m, f, "%sは%sを錆びさせた！", m.Name, f.Name)
 	}
 	if a, ok := m.ability(AbilityCurse); ok && !f.hexed && f.HP >= 2 && g.rng.IntN(100) < a.Values[0] {
 		f.hexed = true
@@ -164,12 +204,13 @@ func (g *Game) allyIntoWall(m *Monster) bool {
 	return false
 }
 
-// poses makes the ally m of 擬態 one the enemies do not find out, as it
-// comes along to a floor or becomes an ally, until it attacks (actAlly;
-// Shougo 2026-12-21).
+// poses makes the ally m of 擬態 or 透明 one the enemies do not find out,
+// as it comes along to a floor or becomes an ally, until it attacks
+// (actAlly; Shougo 2026-12-21).
 func (m *Monster) poses() {
-	_, ok := m.ability(AbilityMimic)
-	m.posing = ok
+	_, mimic := m.ability(AbilityMimic)
+	_, unseen := m.ability(AbilityInvisible)
+	m.posing = mimic || unseen
 }
 
 // allyStep is the ally m stepping toward to: through rock for one of
@@ -193,4 +234,90 @@ func (g *Game) inRock(m *Monster) bool {
 func (m *Monster) goesThroughRock() bool {
 	_, ok := m.ability(AbilityWalls)
 	return ok || m.wallAlly()
+}
+
+// enemySetsOff says whether an enemy walking onto the trap t sets it off:
+// with a bracelet of 罠使い worn, one an ally of 罠 set, or one found with
+// an ally of 罠 along (Shougo 2026-12-21).
+func (g *Game) enemySetsOff(t *Trap) bool {
+	return g.wears(EffectTrapper) || t.ForEnemies || t.Found && slices.ContainsFunc(g.allies(), func(a *Monster) bool {
+		_, ok := a.ability(AbilityTrap)
+		return ok
+	})
+}
+
+// allySetTrap is the ally m of 罠 setting a trap of the floor, seen, that
+// only the enemies set off (ForEnemies), once a floor (trapsPerFloor), on
+// a tile next to it toward the nearest awake enemy it sees. It says
+// whether it did.
+func (g *Game) allySetTrap(m *Monster) bool {
+	if _, ok := m.ability(AbilityTrap); !ok || m.trapsSet.on(g.Depth) >= trapsPerFloor {
+		return false
+	}
+	var foes []*Monster
+	for _, f := range g.allyFoes(m) {
+		if g.sees(m.Pos, f.Pos) {
+			foes = append(foes, f)
+		}
+	}
+	if len(foes) == 0 {
+		return false
+	}
+	d := g.Dungeon
+	if !slices.ContainsFunc(d.TrapRows, func(r FloorRow) bool { return r.First <= g.Depth && g.Depth <= r.Last && r.Weight > 0 }) {
+		return false
+	}
+	def := d.Trap(pick(g.rng, d.TrapRows, g.Depth))
+	if def == nil {
+		return false
+	}
+	near := foes[0]
+	best, found := Point{}, false
+	for _, dir := range around {
+		p := m.Pos.Add(dir)
+		if !g.Level.At(p).Walkable() || g.occupied(p) || p == g.Player || g.TrapAt(p) != nil ||
+			!g.trapSpot(p, def) || g.inShop(p) || g.stairsAt(p) {
+			continue
+		}
+		if !found || chebyshev(p, near.Pos) < chebyshev(best, near.Pos) {
+			best, found = p, true
+		}
+	}
+	if !found {
+		return false
+	}
+	m.trapsSet.add(g.Depth)
+	g.Traps = append(g.Traps, &Trap{Def: def, Pos: best, Found: true, ForEnemies: true})
+	g.allySay(m, m, "%sは%sを仕掛けた。", m.Name, def.Name)
+	return true
+}
+
+// trapsPerFloor is how many traps a floor an ally of 罠 sets (Shougo
+// 2026-12-21: once).
+const trapsPerFloor = 1
+
+// packRate is the rate (%) of the blow of a at f: for an ally of 群れ,
+// packShare more for each other ally next to f (Shougo 2026-12-21).
+func (g *Game) packRate(a, f *Monster) int {
+	if _, ok := a.ability(AbilityPack); !ok || !a.Ally {
+		return 100
+	}
+	rate := 100
+	for _, d := range around {
+		if o := g.MonsterAt(f.Pos.Add(d)); o != nil && o != a && o.Ally {
+			rate += packShare
+		}
+	}
+	return rate
+}
+
+// allyBurn is the ally m of 燃える, struck by the enemy f for n, burning
+// it back for burnShare of n (Shougo 2026-12-21).
+func (g *Game) allyBurn(m, f *Monster, n int) {
+	if _, ok := m.ability(AbilityBurn); !ok || !slices.Contains(g.Monsters, f) {
+		return
+	}
+	back := max(n*burnShare/100, 1)
+	g.allySay(m, f, "%sの炎が%sを焼いた！", m.Name, f.Name)
+	g.allyHurt(m, f, back)
 }

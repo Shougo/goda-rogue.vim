@@ -8,7 +8,8 @@ import (
 // blow or a charge may still move it.
 func (m *Monster) still() bool {
 	_, ok := m.ability(AbilityStill)
-	return ok
+	// (An ally moves: Shougo 2026-12-21.)
+	return ok && !m.Ally
 }
 
 // holdBy is m, after a blow that hit the player, holding it by its

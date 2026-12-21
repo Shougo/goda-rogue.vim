@@ -64,6 +64,9 @@ type Trap struct {
 	Def   *TrapDef
 	Pos   Point
 	Found bool
+	// ForEnemies says that an ally of 罠 set it: only the enemies set it
+	// off (allySetTrap).
+	ForEnemies bool
 }
 
 const (
@@ -193,6 +196,11 @@ func (g *Game) stepOn(t *Trap) bool { return g.spring(t, false) }
 // off by itself with the rule 見つけた罠 安全, but stepping on it on
 // purpose (force) does. It says whether the trap went off.
 func (g *Game) spring(t *Trap, force bool) bool {
+	if t.ForEnemies {
+		// An ally's: not for the player.
+		g.sayf("%sがある。", t.Def.Name)
+		return false
+	}
 	if !force && g.floats() {
 		// Floating over it: nothing.
 		g.use(EffectFloat)

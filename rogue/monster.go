@@ -107,6 +107,9 @@ type Monster struct {
 	// unhurts, levelUps and unseens count the bolts of 無敵, レベル+1 and
 	// 透明 an ally waved at a friend on a floor (allyHelp).
 	unhurts, levelUps, unseens floorCount
+	// trapsSet counts the traps an ally of 罠 set on a floor
+	// (allySetTrap).
+	trapsSet floorCount
 	// steals counts what an ally of 盗み made enemies drop on a floor
 	// (allySteal).
 	steals floorCount
@@ -120,6 +123,11 @@ type Monster struct {
 	// each: made it drop what it had (allySteal), stripped it (allyStrip),
 	// halved its HP by a curse (allyHex).
 	robbed, stripped, hexed bool
+	// rusted says that an ally of サビ rusted it (allyBlowTraits); lost
+	// and muted are the turns left it lost the player (物忘れ) and has its
+	// abilities off (荒らし).
+	rusted      bool
+	lost, muted int
 	// regen counts the turns toward the next HP of an ally (alliesRegen).
 	regen int
 	// breathWait is the actions it waits before it breathes again
@@ -242,7 +250,7 @@ func (g *Game) monstersAct() {
 			}
 			from := m.Pos
 			attacked := g.act(m)
-			if t := g.TrapAt(m.Pos); t != nil && m.Pos != from && g.wears(EffectTrapper) && slices.Contains(g.Monsters, m) {
+			if t := g.TrapAt(m.Pos); t != nil && m.Pos != from && g.enemySetsOff(t) && slices.Contains(g.Monsters, m) {
 				g.monsterWalksOn(m, t)
 			}
 			if attacked && m.Speed == SpeedMoveDouble {
@@ -255,6 +263,8 @@ func (g *Game) monstersAct() {
 // act is one action of m: attack a foe next to it, or step toward where it
 // is heading. It says whether m attacked.
 func (g *Game) act(m *Monster) bool {
+	// (The turns an ally of 物忘れ or 荒らし left it: allyBlowTraits.)
+	m.lost, m.muted = max(m.lost-1, 0), max(m.muted-1, 0)
 	if acted, hit := g.actState(m); acted {
 		return hit
 	}
@@ -463,7 +473,7 @@ func (g *Game) allyActs(m *Monster) bool {
 	if g.allyReach(m) {
 		return true
 	}
-	if g.allyHelp(m) {
+	if g.allyHelp(m) || g.allySetTrap(m) {
 		return false
 	}
 	switch m.order() {
@@ -839,6 +849,7 @@ func (g *Game) hitMonster(a, m *Monster) {
 		// harder too.)
 		base = base * rageRate / 100
 	}
+	base = base * g.packRate(a, m) / 100
 	n, _ := g.critical(a, base, shown)
 	n = g.harm(m, n)
 	m.HP -= n
@@ -855,6 +866,9 @@ func (g *Game) hitMonster(a, m *Monster) {
 		} else if m.Ally {
 			g.allySplit(m)
 		}
+	}
+	if m.Ally && !a.Ally && n > 0 {
+		g.allyBurn(m, a, n)
 	}
 	if m.HP <= 0 {
 		g.kill(m, a, false, shown)

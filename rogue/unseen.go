@@ -8,9 +8,10 @@ package rogue
 // does not talk with it (talkTo), so the allies never make it unseen in a
 // shop.
 
-// unseenBy says whether the player is unseen to the monster m now.
+// unseenBy says whether the player is unseen to the monster m now: unseen,
+// or lost by m (an ally of 物忘れ struck it: lost).
 func (g *Game) unseenBy(m *Monster) bool {
-	if g.Unseen == 0 || m.Ally {
+	if g.Unseen == 0 && m.lost == 0 || m.Ally {
 		return false
 	}
 	_, sense := m.ability(AbilitySense)
