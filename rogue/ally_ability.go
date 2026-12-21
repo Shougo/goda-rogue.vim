@@ -101,13 +101,42 @@ func (g *Game) allyReach(m *Monster) bool {
 
 // helpBolts are the bolts that help the one they take: an ally waves
 // them now and then at a friend instead of an enemy (Shougo 2026-12-21).
-// (Not レベル+1, which would rank an ally up, nor 透明, which helps no
-// friend.)
-var helpBolts = []MagicEffect{MagicHaste, MagicHeal, MagicUnhurt, MagicRage}
+// レベル+1 gives a friend EXP (levelUpShare), not a rank. 透明 is waved
+// at an ally only (on the player it does nothing yet), and never in a
+// shop (an unseen one could not talk with the shopkeeper).
+var helpBolts = []MagicEffect{MagicHaste, MagicHeal, MagicUnhurt, MagicRage, MagicLevelUp, MagicInvisible}
 
-// unhurtsPerFloor is how many times a floor an ally makes a friend unhurt
-// (Shougo 2026-12-21: in a fight, a few times a floor).
-const unhurtsPerFloor = 1
+// unhurtsPerFloor and levelUpsPerFloor are how many times a floor an ally
+// waves 無敵 and レベル+1 at a friend (Shougo 2026-12-21: limited a
+// floor).
+const (
+	unhurtsPerFloor  = 1
+	levelUpsPerFloor = 1
+)
+
+// levelUpShare is the share (%) of the EXP from its level to the next a
+// friend gains from a bolt of レベル+1 of an ally (Shougo 2026-12-21: a
+// third).
+const levelUpShare = 33
+
+// floorCount counts something done on a floor.
+type floorCount struct{ floor, n int }
+
+// on returns the count on the floor depth (0 on another).
+func (c floorCount) on(depth int) int {
+	if c.floor != depth {
+		return 0
+	}
+	return c.n
+}
+
+// add counts one more on the floor depth.
+func (c *floorCount) add(depth int) {
+	if c.floor != depth {
+		c.floor, c.n = depth, 0
+	}
+	c.n++
+}
 
 // helpShare is how rarely, of the chance of its staff, an ally waves a bolt
 // that helps at a friend: one in so many (now and then).
@@ -116,8 +145,9 @@ const helpShare = 5
 // allyHelp is the ally m waving a bolt of its staff (AbilityMagic) that
 // helps (helpBolts) at the player or another ally in its room, on its
 // line with no one in between, now and then (helpShare): healing one
-// hurt, or making one faster, unhurt (unhurtsPerFloor) or enraged while
-// an awake enemy is in the room. It says whether it did.
+// hurt, giving one EXP (levelUpShare, levelUpsPerFloor), or making one
+// faster, unhurt (unhurtsPerFloor), enraged or unseen (not in a shop)
+// while an awake enemy is in the room. It says whether it did.
 func (g *Game) allyHelp(m *Monster) bool {
 	a, ok := m.ability(AbilityMagic)
 	if !ok {
@@ -150,7 +180,9 @@ func (g *Game) allyHelp(m *Monster) bool {
 		}
 		var es []MagicEffect
 		for _, e := range a.Effects {
-			if e == MagicUnhurt && m.unhurtOn == g.Depth && m.unhurts >= unhurtsPerFloor {
+			if e == MagicUnhurt && m.unhurts.on(g.Depth) >= unhurtsPerFloor ||
+				e == MagicLevelUp && m.levelUps.on(g.Depth) >= levelUpsPerFloor ||
+				e == MagicInvisible && g.inShop(m.Pos) {
 				continue
 			}
 			if slices.Contains(helpBolts, e) && g.helps(fr.f, e, fight) {
@@ -164,13 +196,15 @@ func (g *Game) allyHelp(m *Monster) bool {
 			return false
 		}
 		e := es[g.rng.IntN(len(es))]
-		if e == MagicUnhurt {
-			if m.unhurtOn != g.Depth {
-				m.unhurtOn, m.unhurts = g.Depth, 0
-			}
-			m.unhurts++
-		}
 		g.sayf("%sは杖を振った！", m.Name)
+		switch {
+		case e == MagicUnhurt:
+			m.unhurts.add(g.Depth)
+		case e == MagicLevelUp:
+			m.levelUps.add(g.Depth)
+			g.levelUpBolt(fr.f)
+			return true
+		}
 		if fr.f == nil {
 			g.magicOnPlayer(e, d, m)
 		} else {
@@ -185,11 +219,17 @@ func (g *Game) allyHelp(m *Monster) bool {
 // now: healing one hurt; the others in a fight (an awake enemy in the
 // room), on one not so already.
 func (g *Game) helps(f *Monster, e MagicEffect, fight bool) bool {
-	if e == MagicHeal {
+	switch e {
+	case MagicHeal:
 		if f == nil {
 			return g.HP < g.MaxHP
 		}
 		return f.HP < f.MaxHP
+	case MagicLevelUp:
+		if f == nil {
+			return g.prayerEXP(levelUpShare) > 0
+		}
+		return f.Level-1 < len(g.Dungeon.Growth[f.Def.Growth])
 	}
 	if !fight {
 		return false
@@ -208,6 +248,8 @@ func (g *Game) helps(f *Monster, e MagicEffect, fight bool) bool {
 		return s.Unhurt == 0
 	case MagicRage:
 		return s.Rage == 0
+	case MagicInvisible:
+		return f != nil && !s.Invisible && !g.inShop(f.Pos)
 	}
 	return false
 }
@@ -770,4 +812,26 @@ func (g *Game) allySay(m, f *Monster, format string, args ...any) {
 	if g.sees(g.Player, m.Pos) || g.sees(g.Player, f.Pos) {
 		g.sayf(format, args...)
 	}
+}
+
+// levelUpBolt is a bolt of レベル+1 of an ally taking f (nil: the player):
+// it gains levelUpShare % of the EXP from its level to the next.
+func (g *Game) levelUpBolt(f *Monster) {
+	if f == nil {
+		exp := g.prayerEXP(levelUpShare)
+		g.EXP += exp
+		g.sayf("主は経験値を%d得た。", exp)
+		g.levelUps()
+		return
+	}
+	growth := g.Dungeon.Growth[f.Def.Growth]
+	from := 0
+	if f.Level >= 2 {
+		from = growth[f.Level-2].EXP
+	}
+	exp := max((growth[f.Level-1].EXP-from)*levelUpShare/100, 1)
+	if g.sees(g.Player, f.Pos) {
+		g.sayf("%sは経験値を%d得た。", f.Name, exp)
+	}
+	g.allyGains(f, exp)
 }

@@ -242,9 +242,11 @@ pulls), next to one instead of a blow (warps, states, levels), or with its
 blows (poison lowers the enemy's attack); one that heals heals the player
 or another ally.  It does not use what does nothing to an enemy (stealing,
 curses, rust, ...), nor a bolt that would help it: those (倍速, 回復, 無敵,
-怒り) it waves now and then at the player or another ally in its room
-instead, healing one hurt, the others only with an awake enemy in the room,
-and 無敵 once a floor.  At the end of a run, the
+怒り, レベル+1, 透明) it waves now and then at the player or another ally in
+its room instead: 回復 on one hurt; レベル+1 gives a third of the EXP to the
+next level, once a floor; the others only with an awake enemy in the room,
+無敵 once a floor, 透明 on an ally only and not in a shop.  An enemy does
+not attack an ally made unseen.  At the end of a run, the
 result screen shows how it ended, the floor, the level, the enemies defeated,
 the turns, the play time and the seed, and under it the floor as it was at the
 end, with the last messages, to see what happened.

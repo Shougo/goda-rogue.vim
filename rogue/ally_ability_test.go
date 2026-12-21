@@ -240,3 +240,89 @@ func TestAllyUnhurtPerFloor(t *testing.T) {
 		t.Errorf("unhurt %d times on a floor, want %d", times, unhurtsPerFloor)
 	}
 }
+
+// TestAllyLevelUpBolt: an ally waves レベル+1 at a friend in its room, who
+// gains a third of the EXP to its next level, once a floor.
+func TestAllyLevelUpBolt(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	a := place(g, abilityKind(t, "魔法:10:100:レベル+1"), Point{r.X + 3, r.Y})
+	a.Ally, a.Order = true, OrderWait
+	want := g.prayerEXP(levelUpShare)
+	for range 300 {
+		g.act(a)
+	}
+	if g.EXP != want {
+		t.Errorf("player EXP %d, want %d (once)", g.EXP, want)
+	}
+	g.Depth++
+	for range 300 {
+		g.act(a)
+	}
+	if g.EXP <= want {
+		t.Errorf("no レベル+1 on the next floor: EXP %d", g.EXP)
+	}
+
+	// Another ally, the player off its lines.
+	g, r = roomGame(t, 8, 4)
+	a = place(g, abilityKind(t, "魔法:10:100:レベル+1"), Point{r.X + 3, r.Y + 2})
+	a.Ally, a.Order = true, OrderWait
+	other := place(g, kind("nezumi1"), Point{r.X + 6, r.Y + 2})
+	other.Ally, other.Order = true, OrderWait
+	for range 300 {
+		g.act(a)
+	}
+	growth := g.Dungeon.Growth[other.Def.Growth]
+	if w := growth[0].EXP * levelUpShare / 100; other.Gained != max(w, 1) || g.EXP != 0 {
+		t.Errorf("ally gained %d (want %d), player %d", other.Gained, max(w, 1), g.EXP)
+	}
+}
+
+// TestAllyInvisibleBolt: an ally waves 透明 at another ally in a fight,
+// not in a shop.
+func TestAllyInvisibleBolt(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	a := place(g, abilityKind(t, "魔法:10:100:透明"), Point{r.X + 3, r.Y + 2})
+	a.Ally, a.Order = true, OrderWait
+	other := place(g, kind("nezumi1"), Point{r.X + 6, r.Y + 2})
+	other.Ally, other.Order = true, OrderWait
+	for range 100 {
+		g.act(a)
+	}
+	if other.Invisible {
+		t.Error("made unseen out of a fight")
+	}
+	e := place(g, kind("nezumi1"), Point{r.X + 7, r.Y + 3})
+	e.HP, e.MaxHP = 9999, 9999
+	g.Shop = &Shop{Area: Room{X: other.Pos.X, Y: other.Pos.Y, W: 1, H: 1}}
+	for range 100 {
+		g.act(a)
+	}
+	if other.Invisible {
+		t.Error("made unseen in a shop")
+	}
+	g.Shop = nil
+	for range 100 {
+		g.act(a)
+	}
+	if !other.Invisible || e.Invisible {
+		t.Errorf("in a fight: ally unseen %v, enemy unseen %v", other.Invisible, e.Invisible)
+	}
+}
+
+// TestEnemySparesUnseenAlly: an enemy does not attack an ally made unseen
+// (透明) next to it.
+func TestEnemySparesUnseenAlly(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	a := place(g, kind("nezumi1"), Point{r.X + 5, r.Y + 2})
+	a.Ally, a.Order, a.Invisible = true, OrderWait, true
+	a.HP, a.MaxHP = 9999, 9999
+	e := place(g, kind("nezumi1"), Point{r.X + 6, r.Y + 2})
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.MonsterHitRate = 100 })
+	if g.attackNext(e) || a.HP != 9999 {
+		t.Errorf("the enemy attacked the unseen ally: HP %d", a.HP)
+	}
+	a.Invisible = false
+	if !g.attackNext(e) {
+		t.Error("the enemy did not attack the ally it sees")
+	}
+}

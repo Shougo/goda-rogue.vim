@@ -104,9 +104,9 @@ type Monster struct {
 	// prayedOn is the floor an ally prayed for the player on, and prayers
 	// how many times there (AbilityCheer).
 	prayedOn, prayers int
-	// unhurtOn is the floor an ally made a friend unhurt on (a bolt of
-	// 無敵, allyHelp), and unhurts how many times there.
-	unhurtOn, unhurts int
+	// unhurts and levelUps count the bolts of 無敵 and レベル+1 an ally
+	// waved at a friend on a floor (allyHelp).
+	unhurts, levelUps floorCount
 	// regen counts the turns toward the next HP of an ally (alliesRegen).
 	regen int
 	// breathWait is the actions it waits before it breathes again
@@ -315,8 +315,8 @@ func (g *Game) actPlan(m *Monster) (acted, hit bool) {
 }
 
 // attackNext attacks the player next to m first (or does what m does
-// instead of a blow), then an ally next to it. It says whether m
-// attacked.
+// instead of a blow), then an ally next to it that it sees (not one
+// made unseen). It says whether m attacked.
 func (g *Game) attackNext(m *Monster) bool {
 	for _, d := range around {
 		if m.Pos.Add(d) == g.Player && m.strikes(g, d) {
@@ -330,7 +330,8 @@ func (g *Game) attackNext(m *Monster) bool {
 		}
 	}
 	for _, d := range around {
-		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.Ally && m.strikes(g, d) {
+		// (An unseen ally (透明) it does not find: Shougo 2026-12-21.)
+		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.Ally && !f.Invisible && m.strikes(g, d) {
 			g.hitMonster(m, f)
 			return true
 		}
@@ -859,17 +860,22 @@ func (g *Game) defeated(m *Monster) {
 		if !a.Ally {
 			continue
 		}
-		a.Gained += m.EXP
-		growth := g.Dungeon.Growth[a.Def.Growth]
-		for a.Level-1 < len(growth) && a.Gained >= growth[a.Level-1].EXP {
-			gr := growth[a.Level-1]
-			a.Level++
-			a.MaxHP += gr.HP
-			a.HP += gr.HP
-			a.Attack += gr.Attack
-			a.Defense += gr.Defense
-			g.sayf("%sはレベル%dに上がった。", a.Name, a.Level)
-		}
+		g.allyGains(a, m.EXP)
+	}
+}
+
+// allyGains gives the ally a exp EXP, and the levels they bring.
+func (g *Game) allyGains(a *Monster, exp int) {
+	a.Gained += exp
+	growth := g.Dungeon.Growth[a.Def.Growth]
+	for a.Level-1 < len(growth) && a.Gained >= growth[a.Level-1].EXP {
+		gr := growth[a.Level-1]
+		a.Level++
+		a.MaxHP += gr.HP
+		a.HP += gr.HP
+		a.Attack += gr.Attack
+		a.Defense += gr.Defense
+		g.sayf("%sはレベル%dに上がった。", a.Name, a.Level)
 	}
 }
 
