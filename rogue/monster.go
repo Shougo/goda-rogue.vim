@@ -872,7 +872,9 @@ func (g *Game) kill(m, by *Monster, byPlayer, shown bool) {
 		return
 	}
 	g.remove(m)
-	if _, ok := m.ability(AbilityTrap); ok {
+	// (Not an ally: its trap would be the player's to step on,
+	// 2026-12-21.)
+	if _, ok := m.ability(AbilityTrap); ok && !m.Ally {
 		g.setTrap(m)
 	}
 	if byPlayer {

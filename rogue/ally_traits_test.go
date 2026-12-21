@@ -169,3 +169,28 @@ func TestAllyBlowTraits(t *testing.T) {
 		}
 	}
 }
+
+// TestAllySeenNoTrap: an ally of 透明 is seen by the player; one of 罠
+// leaves no trap where it falls.
+func TestAllySeenNoTrap(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	a := place(g, kind("kage1"), Point{r.X + 3, r.Y + 1})
+	if !g.hidden(a) {
+		t.Fatal("the enemy of 透明 is seen")
+	}
+	a.Ally = true
+	if g.hidden(a) {
+		t.Error("the ally of 透明 is hidden from the player")
+	}
+	e := place(g, kind("karakuri1"), Point{r.X + 5, r.Y + 1})
+	g.kill(e, nil, false, false)
+	if g.TrapAt(e.Pos) == nil {
+		t.Fatal("the enemy of 罠 left no trap")
+	}
+	k := place(g, kind("karakuri1"), Point{r.X + 4, r.Y + 1})
+	k.Ally = true
+	g.kill(k, nil, false, false)
+	if g.TrapAt(k.Pos) != nil {
+		t.Error("the ally of 罠 left a trap")
+	}
+}

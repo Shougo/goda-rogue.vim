@@ -1,10 +1,11 @@
 package rogue
 
 // hidden says whether m is invisible to the player (AbilityInvisible):
-// unless eye drops cleared its eyes on the floor.
+// unless eye drops cleared its eyes on the floor; never an ally
+// (2026-12-21: one of 影 made an ally was not to be seen at all).
 func (g *Game) hidden(m *Monster) bool {
 	_, ok := m.ability(AbilityInvisible)
-	return (ok || m.Invisible) && !g.Clear
+	return (ok || m.Invisible) && !g.Clear && !m.Ally
 }
 
 // seenName is the name of m as the player sees it: "何者か" if hidden.

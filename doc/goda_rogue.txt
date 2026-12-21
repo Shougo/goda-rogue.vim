@@ -242,28 +242,29 @@ abilities on the awake enemies as an enemy uses them on the player: from afar
 along a line with no one in between (arrows, staffs, breaths, charges,
 pulls), next to one instead of a blow (warps, states, levels), or with its
 blows (poison lowers the enemy's attack); one that heals heals the player
-or another ally.  What works on the player's things works so on an enemy
-an ally strikes, by its chance: 盗み makes it drop money or an item (once a
-floor; it drops nothing more), 腐らせる lowers its attack or defense (or
-seals it, from rank 3), 飢え slows it, 装備外し lowers its attack or
-defense once (more at a higher rank), 呪い halves its HP once.  An ally of
-ふらふら goes through rock and steps into it next to an enemy, to strike
-from there: only those that go through rock strike it in rock.  One of
-擬態 is not attacked on a floor until it attacks.  One of 分裂 struck by
-an enemy may split (with room for an ally): the new one splits no more,
-takes no orders, goes where it likes, and ranks up no enemy that defeats
-it.  An ally does not use a bolt that would help an enemy: those (倍速, 回復,
-無敵, 怒り, レベル+1, 透明) it waves now and then at the player or another
-ally in its room instead: 回復 on one hurt; レベル+1 gives a third of the EXP
-to the next level, once a floor; the others only with an awake enemy in the
-room, 無敵 and 透明 once a floor, 透明 not in a shop.  An enemy does not
-attack an ally made unseen.  レベル+1 (しあわせ草 thrown) raises an ally's
-level, not its rank.  The player made unseen (20 turns) is not found by the
-enemies but those that sense it (察知): they do not attack it nor aim at it,
-fight the allies they see, and wander; a shopkeeper does not talk with it.  At
-the end of a run, the result screen shows how it ended, the floor, the level,
-the enemies defeated, the turns, the play time and the seed, and under it the
-floor as it was at the end, with the last messages, to see what happened.
+or another ally.  What works on the player's things works so on an enemy an
+ally strikes, by its chance: 盗み makes it drop money or an item (once a
+floor; it drops nothing more), 腐らせる lowers its attack or defense (or seals
+it, from rank 3), 飢え slows it, 装備外し lowers its attack or defense once
+(more at a higher rank), 呪い halves its HP once.  An ally of ふらふら goes
+through rock and steps into it next to an enemy, to strike from there: only
+those that go through rock strike it in rock.  One of 擬態 is not attacked on
+a floor until it attacks.  One of 分裂 struck by an enemy may split (with room
+for an ally): the new one splits no more, takes no orders, goes where it
+likes, and ranks up no enemy that defeats it.  The player sees an ally of
+透明; one of 罠 leaves no trap.  An ally does not use a bolt that would help
+an enemy: those (倍速, 回復, 無敵, 怒り, レベル+1, 透明) it waves now and then
+at the player or another ally in its room instead: 回復 on one hurt; レベル+1
+gives a third of the EXP to the next level, once a floor; the others only with
+an awake enemy in the room, 無敵 and 透明 once a floor, 透明 not in a
+shop.  An enemy does not attack an ally made unseen.  レベル+1 (しあわせ草
+thrown) raises an ally's level, not its rank.  The player made unseen (20
+turns) is not found by the enemies but those that sense it (察知): they do not
+attack it nor aim at it, fight the allies they see, and wander; a shopkeeper
+does not talk with it.  At the end of a run, the result screen shows how it
+ended, the floor, the level, the enemies defeated, the turns, the play time
+and the seed, and under it the floor as it was at the end, with the last
+messages, to see what happened.
 
 Lingering on a floor does not pay: now and then a monster appears out of
 sight, and it gives nothing for defeating it.  Then the wind blows:
