@@ -38,6 +38,9 @@ type States struct {
 	// Invisible says that a monster is seen no more (the staff of 透明),
 	// as one of 影, until 目薬草.
 	Invisible bool
+	// Revival says that it gets up again where it falls, with full HP, on
+	// the floor (復活, the staff; Shougo 2026-12-21): left on leaving it.
+	Revival bool
 }
 
 // The turns of the states.
@@ -108,6 +111,8 @@ func (s *States) take(e MagicEffect, own bool) bool {
 		set(&s.Whiff, whiffTurns)
 	case MagicInvisible:
 		s.Invisible = true
+	case MagicRevive:
+		s.Revival = true
 	default:
 		return false
 	}
@@ -128,6 +133,7 @@ func (s States) names(sealed string, bound bool) []string {
 		{s.Confused, phrase("混乱")}, {s.Slowed, phrase("鈍足")}, {s.Hasted, phrase("倍速")},
 		{s.Asleep, phrase("睡眠")}, {lasting(s.Sealed), sealed}, {s.Blind, phrase("目つぶし")}, {s.Bound, phrase("かなしばり")}, {s.Zowa, phrase("同士討ち")}, {s.Unhurt, phrase("無敵")},
 		{s.Rage, phrase("怒り")}, {s.Whiff, phrase("空振り")}, {lasting(s.Invisible), phrase("透明")}, {s.Unseen, phrase("透明")},
+		{lasting(s.Revival), phrase("復活")},
 	} {
 		switch {
 		case st.turns == 0:

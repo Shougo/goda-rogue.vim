@@ -5,7 +5,7 @@ import "slices"
 // The bots help their allies (Shougo 2026-12-21: make more of the
 // allies): an ally fighting an enemy next to it, the bot not, on one of
 // its lines, gets a staff the bot knows that helps it: 回復 when it is
-// under half its HP, else 倍速 when it is not at its fastest, else 怒り
+// under half its HP, else 復活 under a third, else 倍速 when it is not at its fastest, else 怒り
 // when it is not angry already. Careful bot, 仲間の洞窟 15F, 400 runs: 184
 // cleared against 181 (noise: 1.5 staffs waved a run, few known staffs
 // carried; Shougo: in, the deeper courses will tell).
@@ -53,6 +53,11 @@ func (b *Bot) helpStaff(g *Game, a *Monster) *Item {
 	}
 	if a.HP*2 < a.MaxHP {
 		if it := has(MagicHeal); it != nil {
+			return it
+		}
+	}
+	if a.HP*3 < a.MaxHP && !a.Revival {
+		if it := has(MagicRevive); it != nil {
 			return it
 		}
 	}

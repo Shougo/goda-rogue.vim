@@ -1,0 +1,7 @@
+# 50 floors (Shougo 2026-12-21), on 果て's tables of its course 50F (表
+# 50f): the monsters of ranks 3 and 4 from 31F.
+コース	50F
+説明	50F まで。仲間の杖（3 回）を持って始まる。深い階にはランク3・4の魔物が出る。
+表	50f	50
+突破	50
+持ち物	nakama 回数=3 識別

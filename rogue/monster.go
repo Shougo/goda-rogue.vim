@@ -868,7 +868,7 @@ func (g *Game) hitMonster(a, m *Monster) {
 // defeats it; what a thief stole falls; a monster of the floors that
 // defeats another ranks up. Every death of a monster comes here.
 func (g *Game) kill(m, by *Monster, byPlayer, shown bool) {
-	if g.revive(m) {
+	if g.revival(m) || g.revive(m) {
 		return
 	}
 	g.remove(m)

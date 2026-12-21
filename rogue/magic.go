@@ -77,6 +77,9 @@ func (g *Game) magicOnPlayer(e MagicEffect, d Point, m *Monster) {
 	case MagicInvisible:
 		g.Unseen = unseenTurns
 		g.say("姿が見えなくなった！")
+	case MagicRevive:
+		g.Revival = true
+		g.say("復活の力に包まれた！")
 	case MagicBlow:
 		g.say("吹き飛ばされた。")
 		g.flingPlayer(d, m)
@@ -163,6 +166,9 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 	case MagicInvisible:
 		f.States.take(e, false)
 		say("%sの姿が消えた！")
+	case MagicRevive:
+		f.States.take(e, false)
+		say("%sは復活の力に包まれた！")
 	case MagicConfuse, MagicSlow, MagicSleep, MagicSeal, MagicBlind, MagicBind, MagicUnhurt, MagicWhiff:
 		f.States.take(e, false)
 		if f.Ally && e != MagicBind {

@@ -1,4 +1,10 @@
-# The rules that differ from the cave's (rules.txt), Shougo 2026-12-21: the
-# player grows slowly, the allies fast (growth.txt 仲間).
+# The rules that differ from the cave's (rules.txt): 果て's (far's
+# extra_rules.txt, 元: the monsters' attack grows with the depth from
+# 26F), and, Shougo 2026-12-21, the player grows slowly, the allies fast
+# (growth.txt 仲間).
+深さ補正開始	26
+深さ補正	5
+深さ補正の間隔	5
+深さ補正の対象	攻撃
 経験値の倍率	2
 仲間の成長	仲間

@@ -373,7 +373,7 @@ func (g *Game) newLevel(rng *rand.Rand) {
 	// (And the incense.)
 	g.Incense, g.IncenseTurns = "", 0
 	// (The seal of the mouth is for the floor.)
-	g.Sealed = false
+	g.Sealed, g.Revival = false, false
 	// The bad states pass with the floor too (Shougo 2026-12-01, as マカ:
 	// a state may be heavy, but for the floor only); the good ones
 	// (倍速, 無敵, 怒り, パワーアップ) last.
@@ -530,7 +530,7 @@ func (g *Game) bringAllies(along []*Monster) {
 			if ally.Order == OrderWait {
 				ally.Order = OrderFollow
 			}
-			ally.hasTarget = false
+			ally.hasTarget, ally.Revival = false, false
 			ally.poses()
 			g.Monsters = append(g.Monsters, ally)
 		}

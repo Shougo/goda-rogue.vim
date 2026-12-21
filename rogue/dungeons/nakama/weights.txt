@@ -9,7 +9,7 @@
 よろず	nakama	3
 # The items that help an ally, thrown or waved at it (Shougo 2026-12-21:
 # more of them): the grasses of healing, max HP, 元気, speed and 無敵,
-# the staffs of 回復, 加速, 透明 and 怒り, twice as likely.
+# the staffs of 回復, 加速, 透明, 怒り and 復活, twice as likely.
 床	yakusou	2
 床	otogiri	2
 床	inochi	2
@@ -17,6 +17,7 @@
 床	subayasa	2
 床	mutekisou	2
 床	kaifukuzue	2
+床	fukkatsuzue	2
 床	kasokuzue	2
 床	toumeizue	2
 床	ikarizue	2
@@ -27,6 +28,7 @@
 よろず	subayasa	2
 よろず	mutekisou	2
 よろず	kaifukuzue	2
+よろず	fukkatsuzue	2
 よろず	kasokuzue	2
 よろず	toumeizue	2
 よろず	ikarizue	2

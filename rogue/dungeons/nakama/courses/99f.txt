@@ -1,0 +1,6 @@
+# All 99 floors (Shougo 2026-12-21), on 果て's tables: all four ranks of
+# the monsters.
+コース	99F
+説明	99F まで。仲間の杖（3 回）を持って始まる。4つのランクすべての魔物が出る。
+突破	99
+持ち物	nakama 回数=3 識別

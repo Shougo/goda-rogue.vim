@@ -12,6 +12,12 @@ func (g *Game) revived() bool {
 	if _, ok := g.rule(ChallengeNoRevival); ok {
 		return false
 	}
+	if g.Revival {
+		g.Revival, g.HP = false, g.MaxHP
+		g.event("revive 復活")
+		g.say("復活の力で起き上がった！")
+		return true
+	}
 	grass := carried(g, func(it *Item) bool {
 		return it.Def.Category == CategoryGrass && it.Def.Effect == EffectRevive && !it.Cursed && !it.ForSale
 	})
@@ -23,5 +29,20 @@ func (g *Game) revived() bool {
 	g.HP = g.MaxHP
 	g.event("revive %s", grass.Def.ID)
 	g.sayf("%sの力で生き返った！", g.Name(grass))
+	return true
+}
+
+// revival is the monster m falling under the bolt of 復活 (Revival): it
+// gets up where it is with full HP, once, and one of synthesis drops what
+// it merged (Shougo 2026-12-21). It says whether it did.
+func (g *Game) revival(m *Monster) bool {
+	if !m.Revival {
+		return false
+	}
+	m.Revival, m.HP = false, m.MaxHP
+	if g.sees(g.Player, m.Pos) {
+		g.sayf("%sは倒れたが、復活の力で起き上がった！", m.Name)
+	}
+	g.dropBelly(m)
 	return true
 }

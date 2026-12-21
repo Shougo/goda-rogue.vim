@@ -584,7 +584,7 @@ func (g *Game) allyBolts(es []MagicEffect, f *Monster) []MagicEffect {
 	var out []MagicEffect
 	for _, e := range es {
 		switch e {
-		case MagicHaste, MagicHeal, MagicLevelUp, MagicUnhurt, MagicRage, MagicInvisible:
+		case MagicHaste, MagicHeal, MagicLevelUp, MagicUnhurt, MagicRage, MagicInvisible, MagicRevive:
 			continue
 		case MagicWarp, MagicBlow, MagicPull:
 			if f.Keeper || f.still() || e == MagicWarp && g.scented(EffectIncenseGravity) {

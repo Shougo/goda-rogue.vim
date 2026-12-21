@@ -1,0 +1,24 @@
+# As the cave's, to the 50th floor.
+# Which traps appear on which floors, by weight (頻度).
+開始	終了	ID	頻度
+1	50	otoshiana	3
+3	50	jirai	2
+10	50	oogatajirai	2
+1	50	torabasami	3
+1	50	dokuya	3
+1	50	suimin	2
+1	50	warp	3
+1	50	harahe	2
+10	50	kuufuku	2
+5	50	sabi	2
+10	50	kusari	2
+8	50	noroi	2
+3	50	onigiriwana	1
+5	50	fuuinwana	2
+5	50	karaburiwana	2
+# 物忘れの罠: from the middle floors (Shougo 2026-12-02).
+20	50	wasurewana	2
+# 装備外し (Shougo 2026-12-04): as 呪い.
+10	50	sougihazushi	2
+# ひび割れの罠 (Shougo 2026-12-20): from 15F, as 砕 (16F).
+15	50	hibiwarewana	2

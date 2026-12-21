@@ -789,6 +789,9 @@ func statesAttrs(s States) []string {
 	if s.Invisible {
 		a = append(a, "透明")
 	}
+	if s.Revival {
+		a = append(a, "復活")
+	}
 	return a
 }
 
@@ -798,6 +801,9 @@ func stateAttr(s *States, k, v string) (bool, error) {
 	switch k {
 	case "封印":
 		s.Sealed = true
+		return true, nil
+	case "復活":
+		s.Revival = true
 		return true, nil
 	case "透明":
 		if v == "" {

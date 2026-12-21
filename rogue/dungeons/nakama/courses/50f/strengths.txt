@@ -1,0 +1,9 @@
+# The 50 floors' own strengths (Shougo 2026-12-20; this course only, not
+# 果て's 99 floors): the monsters of rank 3 and 4 1.1 times in HP and
+# attack. With the bots grown, the careful bot cleared 50F 40% of the
+# time (400 runs, seeds rl to rl4; the aim is about 30%). Rank 3 and 4
+# 1.1 times cleared 27.5%, the deaths on 41-50F (29 -> 53%); 1.2 times
+# 22%; rank 2 to 4 1.1 times 27%.
+対象	HP	攻撃	防御
+ランク3	11/10	11/10	-
+ランク4	11/10	11/10	-

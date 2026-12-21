@@ -250,6 +250,9 @@ const (
 	// MagicWhiff: its blows miss for whiffTurns (Shougo 2026-12-01: the
 	// staff of 空振り); its special attacks and shots hit still.
 	MagicWhiff MagicEffect = "空振り"
+	// MagicRevive: the one it takes gets up again with full HP where it
+	// falls on the floor (Shougo 2026-12-21: the staff of 復活).
+	MagicRevive MagicEffect = "復活"
 )
 
 // magicEffects are the effects, in a fixed order, for the error that lists
@@ -259,6 +262,7 @@ var magicEffects = []MagicEffect{
 	MagicSeal, MagicHalf, MagicQuarter, MagicLevel1, MagicLevel3, MagicBlind,
 	MagicBind, MagicLevelUp, MagicUnhurt, MagicPoison,
 	MagicPull, MagicHeal, MagicInvisible, MagicRage, MagicDrain, MagicWhiff,
+	MagicRevive,
 }
 
 // The strengths of the bolts of 2026-11-28.
