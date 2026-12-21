@@ -104,6 +104,9 @@ type Monster struct {
 	// prayedOn is the floor an ally prayed for the player on, and prayers
 	// how many times there (AbilityCheer).
 	prayedOn, prayers int
+	// unhurtOn is the floor an ally made a friend unhurt on (a bolt of
+	// 無敵, allyHelp), and unhurts how many times there.
+	unhurtOn, unhurts int
 	// regen counts the turns toward the next HP of an ally (alliesRegen).
 	regen int
 	// breathWait is the actions it waits before it breathes again
@@ -399,7 +402,8 @@ func (g *Game) head(m *Monster) {
 
 // actAlly is one action of an ally: heal (AbilityHeal), attack an enemy
 // next to it (or do what it does instead of a blow), pray, use an ability
-// on an enemy from afar (allyReach), then as it was told: follow the
+// on an enemy from afar (allyReach) or a bolt that helps on a friend
+// (allyHelp), then as it was told: follow the
 // player (no enemy it goes for: Shiren 6's stay by the player and strike
 // what comes next to them, Shougo 2026-12-01), go where it likes, or wait.
 // It says whether the ally attacked.
@@ -420,6 +424,9 @@ func (g *Game) actAlly(m *Monster) bool {
 	}
 	if g.allyReach(m) {
 		return true
+	}
+	if g.allyHelp(m) {
+		return false
 	}
 	switch m.order() {
 	case OrderWait:

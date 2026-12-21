@@ -181,3 +181,62 @@ func TestAllyNextTo(t *testing.T) {
 		t.Errorf("player HP %d, want %d", g.HP, g.MaxHP-10)
 	}
 }
+
+// TestAllyHelpBolts: an ally waves the bolts that help (倍速, 回復) not at
+// an enemy but now and then at a friend in its room (Shougo 2026-12-21):
+// faster in a fight, healed when hurt.
+func TestAllyHelpBolts(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	a := place(g, abilityKind(t, "魔法:10:100:倍速"), Point{r.X + 3, r.Y})
+	a.Ally, a.Order = true, OrderWait
+	e := place(g, kind("nezumi1"), Point{r.X + 6, r.Y + 3})
+	e.HP, e.MaxHP = 9999, 9999
+	for range 100 {
+		if g.Hasted > 0 {
+			break
+		}
+		g.act(a)
+	}
+	if g.Hasted == 0 || e.Speed != e.Def.Speed {
+		t.Errorf("player hasted %d, enemy speed %v: want the player hasted only", g.Hasted, e.Speed)
+	}
+
+	// No fight: no haste; hurt: healed.
+	g, r = roomGame(t, 8, 4)
+	a = place(g, abilityKind(t, "魔法:10:100:倍速,回復"), Point{r.X + 3, r.Y})
+	a.Ally, a.Order = true, OrderWait
+	other := place(g, kind("nezumi1"), Point{r.X + 3, r.Y + 3})
+	other.Ally, other.Order = true, OrderWait
+	other.MaxHP = 9999
+	for range 100 {
+		g.act(a)
+	}
+	if g.Hasted > 0 || other.Speed != other.Def.Speed {
+		t.Errorf("hasted out of a fight: player %d, ally %v", g.Hasted, other.Speed)
+	}
+	if other.HP == other.Def.HP {
+		t.Errorf("the hurt ally was never healed")
+	}
+}
+
+// TestAllyUnhurtPerFloor: an ally makes a friend unhurt in a fight, but
+// only unhurtsPerFloor times a floor.
+func TestAllyUnhurtPerFloor(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	a := place(g, abilityKind(t, "魔法:10:100:無敵"), Point{r.X + 3, r.Y})
+	a.Ally, a.Order = true, OrderWait
+	e := place(g, kind("nezumi1"), Point{r.X + 6, r.Y + 3})
+	e.HP, e.MaxHP = 9999, 9999
+	times := 0
+	for range 300 {
+		before := g.Unhurt
+		g.act(a)
+		if g.Unhurt > before {
+			times++
+		}
+		g.Unhurt = 0
+	}
+	if times != unhurtsPerFloor {
+		t.Errorf("unhurt %d times on a floor, want %d", times, unhurtsPerFloor)
+	}
+}

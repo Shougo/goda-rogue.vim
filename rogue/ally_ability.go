@@ -34,11 +34,17 @@ func (g *Game) allyFoes(m *Monster) []*Monster {
 // on one of its lines within reach with no creature in between: what it
 // sends that way hits no friend first.
 func (g *Game) allyLine(m, f *Monster, reach int) (Point, bool) {
-	d, n, ok := g.lineTo(m.Pos, f.Pos, reach)
+	return g.clearLine(m.Pos, f.Pos, reach)
+}
+
+// clearLine returns the direction from a to b, if b is on one of the lines
+// of a within reach with no creature in between.
+func (g *Game) clearLine(a, b Point, reach int) (Point, bool) {
+	d, n, ok := g.lineTo(a, b, reach)
 	if !ok {
 		return Point{}, false
 	}
-	p := m.Pos
+	p := a
 	for range n - 1 {
 		if p = p.Add(d); g.occupied(p) {
 			return Point{}, false
@@ -89,6 +95,119 @@ func (g *Game) allyReach(m *Monster) bool {
 	}
 	if a, ok := m.ability(AbilityMagic); ok && g.allyCast(m, a, foes) {
 		return true
+	}
+	return false
+}
+
+// helpBolts are the bolts that help the one they take: an ally waves
+// them now and then at a friend instead of an enemy (Shougo 2026-12-21).
+// (Not レベル+1, which would rank an ally up, nor 透明, which helps no
+// friend.)
+var helpBolts = []MagicEffect{MagicHaste, MagicHeal, MagicUnhurt, MagicRage}
+
+// unhurtsPerFloor is how many times a floor an ally makes a friend unhurt
+// (Shougo 2026-12-21: in a fight, a few times a floor).
+const unhurtsPerFloor = 1
+
+// helpShare is how rarely, of the chance of its staff, an ally waves a bolt
+// that helps at a friend: one in so many (now and then).
+const helpShare = 5
+
+// allyHelp is the ally m waving a bolt of its staff (AbilityMagic) that
+// helps (helpBolts) at the player or another ally in its room, on its
+// line with no one in between, now and then (helpShare): healing one
+// hurt, or making one faster, unhurt (unhurtsPerFloor) or enraged while
+// an awake enemy is in the room. It says whether it did.
+func (g *Game) allyHelp(m *Monster) bool {
+	a, ok := m.ability(AbilityMagic)
+	if !ok {
+		return false
+	}
+	room := g.Level.RoomAt(m.Pos)
+	if room < 0 {
+		return false
+	}
+	fight := slices.ContainsFunc(g.Monsters, func(f *Monster) bool {
+		return f.hostile() && !f.Dozing && g.Level.RoomAt(f.Pos) == room
+	})
+	type friend struct {
+		pos Point
+		f   *Monster // nil: the player
+	}
+	friends := []friend{{pos: g.Player}}
+	for _, f := range g.Monsters {
+		if f != m && f.Ally {
+			friends = append(friends, friend{f.Pos, f})
+		}
+	}
+	for _, fr := range friends {
+		if g.Level.RoomAt(fr.pos) != room {
+			continue
+		}
+		d, ok := g.clearLine(m.Pos, fr.pos, a.Values[0])
+		if !ok {
+			continue
+		}
+		var es []MagicEffect
+		for _, e := range a.Effects {
+			if e == MagicUnhurt && m.unhurtOn == g.Depth && m.unhurts >= unhurtsPerFloor {
+				continue
+			}
+			if slices.Contains(helpBolts, e) && g.helps(fr.f, e, fight) {
+				es = append(es, e)
+			}
+		}
+		if len(es) == 0 {
+			continue
+		}
+		if g.rng.IntN(100*helpShare) >= a.Values[1] {
+			return false
+		}
+		e := es[g.rng.IntN(len(es))]
+		if e == MagicUnhurt {
+			if m.unhurtOn != g.Depth {
+				m.unhurtOn, m.unhurts = g.Depth, 0
+			}
+			m.unhurts++
+		}
+		g.sayf("%sは杖を振った！", m.Name)
+		if fr.f == nil {
+			g.magicOnPlayer(e, d, m)
+		} else {
+			g.magicOn(fr.f, e, d)
+		}
+		return true
+	}
+	return false
+}
+
+// helps says whether the bolt e (of helpBolts) helps f (nil: the player)
+// now: healing one hurt; the others in a fight (an awake enemy in the
+// room), on one not so already.
+func (g *Game) helps(f *Monster, e MagicEffect, fight bool) bool {
+	if e == MagicHeal {
+		if f == nil {
+			return g.HP < g.MaxHP
+		}
+		return f.HP < f.MaxHP
+	}
+	if !fight {
+		return false
+	}
+	s := &g.States
+	if f != nil {
+		s = &f.States
+	}
+	switch e {
+	case MagicHaste:
+		if f != nil {
+			return f.Speed.faster() != f.Speed
+		}
+		return s.Hasted == 0
+	case MagicUnhurt:
+		return s.Unhurt == 0
+	case MagicRage:
+		return s.Rage == 0
 	}
 	return false
 }
