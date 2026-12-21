@@ -1,0 +1,5 @@
+# All 50 floors (Shougo 2026-12-21): the monsters of ranks 3 and 4 from
+# 31F.
+コース	50F
+説明	50階を目指す。深い階にはランク3・4の魔物が出る。
+突破	50

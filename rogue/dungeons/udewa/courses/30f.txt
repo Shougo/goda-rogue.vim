@@ -1,0 +1,5 @@
+# The first 30 floors (Shougo 2026-12-21), before the monsters of rank
+# 3 and 4.
+コース	30F
+説明	30階を目指す。
+突破	30
