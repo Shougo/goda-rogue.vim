@@ -454,12 +454,23 @@ func (g *Game) actAlly(m *Monster) bool {
 		if g.dodgeLines(m) {
 			return false
 		}
+		// An enemy near the player: to it, to fight at its side.
+		if f := g.allyTarget(m); f != nil && chebyshev(f.Pos, g.Player) <= allyJoinReach && g.stepToward(m, f.Pos) {
+			return false
+		}
 		if chebyshev(m.Pos, g.Player) > 1 {
 			g.stepToward(m, g.Player)
 		}
 	}
 	return false
 }
+
+// allyJoinReach is how near the player an enemy an ally that follows
+// sees is for it to go to it, and not only wait for it to come (Shougo
+// 2026-12-21, stronger allies: they were about three times the enemies
+// of their floor but made 9% of the kills; careful bot, 仲間の洞窟 15F,
+// 400 runs: 158 cleared, reach 1 172, 2 181, 3 174, 5 171).
+const allyJoinReach = 2
 
 // dodgeLines steps the ally m that follows off the lines of the enemies
 // that charge, pull or shoot from afar (as the bots keep off them,

@@ -8,8 +8,9 @@ import (
 )
 
 // TestAllyFights: an ally that follows stays by the player and strikes
-// only an enemy next to it (as Shiren 6's); a free one goes for an awake
-// enemy it sees, and lets a sleeping one sleep.
+// an enemy next to it, or goes to one near the player (allyJoinReach); a
+// free one goes for an awake enemy it sees, and lets a sleeping one
+// sleep.
 func TestAllyFights(t *testing.T) {
 	g, r := roomGame(t, 8, 3)
 	a := place(g, kind("nezumi1"), Point{r.X + 1, r.Y + 1})
@@ -35,6 +36,17 @@ func TestAllyFights(t *testing.T) {
 	}
 	if e.HP == hp && slices.Contains(g.Monsters, e) {
 		t.Errorf("the ally never hit the enemy next to it")
+	}
+
+	// An awake enemy near the player: the ally that follows goes to it.
+	g, r = roomGame(t, 8, 3)
+	a = place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
+	a.Ally = true
+	e = place(g, kind("nezumi1"), Point{r.X + 2, r.Y + allyJoinReach})
+	e.HP, e.MaxHP = 9999, 9999
+	g.act(a)
+	if d := chebyshev(a.Pos, e.Pos); d > 1 {
+		t.Errorf("following, the ally at %v, %d from the enemy near the player: want it next to it", a.Pos, d)
 	}
 
 	// A sleeping enemy: the ally stays with the player.
