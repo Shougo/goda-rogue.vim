@@ -93,7 +93,9 @@ def system(player):
         + "\n".join(f"- {k}: {v}" for k, v in CATEGORIES.items())
         + "\n\nFactors: the conditions that led to the end, any of "
         + ", ".join(FACTORS)
-        + " (healing_unused: healing grass held and not used; no_gear: no weapon "
+        + " (healing_unused: grass that restores HP (薬草, 上薬草) held and not "
+        "used; not 元気草, which only cures bad states, nor a 回復の杖, which "
+        "heals the one it hits: neither gives the player HP; no_gear: no weapon "
         "or shield equipped; low_level: level, HP or attack low for the floor; "
         "special_attack: the enemy's magic, poison, theft or the like)"
         + ".\nreason: two or three sentences in Japanese: what the player did on "
