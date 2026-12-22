@@ -340,7 +340,7 @@ func (b *Bot) incenseAnswers(g *Game, ms []*Monster) []botAnswer {
 	seen := map[Effect]bool{}
 	for _, pot := range g.Inventory {
 		e := pot.Def.Effect
-		if pot.Def.Category != CategoryPot || !isIncense(e) || seen[e] || !g.identified[pot.Def.ID] ||
+		if pot.Def.Category != CategoryPot || !isIncense(e) || seen[e] || !g.identified[pot.Def.ID] || spoiled(pot) ||
 			pot.Known && pot.Charges <= 0 || g.scented(e) {
 			continue
 		}

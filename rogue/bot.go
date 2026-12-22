@@ -418,6 +418,14 @@ func (b *Bot) Next(g *Game) (string, []string) {
 	if action, args := b.decide(g); action != "" {
 		return action, args
 	}
+	if b.reopen(g) {
+		// Nothing to do but through the tiles it keeps off (shut): on
+		// through them rather than wait there.
+		b.searched[0].done, b.searched[1].done, b.hasLines = false, false, false
+		if action, args := b.decide(g); action != "" {
+			return action, args
+		}
+	}
 	if b.keepersNear(g) != nil && b.passBy != g.Level {
 		// Nothing to do but by a shopkeeper: the way on is by it, and
 		// the bot passes by (not staying: keepOff).
@@ -535,7 +543,7 @@ func (b *Bot) reckon(g *Game) bool {
 // again), or it eats, drinks or reads with a sealed mouth (the bots tried
 // again and again, and starved on the floor).
 func (b *Bot) refused(g *Game) bool {
-	if !b.breaksChallenge(g) && !(g.Sealed && b.needsMouth()) {
+	if !b.breaksChallenge(g) && !(g.Sealed && b.needsMouth()) && !b.planSpoiled() {
 		return false
 	}
 	if it := b.plan[0].item; it != nil && (it.Def.Category == CategoryGrass || it.Def.Category == CategoryScroll) {
@@ -543,6 +551,21 @@ func (b *Bot) refused(g *Game) bool {
 	}
 	b.plan = nil
 	return true
+}
+
+// planSpoiled says whether the plan of the bot uses an item the player
+// knows to be cursed: the curse stops it (curseStops), a turn lost, and
+// the bot would do it again, turn after turn (a pot of 山彦 cursed by a
+// 呪い師: put in 20 times under the blows of two enemies, 203 HP to 0).
+func (b *Bot) planSpoiled() bool {
+	if len(b.plan) < 2 || b.plan[0].item == nil || !spoiled(b.plan[0].item) {
+		return false
+	}
+	switch b.plan[1].label {
+	case commandEat, commandDrink, commandRead, commandWave, commandPutIn:
+		return true
+	}
+	return false
 }
 
 // shutBehind marks the tile the player steps away from a danger from: it
@@ -553,6 +576,20 @@ func (b *Bot) shutBehind(g *Game) {
 		b.shut = map[Point]int{}
 	}
 	b.shut[g.Player] = g.Turn + shutTurns
+}
+
+// reopen opens the tiles the bot keeps off (shutBehind, pacing) again,
+// and says whether there were any still shut. A step away from a danger
+// in the only way on left the bot nothing to do for shutTurns: it stood
+// there, 50 turns at times, till the enemies came (100 runs of gogofar
+// 20F: 633 turns, 568 HP lost).
+func (b *Bot) reopen(g *Game) bool {
+	shut := false
+	for _, until := range b.shut {
+		shut = shut || g.Turn < until
+	}
+	b.shut, b.trail = nil, nil
+	return shut
 }
 
 // challengeSkips says whether the bot leaves the rule i out, for the

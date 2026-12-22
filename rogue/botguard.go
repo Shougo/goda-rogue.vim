@@ -65,7 +65,7 @@ func (b *Bot) guardGear(g *Game) (string, []string) {
 	}
 	if (m != nil || thiefNear(g)) && g.IncenseTurns == 0 {
 		if pot := carried(g, func(it *Item) bool {
-			return it.Def.Category == CategoryPot && it.Def.Effect == EffectIncenseWatch && g.identified[it.Def.ID] && !it.ForSale &&
+			return it.Def.Category == CategoryPot && it.Def.Effect == EffectIncenseWatch && g.identified[it.Def.ID] && !it.ForSale && !spoiled(it) &&
 				!(it.Known && it.Charges <= len(it.Contents))
 		}); pot != nil {
 			if fuel := b.cheapest(g); fuel != nil {

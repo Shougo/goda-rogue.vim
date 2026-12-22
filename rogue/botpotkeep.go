@@ -135,7 +135,7 @@ func (b *Bot) housePot(g *Game) (botAnswer, bool) {
 		return botAnswer{}, false
 	}
 	pot := carried(g, func(it *Item) bool {
-		return it.Def.Category == CategoryPot && it.Def.Effect == EffectIncenseFog && g.identified[it.Def.ID] &&
+		return it.Def.Category == CategoryPot && it.Def.Effect == EffectIncenseFog && g.identified[it.Def.ID] && !spoiled(it) &&
 			!(it.Known && it.Charges <= len(it.Contents))
 	})
 	fuel := b.cheapest(g)
@@ -155,7 +155,7 @@ func (b *Bot) burnEcho(g *Game) (string, []string) {
 		return "", nil
 	}
 	pot := carried(g, func(it *Item) bool {
-		return it.Def.Category == CategoryPot && it.Def.Effect == EffectIncenseEcho && g.identified[it.Def.ID] &&
+		return it.Def.Category == CategoryPot && it.Def.Effect == EffectIncenseEcho && g.identified[it.Def.ID] && !spoiled(it) &&
 			!(it.Known && it.Charges <= len(it.Contents))
 	})
 	fuel := b.cheapest(g)
