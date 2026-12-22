@@ -43,10 +43,13 @@ func (b *Bot) healTurns(g *Game) float64 {
 	case d == 0:
 		return 1.5
 	case d >= dangerousFloorShare:
-		return 3
+		return maxHealTurns
 	}
 	return 2
 }
+
+// maxHealTurns is the most healTurns returns.
+const maxHealTurns = 3
 
 // aHeal is a way to heal: a grass to drink, or a pot of healing with
 // what to put in it.
@@ -161,23 +164,51 @@ func (b *Bot) putIn(pot, fuel *Item) (string, []string) {
 // Worked out once a floor for a kind: the bots ask it of every kind an
 // item may be, at every choice.
 func floorWeight(g *Game, def *ItemDef) int {
-	if g.weights == nil || g.weights.depth != g.Depth || g.weights.dungeon != g.Dungeon {
-		// (A new one, not emptied: the copies of the game share it.)
-		g.weights = &floorWeights{g.Dungeon, g.Depth, map[*ItemDef]int{}}
-	}
-	w, ok := g.weights.of[def]
+	t := g.floorTables()
+	w, ok := t.weights[def]
 	if !ok {
 		w = workOutWeight(g, def)
-		g.weights.of[def] = w
+		t.weights[def] = w
 	}
 	return w
 }
 
-// floorWeights keeps the weights of floorWeight on the floor depth.
-type floorWeights struct {
+// floorTables is what the tables of the floor depth say, worked out once
+// a floor for the reckonings of the bots, and shared by the copies of the
+// game.
+type floorTables struct {
 	dungeon *Dungeon
 	depth   int
-	of      map[*ItemDef]int
+	// weights keeps floorWeight, by the kind.
+	weights map[*ItemDef]int
+	// damages keeps damageChances.
+	damages map[damageKey][]float64
+	// monsters are those of the floor: read only.
+	monsters []tableMonster
+}
+
+// tableMonster is a monster as it comes on the floor, and its weight in
+// the table.
+type tableMonster struct {
+	*Monster
+	weight int
+}
+
+// floorTables returns the tables of the floor of g.
+func (g *Game) floorTables() *floorTables {
+	if t := g.tables; t != nil && t.depth == g.Depth && t.dungeon == g.Dungeon {
+		return t
+	}
+	// (A new one, not emptied: the copies of the game share it.)
+	t := &floorTables{dungeon: g.Dungeon, depth: g.Depth, weights: map[*ItemDef]int{}, damages: map[damageKey][]float64{}}
+	f := g.monsterFloor()
+	for _, r := range g.Dungeon.MonsterRows {
+		if def := g.Dungeon.Monster(r.ID); r.First <= f && f <= r.Last && def != nil {
+			t.monsters = append(t.monsters, tableMonster{g.deepen(newMonster(def)), r.Weight})
+		}
+	}
+	g.tables = t
+	return t
 }
 
 // workOutWeight is floorWeight, worked out.

@@ -30,15 +30,10 @@ func (b *Bot) floorDanger(g *Game) float64 {
 		clear(b.floorDangers)
 	}
 	total, bad := 0, 0
-	f := g.monsterFloor()
-	for _, r := range g.Dungeon.MonsterRows {
-		def := g.Dungeon.Monster(r.ID)
-		if r.First > f || f > r.Last || def == nil {
-			continue
-		}
-		total += r.Weight
-		if b.dangerousOne(g, g.deepen(newMonster(def)), attack, defense) {
-			bad += r.Weight
+	for _, m := range g.floorTables().monsters {
+		total += m.weight
+		if b.dangerousOne(g, m.Monster, attack, defense) {
+			bad += m.weight
 		}
 	}
 	d := float64(bad) / float64(max(total, 1))

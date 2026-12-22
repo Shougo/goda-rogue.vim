@@ -29,14 +29,16 @@ const (
 	// lookGate is how many copies are played by the rules first: none
 	// dying, the bot does as the rules say.
 	lookGate = 4
-	// lookTries is how many copies each choice is tried on, and lookMore
-	// how many more the lookBest best of them and the rules.
+	// lookTries is how many copies the better choices are tried on (each
+	// on 1 first, the better half on 2, and so on: a power of 2), and
+	// lookMore how many more the lookBest best of them and the rules.
 	lookTries, lookMore, lookBest = 4, 8, 3
 	// lookMargin is how much better a choice must score than the rules:
 	// less is within the noise of the tries.
 	lookMargin = 0.08
-	// lookCalm is for how many turns the bot does not look again once no
-	// copy died, its HP and the enemies in sight about the same.
+	// lookCalm is for how many turns the bot does not look again once it
+	// does as the rules say, its HP and the enemies in sight about the
+	// same.
 	lookCalm = 3
 	// lookAlive is the least score of a copy alive at the end: the rest,
 	// up to 1, by the HP left. (Dead, less, more the later.)
@@ -96,6 +98,7 @@ func (b *Bot) lookAhead(g *Game) (string, []string) {
 	}
 	best := b.bestChoice(g)
 	if best == nil {
+		b.restLook(g)
 		return action, args
 	}
 	plan := b.plan
@@ -113,7 +116,7 @@ func (b *Bot) lookAhead(g *Game) (string, []string) {
 }
 
 // feared says whether an awake enemy in sight is to be feared (lookFear),
-// and the bot has not just looked ahead and seen no death (lookCalm).
+// and the bot has not just looked ahead and kept to the rules (lookCalm).
 func (b *Bot) feared(g *Game) bool {
 	ms := slices.DeleteFunc(slices.Clone(g.visibleEnemies()), func(m *Monster) bool { return m.Dozing })
 	if len(ms) == 0 {
@@ -133,6 +136,13 @@ func (b *Bot) lives(g *Game) bool {
 			return false
 		}
 	}
+	b.restLook(g)
+	return true
+}
+
+// restLook has the bot not look again for lookCalm turns, its HP and the
+// enemies in sight about the same.
+func (b *Bot) restLook(g *Game) {
 	awake := 0
 	for _, m := range g.visibleEnemies() {
 		if !m.Dozing {
@@ -140,7 +150,6 @@ func (b *Bot) lives(g *Game) bool {
 		}
 	}
 	b.ahead.calm, b.ahead.hp, b.ahead.enemies = g.Turn+lookCalm, g.HP, awake
-	return true
 }
 
 // bestChoice is what lives on best, nil for what the rules say.
@@ -158,12 +167,22 @@ func (b *Bot) bestChoice(g *Game) *botAnswer {
 	}
 	rules := &choice{}
 	try(rules, lookTries+lookMore)
-	choices := b.choices(g)
-	for _, c := range choices {
-		try(c, lookTries)
-	}
-	slices.SortStableFunc(choices, func(x, y *choice) int { return cmpFloat(y.mean(), x.mean()) })
 	best, score := (*botAnswer)(nil), rules.mean()+lookMargin
+	if score >= 1 {
+		// (The best there is: alive with all its HP.)
+		return nil
+	}
+	// The worse half of the choices dropped after each round.
+	choices := b.choices(g)
+	for n := 1; n <= lookTries; n *= 2 {
+		for _, c := range choices {
+			try(c, n-c.tries)
+		}
+		slices.SortStableFunc(choices, func(x, y *choice) int { return cmpFloat(y.mean(), x.mean()) })
+		if n < lookTries {
+			choices = choices[:min(len(choices), max((len(choices)+1)/2, lookBest))]
+		}
+	}
 	for _, c := range choices[:min(len(choices), lookBest)] {
 		try(c, lookMore)
 		if s := c.mean(); s > score {
@@ -253,7 +272,9 @@ func (b *Bot) foresee(g *Game, a *botAnswer, k uint64) (float64, bool) {
 	// played on into the next floor, one the player does not know yet
 	// (it died there at the HP it left with, and every answer scored
 	// dead, 2026-12-14).
-	for n := 0; c.Over == "" && c.Depth == depth && c.Turn-start < lookTurns && n < 4*lookTurns; n++ {
+	// Nor on once no enemy it holds is awake: exploring and tidying up is
+	// all that would be left, the slow part of the rules.
+	for n := 0; c.Over == "" && c.Depth == depth && c.Turn-start < lookTurns && n < 4*lookTurns && awakeFoe(c); n++ {
 		if !do(r.byRules(c)) {
 			break
 		}
@@ -262,6 +283,11 @@ func (b *Bot) foresee(g *Game, a *botAnswer, k uint64) (float64, bool) {
 		return (1 - lookAlive) * float64(c.Turn-start) / lookTurns, true
 	}
 	return lookAlive + (1-lookAlive)*float64(c.HP)/float64(max(c.MaxHP, 1)), true
+}
+
+// awakeFoe says whether an enemy is awake on the floor, in sight or not.
+func awakeFoe(g *Game) bool {
+	return slices.ContainsFunc(g.Monsters, func(m *Monster) bool { return m.hostile() && !m.Dozing })
 }
 
 // translateAnswer is a, an answer in g, in its copy c: the same items and

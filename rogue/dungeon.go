@@ -1924,6 +1924,9 @@ func (d *Dungeon) Trap(id string) *TrapDef {
 // Seal returns the seal of the glyph, or nil: the first, if the glyph
 // has one seal for weapons and another for shields.
 func (d *Dungeon) Seal(glyph string) *SealDef {
+	if glyph == "" {
+		return nil
+	}
 	if d.sealsByGlyph != nil {
 		if ss := d.sealsByGlyph[glyph]; len(ss) > 0 {
 			return ss[0]
@@ -1941,6 +1944,9 @@ func (d *Dungeon) Seal(glyph string) *SealDef {
 // SealOn returns the seal of the glyph that goes on an item of the
 // category c (a weapon or a shield), or nil.
 func (d *Dungeon) SealOn(glyph string, c Category) *SealDef {
+	if glyph == "" {
+		return nil
+	}
 	ss := d.Seals
 	if d.sealsByGlyph != nil {
 		ss = d.sealsByGlyph[glyph]

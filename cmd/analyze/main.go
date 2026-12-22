@@ -20,6 +20,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"runtime/pprof"
 	"slices"
 	"sort"
@@ -125,6 +126,11 @@ func main() {
 		return
 	}
 
+	if os.Getenv("GOGC") == "" {
+		// The runs take little memory: collecting it four times as rarely
+		// saves a tenth of the time.
+		debug.SetGCPercent(400)
+	}
 	if *cpuprofile != "" {
 		f, err := os.Create(*cpuprofile)
 		if err != nil {

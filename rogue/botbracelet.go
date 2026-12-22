@@ -415,14 +415,12 @@ func tableLoss(g *Game, x braceletBoost) float64 {
 	k := float64(r.DefenseK)
 	s := g.Strength + x.strength
 	attack := float64(g.attackWith(s))
-	f := g.monsterFloor()
 	total, loss := 0.0, 0.0
-	for _, row := range g.Dungeon.MonsterRows {
-		def := g.Dungeon.Monster(row.ID)
-		if row.First > f || f > row.Last || def == nil || row.Weight <= 0 {
+	for _, row := range g.floorTables().monsters {
+		if row.weight <= 0 {
 			continue
 		}
-		m := g.deepen(newMonster(def))
+		m := row.Monster
 		blow := max(attack*k/(k+float64(m.Defense)), 1) * (1 + x.crit) * (1 + x.rate)
 		hit := float64(max(evaded(r.PlayerHitRate, m, false), 1)) / 100
 		taken := meanHit(asIfHit(g, cutDefense(r.DefenseK, g.Defense(), x.cut), m))
@@ -432,8 +430,8 @@ func tableLoss(g *Game, x braceletBoost) float64 {
 		// The damage sent back is as more blows.
 		per := blow + x.counter*taken/hit
 		turns := math.Ceil(float64(m.MaxHP)/per-1e-9) / hit
-		loss += float64(row.Weight) * min(taken*turns/float64(max(g.MaxHP, 1)), 2)
-		total += float64(row.Weight)
+		loss += float64(row.weight) * min(taken*turns/float64(max(g.MaxHP, 1)), 2)
+		total += float64(row.weight)
 	}
 	if total == 0 {
 		return 0

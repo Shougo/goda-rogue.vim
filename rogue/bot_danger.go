@@ -20,7 +20,9 @@ import (
 // drinks one so only when it would leave it for want of room (trade;
 // Shougo 2026-12-14).
 func (b *Bot) heal(g *Game) (string, []string) {
-	if len(b.adjacent(g)) > 0 || g.HP >= g.MaxHP || float64(g.HP) > b.healTurns(g)*float64(b.worstTurn(g)) {
+	// (Above the most healTurns says first: healTurns takes the longest.)
+	worst := float64(b.worstTurn(g))
+	if g.HP >= g.MaxHP || float64(g.HP) > maxHealTurns*worst || len(b.adjacent(g)) > 0 || float64(g.HP) > b.healTurns(g)*worst {
 		return "", nil
 	}
 	if b.Style == BotCareful && b.canRest(g) {
@@ -46,14 +48,8 @@ func (b *Bot) worstTurn(g *Game) int {
 		return w
 	}
 	w := 0
-	f := g.monsterFloor()
-	for _, r := range g.Dungeon.MonsterRows {
-		def := g.Dungeon.Monster(r.ID)
-		if r.First > f || f > r.Last || def == nil {
-			continue
-		}
-		m := g.deepen(newMonster(def))
-		n := len(hitDamages(g, m)) - 1
+	for _, m := range g.floorTables().monsters {
+		n := len(hitDamages(g, m.Monster)) - 1
 		if m.Speed == SpeedDouble {
 			n *= 2
 		}
@@ -249,10 +245,27 @@ func hitDamages(g *Game, m *Monster) []float64 {
 // damageChances returns the chances of the damage of an attack of attack
 // on the player, by the damage (index 0 a miss), by the combat formula: a
 // hit rate hit, then a damage spread evenly over +-1/8, rounded, at least
-// 1.
+// 1. Read only: remembered (floorTables), as the same enemies are reckoned
+// for every answer to a danger.
 func damageChances(g *Game, attack int, hit float64) []float64 {
 	r := g.Dungeon.Rules
 	c := float64(attack) * float64(r.DefenseK) / float64(r.DefenseK+g.Defense()) * scentShare(g)
+	t := g.floorTables()
+	p, ok := t.damages[damageKey{c, hit}]
+	if !ok {
+		p = workOutDamages(c, hit)
+		t.damages[damageKey{c, hit}] = p
+	}
+	return p
+}
+
+// damageKey is what damageChances depends on: the mean damage of a hit,
+// and the hit rate.
+type damageKey struct{ mean, hit float64 }
+
+// workOutDamages is damageChances, worked out, for hits of the mean
+// damage c.
+func workOutDamages(c, hit float64) []float64 {
 	const lo, hi = 0.875, 1.125
 	top := max(int(c*hi+0.5), 1)
 	p := make([]float64, top+1)

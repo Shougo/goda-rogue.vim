@@ -105,9 +105,8 @@ type Game struct {
 	distCache distCache
 	// deaths keeps the chances of dying worked out on this turn (deathDP).
 	deaths deathCache
-	// weights keeps the weights of the kinds of items on the floor
-	// (floorWeight).
-	weights *floorWeights
+	// tables keeps what the tables of the floor say (floorTables).
+	tables *floorTables
 	// asIfAttack and asIfDefense are added to the attack and the defense
 	// of the player, reckoning what more would do (bot_hands.go): 0 in
 	// play.

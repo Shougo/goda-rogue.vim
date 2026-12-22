@@ -105,3 +105,57 @@ func TestLookAhead(t *testing.T) {
 		t.Errorf("turned to its target: %q (%s), want the item thrown", action, b.rule)
 	}
 }
+
+// TestLookRests: once it has looked ahead and does as the rules say, the
+// bot does not look again for some turns, unless it is hurt or another
+// enemy comes.
+func TestLookRests(t *testing.T) {
+	g, r := roomGame(t, 6, 5)
+	g.HP, g.MaxHP = 30, 60
+	place(g, kind("ryu2"), Point{r.X + 3, r.Y + 2})
+	g.look()
+	b := NewBot(BotCareful, 1)
+	if !b.feared(g) {
+		t.Fatal("not feared")
+	}
+	b.restLook(g)
+	if b.feared(g) {
+		t.Error("looks again at once")
+	}
+	g.HP -= g.MaxHP/8 + 1
+	if !b.feared(g) {
+		t.Error("hurt: does not look again")
+	}
+	g.HP += g.MaxHP/8 + 1
+	g.Turn += lookCalm
+	if !b.feared(g) {
+		t.Error("after a while: does not look again")
+	}
+	g.Turn -= lookCalm
+	place(g, kind("ryu2"), Point{r.X + 4, r.Y + 2})
+	g.look()
+	if !b.feared(g) {
+		t.Error("another enemy: does not look again")
+	}
+}
+
+// TestFloorTables: the tables are those of the floor the player is on,
+// shared by the copies of the game, and the chances of the damage are
+// those worked out.
+func TestFloorTables(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	a := g.floorTables()
+	if len(a.monsters) == 0 || g.floorTables() != a || g.Clone().floorTables() != a {
+		t.Fatal("not kept")
+	}
+	for _, m := range a.monsters {
+		first := slices.Clone(hitDamages(g, m.Monster))
+		if !slices.Equal(first, hitDamages(g, m.Monster)) {
+			t.Errorf("%s: the damage kept changed", m.Name)
+		}
+	}
+	g.Depth++
+	if g.floorTables() == a {
+		t.Error("those of the floor before")
+	}
+}
