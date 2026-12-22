@@ -121,7 +121,8 @@ func (b *Bot) mixedFeed(g *Game, base *Item) *Item {
 }
 
 // fed notes it, the base of a merge thrown at a monster of synthesis on
-// this floor: wearFed puts it on again once it is back.
+// this floor, or merged in a pot about to be broken (breakPot): wearFed
+// puts it on again once it is back.
 func (b *Bot) fed(g *Game, it *Item) {
 	if b.fedBases == nil {
 		b.fedBases = map[*Item]*Level{}

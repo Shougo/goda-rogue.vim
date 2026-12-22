@@ -420,8 +420,18 @@ func (b *Bot) shootFuel(g *Game) (string, []string) {
 const probeWorth = 150
 
 // breakPot throws pot at a wall next to the player, facing one first
-// (facing costs no turn); with no wall next to it, ahead.
+// (facing costs no turn); with no wall next to it, ahead. The weapon or
+// shield merged in it is noted, to pick up and put on again (wearFed): it
+// falls up to 10 tiles away, and a bot on its way to the stairs left it
+// there and went down bare-handed (the replay of issue 10, played on by
+// the bot from before its merge on 9F: cleared 67 of 200, noting it 151;
+// in runs of its own, 35 merges of 2096 went so, noting it 8 of 2136).
 func (b *Bot) breakPot(g *Game, pot *Item) (string, []string) {
+	for _, it := range pot.Contents {
+		if c := it.Def.Category; c == CategoryWeapon || c == CategoryShield {
+			b.fed(g, it)
+		}
+	}
 	wall := func(name string) bool { return !g.Level.At(g.Player.Add(Directions[name])).Walkable() }
 	if wall(g.Facing) {
 		return b.use(pot, commandThrow)

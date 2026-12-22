@@ -33,6 +33,46 @@ func TestBotSynthesis(t *testing.T) {
 	t.Errorf("katana %+v, seals %v, carried %v; rules %q", katana.Equipped, katana.Seals, slices.Contains(g.Inventory, katana), rules)
 }
 
+// TestBotFetchesMerged: a bot with no wall next to it throws the pot far;
+// on its way to the stairs (hungry), it fetches the weapon merged first.
+func TestBotFetchesMerged(t *testing.T) {
+	g, r := roomGame(t, 6, 4)
+	b := NewBot(BotCareful, 1)
+	g.HP, g.MaxHP = 50, 50
+	g.Player, g.Facing = Point{r.X + 1, r.Y + 1}, "right"
+	g.Stairs = Point{r.X, r.Y + r.H - 1}
+	b.leaving.depth, b.leaving.until = g.Depth, g.Turn+100
+	katana := carry(g, "katana", 0)
+	katana.Equipped, katana.Known = true, true
+	carry(g, "kaishin", 0)
+	p := pot(g, "gousei", 2)
+	g.identified[p.Def.ID] = true
+	far := 0
+	var rules []string
+	for range 40 {
+		action, args := b.Next(g)
+		if g.Prompt == nil {
+			rules = append(rules, b.rule)
+		}
+		if err := g.Do(action, args); err != nil {
+			t.Fatal(err)
+		}
+		if slices.Contains(g.Items, katana) {
+			far = max(far, chebyshev(g.Player, katana.Pos))
+		}
+		if far > 0 && katana.Equipped && slices.Contains(g.Inventory, katana) {
+			if far < 2 {
+				t.Errorf("fell %d away", far)
+			}
+			return
+		}
+		if g.Over != "" || g.Depth > 1 {
+			break
+		}
+	}
+	t.Errorf("fell %d away, not fetched; depth %d, rules %q", far, g.Depth, rules)
+}
+
 // TestBotFeedsSynth: a bot that sees a monster of synthesis on its line,
 // the seals of the weapon it wears full, with materials of a category
 // (two at least), throws the best of them first (the base, a weapon to
