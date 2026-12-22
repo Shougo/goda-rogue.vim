@@ -676,6 +676,40 @@ function! s:step(n) abort
   call s:draw(r.screen)
 endfunction
 
+" Play what plays by itself (a replay, a bot watched, a bot playing the run)
+" at another speed: an action every {speed} milliseconds, or {speed} times as
+" fast ("*2") or as slow ("/2") as now.  It sets
+" g:goda_rogue#replay_interval, so that the next ones play so too, and
+" returns it.
+function! goda_rogue#replay_speed(speed) abort
+  let interval = get(g:, 'goda_rogue#replay_interval', 300)
+  if type(a:speed) == v:t_number
+    let interval = a:speed
+  else
+    let m = type(a:speed) != v:t_string ? [] : matchlist(a:speed,
+          \ '^\([*/]\)\(\d\+\%(\.\d\+\)\?\)$')
+    let times = empty(m) ? 0.0 : str2float(m[2])
+    if times <= 0.0
+      call s:print_error('replay_speed: not milliseconds, "*2" nor "/2": ' . string(a:speed))
+      return interval
+    endif
+    let interval = float2nr(round(m[1] ==# '*' ? interval / times : interval * times))
+  endif
+  let interval = max([interval, 1])
+  let g:goda_rogue#replay_interval = interval
+  if s:game_winid() != 0
+    try
+      call goda#request('rogue', 'interval', interval)
+    catch
+      call s:print_error(v:exception)
+      return interval
+    endtry
+  endif
+  redraw
+  echo printf('[goda-rogue] an action every %d ms', interval)
+  return interval
+endfunction
+
 " Run the action {action} of the game, with its arguments: >
 "	call goda_rogue#do('move', 'left')
 " Actions: move, dash and turn (with a direction: left, right, up, down,

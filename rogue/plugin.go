@@ -715,6 +715,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 		"continue":    p.handleContinue,
 		"play":        p.handlePlay,
 		"pause":       p.handlePause,
+		"interval":    p.handleInterval,
 		"halt":        p.handleHalt,
 		"bot_play":    p.handleBotPlay,
 		"drive":       p.handleDrive,

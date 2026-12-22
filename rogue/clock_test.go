@@ -89,6 +89,49 @@ func TestClock(t *testing.T) {
 	}
 }
 
+// TestClockInterval: the interval changes while the clock goes; paused, it
+// stays so, and goes at the new one after.
+func TestClockInterval(t *testing.T) {
+	p := New()
+	path := filepath.Join(t.TempDir(), "bot.replay")
+	t.Cleanup(func() { p.Close(context.Background()); p.mu.Lock(); p.stop(); p.mu.Unlock() })
+	h := &clockHost{}
+	size := map[string]any{"width": 80, "height": 24}
+	call(t, p, h, "bot", map[string]any{"dungeon": "cave", "seed": "clock", "replay": path}, size)
+	// plays says whether n more screens come.
+	plays := func(n int) bool {
+		n += h.count()
+		for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); {
+			if h.count() >= n {
+				return true
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+		return false
+	}
+	hour := int(time.Hour / time.Millisecond)
+	call(t, p, h, "play", hour)
+	call(t, p, h, "interval", 5)
+	if !plays(2) {
+		t.Fatal("not faster while it plays")
+	}
+	call(t, p, h, "pause")
+	call(t, p, h, "interval", hour)
+	call(t, p, h, "interval", 6)
+	p.mu.Lock()
+	if p.ticking {
+		t.Error("the interval ended the pause")
+	}
+	p.mu.Unlock()
+	call(t, p, h, "pause")
+	if !plays(2) {
+		t.Error("not at the new interval after the pause")
+	}
+	if _, err := p.Handlers()["interval"](context.Background(), h, []any{0}); err == nil {
+		t.Error("an interval of 0 taken")
+	}
+}
+
 // TestClockDrive: a bot handed the run plays it by itself; halt (the
 // window gone) gives it back.
 func TestClockDrive(t *testing.T) {

@@ -339,6 +339,9 @@ resumes tells where these examples are.
 	  nnoremap <buffer> ] <Cmd>call goda_rogue#replay_step()<CR>
 	  nnoremap <buffer> } <Cmd>call goda_rogue#replay_step(10)<CR>
 	  nnoremap <buffer> G <Cmd>call goda_rogue#replay_step(-1)<CR>
+	  " Twice as fast, half as fast (the bot playing the run too).
+	  nnoremap <buffer> + <Cmd>call goda_rogue#replay_speed('*2')<CR>
+	  nnoremap <buffer> - <Cmd>call goda_rogue#replay_speed('/2')<CR>
 	endfunction
 
 	call goda_rogue#start()
@@ -578,6 +581,22 @@ goda_rogue#replay_pause()
 goda_rogue#replay_step([{n}])
 		Step the replay or the bot being watched {n} actions
 		(default 1; -1: to its end).
+
+                                                   *goda_rogue#replay_speed()*
+goda_rogue#replay_speed({speed})
+		Change the speed of what plays by itself, while it plays or
+		while it is paused: a replay (|goda_rogue#replay()|), a bot
+		watched (|goda_rogue#watch_bot()|), or a bot playing the run
+		(|goda_rogue#bot_play()|, |goda_rogue#retry_floor()|).
+		{speed} is a |Number|, the milliseconds between two actions
+		(at least 1), or a |String|: "*2" is twice as fast as now,
+		"/2" half as fast (any number, "*1.5" too): >
+			call goda_rogue#replay_speed(50)
+			call goda_rogue#replay_speed('*2')
+<		It sets |g:goda_rogue#replay_interval|, so the next ones
+		play at that speed too, shows it and returns it.  With a
+		small number, the speed is what the editor and the bot can
+		do.
 
                                                         *goda_rogue#records()*
 goda_rogue#records()
@@ -913,7 +932,9 @@ g:goda_rogue#kept_bot_replays
                                                 *g:goda_rogue#replay_interval*
 g:goda_rogue#replay_interval
 		The milliseconds between two actions of a replay watched
-		(|goda_rogue#replay()|).  Default: 300.
+		(|goda_rogue#replay()|), or of a bot watched or playing the
+		run.  Read when it starts: |goda_rogue#replay_speed()|
+		changes it for what plays now.  Default: 300.
 
                                                     *g:goda_rogue#prompt_func*
 g:goda_rogue#prompt_func

@@ -630,6 +630,26 @@ function! s:replays() abort
   let paused = getline('$')
   sleep 200m
   call s:check('paused', getline('$'), paused)
+  " At another speed: paused, it stays so, and plays again at that one.
+  call s:check('speed', goda_rogue#replay_speed(60000), 60000)
+  call s:check('twice as fast', goda_rogue#replay_speed('*2'), 30000)
+  call s:check('half as fast', goda_rogue#replay_speed('/2'), 60000)
+  call s:check('speed kept', g:goda_rogue#replay_interval, 60000)
+  call s:check('the fastest', goda_rogue#replay_speed(0), 1)
+  call s:check('no speed', goda_rogue#replay_speed('fast'), 1)
+  call s:check('no speed said', execute('messages') =~# 'replay_speed: not milliseconds', 1)
+  call goda_rogue#replay_speed(60000)
+  sleep 100m
+  call s:check('paused at another speed', getline('$'), paused)
+  call goda_rogue#replay_pause()
+  sleep 100m
+  call s:check('slow', getline('$'), paused)
+  " While it plays.
+  call goda_rogue#replay_speed(20)
+  sleep 300m
+  call s:check('faster', getline('$') !=# paused, 1)
+  call goda_rogue#replay_pause()
+  sleep 100m
   unlet g:goda_rogue#replay_interval
   call s:check('bot left the replay', readfile(goda_rogue#last_replay()), readfile(saved))
   " The run of the bot, compared with what a bot would have done.

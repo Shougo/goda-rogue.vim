@@ -510,6 +510,27 @@ func (p *Plugin) handlePause(ctx context.Context, h sdk.Host, params []any) (any
 	return p.ticking, nil
 }
 
+// handleInterval serves the request interval (Handlers): the clock goes on
+// at another interval; paused, it stays so, and plays again at that one.
+func (p *Plugin) handleInterval(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var ms int
+	if err := sdk.DecodeArgs(params, &ms); err != nil {
+		return nil, err
+	}
+	if ms <= 0 {
+		return nil, fmt.Errorf("interval: %d ms", ms)
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	interval := time.Duration(ms) * time.Millisecond
+	if p.ticking {
+		p.startClock(h, interval)
+	} else {
+		p.interval = interval
+	}
+	return nil, nil
+}
+
 // handleHalt serves the request halt (Handlers).
 func (p *Plugin) handleHalt(ctx context.Context, h sdk.Host, params []any) (any, error) {
 	p.mu.Lock()
