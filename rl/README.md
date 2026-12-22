@@ -56,8 +56,9 @@ python3 rl/train.py --rlenv ./rlenv --algo maskable --steps 1000000 --out runs/m
   `--seed` is run i of `go run ./cmd/analyze -seed`, to compare with the
   careful bot. The prompt has advice of an experienced player (`TIPS`;
   `--no-tips` leaves it out), and `--resume` goes on with runs cut by a
-  limit; `go run ./cmd/runsummary <n>.replay` and classify.py read
-  how it died. The status has a memo line (the turns on the floor and
+  limit. While they play, each run has a line on the screen (floor, HP,
+  turn, requests, cost; `-v` prints every turn instead);
+  `go run ./cmd/runsummary <n>.replay` and classify.py read how it died. The status has a memo line (the turns on the floor and
   those rested, to the next wind, and those the fullness lasts): Haiku
   rested 450 turns on 2F of gogo and starved on 3F, its notes saying "eat
   when low".

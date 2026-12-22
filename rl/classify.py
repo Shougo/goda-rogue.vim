@@ -24,6 +24,7 @@ import argparse
 import collections
 import concurrent.futures
 import json
+import shutil
 import sys
 import time
 
@@ -187,8 +188,10 @@ def progress(start, done, total, note=""):
     left = f", about {fmt(gone / done * (total - done))} left" if 0 < done < total else ""
     pct = 100 * done // total if total else 100
     bar = "#" * (pct // 5) + "." * (20 - pct // 5)
-    print(f"\r  [{bar}] {done}/{total} ({pct}%) {fmt(gone)} gone{left}{note}\033[K",
-          end="", file=sys.stderr, flush=True)
+    line = f"  [{bar}] {done}/{total} ({pct}%) {fmt(gone)} gone{left}{note}"
+    # (A line wider than the screen wraps, and \r no longer writes over it.)
+    line = line[:shutil.get_terminal_size().columns - 1]
+    print(f"\r{line}\033[K", end="", file=sys.stderr, flush=True)
 
 
 def fmt(seconds):
@@ -204,15 +207,26 @@ def run_sync(client, args, runs):
         except anthropic.APIError as e:
             return s["key"], {"error": f"{type(e).__name__}: {e}"}
 
-    out, errors, start = {}, 0, time.monotonic()
-    progress(start, 0, len(runs))
+    out, errors, start, last = {}, 0, time.monotonic(), ""
+    # (Counted as they end, not in their order, and the clock goes on while
+    # none ends: Shougo 2026-12-22, a bar at rest told nothing.)
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
-        for key, a in pool.map(one, runs):
-            out[key] = a
-            errors += "error" in a
-            progress(start, len(out), len(runs), f", errors {errors}" if errors else "")
+        waiting = {pool.submit(one, s) for s in runs}
+        while waiting:
+            note = f", {min(args.workers, len(waiting))} at work"
+            if errors:
+                note += f", errors {errors}"
+            progress(start, len(out), len(runs), note + last)
+            ended, waiting = concurrent.futures.wait(
+                waiting, timeout=1, return_when=concurrent.futures.FIRST_COMPLETED)
+            for f in ended:
+                key, a = f.result()
+                out[key] = a
+                errors += "error" in a
+                last = f", last: {a.get('category') or 'error'}"
+    progress(start, len(out), len(runs), f", errors {errors}" if errors else "")
     print(file=sys.stderr)
-    return out
+    return {s["key"]: out[s["key"]] for s in runs}
 
 
 def run_batch(client, args, runs):

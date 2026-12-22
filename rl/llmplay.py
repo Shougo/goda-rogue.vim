@@ -19,6 +19,9 @@ summary.jsonl (the deepest floor, how it ended, the turns, the cost).
 A run cut by a limit (not over) goes on with --resume (the same --out,
 --first and --runs): from its replay, with its notes and last turns.
 
+While they play, a line for each run tells its floor, HP, turn, requests and
+cost, renewed every second; -v prints every turn instead.
+
 The costs are bounded: --max-calls and --max-cost end a run, --budget all of
 them. Sign in first: `ant auth login`, or set ANTHROPIC_API_KEY.
 """
@@ -29,6 +32,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -220,6 +224,76 @@ class Budget:
             return self.limit - self.spent
 
 
+class Live:
+    """The runs being played, a line each on stderr, written over every
+    second (Shougo 2026-12-22: without -v nothing showed till a run ended,
+    20 minutes and more). Off with -v, which tells every turn; not on a
+    terminal, one line a minute."""
+
+    def __init__(self, args, budget):
+        self.args, self.budget, self.total = args, budget, 0
+        self.on, self.tty = not args.verbose, sys.stderr.isatty()
+        self.runs, self.done, self.drawn = {}, 0, 0
+        self.start, self.lock, self.stop = time.monotonic(), threading.Lock(), threading.Event()
+        self.thread = threading.Thread(target=self.loop, daemon=True)
+
+    def __enter__(self):
+        if self.on:
+            self.thread.start()
+        return self
+
+    def __exit__(self, *_):
+        self.stop.set()
+        if self.on:
+            self.thread.join()
+        with self.lock:
+            self.clear()
+
+    def loop(self):
+        while not self.stop.wait(1 if self.tty else 60):
+            with self.lock:
+                self.draw()
+
+    def update(self, i, state, calls, spent):
+        with self.lock:
+            self.runs[i] = (state, calls, spent)
+
+    def ended(self, i, line):
+        """The run i is over: its line stays on stdout, above the others."""
+        with self.lock:
+            self.runs.pop(i, None)
+            self.done += 1
+            self.clear()
+            print(line, flush=True)
+
+    def head(self):
+        m, s = divmod(int(time.monotonic() - self.start), 60)
+        return (f"{self.done}/{self.total} runs done, {len(self.runs)} at work, {m}m{s:02d}s gone, "
+                f"${self.budget.spent:.2f} of ${self.budget.limit:.2f}")
+
+    def line(self, i):
+        state, calls, spent = self.runs[i]
+        return (f"run {i}: {state['depth']}F of {state.get('floors', '?')}  HP {state['hp']}/{state['max_hp']}  "
+                f"turn {state['turn']}  request {calls}/{self.args.max_calls}  ${spent:.2f} of ${self.args.max_cost:.2f}")
+
+    def clear(self):
+        if self.drawn:
+            print(f"\033[{self.drawn}A\r\033[J", end="", file=sys.stderr, flush=True)
+            self.drawn = 0
+
+    def draw(self):
+        if not self.tty:
+            print("; ".join([self.head()] + [self.line(i) for i in self.runs]), file=sys.stderr, flush=True)
+            return
+        # (Cut to the screen: a line that wraps could not be written over.)
+        size = shutil.get_terminal_size()
+        lines = [self.head()] + ["  " + self.line(i) for i in self.runs]
+        lines = [x[:size.columns - 1] for x in lines[:max(1, size.lines - 1)]]
+        self.clear()
+        print("\n".join(lines), file=sys.stderr, flush=True)
+        self.drawn = len(lines)
+
+
 def cost(model, usage):
     p_in, p_out, p_read, p_write = PRICES.get(model, (float("nan"),) * 4)
     read = usage.cache_read_input_tokens or 0
@@ -296,7 +370,7 @@ def parse(message):
     return answer
 
 
-def play(client, args, system, binary, budget, i, position=None):
+def play(client, args, system, binary, budget, live, i, position=None):
     """Plays the run i, or the position (file, seed) under the name i;
     returns its summary."""
     out = pathlib.Path(args.out)
@@ -332,6 +406,7 @@ def play(client, args, system, binary, budget, i, position=None):
     still, last_turn, refusals = 0, -1, 0
     end, started = "", time.time()
     while True:
+        live.update(i, state, calls, spent)
         if state.get("over"):
             end = "over"
             break
@@ -432,6 +507,7 @@ def play(client, args, system, binary, budget, i, position=None):
 
 def build(tmp):
     binary = os.path.join(tmp, "llmenv")
+    print("building llmenv (the first time takes a while) ...", file=sys.stderr, flush=True)
     subprocess.run(["go", "build", "-o", binary, "./cmd/llmenv"], cwd=ROOT, check=True)
     return binary
 
@@ -490,7 +566,8 @@ def main():
     ap.add_argument("--reseeds", type=int, default=3, help="with --positions, the ways each is reseeded (seeds 1, 2, ...)")
     ap.add_argument("--limit", type=int, default=0, help="with --positions, the first this many positions only (0: all)")
     ap.add_argument("--dry-run", action="store_true", help="print the first turn's text and its tokens; nothing is played")
-    ap.add_argument("-v", "--verbose", action="store_true")
+    ap.add_argument("-v", "--verbose", action="store_true",
+                    help="print every turn (without it: a line for each run at work, renewed)")
     args = ap.parse_args()
 
     client = anthropic.Anthropic(max_retries=8)
@@ -505,16 +582,18 @@ def main():
         budget = Budget(args.budget)
         summaries = []
         with open(out / "summary.jsonl", "a", encoding="utf-8") as sf, \
+                Live(args, budget) as live, \
                 concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
             if args.positions:
                 files = sorted(pathlib.Path(args.positions).glob("*.replay"))
                 if args.limit:
                     files = files[:args.limit]
-                futures = {pool.submit(play, client, args, system, binary, budget, f"{p.stem}-{k}", (str(p), str(k))):
+                futures = {pool.submit(play, client, args, system, binary, budget, live, f"{p.stem}-{k}", (str(p), str(k))):
                            f"{p.stem}-{k}" for p in files for k in range(1, args.reseeds + 1)}
             else:
-                futures = {pool.submit(play, client, args, system, binary, budget, i): i
+                futures = {pool.submit(play, client, args, system, binary, budget, live, i): i
                            for i in range(args.first, args.first + args.runs)}
+            live.total = len(futures)
             for f in concurrent.futures.as_completed(futures):
                 i = futures[f]
                 try:
@@ -528,9 +607,9 @@ def main():
                 # went on for an hour with no count): done of all, the
                 # positions left alive so far, the dollars spent.
                 left = f", left {sum(x.get('left', False) for x in summaries)}" if args.positions else ""
-                print(f"[{len(summaries)}/{len(futures)}{left}, ${budget.spent:.2f}] "
-                      f"run {i}: {s.get('deepest')}F {s.get('end')} {s.get('over', '')} "
-                      f"(turns {s.get('turns')}, calls {s.get('calls')}, ${s.get('cost', 0):.2f})")
+                live.ended(i, f"[{len(summaries)}/{len(futures)}{left}, ${budget.spent:.2f}] "
+                           f"run {i}: {s.get('deepest')}F {s.get('end')} {s.get('over', '')} "
+                           f"(turns {s.get('turns')}, calls {s.get('calls')}, ${s.get('cost', 0):.2f})")
     done = [s for s in summaries if "deepest" in s]
     if args.positions:
         left = sum(s.get("left", False) for s in done)
