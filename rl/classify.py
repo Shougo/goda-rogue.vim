@@ -115,6 +115,8 @@ SCHEMA = {
 
 # Dollars per million tokens, input and output (the Batches API halves them).
 PRICES = {
+    "claude-opus-5-6": (4.0, 20.0),
+    "claude-sonnet-5-6": (2.0, 10.0),
     "claude-opus-5-5": (4.0, 20.0),
     "claude-sonnet-5-5": (2.0, 10.0),
     "claude-haiku-5-5": (0.10, 0.50),
@@ -144,8 +146,10 @@ def answer(message):
     """The model's answer in a message, or an error."""
     if message.stop_reason == "refusal":
         return {"error": "refusal"}
-    if message.stop_reason == "max_tokens":
-        return {"error": "max_tokens"}
+    if message.stop_reason != "end_turn":
+        # (Cut off: max_tokens, or schema_enforcement_failed, an answer that
+        # never fit SCHEMA, from the 5.6 models on.)
+        return {"error": message.stop_reason}
     text = next((b.text for b in message.content if b.type == "text"), "")
     try:
         a = json.loads(text)
@@ -283,7 +287,8 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--summaries", required=True, help="JSON lines of cmd/runsummary")
     p.add_argument("--out", default="classified.jsonl")
-    p.add_argument("--model", default="claude-opus-5-5")
+    # (Sonnet 5.6, Shougo 2026-12-22; the counts before are of Opus 5.5.)
+    p.add_argument("--model", default="claude-sonnet-5-6")
     p.add_argument("--effort", default="low", choices=["low", "medium", "high", "xhigh", "max"])
     p.add_argument("--max-tokens", type=int, default=8000)
     p.add_argument("--limit", type=int, help="only the first N runs (10 to try)")

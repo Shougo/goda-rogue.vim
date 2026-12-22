@@ -41,13 +41,15 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 # Dollars per million tokens: input, output, cache read, cache write (5 min).
 PRICES = {
+    "claude-opus-5-6": (4.0, 20.0, 0.20, 5.0),
+    "claude-sonnet-5-6": (2.0, 10.0, 0.10, 2.5),
     "claude-opus-5-5": (4.0, 20.0, 0.20, 5.0),
     "claude-sonnet-5-5": (2.0, 10.0, 0.10, 2.5),
     "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
 }
 
 # The models that take the server-side fallback on a refusal.
-FALLBACK_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5"}
+FALLBACK_MODELS = {"claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-5", "claude-sonnet-5-5"}
 
 # The notes a position starts with (--positions), and the turns it is
 # played at most (as rogue.positionPlayTurns).
@@ -279,6 +281,11 @@ def parse(message):
     if message.stop_reason == "refusal":
         d = getattr(message, "stop_details", None)
         raise Refused(f"refused ({d.category}: {d.explanation})" if d else "refused")
+    if message.stop_reason != "end_turn":
+        # (Cut off: max_tokens, or schema_enforcement_failed, an answer that
+        # never fit SCHEMA, from the 5.6 models on. What JSON there is may be
+        # half an answer.)
+        raise ValueError(f"the answer was cut off ({message.stop_reason})")
     text = "".join(b.text for b in message.content if b.type == "text")
     answer = json.loads(text)
     for a in answer["actions"]:
@@ -455,9 +462,10 @@ def main():
     ap.add_argument("--first", type=int, default=0, help="the index of the first run")
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--workers", type=int, default=4, help="runs played at once")
-    # (Sonnet: on gogo 10F it played as well as Opus at about 60% of the
-    # cost, Shougo 2026-12-14; rl/README.md.)
-    ap.add_argument("--model", default="claude-sonnet-5-5")
+    # (Sonnet: on gogo 10F Sonnet 5.5 played as well as Opus 5.5 at about
+    # 60% of the cost, Shougo 2026-12-14; rl/README.md. 5.6 from
+    # 2026-12-22, Shougo.)
+    ap.add_argument("--model", default="claude-sonnet-5-6")
     ap.add_argument("--effort", default="low", choices=["low", "medium", "high", "xhigh", "max"])
     # (Medium, not high: Haiku on 59 positions where the careful bot died
     # left the floor 46 times at medium, 48 at high, 31 at low; the
