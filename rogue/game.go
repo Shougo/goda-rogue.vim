@@ -47,6 +47,10 @@ type Game struct {
 	ShowMap, ShowItems, ShowMessages bool
 	// MapStyle is the style of the mini-map (braille.go; "" as mapSmall).
 	MapStyle string
+	// stage takes the traces of an action for the player's eyes (nil: none
+	// made), and overlay is that being drawn (effects.go).
+	stage   *stage
+	overlay map[Point]fxTile
 	// ShowSights shows the window of what the player sees (sights.go).
 	ShowSights bool
 

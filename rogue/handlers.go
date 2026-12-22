@@ -309,13 +309,21 @@ func (p *Plugin) handleDo(ctx context.Context, h sdk.Host, params []any) (any, e
 		}
 	}
 	seen, turn := p.game.visibleEnemies(), p.game.Turn
-	if err := p.do(action, args); err != nil {
+	st := &stage{size: size}
+	acting := p.game
+	if !noBraille && !noEffects {
+		acting.stage = st
+	}
+	err := p.do(action, args)
+	acting.stage = nil
+	if err != nil {
 		return nil, err
 	}
 	if p.game == nil {
 		return nil, fmt.Errorf("no game")
 	}
 	screen := p.game.Render(size)
+	screen.Frames = st.frames
 	screen.Alert = p.game.Turn != turn && p.game.Over == "" && newEnemy(p.game, seen)
 	if action == "log" {
 		// The whole log, for the Vim script to show in a buffer.

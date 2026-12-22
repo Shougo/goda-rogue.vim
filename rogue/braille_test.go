@@ -122,3 +122,70 @@ func TestToggleMap(t *testing.T) {
 		t.Error("shown by a style unknown")
 	}
 }
+
+// plain runs the rest of the test without braille: a tile is a character.
+func plain(t *testing.T) {
+	t.Helper()
+	noBraille = true
+	t.Cleanup(func() { noBraille = false })
+}
+
+func TestWallText(t *testing.T) {
+	g := mapGame(t)
+	// A pillar in the room, and the walls around it.
+	g.Level.set(Point{5, 7}, TileRock)
+	for y := 3; y <= 12; y++ {
+		for x := 1; x <= 10; x++ {
+			g.Seen[y*MapWidth+x] = true
+		}
+	}
+	for _, c := range []struct {
+		p    Point
+		want string
+	}{
+		{Point{1, 3}, " ⢀"},  // The top left corner,
+		{Point{5, 3}, "⣀⣀"},  // the top,
+		{Point{10, 6}, "⡇ "}, // the right side,
+		{Point{10, 12}, "⠁ "},
+		{Point{5, 7}, "⣏⣹"},           // the pillar,
+		{Point{20, 20}, glyphUnknown}, // and rock away from the floor.
+	} {
+		if got := g.wallText(c.p); got != c.want {
+			t.Errorf("%v: %q, want %q", c.p, got, c.want)
+		}
+	}
+	// Two cells a tile in every line, and the highlights on characters.
+	s := g.Render(Size{80, 24})
+	for i, l := range s.Lines[1 : len(s.Lines)-s.Under] {
+		if n := cells(l); n != 80 {
+			t.Errorf("line %d: %d cells", i+2, n)
+		}
+	}
+	for group, spans := range s.Highlights {
+		for _, sp := range spans {
+			if !utf8.ValidString(s.Lines[sp.Line-1][sp.Col-1 : sp.End-1]) {
+				t.Errorf("%s cuts a character: %v", group, sp)
+			}
+		}
+	}
+	// The facing wall, after others in its line.
+	g.Player, g.Facing = Point{9, 6}, "right"
+	s = g.Render(Size{80, 24})
+	f := s.Highlights[hlFacing][0]
+	if got := s.Lines[f.Line-1][f.Col-1 : f.End-1]; got != "⡇ " {
+		t.Errorf("facing %q", got)
+	}
+}
+
+// TestNoBraille checks that no braille character shows without the option.
+func TestNoBraille(t *testing.T) {
+	plain(t)
+	g := NewGame(cave(), "plain")
+	g.ShowMap = true
+	s := g.Render(Size{80, 24})
+	for _, l := range append(s.Lines, s.Minimap.Lines...) {
+		if strings.ContainsFunc(l, func(r rune) bool { return r >= 0x2800 && r < 0x2900 }) {
+			t.Errorf("%q", l)
+		}
+	}
+}

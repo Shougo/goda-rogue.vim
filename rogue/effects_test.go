@@ -1,0 +1,185 @@
+package rogue
+
+import (
+	"math/rand/v2"
+	"strings"
+	"testing"
+)
+
+// fxGame is a game in the room of mapGame, with a stage and an enemy of id
+// at p, awake.
+func fxGame(t *testing.T, id string, p Point) (*Game, *Monster) {
+	t.Helper()
+	g := mapGame(t)
+	d, err := LoadBuiltin("far")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := &Monster{Pos: p, Def: d.Monster(id)}
+	if m.Def == nil {
+		t.Fatalf("no monster %s", id)
+	}
+	m.Glyph, m.Name, m.Rank, m.HP, m.MaxHP = m.Def.Glyph, m.Def.Name, m.Def.Rank, 50, 50
+	g.Monsters = []*Monster{m}
+	g.stage = &stage{size: Size{80, 24}}
+	return g, m
+}
+
+// traced returns the tiles with a trace in the frame f: the characters of
+// each line that are in a group of the traces.
+func traced(f Frame) string {
+	var b strings.Builder
+	for group, spans := range f.Highlights {
+		if !strings.HasPrefix(group, "GodaRogueFx") {
+			continue
+		}
+		for _, s := range spans {
+			b.WriteString(f.Lines[s.Line-1][s.Col-1 : s.End-1])
+		}
+	}
+	return b.String()
+}
+
+func TestTrace(t *testing.T) {
+	g, m := fxGame(t, "kani1", Point{7, 4})
+	g.showTrace(fxArrow, nil, g.Player, m.Pos)
+	if n := len(g.stage.frames); n != traceSteps+1 {
+		t.Fatalf("%d frames", n)
+	}
+	// It grows to the monster, which stays in sight.
+	full := g.stage.frames[traceSteps-1]
+	if got := traced(full); got != "⠶⠶⠶⠶⠶⠶⠶⠶" {
+		t.Errorf("trace %q", got)
+	}
+	if first := traced(g.stage.frames[0]); len(first) == 0 || len(first) >= len(traced(full)) {
+		t.Errorf("first frame %q", first)
+	}
+	if !strings.Contains(strings.Join(full.Lines, ""), m.Glyph) {
+		t.Error("the trace covers the monster")
+	}
+	if g.overlay != nil {
+		t.Error("the overlay stays")
+	}
+	// The screen after it has none.
+	if s := g.Render(Size{80, 24}); traced(Frame{s.Lines, s.Highlights}) != "" {
+		t.Error("a trace on the screen")
+	}
+}
+
+// TestTraceUnseen: what the player does not see shows no trace.
+func TestTraceUnseen(t *testing.T) {
+	for name, set := range map[string]func(g *Game, m *Monster){
+		"blind":     func(g *Game, _ *Monster) { g.Blind = 5 },
+		"invisible": func(_ *Game, m *Monster) { m.Invisible = true },
+		"not seen":  func(g *Game, _ *Monster) { clear(g.Seen) },
+		"no stage":  func(g *Game, _ *Monster) { g.stage = nil },
+	} {
+		g, m := fxGame(t, "kani1", Point{7, 4})
+		set(g, m)
+		g.showTrace(fxMagic, m, m.Pos, g.Player)
+		if g.stage != nil && len(g.stage.frames) != 0 {
+			t.Errorf("%s: %d frames", name, len(g.stage.frames))
+		}
+	}
+}
+
+func TestBlast(t *testing.T) {
+	g, m := fxGame(t, "kani1", Point{6, 8})
+	g.showBlast(m.Pos)
+	if len(g.stage.frames) != 4 {
+		t.Fatalf("%d frames", len(g.stage.frames))
+	}
+	for i, f := range g.stage.frames {
+		if traced(f) == "" {
+			t.Errorf("frame %d: nothing", i)
+		}
+	}
+	// No more than maxFrames an action.
+	for range 10 {
+		g.showBlast(m.Pos)
+	}
+	if n := len(g.stage.frames); n != maxFrames {
+		t.Errorf("%d frames", n)
+	}
+}
+
+// TestTracesOfActions: the actions of the player and of the monsters leave
+// theirs, by the "do" of the plugin.
+func TestTracesOfActions(t *testing.T) {
+	for _, c := range []struct {
+		name, state string
+		actions     [][]string
+		group       string
+	}{
+		{"arrow", "持ち物\tkiya 数=5 装備\n敵\t7,1 kani1 眠り\n", [][]string{{"turn", "right"}, {"shoot"}}, hlFxArrow},
+		{"mine", "罠\t2,1 jirai\n", [][]string{{"move", "right"}}, hlFxFire},
+		{"dragon", "敵\t7,1 ryuu1\n", [][]string{{"wait"}, {"wait"}, {"wait"}, {"wait"}, {"wait"}, {"wait"}}, hlFxFire},
+	} {
+		text := "ダンジョン\tcave\n階\t12\n主人公\t1,1\nレベル\t30\nHP\t200/200\n" + c.state +
+			"地形\n############\n#..........#\n#..........#\n#.........>#\n############\n"
+		// (Its chances: some of the seeds do it.)
+		found := false
+		for range 20 {
+			p := New()
+			size := map[string]any{"width": 80, "height": 24}
+			request(t, p, "start", map[string]any{"state": text}, size)
+			for _, a := range c.actions {
+				args := []any{}
+				for _, s := range a[1:] {
+					args = append(args, s)
+				}
+				s := request(t, p, "do", a[0], args, size)
+				frames, _ := s["frames"].([]any)
+				for _, f := range frames {
+					hl, _ := f.(map[string]any)["highlights"].(map[string]any)
+					found = found || hl[c.group] != nil
+				}
+				if p.game.stage != nil {
+					t.Fatal("the stage stays")
+				}
+			}
+			if found {
+				break
+			}
+		}
+		if !found {
+			t.Errorf("%s: no trace", c.name)
+		}
+	}
+}
+
+// TestTracesChangeNothing: a run with the traces made is the same run.
+func TestTracesChangeNothing(t *testing.T) {
+	made := 0
+	play := func(st *stage) string {
+		d, err := LoadBuiltin("far")
+		if err != nil {
+			t.Fatal(err)
+		}
+		g := NewGame(d, "traces")
+		g.DebugMode, g.Invincible = true, true
+		if err := g.Do("debug", []string{debugFloor, "20"}); err != nil {
+			t.Fatal(err)
+		}
+		g.stage = st
+		p := &player{g: g, rng: rand.New(rand.NewPCG(1, 2)), stairs: 3}
+		for range 400 {
+			action, args := p.next()
+			if err := g.Do(action, args); err != nil {
+				t.Fatal(err)
+			}
+			if st != nil {
+				made += len(st.frames)
+				st.frames = nil
+			}
+		}
+		g.stage = nil
+		return strings.Join(g.Log, "\n") + screenText(g.Render(Size{80, 24}))
+	}
+	if play(nil) != play(&stage{size: Size{80, 24}}) {
+		t.Error("the runs differ")
+	}
+	if made == 0 {
+		t.Error("no traces were made")
+	}
+}

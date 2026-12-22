@@ -11,6 +11,9 @@ func (g *Game) castAt(m *Monster, a Ability) bool {
 	e := a.Effects[g.rng.IntN(len(a.Effects))]
 	g.sayf("%sは杖を振った！", m.Name)
 	for p := m.Pos.Add(d); ; p = p.Add(d) {
+		if p == g.Player || g.MonsterAt(p) != nil {
+			g.showTrace(fxMagic, m, m.Pos, p)
+		}
 		if p == g.Player {
 			if g.scented(EffectIncenseEcho) {
 				g.say("魔法弾がはね返った！")

@@ -49,6 +49,7 @@ func (g *Game) throwItem(it *Item) {
 	// With a bracelet of 遠投 it flies through the monsters it hits, on to
 	// the next (what it does, it does to each); used up, it is gone at
 	// the end.
+	last := p
 	pierce, usedUp := g.wears(EffectPierce) && thrown.Def.Category != CategoryPot, false
 	for range throwRange {
 		// Into the rock, at a monster there, with a bracelet of 壁抜け.
@@ -61,6 +62,8 @@ func (g *Game) throwItem(it *Item) {
 		if m == nil {
 			continue
 		}
+		g.showTrace(fxArrow, nil, last, p)
+		last = p
 		m.Dozing = false
 		if g.wears(EffectClumsy) {
 			g.clumsy(thrown, m)
@@ -103,6 +106,7 @@ func (g *Game) throwItem(it *Item) {
 		}
 		break
 	}
+	g.showTrace(fxArrow, nil, last, p)
 	if usedUp {
 		return
 	}

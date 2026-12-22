@@ -11,11 +11,13 @@ Install			|goda-rogue-install|
 Examples		|goda-rogue-examples|
 Functions		|goda-rogue-functions|
 Actions			|goda-rogue-actions|
+Options			|goda-rogue-options|
 Variables		|goda-rogue-variables|
 Highlights		|goda-rogue-highlights|
 Screen			|goda-rogue-screen|
 Prompts			|goda-rogue-prompts|
 Dungeons		|goda-rogue-dungeons|
+Effects			|goda-rogue-effects|
 Mini-map		|goda-rogue-mini-map|
 Item list		|goda-rogue-item-list|
 Replays			|goda-rogue-replays|
@@ -380,7 +382,7 @@ goda_rogue#start([{options}])
 				the status line.
 		  debug		|v:true| enables the debug mode
 				(|goda-rogue-debug|).  Default:
-				|g:goda_rogue#debug|.
+				|goda-rogue-option-debug|.
 		  challenge	The ID of a challenge of the dungeon
 				(|goda-rogue-challenges|).  Default:
 				none.
@@ -464,13 +466,14 @@ goda_rogue#memo([{which}])
 		the run, kept while it is suspended, and gone when a new
 		run starts; or "all": kept for every run.  It is written
 		when its window is left.  The files are "run_memo.txt" and
-		"memo.txt" in |g:goda_rogue#data_dir|.
+		"memo.txt" in |goda-rogue-option-data_dir|.
 
                                                     *goda_rogue#save_replay()*
 goda_rogue#save_replay([{name} [, {file}]])
 		Save the replay of the last run as {name} (".replay" is
 		added; default: the date and time) in the directory
-		"replays" of |g:goda_rogue#data_dir|, and return its path.
+		"replays" of |goda-rogue-option-data_dir|, and return its
+		path.
 		With {file}, that replay is saved instead: the run of a bot,
 		say:
 >vim
@@ -481,8 +484,8 @@ goda_rogue#save_replay([{name} [, {file}]])
 goda_rogue#replay([{file}])
 		Watch the replay {file} (default: the last run) in the
 		game buffer: it plays by itself, an action every
-		|g:goda_rogue#replay_interval| milliseconds, with how far it
-		is under the screen.  The actions of the game do nothing
+		|goda-rogue-option-replay_interval| milliseconds, with how far
+		it is under the screen.  The actions of the game do nothing
 		meanwhile, but "map", "items", "messages", "log" and
 		"redraw": the mini-map, the items carried and the last
 		messages can be kept in sight.
@@ -516,17 +519,19 @@ goda_rogue#compare_bot([{file} [, {style}]])
 goda_rogue#watch_bot([{options}])
 		Watch a bot play a new run in the game buffer, as a replay
 		is watched: it plays by itself, an action every
-		|g:goda_rogue#replay_interval| milliseconds, with how many
-		actions it made under the screen (the answers to the prompts
-		it opens go with the action that opened them).  The run is
-		the bot's: it has no record, and a suspended run is left as
-		it is.  Its replay is written to |goda_rogue#bot_replay()|,
-		to watch it again or to find what went wrong: >
+		|goda-rogue-option-replay_interval| milliseconds, with how
+		many actions it made under the screen (the answers to the
+		prompts it opens go with the action that opened them).  The
+		run is the bot's: it has no record, and a suspended run is
+		left as it is.  Its replay is written to
+		|goda_rogue#bot_replay()|, to watch it again or to find what
+		went wrong: >
 			call goda_rogue#replay(goda_rogue#bot_replay())
 <		The replays of the runs of bots before are kept beside it
-		(|g:goda_rogue#kept_bot_replays|).  The bots are those that
-		measure the balance of the dungeons (|goda-rogue-dungeons|);
-		the menu of a dungeon asks which one plays.
+		(|goda-rogue-option-kept_bot_replays|).  The bots are those
+		that measure the balance of the dungeons
+		(|goda-rogue-dungeons|); the menu of a dungeon asks which one
+		plays.
 		{options} is a |Dictionary|:
 		  dungeon	The ID of the dungeon.  Default: "cave".
 		  course	As in |goda_rogue#start()|.
@@ -538,7 +543,7 @@ goda_rogue#watch_bot([{options}])
 goda_rogue#bot_play([{style}])
 		Hand the run being played over to a bot of the {style}
 		("careful", the default, or "reckless"): it plays the run
-		on, an action every |g:goda_rogue#replay_interval|
+		on, an action every |goda-rogue-option-replay_interval|
 		milliseconds, with how many actions it made under the
 		screen.  Called again, or with any action of the game
 		(|goda_rogue#do()|), the player takes the run back.  The
@@ -578,7 +583,7 @@ goda_rogue#continue({file} [, {turn}])
 goda_rogue#bot_replay()
 		The replay file of the last run a bot played
 		(|goda_rogue#watch_bot()|): "replays/bot.replay" in
-		|g:goda_rogue#data_dir|.
+		|goda-rogue-option-data_dir|.
 
                                                    *goda_rogue#replay_pause()*
 goda_rogue#replay_pause()
@@ -588,6 +593,16 @@ goda_rogue#replay_pause()
 goda_rogue#replay_step([{n}])
 		Step the replay or the bot being watched {n} actions
 		(default 1; -1: to its end).
+
+                                                     *goda_rogue#set_option()*
+goda_rogue#set_option({options})
+goda_rogue#set_option({name}, {value})
+		Set the options (|goda-rogue-options|) of the |Dictionary|
+		{options}, or the option {name} to {value}: >
+			call goda_rogue#set_option(#{effects: v:false})
+			call goda_rogue#set_option('language', 'en')
+<		The others stay as they are.  "braille" and "language" show
+		at once in a run being played.
 
                                                    *goda_rogue#replay_speed()*
 goda_rogue#replay_speed({speed})
@@ -600,7 +615,7 @@ goda_rogue#replay_speed({speed})
 		"/2" half as fast (any number, "*1.5" too): >
 			call goda_rogue#replay_speed(50)
 			call goda_rogue#replay_speed('*2')
-<		It sets |g:goda_rogue#replay_interval|, so the next ones
+<		It sets |goda-rogue-option-replay_interval|, so the next ones
 		play at that speed too, shows it and returns it.  With a
 		small number, the speed is what the editor and the bot can
 		do.
@@ -617,7 +632,7 @@ goda_rogue#records()
 		[Bot]; a run with a challenge is shown as [縛り：name], and
 		counts), then every run, the newest first.  Each run that
 		ends adds its line to "records.tsv" in
-		|g:goda_rogue#data_dir| (tab-separated: date, dungeon,
+		|goda-rogue-option-data_dir| (tab-separated: date, dungeon,
 		seed, floor, cleared, result, turns, play time in
 		milliseconds, debug, continued, bot, challenge).  Records are
 		only a record: nothing of them goes into a run.
@@ -721,9 +736,9 @@ inventory                                               *goda-rogue-inventory*
 		(drop it), 名前を つける (name a kind not identified: its
 		items show the name after their fake name, 橙の草「混乱?」,
 		until it is identified; asked on the command line, or by
-		g:goda_rogue#prompt_func with "input"; an empty name takes it
-		away; no turn), 説明 (what it is and does: the attack of a
-		weapon, how it ranks among the weapons, its slots and
+		|goda-rogue-option-prompt_func| with "input"; an empty name
+		takes it away; no turn), 説明 (what it is and does: the attack
+		of a weapon, how it ranks among the weapons, its slots and
 		seals, the effect of a grass; no turn).  The items
 		are sorted by kind, each with the glyph of its kind as an
 		icon; a pot shows the icons of what is in it
@@ -844,7 +859,7 @@ suspend                                                   *goda-rogue-suspend*
 debug [{command} [{arg}]]                                   *goda-rogue-debug*
 		The debug mode, to test the game or a dungeon quickly: it
 		works only when the run was started with it
-		(|g:goda_rogue#debug|) or the dungeon allows it (デバッグ
+		(|goda-rogue-option-debug|) or the dungeon allows it (デバッグ
 		in rules.txt, |goda-rogue-dungeons|).  Without {command}, it
 		asks which, with the selection UI.  {command}:
 		  floor {n}	Go to the floor {n}.
@@ -868,26 +883,33 @@ debug [{command} [{arg}]]                                   *goda-rogue-debug*
 		replay replays the debug actions too.
 
 ==============================================================================
-VARIABLES                                               *goda-rogue-variables*
+OPTIONS                                                   *goda-rogue-options*
 
-                                                         *g:goda_rogue#binary*
-g:goda_rogue#binary
-		The binary to start, instead of the one built in the cache
-		directory.  It is not built then: build it yourself.
+Set them with |goda_rogue#set_option()|: >
+	call goda_rogue#set_option(#{
+	      \ language: 'en',
+	      \ replay_interval: 100,
+	      \ })
+<
+                                                   *goda-rogue-option-braille*
+braille
+		|v:false|: nothing is shown in braille characters, for a font
+		without them: the walls are "＃", the mini-map is of the
+		size "ascii" (|goda-rogue-mini-map|), and there are no
+		traces (|goda-rogue-effects|).  Default: |v:true|.
 
-                                                     *g:goda_rogue#config_dir*
-g:goda_rogue#config_dir
-		The Go module the binary is built from, instead of this
-		plugin as it is installed: a copy of this repository with
-		other dungeons, say (|goda-rogue-dungeons|).
+                                                   *goda-rogue-option-effects*
+effects
+		|v:false|: no traces of what flies and burns
+		(|goda-rogue-effects|).  Default: |v:true|.
 
-                                                          *g:goda_rogue#debug*
-g:goda_rogue#debug
+                                                     *goda-rogue-option-debug*
+debug
 		|v:true| enables the debug mode (|goda-rogue-debug|) in the
 		runs started from now on.  Default: |v:false|.
 
-                                                       *g:goda_rogue#language*
-g:goda_rogue#language
+                                                  *goda-rogue-option-language*
+language
 		The language of the texts of the game: "" (Japanese) or
 		"en" (English).  The map and the names of items, monsters
 		and seals stay Japanese (an item or a monster is told by
@@ -899,8 +921,8 @@ g:goda_rogue#language
 		tab, the English); "go run ./cmd/i18n" lists the texts not
 		there yet.  Default: "".
 
-                                                     *g:goda_rogue#alert_wait*
-g:goda_rogue#alert_wait
+                                                *goda-rogue-option-alert_wait*
+alert_wait
 		When an enemy comes into sight during an action, the keys
 		typed ahead are dropped, and the game stops for so many
 		milliseconds, dropping the keys typed meanwhile too: a held
@@ -908,12 +930,12 @@ g:goda_rogue#alert_wait
 		into it.  0: no stop (the keys typed ahead are still
 		dropped); negative: neither.  Default: 300.
 
-                                                       *g:goda_rogue#data_dir*
-g:goda_rogue#data_dir
+                                                  *goda-rogue-option-data_dir*
+data_dir
 		The directory of the replay file of the last run
 		("last.replay"), of the saved replays ("replays"), of the
 		replays of the runs before ("replays/auto",
-		|g:goda_rogue#kept_replays|), of the replays of the bots
+		|goda-rogue-option-kept_replays|), of the replays of the bots
 		("replays/bot.replay" and "replays/bot",
 		|goda_rogue#bot_replay()|), of the records
 		(|goda_rogue#records()|, "records.tsv"; "problems.tsv" for the
@@ -927,34 +949,34 @@ g:goda_rogue#data_dir
 		$XDG_DATA_HOME/vim, $LOCALAPPDATA/vim (Windows) or
 		~/.local/share/vim (Vim).
 
-                                                   *g:goda_rogue#kept_replays*
-g:goda_rogue#kept_replays
+                                              *goda-rogue-option-kept_replays*
+kept_replays
 		How many replays of the runs before are kept.  When a new
 		run replaces the replay file of the last run, that one is
-		moved to "replays/auto" in |g:goda_rogue#data_dir|, named
+		moved to "replays/auto" in |goda-rogue-option-data_dir|, named
 		by when the run began ("20261118-162100-cave.replay"),
 		whatever ended it: the end of the run, a suspended run
 		not resumed, a bug, the editor killed.  The oldest are
 		removed past this number; 0 keeps none.  Default: 50.
 
-                                               *g:goda_rogue#kept_bot_replays*
-g:goda_rogue#kept_bot_replays
+                                          *goda-rogue-option-kept_bot_replays*
+kept_bot_replays
 		How many replays of the runs of bots before are kept
 		(|goda_rogue#watch_bot()|): when a bot starts a run, the
 		replay of the last one is moved to "replays/bot" in
-		|g:goda_rogue#data_dir|, named as those of the player's
+		|goda-rogue-option-data_dir|, named as those of the player's
 		runs.  The oldest are removed past this number; 0 keeps
 		none.  Default: 10.
 
-                                                *g:goda_rogue#replay_interval*
-g:goda_rogue#replay_interval
+                                           *goda-rogue-option-replay_interval*
+replay_interval
 		The milliseconds between two actions of a replay watched
 		(|goda_rogue#replay()|), or of a bot watched or playing the
 		run.  Read when it starts: |goda_rogue#replay_speed()|
 		changes it for what plays now.  Default: 300.
 
-                                                    *g:goda_rogue#prompt_func*
-g:goda_rogue#prompt_func
+                                               *goda-rogue-option-prompt_func*
+prompt_func
 		A function to show the prompts with instead of the
 		editor's selection UI (|goda-rogue-prompts|): it gets the
 		prompt (a |Dictionary| with "title" and "choices", and
@@ -971,6 +993,24 @@ g:goda_rogue#prompt_func
 		texts to complete (the scroll of 白紙: the names of the
 		scrolls known, which the command line completes with
 		<Tab>).
+
+==============================================================================
+VARIABLES                                               *goda-rogue-variables*
+
+                                                         *g:goda_rogue#binary*
+g:goda_rogue#binary
+		The binary to start, instead of the one built in the cache
+		directory.  It is not built then: build it yourself.
+
+                                                     *g:goda_rogue#config_dir*
+g:goda_rogue#config_dir
+		The Go module the binary is built from, instead of this
+		plugin as it is installed: a copy of this repository with
+		other dungeons, say (|goda-rogue-dungeons|).
+
+The options were variables too, "g:goda_rogue#" before their names
+(g:goda_rogue#data_dir): deprecated, but still read for those not set with
+|goda_rogue#set_option()|, except "braille" and "effects", which are new.
 
 ==============================================================================
 HIGHLIGHTS                                             *goda-rogue-highlights*
@@ -994,6 +1034,12 @@ GodaRogueRelicBlue	A relic (神器) on the floor, on the map and the
 GodaRogueRelicGold	mini-map: a background, blue or gold, bold.  Its
 			name shows it a relic even unidentified, so this
 			tells nothing more.
+GodaRogueFxArrow	The traces (|goda-rogue-effects|): of arrows and what
+GodaRogueFxMagic	is thrown, of magic bolts, of fire and explosions and
+GodaRogueFxFire		their brighter parts, of the breaths of cold and of
+GodaRogueFxFlame	venom.
+GodaRogueFxCold
+GodaRogueFxVenom
 GodaRogueFacing		The tile the player faces: its background, over the
 			highlight of what is there.  After turning, the
 			whole line the player faces (|goda-rogue-turn|),
@@ -1037,10 +1083,12 @@ Items are not highlighted.
 ==============================================================================
 SCREEN                                                     *goda-rogue-screen*
 
-Every tile is one full-width character, two cells wide:
+Every tile is two cells wide, one full-width character, or two braille
+characters for a wall:
 
 	主	the player
-	＃	a wall
+	⣀⣸	a wall: a line on its sides toward the floor seen; "＃"
+		without the option "braille" (|goda-rogue-option-braille|)
 	．	the floor of a room or a corridor; in another color
 		("GodaRogueFloorSafe") where the player has walked, which
 		is known to have no trap
@@ -1102,7 +1150,7 @@ When the game asks for a choice (which item, what to do with it), it is
 shown with the editor's selection UI: |popup_menu()| in Vim; in Neovim
 the numbered list in a floating window and the number typed on the
 command line (not vim.ui.select(), even replaced by a plugin).  Set
-|g:goda_rogue#prompt_func| to show it another way.
+|goda-rogue-option-prompt_func| to show it another way.
 
 No choice (<Esc>, or q or nothing typed) closes the prompt, or goes back
 to the one it was opened from: what to do with an item goes back to the
@@ -1142,7 +1190,7 @@ hash of the dungeon: the replay keeps the rules of its own, and the record its
 name.  A number written ? (最大HP以下:?) is asked as the challenge is chosen,
 and the ? of its name and description become it ("最大HP 80 以下"): its
 records are those of that number.  The challenges.txt in
-|g:goda_rogue#data_dir| are the user's, for every dungeon, after its own
+|goda-rogue-option-data_dir| are the user's, for every dungeon, after its own
 (their IDs "user/" and theirs).
 
                                                           *goda-rogue-courses*
@@ -1231,14 +1279,14 @@ fails it, and so does an action past its limit.  |goda_rogue#retry()|
 starts it again.  A set of problems is a directory of them (*.txt, a file a
 problem, by name; header.txt 名前, optional, is its name): the built-in
 ones in "rogue/problems", the user's in "problems" of
-|g:goda_rogue#data_dir| ("user/" and the name of the directory).  They
+|goda-rogue-option-data_dir| ("user/" and the name of the directory).  They
 are chosen after the dungeons (問題を解く), in any order; the problems
 tried are in "problems.tsv" (date, problem, solved, turns), not in the
 records, and those solved are marked [解いた].  The replay keeps the
 problem as it was.
 
                                                     *goda-rogue-user-dungeons*
-The user's dungeons are in "dungeons" of |g:goda_rogue#data_dir|, a
+The user's dungeons are in "dungeons" of |goda-rogue-option-data_dir|, a
 directory each with a header.txt, read as they are when a run starts (no
 build).  Their IDs are "user/" and the name of the directory: "user/cave"
 is the user's, never the built-in "cave", and its records are its own.  A
@@ -2119,6 +2167,17 @@ there; llmplay.py --positions plays them on over other dice (the replay
 line reseed), and analyze -onpositions has the bot do so, to compare.
 
 ==============================================================================
+EFFECTS                                                   *goda-rogue-effects*
+
+What the player and the monsters shoot and throw, the magic bolts, the
+breaths and the explosions leave a trace on the map for a moment, in braille
+characters: where they come from, and where they stop.  Only what the player
+sees shows; nothing blind, and nothing of a monster unseen.  It takes about a
+tenth of a second; a key typed meanwhile skips it.  A replay, and a run played
+by a bot, show none.  The option "effects" turns them off
+(|goda-rogue-option-effects|).
+
+==============================================================================
 MINI-MAP                                                 *goda-rogue-mini-map*
 
 The part of the floor the player has seen, reduced, in a popup window (Vim) or
@@ -2126,11 +2185,11 @@ a floating window (Neovim).  It goes to the corner of the game window away
 from the player, and is hidden while the game buffer is not shown.  Its size
 is changed with the argument of the action "map" (|goda-rogue-map|):
 
-	"small"	a braille dot a tile (the size at first): a whole floor is at most
-		33 x 9 characters
+	"small"	a braille dot a tile (the size at first): 33 x 9 characters at
+		most, a whole floor
 	"large"	2 x 2 braille dots a tile: 66 x 18 characters at most
-	"ascii"	a character a tile, 66 x 36 at most, for a font without
-		braille
+	"ascii"	a character a tile, 66 x 36 at most (the only size without
+		the option "braille", |goda-rogue-option-braille|)
 
 The dots are the floors (walls are left out) and the waterways, by their
 color; the characters below show in place of the dots.  A character of
@@ -2207,7 +2266,7 @@ Save the replay with |goda_rogue#save_replay()| to keep it, to share it, or
 to attach it to a bug report: it reproduces the run.  A replay holds no
 personal data.  The last runs are kept by themselves too, for a while: when
 a run went wrong, its replay is in "replays/auto"
-(|g:goda_rogue#kept_replays|).
+(|goda-rogue-option-kept_replays|).
 
 ==============================================================================
 STATE FILES                                                *goda-rogue-states*
@@ -2216,7 +2275,8 @@ A state file is a scene of the debug mode written as text, as the dojo of
 Shiren 6: the floor, the player, its items, the monsters and the traps.
 Start from one to try an item or a monster at once, and share it: it does
 not depend on a seed, so it stays good when the data of the dungeon change
-(a replay does not).  They are kept in "states" of |g:goda_rogue#data_dir|.
+(a replay does not).  They are kept in "states" of
+|goda-rogue-option-data_dir|.
 
                                                      *goda_rogue#load_state()*
 goda_rogue#load_state([{name}])

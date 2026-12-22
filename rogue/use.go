@@ -398,6 +398,7 @@ func (g *Game) swapWith(m *Monster) {
 // monster it hits (nil if none: it stops at a wall).
 func (g *Game) bolt() *Monster {
 	d := Directions[g.Facing]
+	last := g.Player
 	for p := g.Player; ; {
 		// Into the rock, at a monster there, with a bracelet of 壁抜け.
 		into := g.MonsterAt(p.Add(d)) != nil && g.Level.At(p.Add(d)) == TileRock && g.wears(EffectWalls)
@@ -408,7 +409,9 @@ func (g *Game) bolt() *Monster {
 		if !into && !g.Level.At(p).Open() {
 			break
 		}
+		last = p
 		if m := g.MonsterAt(p); m != nil {
+			g.showTrace(fxMagic, nil, g.Player, p)
 			if magicProof(m) {
 				g.sayf("%sには魔法が効かない！", m.Name)
 				return nil
@@ -416,6 +419,7 @@ func (g *Game) bolt() *Monster {
 			return m
 		}
 	}
+	g.showTrace(fxMagic, nil, g.Player, last)
 	g.say("魔法弾は何にも当たらなかった。")
 	return nil
 }
@@ -428,6 +432,7 @@ func (g *Game) bolt() *Monster {
 // going on.
 func (g *Game) pullStaff() {
 	d := Directions[g.Facing]
+	last := g.Player
 	for p := g.Player; ; {
 		// (As bolt: into the rock, with a bracelet of 壁抜け.)
 		into := g.MonsterAt(p.Add(d)) != nil && g.Level.At(p.Add(d)) == TileRock && g.wears(EffectWalls)
@@ -438,7 +443,9 @@ func (g *Game) pullStaff() {
 		if !into && !g.Level.At(p).Open() {
 			break
 		}
+		last = p
 		if m := g.MonsterAt(p); m != nil {
+			g.showTrace(fxMagic, nil, g.Player, p)
 			switch {
 			case magicProof(m):
 				g.sayf("%sには魔法が効かない！", m.Name)
@@ -451,12 +458,14 @@ func (g *Game) pullStaff() {
 			return
 		}
 		if it, ok := g.ItemAt(p); ok && !it.ForSale && !it.Stuck {
+			g.showTrace(fxMagic, nil, g.Player, p)
 			g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == it })
 			g.sayf("%sを引き寄せた。", g.Name(it))
 			g.land(it, g.Player)
 			return
 		}
 	}
+	g.showTrace(fxMagic, nil, g.Player, last)
 	g.say("魔法弾は何にも当たらなかった。")
 }
 

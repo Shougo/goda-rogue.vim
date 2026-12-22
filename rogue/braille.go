@@ -11,6 +11,10 @@ import (
 // far less room than with a character a tile, and the dots being square, it
 // keeps its shape.
 
+// noBraille shows nothing in braille (Setup.NoBraille): the mini-map as
+// mapASCII, the walls as glyphWall, no traces (effects.go).
+var noBraille bool
+
 // The styles of the mini-map (the argument of the action "map").
 const (
 	// mapSmall is a dot a tile; a cell with something in it is the
@@ -53,10 +57,10 @@ func (g *Game) toggleMap(args []string) error {
 // minimap returns the mini-map of the floor: what the player has seen, and
 // the monsters it sees now.
 func (g *Game) minimap() *Minimap {
-	switch g.MapStyle {
-	case mapASCII:
+	switch {
+	case noBraille || g.MapStyle == mapASCII:
 		return g.asciiMap()
-	case mapLarge:
+	case g.MapStyle == mapLarge:
 		return g.brailleMap(1, 2)
 	}
 	return g.brailleMap(2, 4)
@@ -135,4 +139,50 @@ func addSpan(hl map[string][]Span, group string, s Span) {
 		return
 	}
 	hl[group] = append(spans, s)
+}
+
+// wallText is the wall at p, seen: a line on its sides toward the floor (or
+// water) seen, two braille characters of 4 x 4 dots together; so the lines
+// of the walls join around the rooms and the corridors (Shougo
+// 2026-12-23). A wall with no floor seen next to it is blank.
+func (g *Game) wallText(p Point) string {
+	open := func(dx, dy int) bool {
+		q := p.Add(Point{dx, dy})
+		return g.IsSeen(q) && g.Level.At(q).Open()
+	}
+	// The side a dot is on, of 0 to 3: -1, 1, or 0 between them.
+	side := func(i int) int { return i/3 - (3-i)/3 }
+	text := dotTile(func(x, y int) bool {
+		dx, dy := side(x), side(y)
+		return dx != 0 && open(dx, 0) || dy != 0 && open(0, dy) || dx != 0 && dy != 0 && open(dx, dy)
+	})
+	if text == "" {
+		return glyphUnknown
+	}
+	return text
+}
+
+// dotTile is the two braille characters of a tile with the dots that on
+// says, of 4 x 4 from its top left; "" for none.
+func dotTile(on func(x, y int) bool) string {
+	var cells [2]rune
+	for y := range 4 {
+		for x := range 4 {
+			if on(x, y) {
+				cells[x/2] |= brailleDots[y][x%2]
+			}
+		}
+	}
+	if cells == [2]rune{} {
+		return ""
+	}
+	// (A space for no dot: some fonts draw the blank braille character.)
+	for i := range cells {
+		if cells[i] == 0 {
+			cells[i] = ' '
+		} else {
+			cells[i] += 0x2800
+		}
+	}
+	return string(cells[:])
 }

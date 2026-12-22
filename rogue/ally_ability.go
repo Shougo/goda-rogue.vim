@@ -428,6 +428,7 @@ func (g *Game) allyBreathe(m *Monster, a Ability, kind AbilityName, foes []*Mons
 		if sameRoom && onLine {
 			m.breathWait = 0
 		}
+		g.showTrace(breathFx[kind], m, m.Pos, f.Pos)
 		switch kind {
 		case AbilityFrost:
 			g.allySay(m, f, "%sは%sに冷気を吐いた！", m.Name, f.Name)
@@ -466,16 +467,23 @@ func (g *Game) allyShoot(m *Monster, a Ability, foes []*Monster) bool {
 		def := g.Dungeon.Item(a.Item)
 		ar := arrow{from: m, def: def, attack: m.Attack/2 + def.Strength, pierce: a.Values[3] == 1}
 		g.allySay(m, f, "%sは%sを撃った！", m.Name, def.Name)
-		p := m.Pos
+		p, last := m.Pos, m.Pos
 		for range throwRange {
 			if !g.clearFrom(p, d) || !g.Level.At(p.Add(d)).Open() {
 				break
 			}
 			p = p.Add(d)
-			if o := g.MonsterAt(p); o != nil && o.hostile() && g.arrowAt(ar, o) {
+			o := g.MonsterAt(p)
+			if o == nil || !o.hostile() {
+				continue
+			}
+			g.showTrace(fxArrow, m, last, p)
+			last = p
+			if g.arrowAt(ar, o) {
 				return true
 			}
 		}
+		g.showTrace(fxArrow, m, last, p)
 		if !ar.pierce {
 			g.land(&Item{Def: def, Glyph: def.Glyph, Count: 1}, p)
 		}
@@ -526,6 +534,7 @@ func (g *Game) allyThrow(m *Monster, a Ability, foes []*Monster) bool {
 		}
 		g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == it })
 		g.allySay(m, f, "%sは%sを%sに投げつけた！", m.Name, g.Name(it), f.Name)
+		g.showTrace(fxArrow, m, m.Pos, f.Pos)
 		if !hits(g.rng, g.Dungeon.Rules.MonsterThrowRate) {
 			g.sayf("%sは当たらなかった。", g.Name(it))
 			p := f.Pos
@@ -574,6 +583,7 @@ func (g *Game) allyCast(m *Monster, a Ability, foes []*Monster) bool {
 			return false
 		}
 		g.allySay(m, f, "%sは杖を振った！", m.Name)
+		g.showTrace(fxMagic, m, m.Pos, f.Pos)
 		g.magicOn(f, es[g.rng.IntN(len(es))], d)
 		return true
 	}

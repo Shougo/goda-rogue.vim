@@ -40,6 +40,7 @@ func (g *Game) explode(m *Monster) {
 	a, _ := m.ability(AbilityExplode)
 	shown := g.sees(g.Player, m.Pos)
 	g.remove(m)
+	g.showBlast(m.Pos)
 	g.sayf("%sが爆発した！", m.Name)
 	share := 100
 	if len(a.Values) > 1 {

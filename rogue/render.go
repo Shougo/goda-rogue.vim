@@ -7,7 +7,8 @@ import (
 )
 
 // The glyphs of the map. All of them are full-width (East Asian Width F or
-// W, never ambiguous), so a tile is two cells, and three bytes in UTF-8.
+// W, never ambiguous), so a tile is two cells, and three bytes in UTF-8. (A
+// wall shows as two braille characters: wallText.)
 const (
 	glyphPlayer  = "主"
 	glyphWall    = "＃"
@@ -110,6 +111,9 @@ type Screen struct {
 	// Serial numbers the screens of what is watched or driven (clock.go),
 	// so that the Vim script draws none older than one drawn.
 	Serial int `json:"serial,omitempty"`
+	// Frames are shown before the screen, one after the other: the
+	// traces of the action (effects.go).
+	Frames []Frame `json:"frames,omitempty"`
 	// Prompt is a choice to ask the player for.
 	Prompt *Prompt `json:"prompt,omitempty"`
 	// Next is what the Vim script does after this screen, the run over:
@@ -197,6 +201,9 @@ func (g *Game) renderMap(s *Screen, viewW, viewH int) {
 	x0, w := window(g.Player.X, l.W, viewW)
 	y0, h := window(g.Player.Y, l.H, viewH)
 	top := len(s.Lines)
+	// The bytes of each tile in its line (one in braille has more than
+	// the others).
+	spans := make([]Span, w*h)
 	for row := range h {
 		var b strings.Builder
 		lnum := top + row + 1
@@ -205,8 +212,14 @@ func (g *Game) renderMap(s *Screen, viewW, viewH int) {
 		for col := range w {
 			p := Point{x0 + col, y0 + row}
 			glyph, group := g.glyph(p)
+			if t, ok := g.overlay[p]; ok {
+				glyph, group = t.text, t.group
+			} else if glyph == glyphWall && !noBraille {
+				glyph = g.wallText(p)
+			}
 			start := b.Len() + 1
 			b.WriteString(glyph)
+			spans[row*w+col] = Span{lnum, start, start + len(glyph)}
 			if m := g.MonsterAt(p); m != nil && group == monsterGroup(m) && g.lethal(m) {
 				s.Highlights[hlLethal] = append(s.Highlights[hlLethal], Span{lnum, start, start + len(glyph)})
 			}
@@ -223,16 +236,13 @@ func (g *Game) renderMap(s *Screen, viewW, viewH int) {
 				continue
 			}
 			s.Highlights[group] = append(s.Highlights[group], Span{lnum, start, start + len(glyph)})
-			spans := s.Highlights[group]
-			last, lastGroup = &spans[len(spans)-1], group
+			of := s.Highlights[group]
+			last, lastGroup = &of[len(of)-1], group
 		}
 		s.Lines = append(s.Lines, b.String())
 	}
 	in := func(p Point) bool { return p.X >= x0 && p.X < x0+w && p.Y >= y0 && p.Y < y0+h }
-	span := func(p Point) Span {
-		col := (p.X-x0)*glyphBytes + 1
-		return Span{top + p.Y - y0 + 1, col, col + glyphBytes}
-	}
+	span := func(p Point) Span { return spans[(p.Y-y0)*w+p.X-x0] }
 	d := Directions[g.Facing]
 	if f := g.Player.Add(d); in(f) {
 		s.Highlights[hlFacing] = []Span{span(f)}
@@ -779,11 +789,11 @@ func foldItems(items []statusItem, width int) []string {
 }
 
 // cells is the width of s on the screen: two cells for a character
-// outside ASCII (the game's text is Japanese), one for ASCII.
+// outside ASCII (the game's text is Japanese), one for ASCII and braille.
 func cells(s string) int {
 	n := 0
 	for _, r := range s {
-		if r < 0x80 {
+		if r < 0x80 || r >= 0x2800 && r < 0x2900 {
 			n++
 		} else {
 			n += 2

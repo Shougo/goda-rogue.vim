@@ -16,6 +16,10 @@ let g:goda_rogue#data_dir = tempname()
 " No reading of the keys typed ahead when an enemy comes into sight: in
 " silent mode, getchar() reads the script's input.
 let g:goda_rogue#alert_wait = -1
+" Nor the traces, which a key skips.
+if !has('nvim')
+  call goda_rogue#set_option('effects', v:false)
+endif
 
 function! s:check(name, got, want) abort
   if a:got !=# a:want
@@ -180,7 +184,7 @@ function! s:start() abort
   call s:check('top line', getline(1), '1F  Lv1  HP  15/ 15             満腹 100/100%  0G')
   call s:check('hp bar', s:highlights(1), [[21, 31, 'GodaRogueHP']])
   for lnum in range(2, rows + 1)
-    call s:check('tiles of ' . lnum, strchars(getline(lnum)), tiles)
+    call s:check('tiles of ' . lnum, strdisplaywidth(getline(lnum)), tiles * 2)
     call s:check('width of ' . lnum, strdisplaywidth(getline(lnum)), tiles * 2)
   endfor
   call s:check('status', s:status() =~# '^攻撃 9（武器なし）  防御 0（盾なし）  経験値 0（次まで 10）  ちから 8/8  持ち物 0/20  ターン 0（この階 0）  歩数 0  時間 0:00:0\d  向き ↓  シード e2e$', 1)
@@ -382,6 +386,39 @@ function! s:items() abort
     call goda_rogue#do('wait')
     call s:check('popup closed', popup_list(), [])
   endif
+endfunction
+
+" The options (goda_rogue#set_option()), and the traces of what flies.
+function! s:options() abort
+  let path = tempname()
+  call writefile([
+        \ "ダンジョン\tcave", "階\t12", "主人公\t1,2",
+        \ "持ち物\tkiya 数=5 装備", '地形',
+        \ '############', '#..........#', '#..........#', '#.........>#', '############'],
+        \ path)
+  call goda_rogue#load_state(path)
+  let Braille = {-> search('[⠁-⣿]', 'cnw') > 0}
+  let Wall = {-> search('＃', 'cnw') > 0}
+  call s:check('walls in braille', [Braille(), Wall()], [1, 0])
+  call goda_rogue#do('turn', 'right')
+  let start = reltime()
+  call goda_rogue#do('shoot')
+  call s:check('the trace takes time', reltimefloat(reltime(start)) > 0.1, has('nvim'))
+  call s:check('shot', getline('$') =~# '落ちた' || getline(line('$') - 1) =~# '撃った', 1)
+  call s:check('no trace left', search('⠶', 'cnw'), 0)
+
+  " At once, in the run played.
+  call goda_rogue#set_option(#{braille: v:false, effects: v:false})
+  call s:check('no braille', [Braille(), Wall()], [0, 1])
+  call goda_rogue#do('map')
+  call s:check('no braille on the map', len(filter(s:map_lines(), {_, l -> l =~# '[^ -~]'})), 0)
+  call goda_rogue#do('map')
+  call goda_rogue#set_option('braille', v:true)
+  call s:check('braille again', [Braille(), Wall()], [1, 0])
+  call goda_rogue#set_option('effects', has('nvim'))
+  call goda_rogue#set_option('no_such', 1)
+  call s:check('no such option', execute('messages') =~# 'no such option: no_such', 1)
+  messages clear
 endfunction
 
 function! s:actions() abort
@@ -627,7 +664,7 @@ function! s:replays() abort
   call goda_rogue#replay_step(-1)
   call s:check('bot run over', search('^  結果 ', 'nw') > 0, 1)
   " Played by itself, and paused.
-  let g:goda_rogue#replay_interval = 20
+  call goda_rogue#set_option('replay_interval', 20)
   call goda_rogue#watch_bot(#{dungeon: 'cave', seed: 'bot2'})
   sleep 300m
   call s:check('watched by itself', matchstr(getline('$'), '\d\+\ze 手$') > 0, 1)
@@ -641,7 +678,7 @@ function! s:replays() abort
   call s:check('speed', goda_rogue#replay_speed(60000), 60000)
   call s:check('twice as fast', goda_rogue#replay_speed('*2'), 30000)
   call s:check('half as fast', goda_rogue#replay_speed('/2'), 60000)
-  call s:check('speed kept', g:goda_rogue#replay_interval, 60000)
+  call s:check('speed kept', goda_rogue#replay_speed('*1'), 60000)
   call s:check('the fastest', goda_rogue#replay_speed(0), 1)
   call s:check('no speed', goda_rogue#replay_speed('fast'), 1)
   call s:check('no speed said', execute('messages') =~# 'replay_speed: not milliseconds', 1)
@@ -657,7 +694,7 @@ function! s:replays() abort
   call s:check('faster', getline('$') !=# paused, 1)
   call goda_rogue#replay_pause()
   sleep 100m
-  unlet g:goda_rogue#replay_interval
+  call goda_rogue#set_option('replay_interval', 300)
   call s:check('bot left the replay', readfile(goda_rogue#last_replay()), readfile(saved))
   " The run of the bot, compared with what a bot would have done.
   call goda_rogue#compare_bot(goda_rogue#bot_replay())
@@ -932,6 +969,7 @@ endfunction
 
 try
   call s:start()
+  call s:options()
   call s:actions()
   call s:records()
   call s:replays()

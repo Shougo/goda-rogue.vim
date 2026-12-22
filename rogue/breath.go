@@ -45,6 +45,7 @@ func (g *Game) breatheAt(m *Monster, a Ability, kind AbilityName) bool {
 	if sameRoom && onLine {
 		m.breathWait = 0
 	}
+	g.showTrace(breathFx[kind], m, m.Pos, g.Player)
 	switch kind {
 	case AbilityFrost:
 		g.sayf("%sは冷気を吐いた！", g.seenName(m))

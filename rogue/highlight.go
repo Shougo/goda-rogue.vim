@@ -26,7 +26,9 @@ type hlPalette struct {
 	hp, hpLow, hpEmpty hlColor
 	// relicBlue and relicGold are backgrounds: a relic on the floor.
 	relicBlue, relicGold hlColor
-	ranks                [4]hlColor
+	// The traces of what flies and burns (effects.go).
+	arrow, magic, fire, flame, cold, venom hlColor
+	ranks                                  [4]hlColor
 	// asleep are the colors of the ranks for an enemy asleep: dimmer.
 	asleep [4]hlColor
 }
@@ -43,6 +45,9 @@ var palettes = map[string]hlPalette{
 		hp:     hlColor{"34", "#00af00"}, hpLow: hlColor{"160", "#d70000"},
 		hpEmpty:   hlColor{"238", "#444444"},
 		relicBlue: hlColor{"24", "#005f87"}, relicGold: hlColor{"94", "#875f00"},
+		arrow: hlColor{"252", "#d0d0d0"}, magic: hlColor{"123", "#87ffff"},
+		fire: hlColor{"202", "#ff5f00"}, flame: hlColor{"220", "#ffd700"},
+		cold: hlColor{"153", "#afd7ff"}, venom: hlColor{"135", "#af5fff"},
 		ranks: [4]hlColor{{"77", "#5fd75f"}, {"69", "#5f87ff"},
 			{"170", "#d75fd7"}, {"203", "#ff5f5f"}},
 		asleep: [4]hlColor{{"28", "#008700"}, {"25", "#005faf"},
@@ -58,6 +63,9 @@ var palettes = map[string]hlPalette{
 		hp:     hlColor{"71", "#5faf5f"}, hpLow: hlColor{"160", "#d70000"},
 		hpEmpty:   hlColor{"252", "#d0d0d0"},
 		relicBlue: hlColor{"153", "#afd7ff"}, relicGold: hlColor{"222", "#ffd787"},
+		arrow: hlColor{"240", "#585858"}, magic: hlColor{"31", "#0087af"},
+		fire: hlColor{"202", "#ff5f00"}, flame: hlColor{"172", "#d78700"},
+		cold: hlColor{"32", "#0087d7"}, venom: hlColor{"92", "#8700d7"},
 		ranks: [4]hlColor{{"28", "#008700"}, {"25", "#005faf"},
 			{"90", "#870087"}, {"160", "#d70000"}},
 		asleep: [4]hlColor{{"114", "#87d787"}, {"111", "#87afff"},
@@ -93,6 +101,8 @@ func highlightCommands(background string) []string {
 		{hlWall, c.wall, ""}, {hlFloor, c.floor, ""}, {hlSafe, c.safe, ""},
 		{hlStairs, c.stairs, "bold"}, {hlTrap, c.trap, "bold"}, {hlWater, c.water, ""},
 		{hlPillar, c.pillar, "bold"}, {hlSparkle, c.sparkle, "bold"},
+		{hlFxArrow, c.arrow, ""}, {hlFxMagic, c.magic, ""}, {hlFxFire, c.fire, ""},
+		{hlFxFlame, c.flame, ""}, {hlFxCold, c.cold, ""}, {hlFxVenom, c.venom, ""},
 	} {
 		define(g.group, g.color, g.attr, "fg")
 	}

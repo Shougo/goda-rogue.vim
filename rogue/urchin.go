@@ -49,6 +49,7 @@ func (g *Game) throwAt(m *Monster, a Ability) bool {
 	g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == it })
 	g.sayf("%sは%sを投げつけた！", m.Name, g.Name(it))
 	if anywhere {
+		g.showTrace(fxArrow, m, m.Pos, g.Player)
 		if !hits(g.rng, g.Dungeon.Rules.MonsterThrowRate) {
 			g.sayf("%sは当たらなかった。", g.Name(it))
 			g.landThrown(it, g.Player)
@@ -57,13 +58,15 @@ func (g *Game) throwAt(m *Monster, a Ability) bool {
 		g.hitPlayerWith(it, m)
 		return true
 	}
-	p := m.Pos
+	p, last := m.Pos, m.Pos
 	for range throwRange {
 		if !g.clearFrom(p, d) || !g.Level.At(p.Add(d)).Open() {
 			break
 		}
 		next := p.Add(d)
 		if next == g.Player {
+			g.showTrace(fxArrow, m, last, next)
+			last = next
 			if !hits(g.rng, g.Dungeon.Rules.MonsterThrowRate) {
 				g.sayf("%sは当たらなかった。", g.Name(it))
 				p = next
@@ -77,6 +80,7 @@ func (g *Game) throwAt(m *Monster, a Ability) bool {
 		}
 		p = next
 	}
+	g.showTrace(fxArrow, m, last, p)
 	g.landThrown(it, p)
 	return true
 }

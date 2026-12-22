@@ -31,6 +31,7 @@ func (g *Game) Clone() *Game {
 	}
 	c.Level = &lv
 	c.distCache = distCache{}
+	c.stage = nil
 	c.deaths = deathCache{}
 	c.sights = nil
 	c.kinds = nil

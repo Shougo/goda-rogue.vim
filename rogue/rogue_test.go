@@ -87,6 +87,7 @@ func TestSeed(t *testing.T) {
 }
 
 func TestRender(t *testing.T) {
+	plain(t)
 	g := NewGame(cave(), "render")
 	for _, size := range []Size{{80, 24}, {200, 60}, {7, 3}} {
 		s := g.Render(size)
@@ -383,6 +384,7 @@ func TestAttackRNG(t *testing.T) {
 }
 
 func TestFacingHighlight(t *testing.T) {
+	plain(t)
 	g := NewGame(cave(), "facing")
 	for dir, d := range Directions {
 		g.Facing = dir

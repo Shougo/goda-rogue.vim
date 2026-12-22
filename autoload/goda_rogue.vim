@@ -11,7 +11,7 @@
 " binary would go wrong without saying so: a request or a function of this
 " script whose arguments or results changed, or a function removed. A new
 " method needs no bump: an older binary says "unknown method".
-let s:version = #{version: 8, module: 'github.com/Shougo/goda-rogue.vim'}
+let s:version = #{version: 9, module: 'github.com/Shougo/goda-rogue.vim'}
 
 " The repository: the Go module of the binary.
 let s:root = expand('<sfile>:p:h:h', 1)
@@ -31,19 +31,66 @@ let s:float_bufs = {}
 " ---------------------------------------------------------------------------
 " Setup
 
-" goda#request() of the plugin for {method}, told first what only the
-" editor knows (setup): g:goda_rogue#data_dir, the data directory of
-" Neovim, and g:goda_rogue#language.  The plugin makes the paths of the
-" data directory: the replays, the records, the user's dungeons...
-function! s:request(method, ...) abort
+" The options (goda_rogue#set_option()), and what they are if not set. (Not
+" g:goda_rogue#binary and g:goda_rogue#config_dir, which goda.vim reads.)
+let s:options = {}
+let s:defaults = #{
+      \ alert_wait: 300,
+      \ braille: v:true,
+      \ data_dir: '',
+      \ debug: v:false,
+      \ effects: v:true,
+      \ kept_bot_replays: 10,
+      \ kept_replays: 50,
+      \ language: '',
+      \ prompt_func: '',
+      \ replay_interval: 300,
+      \ }
+
+" Set the options of the |Dictionary| {key}, or the option {key} to {value}.
+" Those of a run being played show at once.
+function! goda_rogue#set_option(key, value = v:null) abort
+  let options = type(a:key) == v:t_dict ? a:key : {a:key: a:value}
+  for name in keys(options)
+    if !has_key(s:defaults, name)
+      call s:print_error('set_option: no such option: ' . name)
+      return
+    endif
+  endfor
+  call extend(s:options, options)
+  if s:game_winid() != 0 && goda#is_running('rogue')
+    call s:setup()
+    call s:redraw_all()
+  endif
+endfunction
+
+" The option {name}: that set, else the variable g:goda_rogue#{name}, else
+" the default.
+function! s:option(name) abort
+  return get(s:options, a:name,
+        \ get(g:, 'goda_rogue#' . a:name, s:defaults[a:name]))
+endfunction
+
+" Tell the plugin what only the editor knows: the options, and the data
+" directory of Neovim.  The plugin makes the paths of the data directory:
+" the replays, the records, the user's dungeons...
+function! s:setup() abort
+  let data_dir = s:option('data_dir')
   call goda#request('rogue', 'setup', #{
-        \ data_dir: exists('g:goda_rogue#data_dir') ? expand(g:goda_rogue#data_dir, 1) : '',
+        \ data_dir: empty(data_dir) ? '' : expand(data_dir, 1),
         \ nvim_data: has('nvim') ? stdpath('data') : '',
-        \ language: get(g:, 'goda_rogue#language', '')})
+        \ language: s:option('language'),
+        \ no_braille: s:option('braille') ? v:false : v:true,
+        \ no_effects: s:option('effects') ? v:false : v:true})
+endfunction
+
+" goda#request() of the plugin for {method}, after s:setup().
+function! s:request(method, ...) abort
+  call s:setup()
   return call('goda#request', ['rogue', a:method] + a:000)
 endfunction
 
-" {text} (Japanese) in the language of the messages (g:goda_rogue#language),
+" {text} (Japanese) in the language of the messages (the option language),
 " as the plugin translates it.  (cmd/i18n finds the texts given to it.)
 function! s:tr(text) abort
   try
@@ -136,7 +183,7 @@ endfunction
 "		which one, with the selection UI.
 "   seed	The same seed makes the same floors (a string or a number).
 "		Default: a random one.
-"   debug	Enables the debug mode.  Default: g:goda_rogue#debug.
+"   debug	Enables the debug mode.  Default: the option debug.
 "   challenge	The ID of a challenge (縛り) of the dungeon
 "		(goda_rogue#dungeons() "challenges").  Default: none.
 "   challenge_number
@@ -349,9 +396,9 @@ endfunction
 function! s:start_game(options) abort
   call s:open_buffer()
   let options = extend(copy(a:options),
-        \ #{keep: get(g:, 'goda_rogue#kept_replays', 50)})
+        \ #{keep: s:option('kept_replays')})
   " (A boolean for the Go side, whatever was given: 1, v:true, ...)
-  let options.debug = get(options, 'debug', get(g:, 'goda_rogue#debug', v:false))
+  let options.debug = get(options, 'debug', s:option('debug'))
         \ ? v:true : v:false
   try
     let screen = s:request('start', options, s:size())
@@ -508,7 +555,7 @@ function! goda_rogue#compare_bot(file = '', style = '') abort
 endfunction
 
 " Watch the replay {file} (default: the last run) in the current window: it
-" plays by itself, an action every g:goda_rogue#replay_interval
+" plays by itself, an action every replay_interval (the option)
 " milliseconds; goda_rogue#replay_pause() pauses it or plays it again, and
 " goda_rogue#replay_step() steps it an action.
 function! goda_rogue#replay(file = '') abort
@@ -530,7 +577,7 @@ endfunction
 " records; its replay starts with the actions of {file}.
 function! goda_rogue#continue(file, turn = 0) abort
   call s:menu('continue', #{from: fnamemodify(expand(a:file, 1), ':p'), turn: a:turn,
-        \ keep: get(g:, 'goda_rogue#kept_replays', 50)})
+        \ keep: s:option('kept_replays')})
 endfunction
 
 function! s:continue(options) abort
@@ -548,7 +595,7 @@ endfunction
 
 " Hand the run being played over to a bot of the style {style}
 " ("careful", the default, or "reckless"), which plays it on an action
-" every g:goda_rogue#replay_interval milliseconds; again (or any key of the
+" every replay_interval (the option) milliseconds; again (or any key of the
 " game), take it back.  The replay marks where, and the records show the
 " run as [Bot].
 function! goda_rogue#bot_play(style = 'careful') abort
@@ -557,7 +604,7 @@ function! goda_rogue#bot_play(style = 'careful') abort
   endif
   try
     let screen = goda#request('rogue', 'bot_play', a:style,
-          \ get(g:, 'goda_rogue#replay_interval', 300), s:size())
+          \ s:option('replay_interval'), s:size())
   catch
     call s:print_error(v:exception)
     return
@@ -570,7 +617,7 @@ function! goda_rogue#bot_play(style = 'careful') abort
 endfunction
 
 " Watch a bot play a new run in the current window, as a replay is watched:
-" it plays by itself, an action every g:goda_rogue#replay_interval
+" it plays by itself, an action every replay_interval (the option)
 " milliseconds; goda_rogue#replay_pause() and goda_rogue#replay_step() pause
 " and step it.  The run is the bot's: it has no record, its replay goes to
 " goda_rogue#bot_replay() (those of the runs before are kept beside it, in
@@ -586,7 +633,7 @@ function! goda_rogue#watch_bot(options = {}) abort
             \ ? string(a:options[key]) : a:options[key]
     endif
   endfor
-  let options.keep = get(g:, 'goda_rogue#kept_bot_replays', 10)
+  let options.keep = s:option('kept_bot_replays')
   call s:open_buffer()
   try
     let screen = s:request('bot', options, s:size())
@@ -601,7 +648,7 @@ endfunction
 " ---------------------------------------------------------------------------
 " The clock: what plays by itself (a replay, a bot watched, a bot playing
 " the run) is played by the Go side (clock.go), an action every
-" g:goda_rogue#replay_interval milliseconds; it sends the screens to
+" replay_interval (the option) milliseconds; it sends the screens to
 " goda_rogue#_draw().
 
 " Play what is watched in the game buffer, by itself, until the buffer is
@@ -609,7 +656,7 @@ endfunction
 function! s:play() abort
   autocmd goda-rogue BufLeave <buffer> call s:halt()
   try
-    call s:request('play', get(g:, 'goda_rogue#replay_interval', 300))
+    call s:request('play', s:option('replay_interval'))
   catch
     call s:print_error(v:exception)
   endtry
@@ -678,11 +725,10 @@ endfunction
 
 " Play what plays by itself (a replay, a bot watched, a bot playing the run)
 " at another speed: an action every {speed} milliseconds, or {speed} times as
-" fast ("*2") or as slow ("/2") as now.  It sets
-" g:goda_rogue#replay_interval, so that the next ones play so too, and
-" returns it.
+" fast ("*2") or as slow ("/2") as now.  It sets the option
+" replay_interval, so that the next ones play so too, and returns it.
 function! goda_rogue#replay_speed(speed) abort
-  let interval = get(g:, 'goda_rogue#replay_interval', 300)
+  let interval = s:option('replay_interval')
   if type(a:speed) == v:t_number
     let interval = a:speed
   else
@@ -696,7 +742,7 @@ function! goda_rogue#replay_speed(speed) abort
     let interval = float2nr(round(m[1] ==# '*' ? interval / times : interval * times))
   endif
   let interval = max([interval, 1])
-  let g:goda_rogue#replay_interval = interval
+  let s:options.replay_interval = interval
   if s:game_winid() != 0
     try
       call goda#request('rogue', 'interval', interval)
@@ -771,8 +817,8 @@ function! goda_rogue#retry_floor(who = 'careful', before = 0) abort
   endif
   try
     let screen = s:request('retry_floor', #{bot: a:who, before: a:before,
-          \ interval: get(g:, 'goda_rogue#replay_interval', 300),
-          \ keep: get(g:, 'goda_rogue#kept_replays', 50)}, s:size())
+          \ interval: s:option('replay_interval'),
+          \ keep: s:option('kept_replays')}, s:size())
   catch
     call s:print_error(v:exception)
     return
@@ -782,10 +828,10 @@ function! goda_rogue#retry_floor(who = 'careful', before = 0) abort
 endfunction
 
 " An enemy came into sight: drop the keys typed ahead (a held key), and
-" stop for g:goda_rogue#alert_wait milliseconds, dropping those typed
+" stop for alert_wait (the option) milliseconds, dropping those typed
 " meanwhile too.
 function! s:alert() abort
-  let wait = get(g:, 'goda_rogue#alert_wait', 300)
+  let wait = s:option('alert_wait')
   if wait < 0
     return
   endif
@@ -808,16 +854,39 @@ function! s:size() abort
   return #{width: winwidth(0) - info.textoff, height: winheight(0)}
 endfunction
 
+" How long a frame of what flies or burns is shown, in milliseconds.
+let s:frame_wait = 30
+
+" Show the frames of {screen}, one after the other, before the screen: the
+" traces of the arrows, the bolts, the fire of the action.  A key typed
+" meanwhile skips the rest.
+function! s:play_frames(screen) abort
+  for frame in get(a:screen, 'frames', [])
+    if getchar(1) isnot# 0
+      return
+    endif
+    call s:set_lines(frame.lines)
+    call s:highlight_buffer(bufnr('%'), frame.highlights)
+    redraw
+    execute 'sleep' s:frame_wait . 'm'
+  endfor
+endfunction
+
+" Set {lines} as those of the current buffer (the game's).
+function! s:set_lines(lines) abort
+  setlocal modifiable
+  call setline(1, a:lines)
+  if line('$') > len(a:lines)
+    silent call deletebufline('%', len(a:lines) + 1, '$')
+  endif
+  setlocal nomodifiable
+endfunction
+
 " Show {screen} of the Go side in the current buffer.
 function! s:draw(screen) abort
   let s:serial = max([s:serial, get(a:screen, 'serial', 0)])
-  let lines = a:screen.lines
-  setlocal modifiable
-  call setline(1, lines)
-  if line('$') > len(lines)
-    silent call deletebufline('%', len(lines) + 1, '$')
-  endif
-  setlocal nomodifiable
+  call s:play_frames(a:screen)
+  call s:set_lines(a:screen.lines)
 
   let s:under_map = get(a:screen, 'under', 4)
   call s:highlight_buffer(bufnr('%'), a:screen.highlights)
@@ -853,7 +922,7 @@ endfunction
 " ---------------------------------------------------------------------------
 " Prompts: the choices the game asks for (which item, what to do with it).
 " They are shown with the editor's selection UI, or by
-" g:goda_rogue#prompt_func; the answer goes back as the action "choose" (the
+" the option prompt_func; the answer goes back as the action "choose" (the
 " index from 0) or "back" (to the prompt it was opened from, if any).
 
 " The popup of the prompt (Vim).
@@ -897,7 +966,7 @@ endfunction
 
 " Ask for a text ({prompt}.input: a name), starting with {prompt}.default,
 " completing {prompt}.complete if any (the scroll of 白紙: the scrolls
-" known): with g:goda_rogue#prompt_func (#{title, input: v:true, default,
+" known): with the option prompt_func (#{title, input: v:true, default,
 " complete}, whose callback gets the text, or v:null to cancel), else on
 " the command line.  The answer goes back as the action "name", or
 " "cancel".
@@ -906,13 +975,13 @@ function! s:input_text(prompt, winid) abort
 endfunction
 
 " Ask for a text with {prompt} (its title, default and complete): with
-" g:goda_rogue#prompt_func, else on the command line.  {callback} gets the
+" the option prompt_func, else on the command line.  {callback} gets the
 " text, or v:null when cancelled.  (For the game and for the menus.)
 function! s:ask_text(prompt, callback) abort
   let default = get(a:prompt, 'default', '')
   let complete = get(a:prompt, 'complete', [])
-  if !empty(get(g:, 'goda_rogue#prompt_func', ''))
-    call call(g:goda_rogue#prompt_func,
+  if !empty(s:option('prompt_func'))
+    call call(s:option('prompt_func'),
           \ [#{title: a:prompt.title, input: v:true, default: default,
           \    complete: complete}, a:callback])
     return
@@ -960,11 +1029,11 @@ endfunction
 " Ask to choose some of {choices}: their numbers separated by commas
 " ("1,3,4"), typed on the command line under the list (any selection UI
 " chooses one only).  {callback} gets the choices, from 1, as a |List| (a
-" Number from g:goda_rogue#prompt_func choosing one; 0 or [] for none).
+" Number from the option prompt_func choosing one; 0 or [] for none).
 function! s:select_many(title, choices, callback) abort
   let s:on_select = a:callback
-  if !empty(get(g:, 'goda_rogue#prompt_func', ''))
-    call call(g:goda_rogue#prompt_func,
+  if !empty(s:option('prompt_func'))
+    call call(s:option('prompt_func'),
           \ [#{title: a:title, choices: a:choices, multi: v:true},
           \ {idx -> s:selected(idx)}])
     return
@@ -1112,8 +1181,8 @@ endfunction
 " (s:input_one).
 function! s:select(title, choices, callback, cancel = '', groups = []) abort
   let s:on_select = a:callback
-  if !empty(get(g:, 'goda_rogue#prompt_func', ''))
-    call call(g:goda_rogue#prompt_func,
+  if !empty(s:option('prompt_func'))
+    call call(s:option('prompt_func'),
           \ [#{title: a:title, choices: a:choices, cancel: a:cancel,
           \    groups: a:groups},
           \  {idx -> s:selected(idx)}])

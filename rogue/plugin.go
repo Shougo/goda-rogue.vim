@@ -32,7 +32,7 @@ const PluginName = "rogue"
 // of the Vim script whose arguments or results changed, or a function
 // removed. A new method needs no bump: an older binary says "unknown
 // method".
-const ScriptVersion = 8
+const ScriptVersion = 9
 
 // Plugin serves the game.
 type Plugin struct {

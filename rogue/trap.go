@@ -253,6 +253,7 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		g.descend()
 	case TrapMine, TrapBigMine:
 		g.say("爆発に巻き込まれた！")
+		g.showBlast(g.Player)
 		lost := g.blastDamage(g.HP - mineLeft(t.Def.Effect, g.HP))
 		g.HP -= lost
 		g.sayf("%dのダメージを受けた。", lost)
@@ -441,6 +442,7 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		say("%sは落とし穴に落ちていった。", m.Name)
 		g.remove(m)
 	case TrapMine, TrapBigMine:
+		g.showBlast(m.Pos)
 		if m.Unhurt == 0 {
 			m.HP = mineLeft(t.Def.Effect, m.HP)
 		}

@@ -70,16 +70,20 @@ func (g *Game) fireDamage(n int, drunk bool) int {
 func (g *Game) breatheFire(n int) {
 	g.say("口から炎を吐いた！")
 	d := Directions[g.Facing]
+	last := g.Player
 	for p, i := g.Player, 0; i < throwRange && g.clearFrom(p, d); i++ {
 		p = p.Add(d)
 		if !g.Level.At(p).Open() {
 			break
 		}
+		last = p
 		if m := g.MonsterAt(p); m != nil {
+			g.showTrace(fxFire, nil, g.Player, p)
 			g.burnMonster(m, g.fireDamage(n, true))
 			return
 		}
 	}
+	g.showTrace(fxFire, nil, g.Player, last)
 	g.say("炎は何にも当たらなかった。")
 }
 

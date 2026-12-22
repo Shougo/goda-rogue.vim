@@ -745,12 +745,16 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 	def := g.Dungeon.Item(a.Item)
 	ar := arrow{from: m, def: def, attack: m.Attack/2 + def.Strength, pierce: a.Values[3] == 1}
 	g.sayf("%sは%sを撃った！", m.Name, def.Name)
-	p := m.Pos
+	p, last := m.Pos, m.Pos
 	for range throwRange {
 		if !g.clearFrom(p, d) || !g.Level.At(p.Add(d)).Open() {
 			break
 		}
 		p = p.Add(d)
+		if p == g.Player || g.MonsterAt(p) != nil {
+			g.showTrace(fxArrow, m, last, p)
+			last = p
+		}
 		if p == g.Player {
 			if g.arrowAtPlayer(ar) {
 				return true
@@ -761,6 +765,7 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 			return true
 		}
 	}
+	g.showTrace(fxArrow, m, last, p)
 	if !ar.pierce {
 		g.land(&Item{Def: def, Glyph: def.Glyph, Count: 1}, p)
 	}

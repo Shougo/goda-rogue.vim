@@ -1,13 +1,5 @@
-g:goda_rogue#alert_wait	goda_rogue.txt	/*g:goda_rogue#alert_wait*
 g:goda_rogue#binary	goda_rogue.txt	/*g:goda_rogue#binary*
 g:goda_rogue#config_dir	goda_rogue.txt	/*g:goda_rogue#config_dir*
-g:goda_rogue#data_dir	goda_rogue.txt	/*g:goda_rogue#data_dir*
-g:goda_rogue#debug	goda_rogue.txt	/*g:goda_rogue#debug*
-g:goda_rogue#kept_bot_replays	goda_rogue.txt	/*g:goda_rogue#kept_bot_replays*
-g:goda_rogue#kept_replays	goda_rogue.txt	/*g:goda_rogue#kept_replays*
-g:goda_rogue#language	goda_rogue.txt	/*g:goda_rogue#language*
-g:goda_rogue#prompt_func	goda_rogue.txt	/*g:goda_rogue#prompt_func*
-g:goda_rogue#replay_interval	goda_rogue.txt	/*g:goda_rogue#replay_interval*
 goda-rogue-actions	goda_rogue.txt	/*goda-rogue-actions*
 goda-rogue-attack	goda_rogue.txt	/*goda-rogue-attack*
 goda-rogue-back	goda_rogue.txt	/*goda-rogue-back*
@@ -20,6 +12,7 @@ goda-rogue-courses	goda_rogue.txt	/*goda-rogue-courses*
 goda-rogue-dash	goda_rogue.txt	/*goda-rogue-dash*
 goda-rogue-debug	goda_rogue.txt	/*goda-rogue-debug*
 goda-rogue-dungeons	goda_rogue.txt	/*goda-rogue-dungeons*
+goda-rogue-effects	goda_rogue.txt	/*goda-rogue-effects*
 goda-rogue-examples	goda_rogue.txt	/*goda-rogue-examples*
 goda-rogue-floors	goda_rogue.txt	/*goda-rogue-floors*
 goda-rogue-foot	goda_rogue.txt	/*goda-rogue-foot*
@@ -39,6 +32,17 @@ goda-rogue-messages	goda_rogue.txt	/*goda-rogue-messages*
 goda-rogue-mini-map	goda_rogue.txt	/*goda-rogue-mini-map*
 goda-rogue-monsters	goda_rogue.txt	/*goda-rogue-monsters*
 goda-rogue-move	goda_rogue.txt	/*goda-rogue-move*
+goda-rogue-option-alert_wait	goda_rogue.txt	/*goda-rogue-option-alert_wait*
+goda-rogue-option-braille	goda_rogue.txt	/*goda-rogue-option-braille*
+goda-rogue-option-data_dir	goda_rogue.txt	/*goda-rogue-option-data_dir*
+goda-rogue-option-debug	goda_rogue.txt	/*goda-rogue-option-debug*
+goda-rogue-option-effects	goda_rogue.txt	/*goda-rogue-option-effects*
+goda-rogue-option-kept_bot_replays	goda_rogue.txt	/*goda-rogue-option-kept_bot_replays*
+goda-rogue-option-kept_replays	goda_rogue.txt	/*goda-rogue-option-kept_replays*
+goda-rogue-option-language	goda_rogue.txt	/*goda-rogue-option-language*
+goda-rogue-option-prompt_func	goda_rogue.txt	/*goda-rogue-option-prompt_func*
+goda-rogue-option-replay_interval	goda_rogue.txt	/*goda-rogue-option-replay_interval*
+goda-rogue-options	goda_rogue.txt	/*goda-rogue-options*
 goda-rogue-pickup	goda_rogue.txt	/*goda-rogue-pickup*
 goda-rogue-playing	goda_rogue.txt	/*goda-rogue-playing*
 goda-rogue-problems	goda_rogue.txt	/*goda-rogue-problems*
@@ -77,6 +81,7 @@ goda_rogue#replay_step()	goda_rogue.txt	/*goda_rogue#replay_step()*
 goda_rogue#retry()	goda_rogue.txt	/*goda_rogue#retry()*
 goda_rogue#retry_floor()	goda_rogue.txt	/*goda_rogue#retry_floor()*
 goda_rogue#save_replay()	goda_rogue.txt	/*goda_rogue#save_replay()*
+goda_rogue#set_option()	goda_rogue.txt	/*goda_rogue#set_option()*
 goda_rogue#start()	goda_rogue.txt	/*goda_rogue#start()*
 goda_rogue#suspend()	goda_rogue.txt	/*goda_rogue#suspend()*
 goda_rogue#version()	goda_rogue.txt	/*goda_rogue#version()*

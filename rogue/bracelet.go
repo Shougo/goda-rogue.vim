@@ -61,6 +61,7 @@ func (g *Game) blast() bool {
 	}
 	g.use(EffectBlast)
 	g.say("腕輪が爆発した！")
+	g.showBlast(g.Player)
 	g.HP = max((g.HP+1)/2, 1)
 	g.say("HPが半分になった。")
 	g.grillCarried()
