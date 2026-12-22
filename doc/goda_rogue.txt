@@ -37,8 +37,8 @@ A first run, in short:
 4. Enemies are kanji, their color is their rank (green, blue, purple, red:
    the stronger).  Walking into one does nothing: face it (t, or g and a
    direction) and attack with <Space>.  x tells what is around.
-   An enemy farther off: turn to it with g and a direction (t only turns
-   to one next to you), and shoot the arrows equipped with f.
+   An enemy farther off, in a straight line: turn to it the same way, and
+   shoot the arrows equipped with f.
 5. Items: , picks up the item under you, i opens the inventory (to use,
    equip, throw or put down).  Grasses, scrolls, staffs, bracelets and pots
    have made-up names (赤い草?) until you identify them: by using one, or
@@ -668,7 +668,10 @@ shoot                                                       *goda-rogue-shoot*
 turn [{direction}]                                           *goda-rogue-turn*
 		Face {direction}.  Without it, face an enemy next to the
 		player that it can attack: again and again, each of them in
-		turn, clockwise.  It costs no turn.  Until the next action,
+		turn, clockwise.  With none, face the nearest enemy in
+		sight in a straight line that a throw would reach (10
+		tiles, no wall nor ally in the way); again, the next
+		nearest.  It costs no turn.  Until the next action,
 		the line the player faces is highlighted to the first wall
 		(GodaRogueFacing): the axis of a throw, an arrow or a staff;
 		past the 10 tiles a throw or an arrow flies, in another

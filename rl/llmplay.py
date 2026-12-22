@@ -121,7 +121,8 @@ choosing one opens what to do with it. An answer to a prompt must be choose, \
 cancel or back (name for a text prompt): any other action closes it.
 
 Attacking: walking into an enemy does not attack; face it (turn with no \
-args faces an adjacent enemy, or turn [direction]) and attack. The sights \
+args faces an adjacent enemy, or else the nearest one a shot would reach; or \
+turn [direction]) and attack. The sights \
 list gives each enemy's HP, the damage you deal (与) and take (受) with the \
 blows to defeat it (発), and 眠っている when it sleeps.
 

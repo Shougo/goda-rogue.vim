@@ -116,6 +116,7 @@ Bot から交代した。	You took over from the bot.
 ここに階段はない。	There are no stairs here.
 %dF を踏破した	cleared %dF
 周りに敵はいない。	There is no enemy around.
+まっすぐ狙える敵はいない。	There is no enemy in a straight line.
 仲間は攻撃しない。	You do not attack your ally.
 空振りした。	You swung at the air.
 壁の角にはばまれた。	The corner of the wall was in the way.

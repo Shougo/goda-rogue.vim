@@ -935,8 +935,9 @@ func (g *Game) doMove(action string, args []string) error {
 // with none. Facing costs no turn; the axis shows until another action.
 func (g *Game) doTurn(action string, args []string) error {
 	if len(args) == 0 {
+		again := g.Axis
 		g.beginAction()
-		g.faceEnemy()
+		g.faceEnemy(again)
 		g.Axis = true
 		return nil
 	}
@@ -1000,8 +1001,11 @@ var clockwise = []string{"up", "upright", "right", "downright", "down", "downlef
 
 // faceEnemy faces the next enemy next to the player that it can attack,
 // clockwise from the direction it faces: again and again, it faces each of
-// them in turn.
-func (g *Game) faceEnemy() {
+// them in turn. With none, it faces the nearest enemy in a straight line
+// that a throw would reach; again (right after turning), the next nearest
+// (Shougo 2026-12-22: a player pressed it over and over at enemies farther
+// off, to shoot them; issue 10).
+func (g *Game) faceEnemy(again bool) {
 	i := slices.Index(clockwise, g.Facing)
 	for n := 1; n <= len(clockwise); n++ {
 		name := clockwise[(i+n)%len(clockwise)]
@@ -1011,7 +1015,46 @@ func (g *Game) faceEnemy() {
 			return
 		}
 	}
-	g.say("周りに敵はいない。")
+	names := g.farTargets()
+	switch {
+	case len(names) > 0:
+		n := 0
+		if again {
+			// (Not found, -1: the nearest.)
+			n = (slices.Index(names, g.Facing) + 1) % len(names)
+		}
+		g.Facing = names[n]
+	case len(g.visibleEnemies()) > 0:
+		g.say("まっすぐ狙える敵はいない。")
+	default:
+		g.say("周りに敵はいない。")
+	}
+}
+
+// farTargets returns the directions in which a throw would reach an enemy
+// the player sees, not next to it, the nearest enemy first (clockwise from
+// up as far): not one behind another creature, an ally or a shopkeeper,
+// that the throw would hit first.
+func (g *Game) farTargets() []string {
+	far := map[string]int{}
+	var names []string
+	seen := g.visibleEnemies()
+	for _, name := range clockwise {
+		d := Directions[name]
+		for p, n := g.Player, 1; n <= throwRange && g.clearFrom(p, d) && g.Level.At(p.Add(d)).Open(); n++ {
+			p = p.Add(d)
+			m := g.MonsterAt(p)
+			if m == nil || g.hidden(m) {
+				continue
+			}
+			if n > 1 && slices.Contains(seen, m) {
+				names, far[name] = append(names, name), n
+			}
+			break
+		}
+	}
+	slices.SortStableFunc(names, func(a, b string) int { return far[a] - far[b] })
+	return names
 }
 
 // attack attacks the tile the player faces; it says whether it took the

@@ -500,6 +500,78 @@ func TestFaceEnemy(t *testing.T) {
 	}
 }
 
+// TestFaceFar: with no enemy next to the player, turning faces the nearest
+// in a straight line that a throw reaches; again, the next.
+func TestFaceFar(t *testing.T) {
+	g, r := roomGame(t, 6, 4)
+	g.Player = Point{r.X, r.Y}
+	g.Facing = "up"
+	at := func(id string, x, y int) *Monster {
+		m := newMonster(kind(id))
+		m.Pos = Point{r.X + x, r.Y + y}
+		g.Monsters = append(g.Monsters, m)
+		return m
+	}
+	turn := func(want, message string) {
+		t.Helper()
+		g.Message = ""
+		if err := g.Do("turn", nil); err != nil {
+			t.Fatal(err)
+		}
+		if g.Facing != want || g.Message != message {
+			t.Errorf("facing %s, %q; want %s, %q", g.Facing, g.Message, want, message)
+		}
+	}
+	g.Monsters = nil
+	at("nezumi1", 3, 1) // on no line
+	turn("up", "まっすぐ狙える敵はいない。")
+
+	at("nezumi1", 5, 0)
+	near := at("nezumi1", 3, 3)
+	turn("downright", "")
+	turn("right", "")
+	turn("downright", "")
+	// After another action, the nearest again.
+	g.Facing, g.Axis = "downright", false
+	turn("downright", "")
+
+	// Not over an ally, nor one unseen; one next to the player first.
+	ally := at("ookami1", 2, 2)
+	ally.Ally = true
+	turn("right", "")
+	turn("right", "")
+	g.Monsters = g.Monsters[:len(g.Monsters)-1]
+	near.Invisible = true
+	g.Axis = false
+	turn("right", "")
+	at("nezumi1", 0, 1)
+	turn("down", "")
+	turn("down", "")
+
+	if g.Turn != 0 {
+		t.Errorf("turn %d", g.Turn)
+	}
+}
+
+// TestFaceFarKeeper: turning does not aim at a calm shopkeeper, nor at an
+// enemy behind it.
+func TestFaceFarKeeper(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	keeper := newMonster(kind("nezumi1"))
+	keeper.Keeper = true
+	keeper.Pos = Point{r.X + 3, r.Y}
+	enemy := newMonster(kind("nezumi1"))
+	enemy.Pos = Point{r.X + 5, r.Y}
+	g.Monsters = []*Monster{keeper, enemy}
+	g.Facing = "down"
+	if err := g.Do("turn", nil); err != nil {
+		t.Fatal(err)
+	}
+	if g.Facing != "down" {
+		t.Errorf("facing %s", g.Facing)
+	}
+}
+
 // roomGame returns a game whose player stands at the top left corner of a
 // room at least w x h large, with nothing else on the floor.
 func roomGame(t *testing.T, w, h int) (*Game, Room) {
