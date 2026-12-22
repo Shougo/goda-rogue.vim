@@ -673,6 +673,9 @@ func (b *Bot) answer(g *Game) (string, []string) {
 		}
 		return "cancel", nil
 	}
+	if action, args := b.answerKnown(g, p); action != "" {
+		return action, args
+	}
 	switch p.kind {
 	case promptBlank:
 		// What helps most of what it knows; else the first.

@@ -121,7 +121,8 @@ func sucker(m *Monster) bool {
 
 // boost drinks the known grasses that only do good (strength, max HP),
 // and reads the known scrolls that make the equipped weapon or shield
-// stronger, or that take a curse it knows of away.
+// stronger, or that take a curse it knows of away; and before them the
+// other known items that help with no enemy at hand (useKnown).
 //
 // Not blessed, in the first half of the dungeon (growthFirst), they wait
 // while it carries a pot of 祝福 known with room: they go in first
@@ -136,6 +137,9 @@ func sucker(m *Monster) bool {
 // now/max; drinking 解毒 at 2, 3 or 4 points lowered cleared 31, 29,
 // 27); cave 347 -> 345, far 50F 136 -> 129 (noise).
 func (b *Bot) boost(g *Game) (string, []string) {
+	if action, args := b.useKnown(g); action != "" {
+		return action, args
+	}
 	weak := g.Strength < g.MaxStrength
 	if weak {
 		if it := carried(g, func(it *Item) bool { return !it.ForSale && b.known(g, it, EffectAntidote) }); it != nil {
@@ -243,7 +247,7 @@ func (b *Bot) worth(g *Game, it *Item, extra bool) float64 {
 	if it.Equipped {
 		return math.Inf(1)
 	}
-	if useless(g, it) {
+	if useless(g, it) || it.Def.Category == CategoryScroll && slices.ContainsFunc(noUse, func(e Effect) bool { return b.known(g, it, e) }) {
 		return 0
 	}
 	switch it.Def.Category {
@@ -276,6 +280,16 @@ func (b *Bot) worth(g *Game, it *Item, extra bool) float64 {
 	}
 	kinds := b.mayBe(g, it)
 	w := b.itemCost(g, it, kinds)
+	if it.Def.Category == CategoryStaff {
+		// (itemCost is of one wave: the staff given up, all of them. The
+		// price is of a staff of about fullStaff charges.)
+		charges := unknownCharges
+		if it.Known {
+			charges = it.Charges
+		}
+		n := float64(max(charges, 1))
+		w *= n * min(1, n/fullStaff)
+	}
 	if extra && it.Def.Category != CategoryStaff {
 		// itemCost counted those carried only.
 		n := 0
@@ -288,6 +302,10 @@ func (b *Bot) worth(g *Game, it *Item, extra bool) float64 {
 	}
 	return w
 }
+
+// fullStaff is the charges of a staff worth its whole price (worth): the
+// mean of a new one.
+const fullStaff = 5
 
 // The fullness the bots want to hold, in the belly and in the bag: below
 // foodLow, food is worth a lot; above foodHigh, little.
@@ -560,6 +578,9 @@ func (b *Bot) trade(g *Game) (string, []string) {
 	// 100 runs; by the price, the margin keeps it from that).
 	if b.DeckTrade && b.gaveUpOn == g.Level && b.gaveUp[foot] && foot.Def.Category != CategoryFood {
 		return "", nil
+	}
+	if command := b.useAtFoot(g, foot); command != "" {
+		return atFoot(command)
 	}
 	low := b.least(g, foot)
 	switch {
