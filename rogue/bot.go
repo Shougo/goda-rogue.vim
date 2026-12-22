@@ -38,10 +38,12 @@ func (s BotStyle) String() string {
 type Bot struct {
 	Style BotStyle
 	// LookAhead turns the look-ahead on (lookahead.go; on by default
-	// since 2026-12-07, Shougo: with the reckonings mended that day, the
-	// careful bot cleared the cave 86% of the time with it, 82% without);
-	// rollout says it plays one: it does not look ahead itself.
+	// since 2026-12-07, Shougo; at every moment to be feared, not the
+	// hopeless ones only, since 2026-12-22); rollout says it plays one:
+	// it does not look ahead itself.
 	LookAhead, rollout bool
+	// ahead is what the look-ahead keeps between the turns.
+	ahead aheadState
 	// Replay, if set, gets the replay of the run PlayBot plays, as the
 	// game writes one (Shougo 2026-12-10: the deaths of the careful bot
 	// read as those of the learners are, cmd/runsummary).
@@ -376,6 +378,14 @@ func NewBot(style BotStyle, seed uint64) *Bot {
 
 // Next returns the next action of the bot in g, and its arguments.
 func (b *Bot) Next(g *Game) (string, []string) {
+	if !b.LookAhead || b.rollout || g.Prompt != nil || g.pcg == nil {
+		return b.byRules(g)
+	}
+	return b.lookAhead(g)
+}
+
+// byRules is Next by the rules alone, without the look-ahead.
+func (b *Bot) byRules(g *Game) (string, []string) {
 	if g.Prompt != nil {
 		return b.answer(g)
 	}

@@ -980,9 +980,9 @@ func (b *Bot) danger(g *Game) (string, []string) {
 	if h := b.hopelessHeal(g, answers, pick); h != nil {
 		pick = h
 	}
-	if pick == nil || pick.chance >= hopeless {
-		// None good enough: not one that does nothing to the fight,
-		// whatever the look-ahead makes of it.
+	if (pick == nil || pick.chance >= hopeless) && !b.rollout {
+		// None good enough: not one that does nothing to the fight.
+		// (Not in the copies of a look-ahead: a sixth of its time.)
 		answers = b.dropIdle(g, near, ms, answers)
 		pick = b.pickAnswer(answers, fight, false)
 		if pick == nil {
@@ -994,16 +994,13 @@ func (b *Bot) danger(g *Game) (string, []string) {
 	}
 	if g.Turn < b.noFleeTill && (pick == nil || pick.chance >= hopeless) {
 		// Pulled back, every answer reckoned hopeless: fighting on, no
-		// item thrown away on a small lead of the look-ahead, the
-		// reckoning seeing no difference (a tie-break: Shougo
-		// 2026-12-10; fighting on, it hits the frog that pulls it).
+		// item thrown away, the reckoning seeing no difference (a
+		// tie-break: Shougo 2026-12-10; fighting on, it hits the frog
+		// that pulls it).
 		if b.Trace != nil {
 			b.traceAnswers(g, fight, answers, nil)
 		}
 		return "", nil
-	}
-	if l, ok := b.lookAhead(g, answers, pick); ok {
-		pick = l
 	}
 	if b.Style == BotCareful && bigHouseFloor(g) {
 		// On a floor of one big room that is a monster house, on to the

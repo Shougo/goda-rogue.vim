@@ -39,6 +39,11 @@ func (b *Bot) equip(g *Game) (string, []string) {
 			// It does not come off; or the merge goes on.
 			continue
 		}
+		if c == CategoryBracelet && b.rollout {
+			// (Its bracelets left as they are in a look-ahead: a tenth
+			// of the time of one.)
+			continue
+		}
 		if c == CategoryBracelet {
 			if action, args := b.bracelet(g, worn); action != "" {
 				return action, args

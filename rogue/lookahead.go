@@ -5,119 +5,263 @@ import (
 	"slices"
 )
 
-// Look-ahead (after AlphaDefect's search at the hard moments only): when
-// the reckoning of the chance of dying tells the answers to a danger no
-// more apart (all hopeless), the bot (with LookAhead) tries each answer it knows
-// for sure on copies of the game (Clone), the rest of the randomness
-// drawn anew each time, plays on by its rules for some turns, and takes
-// the answer that lives on best. The copies know what the player does
-// not (the kinds not identified, monsters not seen): the bot does not
-// try the items it is unsure of, but the monsters it does not see still
-// act in the copies as they would. In the copies, the bot does not
-// weigh the items it is unsure of either (Bot.answers): the answers tried
-// leave them out, and weighing every kind they may be was a good part of
-// the time (2026-12-07). A first step, to measure.
+// Look-ahead (after AlphaDefect's search at the hard moments only): with
+// an awake enemy in sight that the reckoning fears, the bot (with
+// LookAhead) plays some turns on by its rules on copies of the game
+// (Clone), the rest of the randomness drawn anew each time. Where some of
+// the copies die, it tries each other thing it could do now (an item it
+// knows for sure, a step, a turn waited, a blow) the same way, and does
+// the one that lives on best, if clearly better than what the rules say.
+//
+// The rules reckon a fight as it stands: they do not see the boar charge
+// from across the room, a second enemy come round the corner, or that the
+// step back leads into a dead end. A player who plays the next turns
+// through in the head does. The copies hold only what the player knows:
+// not the enemies it does not see, the traps not found, nor the items it
+// is not sure of (foresee).
 
 const (
-	// lookTries is how many copies an answer is tried on (6 played the
-	// same, slower: 2026-12-07).
-	lookTries = 4
+	// lookFear is the chance of dying reckoned, with two thirds of the HP
+	// left, from which the bot looks ahead at all.
+	lookFear = 0.05
 	// lookTurns is how many turns a copy is played on.
 	lookTurns = 20
-	// lookAnswers is how many answers are tried at most, the cheapest.
-	lookAnswers = 8
+	// lookGate is how many copies are played by the rules first: none
+	// dying, the bot does as the rules say.
+	lookGate = 4
+	// lookTries is how many copies each choice is tried on, and lookMore
+	// how many more the lookBest best of them and the rules.
+	lookTries, lookMore, lookBest = 4, 8, 3
+	// lookMargin is how much better a choice must score than the rules:
+	// less is within the noise of the tries.
+	lookMargin = 0.08
+	// lookCalm is for how many turns the bot does not look again once no
+	// copy died, its HP and the enemies in sight about the same.
+	lookCalm = 3
+	// lookAlive is the least score of a copy alive at the end: the rest,
+	// up to 1, by the HP left. (Dead, less, more the later.)
+	lookAlive = 0.7
 )
 
-// lookAhead returns the answer that lives on best in the copies, when
-// the one picked (pick, nil for none) is hopeless; with false, the pick
-// stands.
-func (b *Bot) lookAhead(g *Game, answers []botAnswer, pick *botAnswer) (*botAnswer, bool) {
-	if !b.LookAhead || b.rollout || g.pcg == nil || pick != nil && pick.chance < hopeless {
-		return nil, false
-	}
-	var cands []*botAnswer
-	for i := range answers {
-		if !answers[i].unsure {
-			cands = append(cands, &answers[i])
-		}
-	}
-	slices.SortStableFunc(cands, func(x, y *botAnswer) int {
-		switch {
-		case x.cost < y.cost:
-			return -1
-		case x.cost > y.cost:
-			return 1
-		}
-		return 0
-	})
-	cands = cands[:min(len(cands), lookAnswers)]
-	// Fighting on (no answer) is a candidate too.
-	cands = append(cands, nil)
-	var best *botAnswer
-	bestScore := -1.0
-	for _, a := range cands {
-		score := 0.0
-		for k := range lookTries {
-			score += b.tryAnswer(g, a, uint64(k))
-		}
-		if score > bestScore {
-			best, bestScore = a, score
-		}
-	}
-	return best, true
+// ruleAhead is the name of what the bot does by the look-ahead, for a
+// reader, as botRules are of the rules.
+const ruleAhead = "先を読む"
+
+// aheadState is what the look-ahead keeps between the turns.
+type aheadState struct {
+	// calm is the turn till which it does not look again, with the HP
+	// and the number of enemies in sight then.
+	calm, hp, enemies int
+	// pending is the choice taken, the bot having turned to its target
+	// only (no turn of the game) at the turn turn.
+	pending *botAnswer
+	turn    int
+	// cache holds the reckonings the bots of the copies share.
+	cache *Bot
 }
 
-// tryAnswer plays the answer a (nil: fighting on) on a copy of g, the
-// randomness from k, then the rules for lookTurns turns, and scores how
-// it went: 1 and a little more for the HP left alive, less than 0.5 dead,
-// more the later.
-func (b *Bot) tryAnswer(g *Game, a *botAnswer, k uint64) float64 {
+// choice is something the bot may do now (nil: what the rules say), with
+// the scores of the copies it was tried on.
+type choice struct {
+	answer *botAnswer
+	sum    float64
+	tries  int
+	failed bool
+}
+
+// mean is the mean score of c.
+func (c *choice) mean() float64 {
+	if c.failed || c.tries == 0 {
+		return -1
+	}
+	return c.sum / float64(c.tries)
+}
+
+// lookAhead is Next with the look-ahead.
+func (b *Bot) lookAhead(g *Game) (string, []string) {
+	if p := b.ahead.pending; p != nil {
+		// Turned to the target of its choice: on with it.
+		b.ahead.pending = nil
+		if g.Turn == b.ahead.turn && (p.item == nil || slices.Contains(g.Inventory, p.item)) && (p.target == nil || slices.Contains(g.Monsters, p.target)) {
+			b.plan = nil
+			if action, args := b.take(g, p); action != "" && action != "turn" {
+				b.rule = ruleAhead
+				return action, args
+			}
+		}
+	}
+	action, args := b.byRules(g)
+	if action == "turn" || action == "stairs" || !b.feared(g) || b.lives(g) {
+		return action, args
+	}
+	best := b.bestChoice(g)
+	if best == nil {
+		return action, args
+	}
+	plan := b.plan
+	b.plan = nil
+	a, as := b.take(g, best)
+	if a == "" {
+		b.plan = plan
+		return action, args
+	}
+	if a == "turn" {
+		b.ahead.pending, b.ahead.turn = best, g.Turn
+	}
+	b.rule = ruleAhead
+	return a, as
+}
+
+// feared says whether an awake enemy in sight is to be feared (lookFear),
+// and the bot has not just looked ahead and seen no death (lookCalm).
+func (b *Bot) feared(g *Game) bool {
+	ms := slices.DeleteFunc(slices.Clone(g.visibleEnemies()), func(m *Monster) bool { return m.Dozing })
+	if len(ms) == 0 {
+		return false
+	}
+	if s := &b.ahead; g.Turn < s.calm && g.HP >= s.hp-g.MaxHP/8 && len(ms) <= s.enemies {
+		return false
+	}
+	return fightDeath(g, ms, max(g.HP*2/3, 1), 0) >= lookFear
+}
+
+// lives says whether the bot, playing on by its rules, lives in all of
+// the first copies.
+func (b *Bot) lives(g *Game) bool {
+	for k := range lookGate {
+		if s, _ := b.foresee(g, nil, uint64(k)); s < lookAlive {
+			return false
+		}
+	}
+	awake := 0
+	for _, m := range g.visibleEnemies() {
+		if !m.Dozing {
+			awake++
+		}
+	}
+	b.ahead.calm, b.ahead.hp, b.ahead.enemies = g.Turn+lookCalm, g.HP, awake
+	return true
+}
+
+// bestChoice is what lives on best, nil for what the rules say.
+func (b *Bot) bestChoice(g *Game) *botAnswer {
+	try := func(c *choice, n int) {
+		for range n {
+			s, ok := b.foresee(g, c.answer, uint64(lookGate+c.tries))
+			if !ok {
+				c.failed = true
+				return
+			}
+			c.sum += s
+			c.tries++
+		}
+	}
+	rules := &choice{}
+	try(rules, lookTries+lookMore)
+	choices := b.choices(g)
+	for _, c := range choices {
+		try(c, lookTries)
+	}
+	slices.SortStableFunc(choices, func(x, y *choice) int { return cmpFloat(y.mean(), x.mean()) })
+	best, score := (*botAnswer)(nil), rules.mean()+lookMargin
+	for _, c := range choices[:min(len(choices), lookBest)] {
+		try(c, lookMore)
+		if s := c.mean(); s > score {
+			best, score = c.answer, s
+		}
+	}
+	return best
+}
+
+// choices are the things the bot may do now: the answers to the danger
+// with the items it knows for sure, the steps, waiting, and the blows.
+func (b *Bot) choices(g *Game) []*choice {
+	var cs []*choice
+	add := func(a botAnswer) { cs = append(cs, &choice{answer: &a}) }
+	r := b.imagined(0)
+	r.begin()
+	near := r.adjacent(g)
+	if ms := r.threats(g); len(ms) > 0 {
+		for _, a := range r.answers(g, near, ms) {
+			if !a.unsure && a.item != nil {
+				add(a)
+			}
+		}
+	}
+	if g.Confused == 0 && g.Blind == 0 && g.Stuck == 0 {
+		for _, name := range clockwise {
+			d := Directions[name]
+			p := g.Player.Add(d)
+			if t := g.TrapAt(p); g.canStep(d) && g.Level.At(p).Walkable() && g.MonsterAt(p) == nil && (t == nil || !t.Found) {
+				add(botAnswer{command: "move " + name})
+			}
+		}
+	}
+	add(botAnswer{command: "wait"})
+	for _, m := range near {
+		add(botAnswer{command: commandAttack, target: m})
+	}
+	return cs
+}
+
+// imagined is a bot that plays a copy on, its randomness from seed: by
+// the ways of playing set on b, as analyze sets them.
+func (b *Bot) imagined(seed uint64) *Bot {
+	if b.ahead.cache == nil {
+		b.ahead.cache = NewBot(b.Style, 0)
+	}
+	r := NewBot(b.Style, seed)
+	r.rollout, r.ProbePots, r.SkipPots = true, b.ProbePots, b.SkipPots
+	r.QuickDown, r.ReadAnywhere, r.DrinkAt, r.GoFor, r.TrapEscape, r.Lure = b.QuickDown, b.ReadAnywhere, b.DrinkAt, b.GoFor, b.TrapEscape, b.Lure
+	r.ArrowHP = b.ArrowHP
+	// (What these remember does not depend on the copy: shared, a third
+	// of the time of the look-ahead saved.)
+	c := b.ahead.cache
+	r.risks, r.floorDangers, r.worst = c.risks, c.floorDangers, c.worst
+	return r
+}
+
+// foresee plays the answer a (nil: what the rules say) on a copy of g,
+// the randomness from k, then the rules for lookTurns turns, and scores
+// how it went (lookAlive); false if a cannot be done.
+func (b *Bot) foresee(g *Game, a *botAnswer, k uint64) (float64, bool) {
 	c := g.Clone()
 	pcg := rand.NewPCG(uint64(g.Turn)*7919+k, k)
 	c.pcg, c.rng = pcg, rand.New(pcg)
-	r := NewBot(b.Style, k)
-	r.rollout, r.ProbePots, r.SkipPots = true, b.ProbePots, b.SkipPots
-	// (The ways of playing set on b, as analyze sets them.)
-	r.QuickDown, r.ReadAnywhere, r.DrinkAt, r.GoFor, r.TrapEscape, r.Lure = b.QuickDown, b.ReadAnywhere, b.DrinkAt, b.GoFor, b.TrapEscape, b.Lure
-	r.ArrowHP = b.ArrowHP
-	start := c.Turn
-	var ca *botAnswer
+	r := b.imagined(k)
 	if a != nil {
-		ca = translateAnswer(g, c, a)
+		a = translateAnswer(g, c, a)
 	}
 	hideUnseen(g, c)
-	if a != nil {
-		for range 3 {
-			action, args := r.take(c, ca)
-			if action == "" || c.Do(action, args) != nil {
-				break
-			}
-			for c.Prompt != nil && c.Over == "" {
-				pa, pargs := r.Next(c)
-				if c.Do(pa, pargs) != nil {
-					break
-				}
-			}
-			if action != "turn" {
-				break
-			}
+	do := func(action string, args []string) bool {
+		return action != "" && c.Do(action, args) == nil
+	}
+	start, depth := c.Turn, c.Depth
+	// (A turn to the target first, taking no turn.)
+	for n := 0; a != nil; n++ {
+		action, args := r.take(c, a)
+		if n > 1 || !do(action, args) {
+			return 0, false
+		}
+		for c.Prompt != nil && c.Over == "" && do(r.byRules(c)) {
+		}
+		if action != "turn" {
+			break
 		}
 	}
 	// Off the floor, it is out of the danger: the copy stops there, not
 	// played on into the next floor, one the player does not know yet
 	// (it died there at the HP it left with, and every answer scored
 	// dead, 2026-12-14).
-	depth := c.Depth
 	for n := 0; c.Over == "" && c.Depth == depth && c.Turn-start < lookTurns && n < 4*lookTurns; n++ {
-		action, args := r.Next(c)
-		if c.Do(action, args) != nil {
+		if !do(r.byRules(c)) {
 			break
 		}
 	}
 	if c.Over != "" && !c.Cleared {
-		return 0.5 * float64(c.Turn-start) / lookTurns
+		return (1 - lookAlive) * float64(c.Turn-start) / lookTurns, true
 	}
-	return 1 + 0.5*float64(c.HP)/float64(max(c.MaxHP, 1))
+	return lookAlive + (1-lookAlive)*float64(c.HP)/float64(max(c.MaxHP, 1)), true
 }
 
 // translateAnswer is a, an answer in g, in its copy c: the same items and
@@ -144,10 +288,13 @@ func translateAnswer(g, c *Game, a *botAnswer) *botAnswer {
 	return &t
 }
 
-// hideUnseen takes out of c, a copy of g, the enemies the player does not
-// know of: out of sight or invisible, and not striking it (struck: the
-// messages tell of those). (Shougo 2026-12-07: the copies acted with
-// the monsters not seen, as they would.)
+// hideUnseen takes out of c, a copy of g, what the player does not know
+// of: the enemies out of sight or invisible, and not striking it (struck:
+// the messages tell of those), the traps not found, and the items it
+// carries and is not sure of (the copies knew what they do: a grass of
+// healing among them, the rules drinking it saved the player). (Shougo
+// 2026-12-07: the copies acted with the monsters not seen, as they
+// would.)
 func hideUnseen(g, c *Game) {
 	seen := g.visibleEnemies()
 	hit := struck(g)
@@ -156,5 +303,13 @@ func hideUnseen(g, c *Game) {
 		m := g.Monsters[i]
 		i++
 		return m.hostile() && !slices.Contains(seen, m) && !slices.Contains(hit, m)
+	})
+	c.Traps = slices.DeleteFunc(c.Traps, func(t *Trap) bool { return !t.Found })
+	c.Inventory = slices.DeleteFunc(c.Inventory, func(it *Item) bool {
+		if it.Equipped {
+			return false
+		}
+		_, n := workOutKinds(c, it)
+		return n > 1
 	})
 }

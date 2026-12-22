@@ -50,9 +50,9 @@ func TestBotReopens(t *testing.T) {
 	g.Seen = make([]bool, len(g.Seen))
 	g.look()
 	b := NewBot(BotCareful, 1)
-	b.Next(g) // (Arriving on the floor, it forgets what it shut.)
+	b.byRules(g) // (Arriving on the floor, it forgets what it shut.)
 	b.shut = map[Point]int{{at.X + 1, at.Y}: g.Turn + shutTurns}
-	action, args := b.Next(g)
+	action, args := b.byRules(g)
 	if action != "move" || args[0] != "right" {
 		t.Errorf("%q %v (%s), want a step right", action, args, b.rule)
 	}
