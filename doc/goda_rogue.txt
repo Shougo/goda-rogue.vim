@@ -37,6 +37,8 @@ A first run, in short:
 4. Enemies are kanji, their color is their rank (green, blue, purple, red:
    the stronger).  Walking into one does nothing: face it (t, or g and a
    direction) and attack with <Space>.  x tells what is around.
+   An enemy farther off: turn to it with g and a direction (t only turns
+   to one next to you), and shoot the arrows equipped with f.
 5. Items: , picks up the item under you, i opens the inventory (to use,
    equip, throw or put down).  Grasses, scrolls, staffs, bracelets and pots
    have made-up names (赤い草?) until you identify them: by using one, or
