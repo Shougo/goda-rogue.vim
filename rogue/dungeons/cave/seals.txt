@@ -44,6 +44,12 @@
 #   反射      with a chance of its %, the bolt of a staff a monster waves
 #             at the player goes back to it
 #   腹減り    the player gets hungry its % faster
+#   重装      the player takes its % less damage, and gets hungry 2.5
+#             times its % faster; no less damage with the fullness at 0
+#             (Shougo 2026-12-22: the heavy shield, 50% hungrier for
+#             nothing, was no better than the others. 20% less damage:
+#             far 50F, careful bot, 400 runs, 197 -> 220 cleared; its
+#             strength 20 for 16 instead: 186)
 #   絶好調    with its HP full, the player takes its % less damage
 #   特攻      the blows of the player do its % more to the monsters of
 #             対象 (an attribute of monsters.txt 属性)
@@ -56,7 +62,7 @@
 #   耐火      fire (the breath of 龍, 火炎草 thrown at the player) does its %
 #             less damage
 # A seal of 印の強さ 0 is no seal: born with it, an item keeps it, and
-# merged into another, it is not passed on (腹減り).
+# merged into another, it is not passed on.
 # The same seal may be there more than once (and with the ability the
 # item is born with): 攻撃 and 防御 add up, the others add up as chances
 # do (two of 50% make 75%), never past 100%.
@@ -103,7 +109,7 @@
 踏	罠よけの印	罠よけ	100	50	盾	-
 耐	耐爆の印	耐爆	50	25	盾	-
 返	反射の印	反射	50	25	盾	-
-重	重さ	腹減り	50	0	盾	-
+重	重装の印	重装	20	10	盾	-
 絶	絶好調の印	絶好調	50	25	盾	-
 竜	竜殺しの印	特攻	50	25	武器	ドラゴン
 鎮	鎮魂の印	特攻	50	25	武器	不死

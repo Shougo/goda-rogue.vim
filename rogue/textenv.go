@@ -551,7 +551,7 @@ func (e *TextEnv) memo() string {
 // fullnessTurns is about how many turns the fullness lasts, at the
 // hunger of a turn now (seals, bracelets), the food carried aside.
 func (g *Game) fullnessTurns() int {
-	per := 100 * (1 - g.sealShare(SealNoHunger)) * (1 + g.sealShare(SealHeavy))
+	per := 100 * g.sealHunger()
 	if g.wears(EffectRegen) || g.wears(EffectHungry) {
 		per += 100
 	}

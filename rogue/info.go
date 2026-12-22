@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"math"
 	"slices"
 	"strings"
 )
@@ -200,6 +201,7 @@ var sealTexts = map[SealEffect]string{
 	SealBlastGuard:  phrase("爆発で受けるダメージを %d%% 減らす。"),
 	SealReflect:     phrase("敵が振った杖の魔法弾を、%d%% の確率ではね返す。"),
 	SealHeavy:       phrase("お腹が減る速さが %d%% 速くなる。"),
+	SealArmor:       phrase("受けるダメージを %d%% 減らすが、お腹が減る速さが %d%% 速くなる（満腹度が 0 なら減らさない）。"),
 	SealFine:        phrase("HP が満タンのとき、受けるダメージを %d%% 減らす。"),
 	SealSlay:        phrase("%s の敵に与えるダメージが %d%% 増える。"),
 	SealReach:       phrase("正面の隣に敵がいなければ、2 マス先の敵を %d%% のダメージで攻撃する。"),
@@ -214,6 +216,9 @@ func sealText(sd *SealDef, n int) string {
 	t := sealTexts[sd.Effect]
 	if sd.Effect == SealSlay {
 		return trf(t, sd.Target, n)
+	}
+	if sd.Effect == SealArmor {
+		return trf(t, n, int(math.Round(armorHunger*float64(n))))
 	}
 	return withStrength(t, n)
 }
@@ -435,7 +440,7 @@ func (g *Game) materialInfo(def *ItemDef) []string {
 	for _, c := range []Category{CategoryWeapon, CategoryShield} {
 		if s := g.Dungeon.SealOn(def.Seal, c); s != nil {
 			lines = append(lines, trf("%sに異種合成すると【%s】%s：%s（合成する敵に%sを飲ませてから、これを飲ませる）", string(c), s.Glyph, s.Name,
-				withStrength(sealTexts[s.Effect], s.AsSeal), string(c)))
+				sealText(s, s.AsSeal), string(c)))
 		}
 	}
 	return lines

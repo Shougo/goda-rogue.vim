@@ -99,6 +99,10 @@ const (
 	SealReflect SealEffect = "反射"
 	// SealHeavy: the player gets hungry its % faster (a heavy shield).
 	SealHeavy SealEffect = "腹減り"
+	// SealArmor: the player takes its % less damage, and gets hungry
+	// armorHunger times its % faster; nothing taken off with the fullness
+	// at 0 (重装の盾; Shougo 2026-12-22, after 腹ぢから of Shiren 6).
+	SealArmor SealEffect = "重装"
 	// SealFine: with its HP full, the player takes its % less damage
 	// (絶好調; Shougo: only while full, so the first blow after resting).
 	SealFine SealEffect = "絶好調"
@@ -125,7 +129,7 @@ var sealEffects = []SealEffect{SealAttack, SealDefense, SealCrit, SealSure, Seal
 	SealSleepBlow, SealConfuseBlow, SealSlowBlow, SealSealBlow, SealPoisonBlow, SealBindBlow, SealBlowAway,
 	SealDig, SealDesperate, SealHappy, SealDouble, SealGrow,
 	SealNoSleep, SealNoConfuse, SealNoBlind, SealNoWeak, SealNoCurse, SealNoStarve, SealNoTrap,
-	SealBlastGuard, SealReflect, SealHeavy, SealFine, SealSlay, SealReach, SealFireGuard, SealNoSealing, SealNoPoison}
+	SealBlastGuard, SealReflect, SealHeavy, SealArmor, SealFine, SealSlay, SealReach, SealFireGuard, SealNoSealing, SealNoPoison}
 
 // sealBolts are the seals of weapons that bring the effect of a bolt with
 // a blow, in a fixed order.
@@ -228,6 +232,30 @@ func (g *Game) counter(n int) int {
 	}
 	g.useSeal(SealCounter)
 	return max(n*pct/100, 1)
+}
+
+// armorHunger is how many times the % of the damage it takes off the
+// ability 重装 makes the player hungry faster.
+const armorHunger = 2.5
+
+// armored is the share (0 to 1) of the damage the abilities of 重装 take
+// off: none with the fullness at 0.
+func (g *Game) armored() float64 {
+	if g.Fullness <= 0 {
+		return 0
+	}
+	return g.sealShare(SealArmor)
+}
+
+// sealHunger is how many times as fast as without them the player gets
+// hungry with the seals of what it wears (節食, 腹減り, 重装).
+func (g *Game) sealHunger() float64 {
+	return hungerWith(g.sealShare(SealNoHunger), g.sealShare(SealHeavy), g.sealShare(SealArmor))
+}
+
+// hungerWith is sealHunger by the shares of 節食, 腹減り and 重装.
+func hungerWith(less, heavy, armor float64) float64 {
+	return (1 - less) * (1 + heavy + armorHunger*armor)
 }
 
 // sealChance says, by the share of the abilities of the effect e, whether

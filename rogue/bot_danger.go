@@ -43,7 +43,7 @@ func (b *Bot) heal(g *Game) (string, []string) {
 // can do to the player in a turn, its speed counted: what a player who
 // knows the table fears.
 func (b *Bot) worstTurn(g *Game) int {
-	key := worstKey{g.Depth, g.Defense()}
+	key := worstKey{g.Depth, g.Defense(), g.armored()}
 	if w, ok := b.worst[key]; ok {
 		return w
 	}
@@ -60,7 +60,10 @@ func (b *Bot) worstTurn(g *Game) int {
 }
 
 // worstKey is what worstTurn depends on.
-type worstKey struct{ depth, defense int }
+type worstKey struct {
+	depth, defense int
+	armored        float64
+}
 
 // Death chances. A bot judges a fight as the article "シレン5で上達する
 // ための思考法" (platinasun) says: by the chance of dying, not by the
@@ -249,7 +252,7 @@ func hitDamages(g *Game, m *Monster) []float64 {
 // for every answer to a danger.
 func damageChances(g *Game, attack int, hit float64) []float64 {
 	r := g.Dungeon.Rules
-	c := float64(attack) * float64(r.DefenseK) / float64(r.DefenseK+g.Defense()) * scentShare(g)
+	c := float64(attack) * float64(r.DefenseK) / float64(r.DefenseK+g.Defense()) * scentShare(g) * (1 - g.armored())
 	t := g.floorTables()
 	p, ok := t.damages[damageKey{c, hit}]
 	if !ok {
@@ -869,7 +872,7 @@ func (b *Bot) dangerous(g *Game, ms []*Monster) bool {
 // are worked out once). One on one is asked of every monster in sight and
 // of the monster table: remembered.
 func (b *Bot) dangerousOne(g *Game, m *Monster, attack, defense int) bool {
-	key := riskKey{m.Def, m.MaxHP, m.HP, m.Attack, m.Defense, g.HP, attack, defense, g.Turn % 2, outOfReach(g, m)}
+	key := riskKey{m.Def, m.MaxHP, m.HP, m.Attack, m.Defense, g.HP, attack, defense, g.Turn % 2, outOfReach(g, m), g.armored()}
 	if d, ok := b.risks[key]; ok {
 		return d
 	}
@@ -925,6 +928,7 @@ type riskKey struct {
 	hp, pattack, pdefense       int
 	parity                      int
 	outOfReach                  bool
+	armored                     float64
 }
 
 // danger answers enemies next to the player that would kill it at the

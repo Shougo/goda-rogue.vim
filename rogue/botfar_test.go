@@ -87,7 +87,7 @@ func TestDrainTurns(t *testing.T) {
 // a 無敵草), so two of its charges are deadly; with a monster in the way
 // it does not charge.
 func TestChargeFlee(t *testing.T) {
-	g, r := roomGame(t, 8, 3)
+	g, r := roomGameWhere(t, 8, 3, walledCorner)
 	g.Player = Point{r.X, r.Y}
 	m := place(g, kind("inoshishi3"), Point{r.X + 5, r.Y})
 	a, _ := m.ability(AbilityCharge)

@@ -162,11 +162,52 @@ func TestSealFine(t *testing.T) {
 	}
 }
 
-// TestSealNoSeal: an ability of 印の強さ 0 (重さ) is not passed on by a
+// TestSealArmor: 重装 takes less damage and makes hungry faster, as a
+// seal half as much; no less damage with the fullness at 0.
+func TestSealArmor(t *testing.T) {
+	g, _, shield := gearGame(t, "juusou")
+	g.Dungeon = withSealStrength(g.Dungeon, "重", CategoryShield, 20)
+	g.Fullness = 50
+	if n := g.weakened(100); n != 80 {
+		t.Errorf("worn: %d, want 80", n)
+	}
+	if h := g.sealHunger(); h != 1.5 {
+		t.Errorf("hunger %v, want 1.5", h)
+	}
+	g.Fullness = 0
+	if n := g.weakened(100); n != 100 {
+		t.Errorf("starving: %d, want 100", n)
+	}
+	g.Fullness = 50
+	wood := carry(g, "kitate", 0)
+	if !g.merge(wood, shield, false) || !slices.Equal(wood.Seals, []string{"重"}) {
+		t.Fatalf("seals %v, want 重", wood.Seals)
+	}
+	shield.Equipped, wood.Equipped = false, true
+	if n := g.weakened(100); n != 90 {
+		t.Errorf("as a seal: %d, want 90", n)
+	}
+	if h := g.sealHunger(); h != 1.25 {
+		t.Errorf("hunger as a seal %v, want 1.25", h)
+	}
+}
+
+// TestSealNoSeal: an ability of 印の強さ 0 is not passed on by a
 // synthesis; 掘る is (Shougo 2026-12-07).
 func TestSealNoSeal(t *testing.T) {
 	g, _, _ := gearGame(t, "nemuriken")
 	base, heavy := carry(g, "kitate", 0), carry(g, "juusou", 0)
+	d := *g.Dungeon
+	d.Seals = slices.Clone(d.Seals)
+	for i, s := range d.Seals {
+		if s.Glyph == "重" {
+			cs := *s
+			cs.AsSeal = 0
+			d.Seals[i] = &cs
+		}
+	}
+	d.index()
+	g.Dungeon = &d
 	// Shown in other brackets than one passed on.
 	if l, p := g.sealsLabel(heavy), g.sealsLabel(&Item{Def: g.Dungeon.Item("tsuruhashi")}); l != "〔重〕" || p != "[掘]" {
 		t.Errorf("labels %q, %q", l, p)

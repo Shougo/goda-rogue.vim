@@ -101,6 +101,10 @@ func (g *Game) weakened(n int) int {
 		// 絶好調: full HP takes less (not under 1).
 		n = max(int(math.Round(float64(n)*(1-s))), 1)
 	}
+	if s := g.armored(); s > 0 && n > 0 {
+		// 重装 (not under 1).
+		n = max(int(math.Round(float64(n)*(1-s))), 1)
+	}
 	return g.scentedDamage(n)
 }
 

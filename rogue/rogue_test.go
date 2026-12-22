@@ -532,6 +532,17 @@ func roomGameWhere(t *testing.T, w, h int, ok func(*Game) bool) (*Game, Room) {
 	return g, r
 }
 
+// walledCorner says, for roomGameWhere, whether rock is around the top
+// left corner of the room, three tiles down and right: no doorway.
+func walledCorner(g *Game) bool {
+	for i := -1; i <= 3; i++ {
+		if g.Level.At(g.Player.Add(Point{-1, i})).Walkable() || g.Level.At(g.Player.Add(Point{i, -1})).Walkable() {
+			return false
+		}
+	}
+	return true
+}
+
 func place(g *Game, def *MonsterDef, p Point) *Monster {
 	m := newMonster(def)
 	m.Pos = p

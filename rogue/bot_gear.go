@@ -279,19 +279,23 @@ func hungerRate(g *Game) int {
 // (Shougo 2026-12-06: the bots left a weapon of many slots for one a
 // little stronger; a player keeps the one to merge into. Without a pot,
 // the cave's bots wore the weaker for its slots, and cleared 78% of the
-// time, not 87%).
+// time, not 87%); of a shield, its armor and its hunger by the food at
+// hand too (shieldArmor, shieldHunger).
 func gearWorth(g *Game, it *Item) float64 {
 	w := float64(strength(it))
 	if canMerge(g) {
 		w += slotWorth * float64(max(it.slots()-len(it.Seals), 0))
 	}
-	if s := g.Dungeon.SealOn(it.Def.Seal, it.Def.Category); s != nil {
+	if s := g.Dungeon.SealOn(it.Def.Seal, it.Def.Category); s != nil && !byHunger(s.Effect) {
 		w += abilityWorth(s.Effect, s.Strength) + g.sealWorth
 	}
 	for _, glyph := range it.Seals {
-		if s := g.Dungeon.SealOn(glyph, it.Def.Category); s != nil {
+		if s := g.Dungeon.SealOn(glyph, it.Def.Category); s != nil && !byHunger(s.Effect) {
 			w += abilityWorth(s.Effect, s.AsSeal) + g.sealWorth
 		}
+	}
+	if it.Def.Category == CategoryShield {
+		w += shieldArmor(g, it) - shieldHunger(g, it)
 	}
 	return w
 }
@@ -340,6 +344,9 @@ func abilityWorth(e SealEffect, n int) float64 {
 		return f / 20
 	case SealHeavy:
 		return -f / 10
+	case SealArmor:
+		// (As a seal to merge; on a shield, shieldArmor.)
+		return f * 0.4
 	case SealSlay, SealReach:
 		return f / 20
 	case SealFireGuard:

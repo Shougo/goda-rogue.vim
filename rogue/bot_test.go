@@ -243,7 +243,8 @@ func TestBotShootsAny(t *testing.T) {
 // TestBotDanger: an enemy next to the player it would lose to is blown
 // away with a staff, or left by the stairs.
 func TestBotDanger(t *testing.T) {
-	g, r := roomGame(t, 8, 3)
+	// (No doorway by the player: it would step out.)
+	g, r := roomGameWhere(t, 8, 3, walledCorner)
 	b := NewBot(BotCareful, 1)
 	g.Player = Point{r.X + 1, r.Y + 1}
 	m := place(g, kind("ryu4"), Point{r.X + 2, r.Y + 1})

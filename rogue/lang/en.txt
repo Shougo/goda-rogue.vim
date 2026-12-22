@@ -716,6 +716,7 @@ HP が最大の 1/3 以下のとき、与えるダメージが %d%% 増える。
 爆発で受けるダメージを %d%% 減らす。	Explosions do %d%% less damage.
 敵が振った杖の魔法弾を、%d%% の確率ではね返す。	Bounces the bolts of staffs waved by enemies back at %d%%.
 お腹が減る速さが %d%% 速くなる。	You get hungry %d%% faster.
+受けるダメージを %d%% 減らすが、お腹が減る速さが %d%% 速くなる（満腹度が 0 なら減らさない）。	You take %d%% less damage, but get hungry %d%% faster (no less damage with no fullness left).
 HP が満タンのとき、受けるダメージを %d%% 減らす。	At full HP, you take %d%% less damage.
 %s の敵に与えるダメージが %d%% 増える。	Does %[2]d%% more damage to %[1]s enemies.
 正面の隣に敵がいなければ、2 マス先の敵を %d%% のダメージで攻撃する。	With no enemy next to you ahead, attacks the enemy 2 tiles ahead with %d%% of the damage.
