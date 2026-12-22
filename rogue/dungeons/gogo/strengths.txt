@@ -6,7 +6,10 @@
 # deaths on 1-4F little more (9 -> 13%); 1.3 times 42% and all ranks
 # 1.2 times 45%; rank 3 and 4 1.5 times 80% (few of them on these
 # floors); 敵の先行 10 63%, with 24% of the deaths on 1-4F.
+# 1.2 times (Shougo 2026-12-22): with the look-ahead of the careful bot,
+# 1.15 times cleared 75% (400 runs, seeds rl to rl4); 1.2 times 64%,
+# 1.25 times 58%, 1.35 times 41%.
 対象	HP	攻撃	防御
-ランク2	23/20	23/20	-
-ランク3	23/20	23/20	-
-ランク4	23/20	23/20	-
+ランク2	6/5	6/5	-
+ランク3	6/5	6/5	-
+ランク4	6/5	6/5	-

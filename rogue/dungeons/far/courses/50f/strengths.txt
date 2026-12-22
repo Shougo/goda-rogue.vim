@@ -4,6 +4,11 @@
 # time (400 runs, seeds rl to rl4; the aim is about 30%). Rank 3 and 4
 # 1.1 times cleared 27.5%, the deaths on 41-50F (29 -> 53%); 1.2 times
 # 22%; rank 2 to 4 1.1 times 27%.
+# 1.35 times (Shougo 2026-12-22): with the look-ahead of the careful bot,
+# 1.1 times cleared 53% (400 runs, seeds rl to rl4); 1.2 times 42.5%,
+# 1.3 times 37%, 1.4 times 23%. The course やりくり, on the tables of
+# these floors, takes them too: 68 and 71 of 100 cleared, 1.1 and 1.4
+# times.
 対象	HP	攻撃	防御
-ランク3	11/10	11/10	-
-ランク4	11/10	11/10	-
+ランク3	27/20	27/20	-
+ランク4	27/20	27/20	-

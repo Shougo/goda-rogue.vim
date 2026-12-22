@@ -10,7 +10,10 @@
 # 41.5%, 1.5 times 34.5%, with the deaths on the last floors and the
 # first floors as easy as before; rank 2 1.75 times 46.0%, the deaths on
 # 5-12F instead.
+# 1.7 times (Shougo 2026-12-22): with the look-ahead of the careful bot,
+# 1.5 times cleared 53% (400 runs, seeds rl to rl4); 1.7 times 35.5%,
+# the deaths on 13-20F (32 -> 50%) and the first floors as before.
 対象	HP	攻撃	防御
 ランク2	3/2	3/2	-
-ランク3	3/2	3/2	-
-ランク4	3/2	3/2	-
+ランク3	17/10	17/10	-
+ランク4	17/10	17/10	-
