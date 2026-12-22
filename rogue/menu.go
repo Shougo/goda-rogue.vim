@@ -197,7 +197,7 @@ func (m *menu) dungeons() (MenuReply, error) {
 		choices = append(choices, e.label())
 	}
 	choices = append(choices, tr("問題を解く"))
-	return m.askFirst(fmt.Sprintf(tr("ダンジョン（goda-rogue %s）"), Version), choices,
+	return m.askFirst(fmt.Sprintf(tr("ダンジョン（goda-rogue %s）"), Version()), choices,
 		func(i int) (MenuReply, error) {
 			switch {
 			case i == len(list):

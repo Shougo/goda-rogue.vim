@@ -28,7 +28,7 @@ import (
 //	hash	1a2b3c4d
 //	seed	12345
 //	started	2026-11-18T08:30:00+09:00
-//	version	0.2.0
+//	version	0.3.0
 //	revision	abcdef0
 //	debug	1
 //	challenge	nosynth	合成なし	合成なし
@@ -602,7 +602,7 @@ func writeReplayHeader(b *strings.Builder, g *Game, from *Replay) {
 	fmt.Fprintf(b, "hash\t%s\n", g.Dungeon.Hash)
 	fmt.Fprintf(b, "seed\t%s\n", g.Seed)
 	fmt.Fprintf(b, "started\t%s\n", g.Started.Format(time.RFC3339))
-	fmt.Fprintf(b, "version\t%s\n", Version)
+	fmt.Fprintf(b, "version\t%s\n", Version())
 	if rev := revision(); rev != "" {
 		fmt.Fprintf(b, "revision\t%s\n", rev)
 	}

@@ -74,7 +74,7 @@ func TitleScreen(size Size) Screen {
 		corridor = append(corridor, titleCell{c.glyph, c.group})
 	}
 	rows = append(rows, corridor, nil,
-		[]titleCell{{"goda-rogue.vim v" + Version, ""}},
+		[]titleCell{{"goda-rogue.vim v" + Version(), ""}},
 		[]titleCell{{tr("Vim と Neovim で遊ぶローグライク"), ""}})
 
 	// Room under it for the window of the menus (goda_rogue.vim

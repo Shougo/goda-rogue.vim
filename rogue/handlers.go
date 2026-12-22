@@ -203,7 +203,7 @@ func (p *Plugin) handleDumpState(ctx context.Context, h sdk.Host, params []any) 
 
 // handleVersion serves the request version (Handlers).
 func (p *Plugin) handleVersion(ctx context.Context, h sdk.Host, params []any) (any, error) {
-	return Version, nil
+	return Version(), nil
 }
 
 // handleTitle serves the request title (Handlers).

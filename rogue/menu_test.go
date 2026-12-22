@@ -24,7 +24,7 @@ func TestMenuDungeons(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Prompt == nil || r.Prompt.Title != "ダンジョン（goda-rogue "+Version+"）" {
+	if r.Prompt == nil || r.Prompt.Title != "ダンジョン（goda-rogue "+Version()+"）" {
 		t.Fatalf("dungeons %+v", r)
 	}
 	if c := r.Prompt.Choices; c[0] != "はじまりの洞窟（30F）" || c[1] != "果ての洞窟（99F・調整中）" || c[len(c)-1] != "問題を解く" {

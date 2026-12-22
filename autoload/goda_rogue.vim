@@ -126,7 +126,7 @@ function! goda_rogue#dungeons() abort
   return s:request('dungeons')
 endfunction
 
-" The version of goda-rogue.vim (of its binary), as "0.2.0".
+" The version of goda-rogue.vim (of its binary), as "0.3.0" ("0.3.0+" after it).
 function! goda_rogue#version() abort
   return goda#request('rogue', 'version')
 endfunction

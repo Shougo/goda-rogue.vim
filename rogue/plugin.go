@@ -359,7 +359,7 @@ func lastRun(path string) LastRun {
 			switch {
 			case strings.HasPrefix(d.ID, UserPrefix):
 				reason = reasonChangedDungeon
-			case rp.Version == Version && rp.Revision != "" && rp.Revision == revision():
+			case rp.Version == Version() && rp.Revision != "" && rp.Revision == revision():
 				reason = reasonMismatch
 			}
 		}

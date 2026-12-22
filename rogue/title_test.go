@@ -24,7 +24,7 @@ func TestTitleScreen(t *testing.T) {
 			t.Errorf("%s: %v", group, sp)
 		}
 	}
-	if !strings.Contains(strings.Join(wide.Lines, "\n"), "goda-rogue.vim v"+Version) {
+	if !strings.Contains(strings.Join(wide.Lines, "\n"), "goda-rogue.vim v"+Version()) {
 		t.Error("no version")
 	}
 	// In the middle.

@@ -19,7 +19,7 @@ their rank is their color.
 ＃＃＃＃＃＃＃＃＃＃＃＃＃
 ```
 
-> Status: version 0.2.0. はじまりの洞窟 (30 floors) is balanced and can be
+> Status: version 0.3.0. はじまりの洞窟 (30 floors) is balanced and can be
 > played from start to end; 果ての洞窟 (50 or 99 floors) and 物忘れの迷宮
 > are not balanced yet (調整中 in the menu). The messages are in Japanese, or in English
 > (`g:goda_rogue#language`); the names of items and monsters stay Japanese.
