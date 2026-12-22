@@ -111,7 +111,7 @@ func (b *Bot) mixedFeed(g *Game, base *Item) *Item {
 		if sd == nil || o.Def.Seal == base.Def.Seal || slices.Contains(base.Seals, o.Def.Seal) {
 			continue
 		}
-		u := abilityWorth(sd.Effect, sd.AsSeal)
+		u := traitWorth(g, sd, sd.AsSeal, base.Def.Category)
 		w := b.worth(g, o, false)
 		if best == nil || u > bu || u == bu && w < bw {
 			best, bw, bu = o, w, u

@@ -38,7 +38,8 @@ func TestBotsPlay(t *testing.T) {
 					if err := g.Do(action, args); err != nil {
 						t.Fatalf("%s %v: %v", action, args, err)
 					}
-					if strings.Contains(g.Message, sayThief) {
+					if strings.Contains(g.Message, sayThief) && b.thief == nil {
+						// (Meant, by the trick of steal, it may.)
 						t.Fatalf("stole, %dF turn %d", g.Depth, g.Turn)
 					}
 					if err := checkGame(g); err != nil {
@@ -865,21 +866,22 @@ func TestBotDeckTradeNotBack(t *testing.T) {
 func TestFoodWorth(t *testing.T) {
 	g, _ := roomGame(t, 4, 3)
 	big := &Item{Def: g.Dungeon.Item("ookiionigiri")}
+	noNeed := math.Inf(1)
 	g.Fullness = 50
-	hungry := foodWorth(g, big)
+	hungry := foodWorth(g, big, noNeed)
 	carry(g, "ookiionigiri", 0)
-	some := foodWorth(g, big) // 150
+	some := foodWorth(g, big, noNeed) // 150
 	p := pot(g, "hozon", 3)
 	p.Contents = []*Item{{Def: g.Dungeon.Item("ookiionigiri")}}
-	base := foodWorth(g, big) // 250
+	base := foodWorth(g, big, noNeed) // 250
 	carry(g, "ookiionigiri", 0)
-	plenty := foodWorth(g, big) // 350
+	plenty := foodWorth(g, big, noNeed) // 350
 	if !(hungry > some && some > 5 && base < 5 && base > 1 && plenty == foodSpare) {
 		t.Errorf("worth %.2f at 50, %.2f at 150, %.2f at 250, %.2f at 350", hungry, some, base, plenty)
 	}
 	// What it carries is worth what it would hold without it.
 	own := g.Inventory[slices.IndexFunc(g.Inventory, func(it *Item) bool { return it.Def.Category == CategoryFood })]
-	if w := foodWorth(g, own); w != base {
+	if w := foodWorth(g, own, noNeed); w != base {
 		t.Errorf("an onigiri carried at 350: %.2f, want %.2f (250 without it)", w, base)
 	}
 	// With plenty, it does not give a grass up for one more.

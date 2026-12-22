@@ -47,7 +47,7 @@ func shieldArmor(g *Game, it *Item) float64 {
 }
 
 // byHunger says whether shieldHunger and shieldArmor count the effect e,
-// not abilityWorth.
+// not traitWorth.
 func byHunger(e SealEffect) bool {
 	return e == SealNoHunger || e == SealHeavy || e == SealArmor
 }

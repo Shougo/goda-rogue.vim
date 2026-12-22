@@ -266,7 +266,7 @@ func (b *Bot) worth(g *Game, it *Item, extra bool) float64 {
 		if it.Def.Effect == EffectRotten {
 			return float64(it.Def.Price) / 2
 		}
-		return float64(it.Def.Price) * foodWorth(g, it)
+		return float64(it.Def.Price) * foodWorth(g, it, b.foodNeed(g))
 	case CategoryArrow:
 		return float64(it.Def.Price * it.Count)
 	case CategoryPot:
@@ -321,8 +321,9 @@ const (
 // whatever it gives up for it (8 times the price with none, 5 at
 // foodLow); from there to foodHigh food is worth less and less (half its
 // price at foodHigh); beyond, next to nothing (foodSpare): only what it
-// has no use for goes for it.
-func foodWorth(g *Game, it *Item) float64 {
+// has no use for goes for it. So too with need or more: what it eats to the
+// end of the dungeon (foodNeed).
+func foodWorth(g *Game, it *Item, need float64) float64 {
 	total := g.Fullness
 	var count func(its []*Item)
 	count = func(its []*Item) {
@@ -335,6 +336,8 @@ func foodWorth(g *Game, it *Item) float64 {
 	}
 	count(g.Inventory)
 	switch t := float64(total); {
+	case t >= need:
+		return foodSpare
 	case t < foodLow:
 		return 8 - 3*t/foodLow
 	case t < foodHigh:
@@ -343,6 +346,32 @@ func foodWorth(g *Game, it *Item) float64 {
 		return foodSpare
 	}
 }
+
+// foodNeed is about how much fullness the bot needs to the end of the
+// dungeon, with foodSlack to be safe: by the turns it spends on a floor,
+// fewer on those it goes down at once (QuickDown; Shougo 2026-12-22: late,
+// it leaves the floors sooner, and food runs short less).
+func (b *Bot) foodNeed(g *Game) float64 {
+	turns := 0.0
+	for d := g.Depth; d <= g.Dungeon.Floors; d++ {
+		t := float64(max(b.floorTurns(), leastTurns))
+		if b.QuickDown > 0 && d*100 >= g.Dungeon.Floors*b.QuickDown {
+			t *= quickShare
+		}
+		turns += t
+	}
+	rate := float64(hungerRate(g)) * max(g.sealHunger(), 1)
+	return foodSlack * turns * rate / float64(max(g.Dungeon.Rules.HungerTurns, 1))
+}
+
+const (
+	// quickShare is the share of the turns of a floor that the bot spends
+	// on one it goes down at once (165 of 270: quickDown), and leastTurns
+	// the fewest a floor is reckoned to take.
+	quickShare = 0.6
+	leastTurns = 100
+	foodSlack  = 1.3
+)
 
 // least returns the item carried that the bot values least, to give up
 // for the item foot on the floor, if foot is worth more by tradeMargin;

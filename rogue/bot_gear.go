@@ -274,7 +274,7 @@ func hungerRate(g *Game) int {
 
 // gearWorth is what a weapon or a shield is worth to the bots: its
 // strength as far as known, its ability born with and its seals, as so
-// much strength each (abilityWorth), and, with a pot of synthesis to
+// much strength each (traitWorth), and, with a pot of synthesis to
 // merge with (canMerge), its slots for seals free, as slotWorth each
 // (Shougo 2026-12-06: the bots left a weapon of many slots for one a
 // little stronger; a player keeps the one to merge into. Without a pot,
@@ -287,11 +287,11 @@ func gearWorth(g *Game, it *Item) float64 {
 		w += slotWorth * float64(max(it.slots()-len(it.Seals), 0))
 	}
 	if s := g.Dungeon.SealOn(it.Def.Seal, it.Def.Category); s != nil && !byHunger(s.Effect) {
-		w += abilityWorth(s.Effect, s.Strength) + g.sealWorth
+		w += traitWorth(g, s, s.Strength, it.Def.Category) + g.sealWorth
 	}
 	for _, glyph := range it.Seals {
 		if s := g.Dungeon.SealOn(glyph, it.Def.Category); s != nil && !byHunger(s.Effect) {
-			w += abilityWorth(s.Effect, s.AsSeal) + g.sealWorth
+			w += traitWorth(g, s, s.AsSeal, it.Def.Category) + g.sealWorth
 		}
 	}
 	if it.Def.Category == CategoryShield {
@@ -302,58 +302,8 @@ func gearWorth(g *Game, it *Item) float64 {
 
 // slotWorth is how much strength a slot for seals free is worth to the
 // bots: a seal to come, half that of the seal of attack of a weapon (+2,
-// abilityWorth), as not sure to come.
+// traitWorth), as not sure to come.
 const slotWorth = 1.0
-
-// abilityWorth is how much strength an ability of the effect e and the
-// strength n is worth to the bots, roughly: 25% of critical blows as 3,
-// every miss turned into a hit as 4, a guard against rust, hunger or
-// theft as 2.
-func abilityWorth(e SealEffect, n int) float64 {
-	f := float64(n)
-	switch e {
-	case SealAttack, SealDefense:
-		return f
-	case SealCrit:
-		return f / 8
-	case SealSure:
-		return f / 25
-	case SealThree:
-		return f / 20
-	case SealCounter:
-		return f / 10
-	case SealDodge:
-		return f / 5
-	case SealDodgeThrown:
-		return f / 20
-	case SealCritGuard:
-		return f / 25
-	case SealSleepBlow, SealConfuseBlow, SealSlowBlow, SealSealBlow, SealBindBlow:
-		return f / 4
-	case SealPoisonBlow:
-		return f / 5
-	case SealBlowAway:
-		return f / 10
-	case SealDouble:
-		return f / 3
-	case SealDesperate, SealHappy, SealReflect:
-		return f / 25
-	case SealGrow:
-		return f / 10
-	case SealFine:
-		return f / 20
-	case SealHeavy:
-		return -f / 10
-	case SealArmor:
-		// (As a seal to merge; on a shield, shieldArmor.)
-		return f * 0.4
-	case SealSlay, SealReach:
-		return f / 20
-	case SealFireGuard:
-		return f / 25
-	}
-	return f / 50
-}
 
 // strength is the strength of a weapon or a shield as far as known.
 func strength(it *Item) int {

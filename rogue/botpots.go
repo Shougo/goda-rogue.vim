@@ -299,10 +299,10 @@ func (b *Bot) toBless(g *Game) *Item {
 				rank = 3
 			}
 		case it.Def.Category == CategoryFood:
-			if foodWorth(g, it) <= 1 {
+			if foodWorth(g, it, b.foodNeed(g)) <= 1 {
 				continue
 			}
-			rank, w = 2, foodWorth(g, it)
+			rank, w = 2, foodWorth(g, it, b.foodNeed(g))
 		case r != nil:
 			// One more use of it, in the hand.
 			c := b.cardOf(g, it)

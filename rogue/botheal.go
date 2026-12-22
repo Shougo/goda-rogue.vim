@@ -185,6 +185,8 @@ type floorTables struct {
 	damages map[damageKey][]float64
 	// monsters are those of the floor: read only.
 	monsters []tableMonster
+	// traits keeps traitWorth.
+	traits map[traitKey]float64
 }
 
 // tableMonster is a monster as it comes on the floor, and its weight in
@@ -200,15 +202,22 @@ func (g *Game) floorTables() *floorTables {
 		return t
 	}
 	// (A new one, not emptied: the copies of the game share it.)
-	t := &floorTables{dungeon: g.Dungeon, depth: g.Depth, weights: map[*ItemDef]int{}, damages: map[damageKey][]float64{}}
+	t := &floorTables{dungeon: g.Dungeon, depth: g.Depth, weights: map[*ItemDef]int{}, damages: map[damageKey][]float64{},
+		traits: map[traitKey]float64{}, monsters: tableMonsters(g)}
+	g.tables = t
+	return t
+}
+
+// tableMonsters are the monsters of the table of the floor of g.
+func tableMonsters(g *Game) []tableMonster {
+	var ms []tableMonster
 	f := g.monsterFloor()
 	for _, r := range g.Dungeon.MonsterRows {
 		if def := g.Dungeon.Monster(r.ID); r.First <= f && f <= r.Last && def != nil {
-			t.monsters = append(t.monsters, tableMonster{g.deepen(newMonster(def)), r.Weight})
+			ms = append(ms, tableMonster{g.deepen(newMonster(def)), r.Weight})
 		}
 	}
-	g.tables = t
-	return t
+	return ms
 }
 
 // workOutWeight is floorWeight, worked out.
