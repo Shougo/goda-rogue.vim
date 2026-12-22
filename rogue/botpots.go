@@ -399,7 +399,8 @@ func answerCard(g *Game, it *Item) bool {
 // store puts what the bot rarely uses in a pot kept as a bag (storePot),
 // when the inventory is full and something it wants is in sight, with
 // no enemy in sight: a slot for it, before dropping anything (tidy). The
-// pot of keeping first, then those it does not use otherwise.
+// pot of keeping first, then those it does not use otherwise. The cards
+// it uses in a pot of keeping (keptCard) go in one of those only.
 func (b *Bot) store(g *Game) (string, []string) {
 	if !b.ProbePots || len(g.Inventory) < g.Dungeon.Rules.Capacity || g.inShop(g.Player) || len(g.visibleEnemies()) > 0 {
 		return "", nil
@@ -422,11 +423,12 @@ func (b *Bot) store(g *Game) (string, []string) {
 	}
 	var pick, into *Item
 	for _, it := range g.Inventory {
-		if !b.storable(g, it) {
+		card := b.keptCard(g, it)
+		if !card && !b.storable(g, it) {
 			continue
 		}
 		for _, p := range g.Inventory {
-			if storePot(g, p, it) && (into == nil || rank(p) < rank(into)) {
+			if storePot(g, p, it) && (!card || p.Def.Effect == EffectKeep) && (into == nil || rank(p) < rank(into)) {
 				pick, into = it, p
 			}
 		}
@@ -493,9 +495,10 @@ func (b *Bot) bank(g *Game) (string, []string) {
 }
 
 // unkeep takes out of a pot of keeping what the bot stored in it (store),
-// with no enemy in sight: anything but food (bank), with room for it and
-// one more (store puts in with the inventory full only); a bracelet with
-// none worn, with room for it. (Shougo 2026-12-11.)
+// with no enemy in sight: anything but food (bank) and the cards it uses
+// there (keptCard), with room for it and one more (store puts in with the
+// inventory full only); a bracelet with none worn, with room for it.
+// (Shougo 2026-12-11.)
 func (b *Bot) unkeep(g *Game) (string, []string) {
 	room := g.Dungeon.Rules.Capacity - len(g.Inventory)
 	if !b.ProbePots || room < 1 || len(g.visibleEnemies()) > 0 || g.inShop(g.Player) {
@@ -507,7 +510,7 @@ func (b *Bot) unkeep(g *Game) (string, []string) {
 			continue
 		}
 		for _, x := range p.Contents {
-			if x.Def.Category == CategoryFood {
+			if x.Def.Category == CategoryFood || b.keptCard(g, x) {
 				continue
 			}
 			if room >= 2 || !worn && x.Def.Category == CategoryBracelet {

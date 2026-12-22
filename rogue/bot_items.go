@@ -277,6 +277,9 @@ func (b *Bot) worth(g *Game, it *Item, extra bool) float64 {
 			}
 			return b.healPrice(g) * float64(charges)
 		}
+		if b.known(g, it, EffectKeep) {
+			return b.keepWorth(g, it)
+		}
 	}
 	kinds := b.mayBe(g, it)
 	w := b.itemCost(g, it, kinds)

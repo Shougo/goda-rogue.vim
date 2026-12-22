@@ -735,6 +735,10 @@ func (b *Bot) answer(g *Game) (string, []string) {
 			// (The item under the player: to put in a pot, probePot,
 			// or money to put in the purse, purseFoot.)
 			i = slices.Index(p.items, footIndex)
+		} else if pot := potOf(g, step.item); pot != nil && p.kind == promptInventory {
+			// In a pot of keeping: used there (as takeOutOf).
+			i = slices.Index(p.items, slices.Index(g.Inventory, pot))
+			b.plan = append([]botStep{{label: commandLook}, step}, b.plan...)
 		}
 	case step.item != nil && p.kind == promptSuck:
 		// The pot to empty (emptyPot).

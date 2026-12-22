@@ -84,7 +84,7 @@ func (b *Bot) lookAhead(g *Game) (string, []string) {
 	if p := b.ahead.pending; p != nil {
 		// Turned to the target of its choice: on with it.
 		b.ahead.pending = nil
-		if g.Turn == b.ahead.turn && (p.item == nil || slices.Contains(g.Inventory, p.item)) && (p.target == nil || slices.Contains(g.Monsters, p.target)) {
+		if g.Turn == b.ahead.turn && (p.item == nil || slices.Contains(inHand(g), p.item)) && (p.target == nil || slices.Contains(g.Monsters, p.target)) {
 			b.plan = nil
 			if action, args := b.take(g, p); action != "" && action != "turn" {
 				b.rule = ruleAhead
@@ -295,8 +295,8 @@ func awakeFoe(g *Game) bool {
 func translateAnswer(g, c *Game, a *botAnswer) *botAnswer {
 	t := *a
 	item := func(it *Item) *Item {
-		if i := slices.Index(g.Inventory, it); i >= 0 {
-			return c.Inventory[i]
+		if i := slices.Index(inHand(g), it); i >= 0 {
+			return inHand(c)[i]
 		}
 		return nil
 	}

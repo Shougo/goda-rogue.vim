@@ -64,7 +64,7 @@ type aHeal struct {
 // with none, the one that heals most.
 func (b *Bot) bestHeal(g *Game) (aHeal, bool) {
 	var hs []aHeal
-	for _, it := range g.Inventory {
+	for _, it := range inHand(g) {
 		if !it.ForSale && b.known(g, it, EffectHeal) {
 			hs = append(hs, aHeal{it, nil, it.Def.Strength, b.kindPrice(g, it.Def)})
 		}

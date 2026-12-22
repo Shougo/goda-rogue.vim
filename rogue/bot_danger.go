@@ -1043,7 +1043,7 @@ func (b *Bot) danger(g *Game) (string, []string) {
 func (b *Bot) answers(g *Game, near, ms []*Monster) []botAnswer {
 	var answers []botAnswer
 	seen := map[*ItemDef]bool{}
-	for _, it := range g.Inventory {
+	for _, it := range inHand(g) {
 		if it.ForSale || seen[it.Def] || spoiled(it) {
 			continue
 		}

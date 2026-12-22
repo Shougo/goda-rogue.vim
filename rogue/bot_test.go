@@ -2476,7 +2476,8 @@ func TestUnstoreKeep(t *testing.T) {
 }
 
 // TestUnkeep: with room, the bot takes out of a pot of keeping what it
-// stored there, not only food.
+// stored there, not only food: a grass it does not know (one it knows to
+// answer a danger is used there, TestStoreCards).
 func TestUnkeep(t *testing.T) {
 	g, _ := roomGame(t, 8, 5)
 	b := NewBot(BotCareful, 0)
@@ -2486,6 +2487,7 @@ func TestUnkeep(t *testing.T) {
 	pot.Charges = 3
 	def := g.Dungeon.Item("yakusou")
 	grass := &Item{Def: def, Glyph: def.Glyph, Known: true}
+	delete(g.identified, "yakusou")
 	pot.Contents = []*Item{grass}
 	if a, _ := b.unkeep(g); a != "inventory" || len(b.plan) != 4 || b.plan[2].item != grass || b.plan[3].label != commandTakeOut {
 		t.Fatalf("unkeep: %s %+v", a, b.plan)
