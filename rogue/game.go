@@ -45,6 +45,8 @@ type Game struct {
 	// the items carried; ShowMessages the last messages (Shougo
 	// 2026-12-06: the three under the map told too little).
 	ShowMap, ShowItems, ShowMessages bool
+	// MapStyle is the style of the mini-map (braille.go; "" as mapSmall).
+	MapStyle string
 	// ShowSights shows the window of what the player sees (sights.go).
 	ShowSights bool
 
@@ -661,8 +663,7 @@ func abs(n int) int {
 // Do runs the action with its arguments.
 func (g *Game) Do(action string, args []string) error {
 	if g.Over != "" {
-		g.doOver(action)
-		return nil
+		return g.doOver(action, args)
 	}
 	switch action {
 	case actionBot:
@@ -743,10 +744,7 @@ var actions = map[string]func(g *Game, action string, args []string) error{
 		return nil
 	},
 	// Showing the mini-map costs no turn.
-	"map": func(g *Game, _ string, _ []string) error {
-		g.ShowMap = !g.ShowMap
-		return nil
-	},
+	"map": func(g *Game, _ string, args []string) error { return g.toggleMap(args) },
 	// Nor showing the items.
 	"items": func(g *Game, _ string, _ []string) error {
 		g.ShowItems = !g.ShowItems
@@ -805,11 +803,11 @@ var actions = map[string]func(g *Game, action string, args []string) error{
 }
 
 // doOver is the action on a run that is over: only what shows the screen.
-func (g *Game) doOver(action string) {
+func (g *Game) doOver(action string, args []string) error {
 	switch action {
 	case "redraw", "log":
 	case "map":
-		g.ShowMap = !g.ShowMap
+		return g.toggleMap(args)
 	case "items":
 		g.ShowItems = !g.ShowItems
 	case "messages":
@@ -820,6 +818,7 @@ func (g *Game) doOver(action string) {
 		g.beginAction()
 		g.say("冒険は終わった。")
 	}
+	return nil
 }
 
 // doBot marks the actions after it as a bot's (of the style of args),

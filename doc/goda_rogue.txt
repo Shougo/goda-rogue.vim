@@ -329,6 +329,8 @@ resumes tells where these examples are.
 	  nnoremap <buffer> w <Cmd>call goda_rogue#memo()<CR>
 	  nnoremap <buffer> W <Cmd>call goda_rogue#memo('all')<CR>
 	  nnoremap <buffer> m <Cmd>call goda_rogue#do('map')<CR>
+	  nnoremap <buffer> ) <Cmd>call goda_rogue#do('map', '+')<CR>
+	  nnoremap <buffer> ( <Cmd>call goda_rogue#do('map', '-')<CR>
 	  nnoremap <buffer> I <Cmd>call goda_rogue#do('items')<CR>
 	  nnoremap <buffer> v <Cmd>call goda_rogue#do('messages')<CR>
 	  nnoremap <buffer> X <Cmd>call goda_rogue#do('sights')<CR>
@@ -810,7 +812,14 @@ monsters                                                 *goda-rogue-monsters*
 
 map                                                           *goda-rogue-map*
 		Show or hide the mini-map (|goda-rogue-mini-map|).  It costs
-		no turn.
+		no turn.  With an argument, it changes its size: "+" shows
+		it a size larger, "-" a size smaller; "small" (the size at
+		first), "large" or "ascii" shows it in that size, or hides
+		it if it is shown so already. >
+	nnoremap <buffer> m <Cmd>call goda_rogue#do('map')<CR>
+	nnoremap <buffer> ) <Cmd>call goda_rogue#do('map', '+')<CR>
+	nnoremap <buffer> ( <Cmd>call goda_rogue#do('map', '-')<CR>
+<
 
 items                                                       *goda-rogue-items*
 		Show or hide the items carried (|goda-rogue-item-list|), to
@@ -2112,19 +2121,30 @@ line reseed), and analyze -onpositions has the bot do so, to compare.
 ==============================================================================
 MINI-MAP                                                 *goda-rogue-mini-map*
 
-The part of the floor the player has seen, reduced to one half-width
-character a tile, in a popup window (Vim) or a floating window (Neovim).  It
-goes to the corner of the game window away from the player, and is hidden
-while the game buffer is not shown.
+The part of the floor the player has seen, reduced, in a popup window (Vim) or
+a floating window (Neovim).  It goes to the corner of the game window away
+from the player, and is hidden while the game buffer is not shown.  Its size
+is changed with the argument of the action "map" (|goda-rogue-map|):
+
+	"small"	a braille dot a tile (the size at first): a whole floor is at most
+		33 x 9 characters
+	"large"	2 x 2 braille dots a tile: 66 x 18 characters at most
+	"ascii"	a character a tile, 66 x 36 at most, for a font without
+		braille
+
+The dots are the floors (walls are left out) and the waterways, by their
+color; the characters below show in place of the dots.  A character of
+"small" is 2 x 4 tiles, one of "large" 1 x 2: with several things there, it
+shows the first of them in this order.
 
 	@	the player
-	.	the floor of a room or a corridor (walls are left out)
 	>	the stairs
-	*	an item
-	~	a waterway
-	^	a trap the player has found
 	o	a monster the player sees (the color of its rank) or an
 		ally (underlined); one only sensed has no color
+	*	an item
+	^	a trap the player has found
+	~	a waterway ("ascii" only)
+	.	the floor of a room or a corridor ("ascii" only)
 
 The windows beside the game leave the top line, the status line and the
 messages uncovered, and stay inside the game window: in one too small for

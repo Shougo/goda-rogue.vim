@@ -134,7 +134,8 @@ type Screen struct {
 	Alert bool `json:"alert,omitempty"`
 }
 
-// Minimap is the floor, reduced: one half-width ASCII character a tile.
+// Minimap is the floor, reduced: in braille, or one half-width ASCII
+// character a tile (braille.go).
 // Only the part the player has seen is in it, so that it covers as little
 // of the map as it can.
 type Minimap struct {
@@ -465,9 +466,8 @@ const (
 	miniMonster = 'o'
 )
 
-// minimap returns the mini-map of the floor: what the player has seen, and
-// the monsters it sees now.
-func (g *Game) minimap() *Minimap {
+// asciiMap returns the mini-map with a character a tile (mapASCII).
+func (g *Game) asciiMap() *Minimap {
 	x0, y0, x1, y1 := g.seenBounds()
 	m := &Minimap{Highlights: map[string][]Span{}}
 	for y := y0; y <= y1; y++ {
@@ -480,12 +480,7 @@ func (g *Game) minimap() *Minimap {
 				continue
 			}
 			col := x - x0 + 1
-			spans := m.Highlights[group]
-			if n := len(spans); n > 0 && spans[n-1].Line == lnum && spans[n-1].End == col {
-				spans[n-1].End++
-				continue
-			}
-			m.Highlights[group] = append(spans, Span{lnum, col, col + 1})
+			addSpan(m.Highlights, group, Span{lnum, col, col + 1})
 		}
 		m.Lines = append(m.Lines, string(line))
 	}

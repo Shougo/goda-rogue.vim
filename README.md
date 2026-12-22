@@ -75,6 +75,8 @@ function s:goda_rogue_settings() abort
   nnoremap <buffer> w <Cmd>call goda_rogue#memo()<CR>
   nnoremap <buffer> W <Cmd>call goda_rogue#memo('all')<CR>
   nnoremap <buffer> m <Cmd>call goda_rogue#do('map')<CR>
+  nnoremap <buffer> ) <Cmd>call goda_rogue#do('map', '+')<CR>
+  nnoremap <buffer> ( <Cmd>call goda_rogue#do('map', '-')<CR>
   nnoremap <buffer> I <Cmd>call goda_rogue#do('items')<CR>
   nnoremap <buffer> v <Cmd>call goda_rogue#do('messages')<CR>
   nnoremap <buffer> X <Cmd>call goda_rogue#do('sights')<CR>

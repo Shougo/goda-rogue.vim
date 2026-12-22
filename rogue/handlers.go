@@ -273,7 +273,9 @@ func (p *Plugin) handleDo(ctx context.Context, h sdk.Host, params []any) (any, e
 		}
 		switch action {
 		case "map":
-			p.game.ShowMap = !p.game.ShowMap
+			if err := p.game.toggleMap(args); err != nil {
+				return nil, err
+			}
 		case "items":
 			p.game.ShowItems = !p.game.ShowItems
 		case "messages":

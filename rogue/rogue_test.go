@@ -401,7 +401,7 @@ func TestMinimap(t *testing.T) {
 	if s := g.Render(Size{80, 24}); s.Minimap != nil {
 		t.Fatal("the mini-map is shown without asking")
 	}
-	if err := g.Do("map", nil); err != nil {
+	if err := g.Do("map", []string{mapASCII}); err != nil {
 		t.Fatal(err)
 	}
 	if g.Turn != 0 {
@@ -449,7 +449,7 @@ func TestMinimap(t *testing.T) {
 	if m := g.minimap(); len(m.Lines) > MapHeight || len(m.Lines[0]) > MapWidth || len(m.Lines) < MapHeight/2 {
 		t.Errorf("%d lines of %d", len(m.Lines), len(m.Lines[0]))
 	}
-	if err := g.Do("map", nil); err != nil {
+	if err := g.Do("map", []string{mapASCII}); err != nil {
 		t.Fatal(err)
 	}
 	if g.Render(Size{80, 24}).Minimap != nil {
