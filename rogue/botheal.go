@@ -158,7 +158,30 @@ func (b *Bot) putIn(pot, fuel *Item) (string, []string) {
 
 // floorWeight is the weight of the kind def among those of its category
 // in the item table of the floor (at least 1: one may come of elsewhere).
+// Worked out once a floor for a kind: the bots ask it of every kind an
+// item may be, at every choice.
 func floorWeight(g *Game, def *ItemDef) int {
+	if g.weights == nil || g.weights.depth != g.Depth || g.weights.dungeon != g.Dungeon {
+		// (A new one, not emptied: the copies of the game share it.)
+		g.weights = &floorWeights{g.Dungeon, g.Depth, map[*ItemDef]int{}}
+	}
+	w, ok := g.weights.of[def]
+	if !ok {
+		w = workOutWeight(g, def)
+		g.weights.of[def] = w
+	}
+	return w
+}
+
+// floorWeights keeps the weights of floorWeight on the floor depth.
+type floorWeights struct {
+	dungeon *Dungeon
+	depth   int
+	of      map[*ItemDef]int
+}
+
+// workOutWeight is floorWeight, worked out.
+func workOutWeight(g *Game, def *ItemDef) int {
 	d := g.Dungeon
 	w := 0
 	if t := d.ItemTable(d.counts(g.Depth).ItemTable); t != nil {
