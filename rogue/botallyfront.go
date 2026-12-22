@@ -9,8 +9,8 @@ package rogue
 // room its straight step to them was taken. The allies are about three
 // times the enemies of their floor. Only an ally of half its HP or more,
 // more than allyFrontTurns of the blows of those enemies, following, not
-// fighting already, and with no enemy next to the tile the player goes
-// to; not confused, nor in a shop, nor under 仲間を失わない. Then the bot
+// fighting already, on a tile the player can stand on (not a ghost in
+// the rock), and with no enemy next to it; not confused, nor in a shop, nor under 仲間を失わない. Then the bot
 // waits behind the ally while it fights, for allyFrontHold turns at most,
 // unless another enemy comes near. Careful bot, 仲間の洞窟 50F, 400 runs: 72 cleared, 135
 // with it before the answers to a danger (122 just before 戦う).
@@ -42,7 +42,7 @@ func (b *Bot) allyFront(g *Game) (string, []string) {
 	}
 	for _, d := range around {
 		a := g.MonsterAt(g.Player.Add(d))
-		if a == nil || !a.Ally || a.still() || a.order() != OrderFollow || !g.clearFrom(g.Player, d) || allyFighting(g, a) {
+		if a == nil || !a.Ally || a.still() || a.order() != OrderFollow || !g.clearFrom(g.Player, d) || !g.canStep(d) || allyFighting(g, a) {
 			continue
 		}
 		if a.HP*2 < a.MaxHP || a.HP <= blows*allyFrontTurns {

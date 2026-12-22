@@ -32,3 +32,24 @@ func TestAllyFront(t *testing.T) {
 	}
 	_ = e
 }
+
+// TestAllyFrontInRock: the bot does not step onto an ally in the rock (a
+// ghost), where it cannot stand: that took no turn, for ever. And going
+// round in a turn while it faces an ally, it waits.
+func TestAllyFrontInRock(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	b := NewBot(BotCareful, 1)
+	g.Player = Point{r.X, r.Y + 1}
+	place(g, kind("nezumi1"), Point{r.X + 1, r.Y + 1})
+	a := place(g, kind("oni1"), Point{r.X - 1, r.Y + 1})
+	a.Ally, a.Order = true, OrderFollow
+	g.Level.set(a.Pos, TileRock)
+	if act, args := b.allyFront(g); act != "" {
+		t.Errorf("onto an ally in the rock: %s %v", act, args)
+	}
+	g.Facing = directionName(Point{-1, 0})
+	b.turnOf, b.turnOn, b.inTurn = g.Turn, g.Level, sameTurnMax
+	if act, _ := b.byRules(g); act != "wait" {
+		t.Errorf("round in a turn, facing an ally: %s, want wait", act)
+	}
+}

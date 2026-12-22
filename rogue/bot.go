@@ -421,8 +421,12 @@ func (b *Bot) byRules(g *Game) (string, []string) {
 		// Rules undoing each other in the turn (one turns to an enemy,
 		// another back to another, a turn taking no turn): a bot did so
 		// for ever, two enemies next to it (2026-12-06). It strikes where
-		// it faces.
+		// it faces; at an ally or a shopkeeper, which it does not strike
+		// (that takes no turn either), it waits.
 		b.rule = "同じ手番で迷った"
+		if m := g.MonsterAt(g.Player.Add(Directions[g.Facing])); m != nil && !m.hostile() {
+			return "wait", nil
+		}
 		return "attack", nil
 	}
 	if action, args := b.decide(g); action != "" {
