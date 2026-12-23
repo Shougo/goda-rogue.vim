@@ -190,9 +190,10 @@ func deckRatesOf(id string) *DeckRates {
 	return r
 }
 
-// BuiltinDeckRates returns the rates of the deck of the built-in dungeon
-// id (deckrates/), or of its base, the nearest; nil for none.
-func BuiltinDeckRates(id string) *DeckRates { return deckRatesOf(id) }
+// DeckRates returns the rates of the deck of d (deckrates/), or of its
+// base, the nearest; nil for none. A user's dungeon has those of the
+// built-in one it is based on, as bots play it as well as that one.
+func (d *Dungeon) DeckRates() *DeckRates { return deckRatesOf(d.builtinID()) }
 
 // deckValue is the value of a hand (its cards, by the kinds each may be
 // and its uses) by the rates r: the chance that a card of it answers a

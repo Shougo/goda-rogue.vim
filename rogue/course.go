@@ -380,7 +380,7 @@ func (d *Dungeon) courseTables(dir string, floors int) (*Dungeon, error) {
 	if err != nil {
 		return nil, err
 	}
-	l := &loader{fsys: overlayFS{sub, d.fsys}, d: &Dungeon{ID: d.ID, Growth: map[string][]GrowthRow{}, own: sub, tables: &sync.Map{}}, floorsOver: floors}
+	l := &loader{fsys: overlayFS{sub, d.fsys, d.ID}, d: &Dungeon{ID: d.ID, Growth: map[string][]GrowthRow{}, own: sub, tables: &sync.Map{}}, floorsOver: floors}
 	l.d.fsys = l.fsys
 	l.load()
 	if len(l.errs) > 0 {

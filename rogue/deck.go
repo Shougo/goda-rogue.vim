@@ -442,7 +442,7 @@ type lossKey struct {
 // dungeon, none. (Shougo 2026-12-07: the card that costs the deck least,
 // not the cheapest.)
 func (b *Bot) deckLosses(g *Game, answers []botAnswer) map[lossKey]float64 {
-	r := deckRatesOf(g.Dungeon.ID)
+	r := g.Dungeon.DeckRates()
 	if r == nil || r.Pool == nil {
 		return nil
 	}

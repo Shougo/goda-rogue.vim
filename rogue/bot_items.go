@@ -416,7 +416,7 @@ func (b *Bot) workOutLeast(g *Game, foot *Item) *Item {
 	// Cards for cards, by the deck, not by the price (Shougo 2026-12-07:
 	// the cards for one enemy and for many, a deck needs both; one more
 	// of a kind it has plenty of adds little).
-	if r := deckRatesOf(g.Dungeon.ID); b.DeckTrade && r != nil && slices.Contains(deckCategories, foot.Def.Category) {
+	if r := g.Dungeon.DeckRates(); b.DeckTrade && r != nil && slices.Contains(deckCategories, foot.Def.Category) {
 		return b.leastCard(g, r, foot, low)
 	}
 	return low

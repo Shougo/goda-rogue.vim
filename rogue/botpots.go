@@ -265,7 +265,7 @@ func blessPot(g *Game) *Item {
 // second; food while it holds little (foodWorth) before the answers.
 func (b *Bot) toBless(g *Game) *Item {
 	first := growthFirst(g)
-	r := deckRatesOf(g.Dungeon.ID)
+	r := g.Dungeon.DeckRates()
 	var cards []DeckCard
 	base := 0.0
 	if r != nil {
@@ -392,7 +392,7 @@ func answerCard(g *Game, it *Item) bool {
 	if it.Def.Effect == EffectHeal {
 		return true
 	}
-	r := deckRatesOf(g.Dungeon.ID)
+	r := g.Dungeon.DeckRates()
 	return r == nil || max(r.One[it.Def.ID], r.ManyRate[it.Def.ID]) >= 0.01
 }
 

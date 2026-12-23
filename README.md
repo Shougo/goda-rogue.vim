@@ -136,6 +136,9 @@ To see how a dungeon plays, let bots play it many times:
 go run ./cmd/analyze -dungeon cave -runs 200
 ```
 
+`-dungeon` takes the directory of your own dungeon too, and `-stars` tells
+how hard its courses are (`:help goda-rogue-difficulty`).
+
 ## Reporting a bug, sending a run
 
 Please open an issue with the form "Bug report", or "Run report" to send

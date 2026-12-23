@@ -65,6 +65,15 @@ func TestBaseDungeon(t *testing.T) {
 	if d, err := Load("user/longer", dir); err != nil || d.Name != "もっと別の洞窟" || len(d.Monsters) != len(base.Monsters) {
 		t.Errorf("a base of the user: %v", err)
 	}
+	// The bots weigh the cards on it as on the built-in one under it.
+	for _, id := range []string{"user/long", "user/longer"} {
+		if d, err := Load(id, dir); err != nil || d.DeckRates() == nil || d.DeckRates() != base.DeckRates() {
+			t.Errorf("%s has not the rates of the deck of the cave: %v", id, err)
+		}
+	}
+	if d, err := LoadDir(filepath.Join(dir, "longer")); err != nil || d.ID != "user/longer" || d.Name != "もっと別の洞窟" {
+		t.Errorf("by its directory: %v", err)
+	}
 	if ids := UserDungeons(dir); !slices.Equal(ids, []string{"user/long", "user/longer"}) {
 		t.Errorf("user dungeons %q", ids)
 	}

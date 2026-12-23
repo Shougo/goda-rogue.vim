@@ -1332,6 +1332,17 @@ the floors nor the replays: they can be given once the dungeon is played. >
 <
 A dungeon with this line cannot be read by goda-rogue.vim 0.3.0 or before.
 
+To have the stars by the bot, as the built-in ones, give the directory of
+the dungeon to analyze, in the directory of goda-rogue.vim (Go needed): >
+	go run ./cmd/analyze -stars -dungeon {data_dir}/dungeons/mycave \
+		-runs 200
+<	It prints a line for each course (-course for one only): the runs
+cleared, the runs, the percent, and the number for 難しさ.  200 runs are
+right within about 7 percent, less than a star; more (-runs) are closer.
+They take from half a minute to ten and more, by how long the dungeon is.
+The bot weighs its items by the fights of the built-in dungeon the user's is
+based on (元); without a base, by their prices.
+
 The built-in dungeons:
 
 	cave	はじまりの洞窟: 30 floors.  Monsters of ranks 1 and 2 (the
@@ -2153,7 +2164,9 @@ monsters, items and counts, levels go in order.
 
 To see how a dungeon plays, let bots play it, from this repository: >
 	go run ./cmd/analyze -dungeon cave -runs 200
-<	Bots play the runs through the actions, like a player, with what a
+<	(-dungeon takes the directory of a user's dungeon too, and -stars
+prints only how often each course is cleared: |goda-rogue-difficulty|.)
+Bots play the runs through the actions, like a player, with what a
 player knows.  The careful one explores, reads and drinks what it does not
 know to learn it, walks to a lone enemy it would beat, lures enemies onto
 traps wearing 罠使いの腕輪, rests, and leaves a floor when the wind comes,

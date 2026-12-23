@@ -34,7 +34,7 @@ const auditBand = 10
 
 // printAudit prints the three parts of the audit of rs on d.
 func printAudit(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotRun) {
-	rates := rogue.BuiltinDeckRates(d.ID)
+	rates := d.DeckRates()
 	fmt.Fprintf(w, "# audit %s %v: %d runs, %d cleared\n", d.ID, s, len(rs), count(rs, func(r rogue.BotRun) bool { return r.Cleared }))
 	auditGrind(w, rates, rs)
 	auditBracelets(w, d, rs)

@@ -746,6 +746,16 @@ func Load(id, userDir string) (*Dungeon, error) {
 	return LoadDungeon(fsys, id)
 }
 
+// LoadDir loads the user's dungeon of the directory dir, wherever it is:
+// the user's dungeons it may be based on are the directories beside it.
+func LoadDir(dir string) (*Dungeon, error) {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return nil, err
+	}
+	return Load(UserPrefix+filepath.Base(abs), filepath.Dir(abs))
+}
+
 // UserDungeons returns the IDs of the dungeons of userDir: its
 // directories with a header.txt.
 func UserDungeons(userDir string) []string {
@@ -800,7 +810,7 @@ func dungeonFiles(id, userDir string, seen []string) (fs.FS, error) {
 		if err != nil {
 			return nil, err
 		}
-		return overlayFS{sub, under}, nil
+		return overlayFS{sub, under, base}, nil
 	}
 	return sub, nil
 }
@@ -809,8 +819,26 @@ func dungeonFiles(id, userDir string, seen []string) (fs.FS, error) {
 // on.
 const headerBase = "元"
 
-// overlayFS is the files of top, and under them those of base.
-type overlayFS struct{ top, base fs.FS }
+// overlayFS is the files of top, and under them those of base, the files
+// of the dungeon baseID.
+type overlayFS struct {
+	top, base fs.FS
+	baseID    string
+}
+
+// builtinID is the ID of d, or for a user's dungeon, of the built-in one it
+// is based on, the nearest; the user's own, with none.
+func (d *Dungeon) builtinID() string {
+	id, fsys := d.ID, d.fsys
+	for strings.HasPrefix(id, UserPrefix) {
+		o, ok := fsys.(overlayFS)
+		if !ok {
+			break
+		}
+		id, fsys = o.baseID, o.base
+	}
+	return id
+}
 
 func (o overlayFS) Open(name string) (fs.File, error) {
 	f, err := o.top.Open(name)

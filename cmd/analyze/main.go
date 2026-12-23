@@ -31,8 +31,9 @@ import (
 )
 
 func main() {
-	dungeon := flag.String("dungeon", "cave", "the dungeon (a built-in one)")
+	dungeon := flag.String("dungeon", "cave", "the dungeon: the ID of a built-in one, or the directory of a user's")
 	course := flag.String("course", "", "a course of the dungeon to play, by its ID (rogue/course.go)")
+	stars := flag.Bool("stars", false, "print, tab-separated, how often the careful bot clears each course of the dungeon (or -course), and the stars that makes (難しさ), instead of the summary")
 	runs := flag.Int("runs", 100, "the runs of each bot")
 	bots := flag.String("bots", "careful,reckless", "the bots, by style, separated by commas")
 	seed := flag.String("seed", "analyze", "the prefix of the seeds of the runs; several separated by commas play -runs runs of each")
@@ -144,11 +145,12 @@ func main() {
 		}
 		defer pprof.StopCPUProfile()
 	}
-	d, err := rogue.LoadBuiltin(*dungeon)
+	d, err := loadDungeon(*dungeon)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "analyze:", err)
 		os.Exit(1)
 	}
+	whole := d
 	if *course != "" {
 		c := d.Course(*course)
 		if c == nil {
@@ -176,6 +178,13 @@ func main() {
 		b.AvoidSleepers = *avoidSleepers
 		b.ArrowHP = *arrowHP
 		b.Wear = *wear
+	}
+	if *stars {
+		if err := printStars(os.Stdout, whole, *course, strings.Split(*seed, ","), *runs, *actions, *jobs, setup); err != nil {
+			fmt.Fprintln(os.Stderr, "analyze:", err)
+			os.Exit(1)
+		}
+		return
 	}
 	if *onPositions != "" {
 		name, _, _ := strings.Cut(*bots, ",")
@@ -1511,7 +1520,7 @@ func printDeckSpread(w io.Writer, rs []rogue.BotRun) {
 // floor lived through scores more than one died on (AUC: 0.5 tells
 // nothing, 1 all), and the share of deaths by the band of the score.
 func printGround(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
-	rates := rogue.BuiltinDeckRates(d.ID)
+	rates := d.DeckRates()
 	if rates == nil {
 		fmt.Fprintf(w, "%s has no rates of the deck\n", d.ID)
 		return

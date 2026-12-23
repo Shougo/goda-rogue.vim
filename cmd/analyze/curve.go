@@ -62,7 +62,7 @@ var curveMeasures = []curveMeasure{
 // The deck is scored as the bots score it (DeckRates.HandScores, on the
 // rates of the deck of the dungeon, the HP on arriving counted).
 func printCurve(w io.Writer, d *rogue.Dungeon, rs []rogue.BotRun) {
-	rates := rogue.BuiltinDeckRates(d.ID)
+	rates := d.DeckRates()
 	type floor struct {
 		f       rogue.BotFloor
 		s       deckScores

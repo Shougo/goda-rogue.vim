@@ -42,7 +42,7 @@ func potOf(g *Game, it *Item) *Item {
 // the deck of the dungeon has rates. Not a grass of 復活, which brings no
 // one back from a pot.
 func (b *Bot) keptCard(g *Game, it *Item) bool {
-	return deckRatesOf(g.Dungeon.ID) != nil && slices.Contains(deckCategories, it.Def.Category) && it.Def.Effect != EffectRevive &&
+	return g.Dungeon.DeckRates() != nil && slices.Contains(deckCategories, it.Def.Category) && it.Def.Effect != EffectRevive &&
 		!it.ForSale && !spoiled(it) && g.identified[it.Def.ID] && answerCard(g, it)
 }
 

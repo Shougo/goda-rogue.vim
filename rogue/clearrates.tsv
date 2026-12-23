@@ -2,7 +2,8 @@
 # the stars of the menus (difficulty.go).  Not a file of a dungeon: a change
 # here changes no floor.  After a change of a dungeon or of the bot, measure
 # again and write the new numbers:
-#	go run ./cmd/analyze -dungeon far -course 50f -bots careful -runs 400
+#	go run ./cmd/analyze -stars -dungeon far -course 50f -runs 400
+# (its first four columns are these).
 # Measured 2026-12-23, bot of 7d22a1c or 2f62430 (the same within the noise).
 #dungeon	course	cleared	runs
 cave	-	367	400

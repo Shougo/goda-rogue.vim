@@ -77,7 +77,7 @@ func floorsReplay(w io.Writer, path, seed string, n, jobs int) error {
 	if err != nil {
 		return err
 	}
-	rates := rogue.BuiltinDeckRates(d.ID)
+	rates := d.DeckRates()
 	bots := map[int][]scoredFloor{}
 	for _, r := range rs {
 		for _, x := range scoreFloors(d, rates, r) {

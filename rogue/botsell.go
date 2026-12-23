@@ -97,6 +97,6 @@ func (b *Bot) manyCard(g *Game, it *Item) bool {
 	if it.Def.Effect == EffectRevive {
 		return true
 	}
-	r := deckRatesOf(g.Dungeon.ID)
+	r := g.Dungeon.DeckRates()
 	return r != nil && r.ManyRate[it.Def.ID] >= manyRate
 }

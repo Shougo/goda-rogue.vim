@@ -166,6 +166,13 @@ func starText(n int) string {
 	return strings.Repeat("★", n/2) + strings.Repeat("½", n%2) + strings.Repeat("☆", maxStars-(n+1)/2)
 }
 
+// StarsOf is the difficulty of a course the careful bot cleared so many
+// times of runs: as a line 難しさ has it (3.5), and as the menus show it.
+func StarsOf(cleared, runs int) (float64, string) {
+	n := clearRate{cleared, runs}.stars()
+	return float64(n) / 2, starText(n)
+}
+
 // starSpan is the half stars from least to most: "★☆☆☆☆〜★★★☆☆".
 func starSpan(least, most int) string {
 	if least == most {
