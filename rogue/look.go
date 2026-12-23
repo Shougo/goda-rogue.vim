@@ -346,6 +346,10 @@ func (g *Game) abilityText(a Ability) string {
 			return trf("%d%%で、見えている仲間のランクを上げる（同じ相手は一度だけ。祈る者どうしは上げない）。仲間になると、主のために祈る：次のレベルまでの経験値の%d%%を、1フロアに%d回まで", v[0], v[1], v[2])
 		}
 		return trf("%d%%で、見えている仲間のランクを上げる（同じ相手は一度だけ。祈る者どうしは上げない）", v[0])
+	case AbilitySummon:
+		return trf("主人公が見えていると%d%%で、同じ階の起きている仲間を主人公の隣に呼び寄せる（%d回まで）", v[0], v[1])
+	case AbilityCopy:
+		return tr("攻撃と防御が主人公と同じになる。封印すると、どちらも1に戻る")
 	case AbilityPack:
 		return trf("%d匹の仲間と群れで現れる", v[0])
 	case AbilityFlee:

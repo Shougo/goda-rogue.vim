@@ -1433,6 +1433,9 @@ The built-in dungeons:
 		rank 4, a group of families at a time (竜王2 and so
 		on), to the last floors.  A bear of rank 2 is now and
 		then among the monsters of the first floors, from 5F.
+		Two families of its own (extra_monsters.txt): 召 warps
+		those awake on the floor to the player, 写 has the
+		player's attack and defense.
 		Not balanced yet.
 
 	header.txt		The name (名前), the description (説明) and
@@ -1690,6 +1693,19 @@ The built-in dungeons:
 				             it
 				  回復:C:N  C% of its actions heal another
 				             hurt monster it sees by N HP
+				  召喚:C:N  with the player in sight, C% of
+				             its actions warp another monster
+				             of the floor next to the player,
+				             N times in all: one awake that
+				             the player does not see (not one
+				             that stays, flees or summons);
+				             it waits its next action out
+				             (an ally does not)
+				  写し  its attack and its defense are the
+				             player's, as they are now, not
+				             those of 攻撃 and 防御, which it
+				             has when sealed; not corrected
+				             by depth
 				  鼓舞:C[:E:N]  C% of its actions rank up
 				             another monster of the floors it
 				             sees (not one that cheers), once
@@ -1926,6 +1942,10 @@ The built-in dungeons:
 				what the maker says of it, shown under what
 				its abilities do when the player looks at it
 				(- for none).
+	extra_monsters.txt	Monsters added to those of monsters.txt
+				(optional), a table of the same columns: a
+				dungeon on another (元) adds its own, as
+				extra_items.txt does.
 	monster_table.txt	Which monsters appear on which floors (開始
 				to 終了), by weight (頻度), a table.
 				An ID with "+N" after it, of a monster of

@@ -1278,6 +1278,8 @@ func (g *Game) wearDigging(w *Item) {
 // endTurn ends a turn of the player: walking or waiting restores HP (other
 // actions do not), and then the monsters act.
 func (g *Game) endTurn(rest bool) {
+	g.copyPlayer()
+	defer g.copyPlayer()
 	g.checkMaxHP()
 	g.checkProblem()
 	if g.Over != "" {

@@ -10,7 +10,7 @@ import (
 // in braille, of the size said, each of a family there is.
 func TestPictures(t *testing.T) {
 	families := map[string]bool{}
-	for _, id := range []string{"cave", "far"} {
+	for _, id := range []string{"cave", "far", "shura"} {
 		d, err := LoadBuiltin(id)
 		if err != nil {
 			t.Fatal(err)

@@ -28,6 +28,8 @@ import (
 //	extra_rules.txt    rules overriding those of rules.txt (optional: a
 //	                   dungeon on another changes some of its rules)
 //	monsters.txt       the monsters (a table)
+//	extra_monsters.txt  monsters added to those of monsters.txt, as a table
+//	                   of the same columns (optional, as extra_items.txt)
 //	monster_table.txt  which monsters appear on which floors (a table)
 //	items.txt          the items (a table; 種類 is their category, 強さ
 //	                   the strength of a weapon or a shield, 効果 what
@@ -1311,7 +1313,13 @@ func (l *loader) loadMonsters() {
 	d := l.d
 	r := &d.Rules
 	ids := map[string]bool{}
-	for _, row := range l.table("monsters.txt", "ID", "字", "名前", "ランク", "HP", "攻撃", "防御", "経験値", "速度") {
+	head := []string{"ID", "字", "名前", "ランク", "HP", "攻撃", "防御", "経験値", "速度"}
+	rows := l.table("monsters.txt", head...)
+	// (As extra_items.txt.)
+	if _, err := fs.Stat(l.fsys, extraMonsters); err == nil {
+		rows = append(rows, l.table(extraMonsters, head...)...)
+	}
+	for _, row := range rows {
 		m := l.readMonster(row)
 		if ids[m.ID] {
 			l.errorf(row.file, row.n, "the ID %q again", m.ID)
@@ -1571,6 +1579,9 @@ func (l *loader) optCol(r row, key string, min int) int {
 
 // extraRules is the file of the rules a dungeon changes of rules.txt.
 const extraRules = "extra_rules.txt"
+
+// extraMonsters is the file of the monsters a dungeon adds to monsters.txt.
+const extraMonsters = "extra_monsters.txt"
 
 // extraItems is the file of the items a dungeon adds to items.txt.
 const extraItems = "extra_items.txt"

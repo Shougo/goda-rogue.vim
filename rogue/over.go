@@ -89,6 +89,9 @@ func (g *Game) overRank(m *Monster) {
 	m.Attack = g.deeper(overStat(m.Def.Attack, r.OverAttack, m.Over))
 	m.Defense = overStat(m.Def.Defense, r.OverDefense, m.Over)
 	m.Name = overName(m.Def, m.Over)
+	if m.copies() {
+		g.copyAnew(m)
+	}
 }
 
 // overStat is base grown by pct percent, levels times.

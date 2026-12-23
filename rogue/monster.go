@@ -104,6 +104,10 @@ type Monster struct {
 	// prayedOn is the floor an ally prayed for the player on, and prayers
 	// how many times there (AbilityCheer).
 	prayedOn, prayers int
+	// copied is what a double (AbilityCopy) last copied.
+	copied stats
+	// summons is how many times it called another (AbilitySummon).
+	summons int
 	// unhurts, levelUps and unseens count the bolts of 無敵, レベル+1 and
 	// 透明 an ally waved at a friend on a floor (allyHelp).
 	unhurts, levelUps, unseens floorCount
@@ -339,7 +343,7 @@ func (g *Game) actState(m *Monster) (acted, hit bool) {
 }
 
 // actPlan is the action of m by its abilities, before it fights: flee,
-// help another, set a trap, hunt in a pack, or go for an item to throw.
+// help another, summon one, set a trap, hunt in a pack, or go for an item to throw.
 // It says whether m acted so, and whether it attacked.
 func (g *Game) actPlan(m *Monster) (acted, hit bool) {
 	if m.Fled && g.flee(m) {
@@ -348,7 +352,7 @@ func (g *Game) actPlan(m *Monster) (acted, hit bool) {
 	if _, ok := m.ability(AbilityFlee); ok && g.sees(m.Pos, g.Player) && g.flee(m) {
 		return true, false
 	}
-	if g.support(m) {
+	if g.support(m) || g.summon(m) {
 		return true, false
 	}
 	if a, ok := m.ability(AbilityTrap); ok && chebyshev(m.Pos, g.Player) > 1 && g.rng.IntN(100) < a.Values[0] && g.setTrap(m) {

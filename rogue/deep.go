@@ -41,6 +41,10 @@ func (g *Game) deeper(n int) int {
 // HP in proportion) and its attack. Not an ally, a shopkeeper nor a
 // guard.
 func (g *Game) deepen(m *Monster) *Monster {
+	if m.copies() {
+		g.copyAnew(m)
+		return m
+	}
 	s := g.Dungeon.deepShare(g.Depth)
 	if s == 0 || m.Ally || m.Def.Kind != "" {
 		return m

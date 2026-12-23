@@ -100,6 +100,13 @@ func affected(g *Game, ms []*Monster, m *Monster, e MagicEffect) []*Monster {
 	default:
 		return ms
 	}
+	if m.copies() && (c.Sealed || c.Def != m.Def) {
+		// A double: weak when sealed, and as strong at every rank.
+		c.Attack, c.Defense = m.Attack, m.Defense
+		if c.Sealed {
+			c.Attack, c.Defense = c.Def.Attack, c.Def.Defense
+		}
+	}
 	out := slices.Clone(ms)
 	out[slices.Index(out, m)] = &c
 	return out

@@ -17,7 +17,7 @@
 #
 #   67F  the weak (鼠 狼 霊 盗 僧 蟻 樹 鴉 蝠 兎)
 #   73F  the middle (骸 鬼 蟹 蜂 蛙 茸 蛇 ...)
-#   80F  those of abilities (武 砲 巫 爆 鷲 影 巨 仙 忍 眼 蛟 蜥 翼 射 魔 化 泥)
+#   80F  those of abilities (武 砲 巫 召 爆 鷲 影 巨 仙 忍 眼 蛟 蜥 翼 射 魔 化 泥)
 #   86F  合 呪 忘 餓 狐 剥 霧 冥
 #   91F  the strong (竜 熊 亀 鎧 像)
 #   96F  龍 毒 氷 猪
@@ -1326,3 +1326,41 @@
 96	99	dokuryu4+1	1
 96	99	hyouryu4+1	1
 96	99	inoshishi4+1	2
+21	21	shoukan1	1
+22	22	shoukan1	3
+23	25	shoukan1	4
+26	26	shoukan1	2
+27	27	shoukan1	1
+28	28	shoukan2	2
+29	34	shoukan2	4
+35	35	shoukan2	3
+36	36	shoukan3	3
+37	56	shoukan3	4
+57	57	shoukan3	2
+58	58	shoukan3	1
+57	57	shoukan4	1
+58	58	shoukan4	2
+59	79	shoukan4	4
+80	80	shoukan4	3
+81	81	shoukan4	2
+82	82	shoukan4	1
+80	80	shoukan4+1	1
+81	81	shoukan4+1	2
+82	82	shoukan4+1	3
+83	99	shoukan4+1	4
+# The doubles (写) have no level beyond rank 4: it would change nothing.
+21	21	utsushi1	1
+22	22	utsushi1	2
+23	25	utsushi1	2
+26	26	utsushi1	1
+27	27	utsushi1	1
+28	28	utsushi2	1
+29	34	utsushi2	2
+35	35	utsushi2	2
+36	36	utsushi3	2
+37	56	utsushi3	2
+57	57	utsushi3	1
+58	58	utsushi3	1
+57	57	utsushi4	1
+58	58	utsushi4	1
+59	99	utsushi4	2

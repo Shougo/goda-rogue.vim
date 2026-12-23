@@ -351,6 +351,9 @@ func (g *Game) rankDown(m *Monster) {
 	m.HP = max(m.HP*prev.HP/m.MaxHP, 1)
 	m.MaxHP, m.Attack, m.Defense, m.risen = prev.HP, prev.Attack, prev.Defense, 0
 	m.rise()
+	if m.copies() {
+		g.copyAnew(m)
+	}
 }
 
 // mouthBlocks says whether the player's sealed mouth keeps it from the

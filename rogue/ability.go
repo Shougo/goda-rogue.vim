@@ -111,6 +111,14 @@ const (
 	// floor (Shougo 2026-12-07; the two numbers may be left out, 0: an
 	// ally does not pray).
 	AbilityCheer AbilityName = "鼓舞"
+	// AbilitySummon: with the player in sight, by a chance (a percent) of
+	// its actions, it warps another monster of the floor, awake and out
+	// of the player's sight, next to the player, so many times in all
+	// (summon.go).
+	AbilitySummon AbilityName = "召喚"
+	// AbilityCopy: its attack and its defense are the player's
+	// (copycat.go).
+	AbilityCopy AbilityName = "写し"
 	// AbilityRevive: defeated the first time, it gets up again with a
 	// share (a percent) of its max HP (undead.go).
 	AbilityRevive AbilityName = "復活"
@@ -338,6 +346,8 @@ var abilityDefs = map[AbilityName]abilityDef{
 	AbilityBurn:       {nil, nil, nil, 0},
 	AbilityHeal:       {[]string{"chance %", "HP"}, []int{1, 1}, []int{100, 999}, 0},
 	AbilityCheer:      {[]string{"chance %", "EXP %", "a floor"}, []int{1, 0, 0}, []int{100, 100, 99}, 0},
+	AbilitySummon:     {[]string{"chance %", "times"}, []int{1, 1}, []int{100, 99}, 0},
+	AbilityCopy:       {nil, nil, nil, 0},
 	AbilityPack:       {[]string{"more"}, []int{1}, []int{8}, 0},
 	AbilityFlee:       {nil, nil, nil, 0},
 	AbilityLong:       {nil, nil, nil, 0},
@@ -375,7 +385,7 @@ const maxReach = 20
 
 // abilityNames are the abilities in a fixed order, for the error that
 // lists them.
-var abilityNames = []AbilityName{AbilityAnger, AbilityCritical, AbilityErratic, AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityMimic, AbilitySteal, AbilitySplit, AbilityRot, AbilitySynthesis, AbilityCurse, AbilityHunger, AbilityWarp, AbilityStill, AbilityHold, AbilityWeb, AbilityBurn, AbilityHeal, AbilityCheer, AbilityRevive, AbilityExplode, AbilityPack, AbilityFlee, AbilityTrap, AbilityLong, AbilityBlink, AbilityKnight, AbilityInvisible, AbilityWalls, AbilitySense, AbilityThrow, AbilityReflect, AbilityRuin, AbilityRust, AbilityAfflict, AbilityBreath, AbilityPoison, AbilityDrain, AbilityLevelDrain, AbilityFrost, AbilityVenom, AbilityDodge, AbilityNoMagic, AbilityForget, AbilityStrip}
+var abilityNames = []AbilityName{AbilityAnger, AbilityCritical, AbilityErratic, AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityMimic, AbilitySteal, AbilitySplit, AbilityRot, AbilitySynthesis, AbilityCurse, AbilityHunger, AbilityWarp, AbilityStill, AbilityHold, AbilityWeb, AbilityBurn, AbilityHeal, AbilityCheer, AbilitySummon, AbilityCopy, AbilityRevive, AbilityExplode, AbilityPack, AbilityFlee, AbilityTrap, AbilityLong, AbilityBlink, AbilityKnight, AbilityInvisible, AbilityWalls, AbilitySense, AbilityThrow, AbilityReflect, AbilityRuin, AbilityRust, AbilityAfflict, AbilityBreath, AbilityPoison, AbilityDrain, AbilityLevelDrain, AbilityFrost, AbilityVenom, AbilityDodge, AbilityNoMagic, AbilityForget, AbilityStrip}
 
 // lineAbilities are the abilities that reach the player from afar along
 // a line, their reach their first number.

@@ -390,9 +390,11 @@ func directionName(d Point) string {
 	return ""
 }
 
-// supporter says whether m ranks up (鼓舞) or heals (回復) the others.
+// supporter says whether m ranks up (鼓舞) or heals (回復) the others, or
+// calls them (召喚).
 func supporter(m *Monster) bool {
 	_, cheer := m.ability(AbilityCheer)
 	_, heal := m.ability(AbilityHeal)
-	return cheer || heal
+	a, summons := m.ability(AbilitySummon)
+	return cheer || heal || summons && m.summons < a.Values[1]
 }

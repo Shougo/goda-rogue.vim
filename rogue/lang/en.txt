@@ -1084,3 +1084,6 @@ HP %d/%d  与 %s（%d発）  受 %s（%d発）	HP %d/%d  deal %s (%d blows)  tak
 糸に絡まり、しばらく移動しかできなくなる。	Caught in a web, you can only walk for a while.
 。捕まえている間は毎ターン、防御に関係なくHPを%d吸い取る	. While it holds you, it drains %d HP every turn, defense aside
 %sは%sを捕まえた！	%s caught %s!
+%sは%sを呼び寄せた！	%s called %s here!
+主人公が見えていると%d%%で、同じ階の起きている仲間を主人公の隣に呼び寄せる（%d回まで）	seeing you, at %d%% calls a monster awake on the floor next to you (up to %d times)
+攻撃と防御が主人公と同じになる。封印すると、どちらも1に戻る	has your attack and your defense; sealed, both are 1
