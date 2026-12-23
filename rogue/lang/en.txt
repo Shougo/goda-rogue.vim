@@ -1047,6 +1047,7 @@ HP %d/%d  与 %s（%d発）  受 %s（%d発）	HP %d/%d  deal %s (%d blows)  tak
 姿が見えなくなった！	You became unseen!
 姿が見えないので、店主と話せない。	Unseen, you cannot talk with the shopkeeper.
 敵も味方も隣のマスまでしか見えない25階のダンジョン。序盤から強い敵が出るので、見つからないように逃げながら進む。	A dungeon of 25 floors where no one, friend or foe, sees farther than the next tile. Strong monsters come from the first floors: slip past them unseen as you go.
+99階を目指す、果ての洞窟より難しいダンジョン。強い魔物が早くから出て、序盤にも手ごわい熊がまぎれている。	Reach 99F: a dungeon harder than 果ての洞窟. The strong monsters come early, and a tough bear is among those of the first floors.
 30F まで。仲間の杖（3 回）を持って始まる。	To 30F. Starts with a staff of 仲間 (3 charges).
 50F まで。仲間の杖（3 回）を持って始まる。深い階にはランク3・4の魔物が出る。	To 50F. Starts with a staff of 仲間 (3 charges). Monsters of ranks 3 and 4 on the deep floors.
 99F まで。仲間の杖（3 回）を持って始まる。4つのランクすべての魔物が出る。	To 99F. Starts with a staff of 仲間 (3 charges). Monsters of all four ranks.

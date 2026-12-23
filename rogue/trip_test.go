@@ -46,7 +46,7 @@ func TestTripBolt(t *testing.T) {
 
 // TestTripStaffEverywhere: the staff of 転び is an item of every dungeon.
 func TestTripStaffEverywhere(t *testing.T) {
-	for _, id := range []string{"cave", "far", "forget", "gogo", "gogofar", "gogofar5", "udewa", "nakama", "kurayami"} {
+	for _, id := range []string{"cave", "far", "forget", "gogo", "gogofar", "gogofar5", "udewa", "nakama", "kurayami", "shura"} {
 		d, err := LoadBuiltin(id)
 		if err != nil {
 			t.Fatal(err)

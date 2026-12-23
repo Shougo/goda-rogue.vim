@@ -69,8 +69,8 @@ plugin, and Vim talks to it through goda.vim.
 This is version 0.3.0 (|goda_rogue#version()|): はじまりの洞窟 (30 floors),
 ゴーゴー洞窟 (10 floors) and ゴーゴー果て (20 floors) are balanced,
 果ての洞窟 (its courses of 50 and 99 floors), 物忘れの迷宮, ゴーゴー
-果て・極, 腕輪の迷宮, 仲間の洞窟 and 暗闇の回廊 are not yet (調整中 in
-the menu).
+果て・極, 腕輪の迷宮, 仲間の洞窟, 暗闇の回廊 and 修羅の洞窟 are not yet
+(調整中 in the menu).
 The player moves around and attacks, and the enemies wander, chase and
 attack the player.  An enemy that loses sight of the player follows its
 footprints, the last 14 tiles it stepped on: 15 tiles away from where it
@@ -1422,6 +1422,13 @@ The built-in dungeons:
 		more), あかり, 千里眼, 導きの杖 and food twice as
 		likely; no bracelets of 気配察知 nor incense of 視界
 		不良 (weights.txt).  Not balanced yet.
+	shura	修羅の洞窟 (the name a draft): 99 floors, harder than
+		those of 果て, on which it is based.  The monsters are
+		as strong, but come earlier (monster_table.txt): past
+		20F as if the floors were 0.6 as many, those of rank 4
+		from 41F (55F in 果て) and all of them by 67F.  A bear
+		of rank 2 is now and then among the monsters of the
+		first floors, from 5F.  Not balanced yet.
 
 	header.txt		The name (名前), the description (説明) and
 				the number of floors (階数): key<TAB>value.
