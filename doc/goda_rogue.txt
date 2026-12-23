@@ -1385,7 +1385,7 @@ The built-in dungeons:
 		(strengths.txt; on the course 10F, 1.2 times), for the
 		skilled.
 		Its courses (10F, 20F) start as those of ゴーゴー洞窟.
-	gogofar5 ゴーゴー果て・極 (the name a draft): 20 floors, based
+	gogofar5 ゴーゴー果て・極: 20 floors, based
 		on "gogofar": 果て's 99 floors in 20 (縮尺 5), with
 		ゴーゴー果て's rules, and its course of 20F; its weights
 		are ゴーゴー果て's, with the healing items and the staffs
