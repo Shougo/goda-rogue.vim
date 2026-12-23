@@ -19,7 +19,7 @@ their rank is their color.
 ＃＃＃＃＃＃＃＃＃＃＃＃＃
 ```
 
-> Status: version 0.3.0. The dungeons are balanced, from はじまりの洞窟 (30
+> Status: version 0.4.0. The dungeons are balanced, from はじまりの洞窟 (30
 > floors), to begin with, to 修羅の洞窟 (99 floors), the hardest: the stars in
 > the menu tell how hard each is. The messages are in Japanese, or in English
 > (`call goda_rogue#set_option('language', 'en')`); the names of items and
@@ -28,7 +28,7 @@ their rank is their color.
 > `call goda_rogue#set_option('braille', v:false)`.
 
 What there is: floors made from a seed (big rooms, mazes, monster houses,
-shops to buy from, sell to or steal from), 63 families of monsters in up to
+shops to buy from, sell to or steal from), 67 families of monsters in up to
 four ranks (26 of them in はじまりの洞窟), weapons and shields with seals,
 up to two bracelets, grasses, scrolls, staffs, pots and food to identify,
 curses and blessings, traps, hunger, allies, and the wind that ends a run

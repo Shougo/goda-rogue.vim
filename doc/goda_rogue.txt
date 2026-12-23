@@ -66,7 +66,7 @@ like rogue: the map is drawn with full-width characters, enemies are kanji,
 and their rank is their color.  The game is Go, in a binary built from this
 plugin, and Vim talks to it through goda.vim.
 
-This is version 0.3.0 (|goda_rogue#version()|).  Its dungeons go from
+This is version 0.4.0 (|goda_rogue#version()|).  Its dungeons go from
 はじまりの洞窟 (30 floors), to begin with, to 修羅の洞窟 (99 floors), the
 hardest: the stars in the menu tell how hard each is
 (|goda-rogue-difficulty|).
@@ -445,7 +445,7 @@ goda_rogue#retry()
 
                                                         *goda_rogue#version()*
 goda_rogue#version()
-		The version of goda-rogue.vim, as "0.3.0", or "0.3.0+" for
+		The version of goda-rogue.vim, as "0.4.0", or "0.4.0+" for
 		one after that release.  It is the tag the binary was built
 		at; in a clone without the tags (a shallow one), the last
 		release it knows.  The menu of the dungeons shows it, and a
