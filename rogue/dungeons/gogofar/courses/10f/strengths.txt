@@ -1,0 +1,12 @@
+# The 10 floors' own strengths (Shougo 2026-12-23; the course 10F only):
+# the monsters of rank 3 and 4 1.2 times in HP and attack, where the 20F
+# has 1.75. The course meets the same monsters (敵の階 2) in half the
+# floors, with half the time to grow: at the 20F's 1.7 times the careful
+# bot cleared 9% (400 runs, seeds rt1 to rt4), the 20F itself 43%, and
+# the shorter course was the harder one. 1.2 times 33.5%, as the 20F (the
+# aim 30-40%); starting at level 6 instead 23.5%. Rank 2 stays at the
+# 20F's.
+対象	HP	攻撃	防御
+ランク2	3/2	3/2	-
+ランク3	6/5	6/5	-
+ランク4	6/5	6/5	-

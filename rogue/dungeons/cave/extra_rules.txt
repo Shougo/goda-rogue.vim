@@ -1,0 +1,13 @@
+# The rules of the cave alone: the dungeons based on it (元) that have an
+# extra_rules.txt of their own, as every built-in one, do not read this.
+# (rules.txt and a strengths.txt here would reach 果て.)
+# The correction by depth (deep.go; Shougo 2026-12-23, the aim 75-85%):
+# from 11F, the monsters born or ranking up there get 12% more HP and
+# attack, 12% more every 5 floors (x1.48 on 26-30F). With the bots grown,
+# the careful bot cleared 94% (400 runs, seeds rt1 to rt4), and none of
+# the first 10 floors should be harder: it is the first dungeon to play.
+# 10% a step cleared 83%, 15% 69%; the attack alone, 5 or 10% a step,
+# 89% both.
+深さ補正開始	11
+深さ補正	12
+深さ補正の間隔	5

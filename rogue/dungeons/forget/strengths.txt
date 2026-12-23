@@ -4,7 +4,10 @@
 # Rank 2 to 4 1.1 and 1.2 times changed little (71, 70%); 1.3 times
 # 62%, 1.5 times 51%, 1.6 times 42%, 1.7 times 32%; the deaths come on
 # 16-30F, the first 15 floors stay as they were.
+# 1.8 times (Shougo 2026-12-23): the bots had grown again, and 1.6 times
+# cleared 59% (400 runs, seeds rt1 to rt4); 1.75 times 49.5%, 1.8 times
+# 43.5%.
 対象	HP	攻撃	防御
-ランク2	8/5	8/5	-
-ランク3	8/5	8/5	-
-ランク4	8/5	8/5	-
+ランク2	9/5	9/5	-
+ランク3	9/5	9/5	-
+ランク4	9/5	9/5	-

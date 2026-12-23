@@ -1346,7 +1346,9 @@ based on (元); without a base, by their prices.
 The built-in dungeons:
 
 	cave	はじまりの洞窟: 30 floors.  Monsters of ranks 1 and 2 (the
-		higher ranks come only by a rank-up).
+		higher ranks come only by a rank-up).  From 11F they get
+		12% more HP and attack, once more every 5 floors
+		(extra_rules.txt 深さ補正).
 	far	果ての洞窟: 99 floors, based on the cave.  All four ranks,
 		each for about thirty floors; its ranks 3 and 4 are
 		gentler than the cave's.  Its course 50F has tables of its
@@ -1378,8 +1380,9 @@ The built-in dungeons:
 		(and none of no use, as in ゴーゴー洞窟), more gear upgraded
 		(修正値), the scrolls of upgrade and the pots of 合成
 		more likely (weights.txt), the monsters of rank 2
-		1.5 times and of rank 3 and 4 1.7 times as strong
-		(strengths.txt), for the skilled.
+		1.5 times and of rank 3 and 4 1.75 times as strong
+		(strengths.txt; on the course 10F, 1.2 times), for the
+		skilled.
 		Its courses (10F, 20F) start as those of ゴーゴー洞窟.
 	gogofar5 ゴーゴー果て・極 (the name a draft): 20 floors, based
 		on "gogofar": 果て's 99 floors in 20 (縮尺 5), with
@@ -1414,7 +1417,7 @@ The built-in dungeons:
 		next to it, the player, its allies and the monsters
 		alike, and every floor is dark (視界 隣 of rules.txt).
 		The monsters come 6 of 果て's floors ahead (敵の先行),
-		at 4/5 of their HP and attack (strengths.txt): a
+		at 0.825 of their HP and attack (strengths.txt): a
 		dungeon to run through.  The wind comes later (風 1200,
 		1350, 1500) and the monsters spawn half as often (湧き
 		ターン 80).  The items that get the player out of a

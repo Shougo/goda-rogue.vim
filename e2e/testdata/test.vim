@@ -188,7 +188,9 @@ function! s:start() abort
     call s:check('width of ' . lnum, strdisplaywidth(getline(lnum)), tiles * 2)
   endfor
   call s:check('status', s:status() =~# '^攻撃 9（武器なし）  防御 0（盾なし）  経験値 0（次まで 10）  ちから 8/8  持ち物 0/20  ターン 0（この階 0）  歩数 0  時間 0:00:0\d  向き ↓  シード e2e$', 1)
-  call s:check('message', s:messages(), ['1F に着いた。'])
+  " (The first message: something may happen on arriving on this floor, as
+  " a relic that flashes, whenever the cave's files change its floors.)
+  call s:check('message', get(s:messages(), 0, ''), '1F に着いた。')
 
   call s:check('cursor', s:cursor_char(), '主')
   " No horizontal scroll for the user's 'sidescrolloff': the long status
@@ -1018,7 +1020,7 @@ function! s:english() abort
       call s:answer(2)
     endif
     unlet g:goda_rogue#prompt_func
-    call s:check('english message', s:messages(), ['You arrived at 1F.'])
+    call s:check('english message', get(s:messages(), 0, ''), 'You arrived at 1F.')
     call s:check('english status', s:status() =~# '^Atk \d\+ (no weapon)  Def \d\+ (no shield)', 1)
     " (Nothing carried at the start.)
     call goda_rogue#do('inventory')

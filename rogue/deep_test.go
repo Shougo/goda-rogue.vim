@@ -53,6 +53,8 @@ func TestDeepen(t *testing.T) {
 // it, there is no correction by depth.
 func TestExtraRules(t *testing.T) {
 	m := copyFS(t)
+	// (The cave has one of its own.)
+	delete(m, "extra_rules.txt")
 	d, err := LoadDungeon(m, "x")
 	if err != nil {
 		t.Fatal(err)
