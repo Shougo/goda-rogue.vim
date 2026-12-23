@@ -171,6 +171,11 @@ type Monster struct {
 }
 
 func newMonster(def *MonsterDef) *Monster {
+	if def.base != nil {
+		m := newMonster(def.base)
+		m.Name, m.Attack, m.Defense, m.Over = def.Name, def.Attack, def.Defense, def.Over
+		return m
+	}
 	return &Monster{
 		Def: def, Glyph: def.Glyph, Name: def.Name, Rank: def.Rank, Speed: def.Speed,
 		HP: def.HP, MaxHP: def.HP, Attack: def.Attack, Defense: def.Defense,

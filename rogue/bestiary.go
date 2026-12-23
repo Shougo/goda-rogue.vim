@@ -30,7 +30,11 @@ func (g *Game) showBestiary() {
 	for _, def := range kinds {
 		p.Choices = append(p.Choices, def.Glyph+" "+def.Name+"  "+trf("ランク%d", def.Rank))
 		// (Their glyphs colored by rank, as on the map.)
-		p.Groups = append(p.Groups, hlRank+string(rune('0'+def.Rank)))
+		hl := hlRank + string(rune('0'+def.Rank))
+		if def.Over > 0 {
+			hl = hlOver
+		}
+		p.Groups = append(p.Groups, hl)
 	}
 	g.Prompt = p
 	g.kinds = kinds

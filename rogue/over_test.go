@@ -51,3 +51,49 @@ func TestOverStat(t *testing.T) {
 		}
 	}
 }
+
+// TestOverInTables: a monster table may have a monster beyond the last
+// rank (ryu4+1), which comes as one that ranked up there.
+func TestOverInTables(t *testing.T) {
+	d, err := LoadBuiltin("shura")
+	if err != nil {
+		t.Fatal(err)
+	}
+	def := d.Monster("ari4+1")
+	if def == nil || def.Name != "女王蟻2" || def.Rank != maxRank {
+		t.Fatalf("ari4+1: %+v", def)
+	}
+	if slices.Contains(d.Monsters, def) {
+		t.Error("among the monsters of the dungeon")
+	}
+	g, r := roomGame(t, 8, 4)
+	g.Dungeon = d
+	m := newMonster(def)
+	base := d.Monster("ari4")
+	if m.Def != base || m.Over != 1 || m.Attack != overStat(base.Attack, d.Rules.OverAttack, 1) ||
+		m.Defense != overStat(base.Defense, d.Rules.OverDefense, 1) || m.MaxHP != base.HP {
+		t.Errorf("born: %+v", m)
+	}
+	up := newMonster(base)
+	g.rankUp(up)
+	if up.Name != m.Name || up.Attack != g.deeper(m.Attack) || up.Defense != m.Defense || up.Over != m.Over {
+		t.Errorf("ranked up: %+v, born: %+v", up, m)
+	}
+	// The others of its pack are as far beyond.
+	m.Pos = Point{r.X + 4, r.Y + 2}
+	g.Monsters = append(g.Monsters, m)
+	pack := g.pack(m)
+	if len(pack) == 0 {
+		t.Fatal("no pack")
+	}
+	for _, f := range pack {
+		if f.Over != 1 || f.Name != m.Name {
+			t.Errorf("of the pack: %s, over %d", f.Name, f.Over)
+		}
+	}
+	for _, id := range []string{"ryu3+1", "ryu4+0", "ryu4+9", "ryu4+x", "none4+1", "shoten4+1"} {
+		if d.tableMonster(id) != nil {
+			t.Errorf("%s: a monster", id)
+		}
+	}
+}

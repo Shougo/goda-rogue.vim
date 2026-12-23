@@ -1428,10 +1428,12 @@ The built-in dungeons:
 	shura	修羅の洞窟 (the name a draft): 99 floors, harder than
 		those of 果て, on which it is based.  The monsters are
 		as strong, but come earlier (monster_table.txt): past
-		20F as if the floors were 0.6 as many, those of rank 4
-		from 41F (55F in 果て) and all of them by 67F.  A bear
-		of rank 2 is now and then among the monsters of the
-		first floors, from 5F.  Not balanced yet.
+		20F as if the floors were 0.7 as many, those of rank 4
+		from 45F (55F in 果て).  From 67F they come beyond
+		rank 4, a group of families at a time (竜王2 and so
+		on), to the last floors.  A bear of rank 2 is now and
+		then among the monsters of the first floors, from 5F.
+		Not balanced yet.
 
 	header.txt		The name (名前), the description (説明) and
 				the number of floors (階数): key<TAB>value.
@@ -1926,6 +1928,11 @@ The built-in dungeons:
 				(- for none).
 	monster_table.txt	Which monsters appear on which floors (開始
 				to 終了), by weight (頻度), a table.
+				An ID with "+N" after it, of a monster of
+				rank 4, is it N levels beyond its rank (1 to
+				8), as if it had ranked up (超過攻撃 and
+				超過防御 of rules.txt): ryu4+1 is 竜王2.  In
+				monster_tables.txt too.
 	items.txt		The items, a table.  種類 is the kind of an
 				item, which decides what it can do: 武器 盾
 				腕輪 矢 草 巻物 杖 壺 食料 お金.  強さ is

@@ -31,7 +31,7 @@ func (l *loader) loadHouses(d *Dungeon) {
 		for _, row := range l.table("monster_tables.txt", "表", "開始", "終了", "ID", "頻度") {
 			r := FloorRow{ID: row.cols["ID"], Weight: l.int(row, "頻度", 1)}
 			r.First, r.Last = l.floors(row)
-			if m := d.Monster(r.ID); m == nil || m.Kind != "" {
+			if d.tableMonster(r.ID) == nil {
 				l.errorf(row.file, row.n, "ID: no monster %q", r.ID)
 				continue
 			}

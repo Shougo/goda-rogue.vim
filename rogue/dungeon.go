@@ -100,9 +100,12 @@ type Dungeon struct {
 	Base string
 	// Scale is header.txt 縮尺 (scaled.go): how many floors of its base a
 	// floor is (1 without it).
-	Scale       int
-	Rules       Rules
-	Monsters    []*MonsterDef
+	Scale    int
+	Rules    Rules
+	Monsters []*MonsterDef
+	// overKinds are the monsters beyond the last rank that the monster
+	// tables have (over.go).
+	overKinds   []*MonsterDef
 	MonsterRows []FloorRow
 	// MonsterTables are the monster tables, by name (monster_tables.txt;
 	// specialhouse.go), and Houses the kinds of special monster houses.
@@ -309,6 +312,10 @@ type MonsterDef struct {
 	Growth  string
 	// Kind is "" for monsters of the floors, KindKeeper or KindGuard.
 	Kind string
+	// Over is how many levels beyond its rank, the last, a monster table
+	// asks for (ryu4+1), and base the kind without them (over.go).
+	Over int
+	base *MonsterDef
 	// Attrs are what it is (monsters.txt 属性): AttrAquatic, AttrFloating.
 	Attrs []string
 	// Abilities are its special abilities (monsters.txt 能力).
@@ -1609,7 +1616,7 @@ func (l *loader) loadFakeNames() {
 func (l *loader) loadTables() {
 	d := l.d
 	// Shopkeepers and guards are not monsters of the floors.
-	d.MonsterRows = l.appearance("monster_table.txt", func(id string) bool { m := d.Monster(id); return m != nil && m.Kind == "" })
+	d.MonsterRows = l.appearance("monster_table.txt", func(id string) bool { return d.tableMonster(id) != nil })
 	l.loadItemTables(d)
 	if _, err := fs.Stat(l.fsys, "guaranteed_items.txt"); err == nil {
 		for _, row := range l.table("guaranteed_items.txt", "開始", "終了", "ID") {
@@ -1830,9 +1837,14 @@ func (l *loader) appearance(file string, known func(string) bool) []FloorRow {
 // maxRank is the highest rank (red).
 const maxRank = 4
 
-// Monster returns the monster id, or nil.
+// Monster returns the monster id, or nil; one with levels beyond its rank
+// (ryu4+1), if a monster table has it (over.go).
 func (d *Dungeon) Monster(id string) *MonsterDef {
-	return lookupID(d.monsterByID, d.Monsters, id, func(m *MonsterDef) string { return m.ID })
+	idOf := func(m *MonsterDef) string { return m.ID }
+	if m := lookupID(d.monsterByID, d.Monsters, id, idOf); m != nil {
+		return m
+	}
+	return lookupID(nil, d.overKinds, id, idOf)
 }
 
 // Item returns the item id, or nil.

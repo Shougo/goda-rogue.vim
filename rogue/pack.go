@@ -18,7 +18,12 @@ func (g *Game) pack(m *Monster) []*Monster {
 		if !g.Level.At(p).Walkable() || !g.free(p) || p == g.Player {
 			continue
 		}
-		f := g.deepen(newMonster(m.Def))
+		def := m.Def
+		if m.Over > 0 {
+			// (As far beyond its rank as m: ari4+1.)
+			def = g.Dungeon.beyond(def, m.Over)
+		}
+		f := g.deepen(newMonster(def))
 		f.Pos, f.Dozing = p, m.Dozing
 		g.Monsters = append(g.Monsters, f)
 		ms = append(ms, f)
