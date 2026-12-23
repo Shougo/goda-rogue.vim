@@ -64,3 +64,27 @@ func TestBotSellsToBuy(t *testing.T) {
 		t.Errorf("one more of what it has plenty of: %s %v", a, args)
 	}
 }
+
+// TestBotKeepsManyCards: a card known to answer many enemies is worth more
+// than any other, however cheap: 転移草 was given up for dearer cards that
+// answer one enemy (2026-12-23). Not one unknown, nor an empty staff.
+func TestBotKeepsManyCards(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	b := NewBot(BotCareful, 1)
+	warp, fire := carry(g, "takatobi", 0), carry(g, "kaensou", 0)
+	if w, o := b.worth(g, warp, false), b.worth(g, fire, false); w <= o {
+		t.Errorf("転移草 worth %.0f, 火炎草 %.0f", w, o)
+	}
+	staff := carry(g, "kyuushuuzue", 0)
+	staff.Known, staff.Charges = true, 3
+	if !b.manyCard(g, staff) {
+		t.Error("a staff of 吸収 is no card for many")
+	}
+	if staff.Charges = 0; b.manyCard(g, staff) {
+		t.Error("an empty staff is a card for many")
+	}
+	forget(g, CategoryGrass)
+	if b.manyCard(g, warp) {
+		t.Error("an unknown grass is a card for many")
+	}
+}

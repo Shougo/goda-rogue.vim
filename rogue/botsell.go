@@ -76,7 +76,25 @@ func (b *Bot) worthRoom(g *Game, it *Item) bool {
 	if b.unsure(g, it) {
 		return it.Def.Price >= dearKind
 	}
-	if b.growth(g, it) || it.Def.Effect == EffectRevive {
+	return b.growth(g, it) || b.manyCard(g, it)
+}
+
+// manyWorth is what a manyCard is worth over its price (worth): more than
+// anything else the bot may give up. By the price alone the bots gave up
+// the strongest cards, the cheap ones first (転移草, 100 G, that answers 95%
+// of the fights against many of the far): of 100 runs of far 50F, 48 left on
+// the floor with a full bag and 35 given up for something else. Kept, on
+// 800 runs, they got 1.0 +- 0.3 floors deeper, 267 -> 275 cleared; on 400
+// of far 99F, 2.5 +- 1.3 deeper (2026-12-23).
+const manyWorth = 100000
+
+// manyCard says whether it is a card known to answer many enemies at once
+// (manyRate), or 復活の草; not an empty staff.
+func (b *Bot) manyCard(g *Game, it *Item) bool {
+	if b.unsure(g, it) || it.Def.Category == CategoryStaff && it.Known && it.Charges == 0 {
+		return false
+	}
+	if it.Def.Effect == EffectRevive {
 		return true
 	}
 	r := deckRatesOf(g.Dungeon.ID)
