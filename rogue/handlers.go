@@ -227,15 +227,16 @@ func (p *Plugin) handleDungeons(ctx context.Context, h sdk.Host, params []any) (
 				// (Listed, to tell what is wrong with it.)
 				list = append(list, map[string]any{
 					"id": id, "name": id, "description": err.Error(), "floors": 0,
-					"tuning": "", "error": err.Error(),
+					"tuning": "", "difficulty": 0, "error": err.Error(),
 				})
 				continue
 			}
 			return nil, fmt.Errorf("dungeon %q: %w", id, err)
 		}
+		_, stars := d.difficulties()
 		list = append(list, map[string]any{
 			"id": d.ID, "name": d.Name, "description": tr(d.Description), "floors": d.Floors,
-			"tuning": d.Tuning, "challenges": challengeList(d), "courses": courseList(d),
+			"tuning": d.Tuning, "difficulty": float64(stars) / 2, "challenges": challengeList(d), "courses": courseList(d),
 		})
 	}
 	return sdk.Generic(list)
@@ -247,6 +248,7 @@ func courseList(d *Dungeon) []map[string]any {
 	for _, c := range d.Courses {
 		list = append(list, map[string]any{
 			"id": c.ID, "name": c.Name, "description": c.Description, "start": c.Start, "end": c.End,
+			"difficulty": float64(difficulty(d.ID, c.ID)) / 2,
 		})
 	}
 	return list

@@ -418,12 +418,14 @@ goda_rogue#dungeons()
 		(|goda-rogue-user-dungeons|): a |List| of |Dictionary| with
 		"id", "name", "description", "floors", "tuning" (what
 		is left to tune of one not balanced yet, header.txt 調整中;
-		"" for a balanced one) and "challenges" (|List| of
-		|Dictionary| with "id", "name", "description" and "ask",
-		the rule whose number is asked, or "",
+		"" for a balanced one), "difficulty" (its stars, from 1 to
+		5 by halves, of its hardest course if it has courses; 0
+		when not known, |goda-rogue-difficulty|) and "challenges"
+		(|List| of |Dictionary| with "id", "name", "description"
+		and "ask", the rule whose number is asked, or "",
 		|goda-rogue-challenges|) and "courses" (|List| of
 		|Dictionary| with "id", "name", "description", "start"
-		and "end", its first and last floors,
+		and "end", its first and last floors, and "difficulty",
 		|goda-rogue-courses|).  A user's dungeon that cannot be
 		read has "error" too, why (its "description" as well).
 
@@ -1303,6 +1305,23 @@ differ: >
 <
 The menu of the dungeons marks them ユーザー, and those that cannot be read,
 読み込めない: 説明を見る tells why (the file, the line and the mistake).
+
+                                                       *goda-rogue-difficulty*
+The menus show how hard a built-in dungeon, or a course of it, is by stars:
+how often the careful bot clears it, over some hundred runs
+(rogue/clearrates.tsv).  A dungeon with courses has the stars of its easiest
+and of its hardest one.
+
+	★☆☆☆☆	about 80% of the runs, or more
+	★★☆☆☆	about 60%
+	★★★☆☆	about 45%
+	★★★★☆	about 25%
+	★★★★★	about 5%, or fewer
+
+½ is half a star: ★★★½☆ is about 35%.
+
+The bot is not a player: a dungeon may be easier or harder for you than its
+stars.  A user's dungeon has none.
 
 The built-in dungeons:
 

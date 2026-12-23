@@ -192,11 +192,17 @@ func (m *menu) dungeons() (MenuReply, error) {
 		}
 		list = append(list, menuDungeon{id, d, err})
 	}
-	var choices []string
+	// (With the stars of the difficulty, or of the easiest and the hardest
+	// of its courses.)
+	var labels, stars []string
 	for _, e := range list {
-		choices = append(choices, e.label())
+		span := ""
+		if e.d != nil {
+			span = starSpan(e.d.difficulties())
+		}
+		labels, stars = append(labels, e.label()), append(stars, span)
 	}
-	choices = append(choices, tr("問題を解く"))
+	choices := append(withStars(labels, stars), tr("問題を解く"))
 	return m.askFirst(fmt.Sprintf(tr("ダンジョン（goda-rogue %s）"), Version()), choices,
 		func(i int) (MenuReply, error) {
 			switch {
@@ -261,13 +267,16 @@ func (m *menu) dungeonMenu(e menuDungeon) MenuReply {
 // run of it, after the challenge asked if challenge (challenges).
 func (m *menu) courses(e menuDungeon, challenge bool) MenuReply {
 	cs := e.d.Courses
-	var choices []string
+	var labels, stars []string
 	for _, c := range cs {
-		label := fmt.Sprintf("%s（%s）", c.Name, c.Floors())
+		labels = append(labels, fmt.Sprintf("%s（%s）", c.Name, c.Floors()))
+		stars = append(stars, starText(difficulty(e.d.ID, c.ID)))
+	}
+	choices := withStars(labels, stars)
+	for i, c := range cs {
 		if c.Description != "" {
-			label += "：" + c.Description
+			choices[i] += "：" + c.Description
 		}
-		choices = append(choices, label)
 	}
 	choices = append(choices, tr("戻る"))
 	return m.ask(fmt.Sprintf(tr("%sのコース"), e.label()), choices, func(i int) (MenuReply, error) {
