@@ -80,6 +80,9 @@ type Game struct {
 	sights []sight
 	// kinds are the kinds of the bestiary prompt (showBestiary).
 	kinds []*MonsterDef
+	// slayer is the kind of the monster that ended the run (slain), nil
+	// for none.
+	slayer *MonsterDef
 	// ordered is the ally the prompt of orders is about.
 	ordered *Monster
 	// Dark says whether the floor is dark: the player sees only around.

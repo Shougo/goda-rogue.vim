@@ -291,6 +291,9 @@ func (g *Game) result(s *Screen, width int) {
 		trf("  シード    %s", g.Seed),
 		trf("  所持金    %dG", g.Gold),
 		"",
+	)
+	g.addPicture(s, len(s.Lines)-pictureHeight, width)
+	s.Lines = append(s.Lines,
 		trf("  持ち物 %d/%d", len(g.Inventory), g.Dungeon.Rules.Capacity),
 	)
 	items := g.revealed()

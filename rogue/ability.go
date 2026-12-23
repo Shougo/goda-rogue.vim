@@ -704,7 +704,7 @@ func (g *Game) playerHurt(n int, m *Monster) bool {
 	g.event("hurt %d %s", n, m.Def.ID)
 	if g.HP <= 0 {
 		g.HP = 0
-		g.end(false, "%sに倒された", m.Name)
+		g.slain(m)
 		// (Brought back by 復活の草, it did not.)
 		return g.Over != ""
 	}

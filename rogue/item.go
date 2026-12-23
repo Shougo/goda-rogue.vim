@@ -252,6 +252,9 @@ type Prompt struct {
 	// with, as on the map ("" for none; none at all for a prompt with no
 	// glyphs): the sights of look (Shougo 2026-12-06).
 	Groups []string `json:"groups,omitempty"`
+	// Picture is shown above the choices, if there is room: that of the
+	// monster they tell about.
+	Picture *Picture `json:"picture,omitempty"`
 	// back is the prompt "back" goes back to (Shougo 2026-12-06).
 	back *Prompt
 	// upgrade is how much a scroll of upgrade that asks gives the one

@@ -44,7 +44,7 @@ func (g *Game) lookUp(n int) {
 	m := g.deepen(newMonster(def))
 	// In a window as the list was (any answer closes it): not in the
 	// messages, as the list is not in the replay.
-	g.Prompt = &Prompt{Title: trf("この階に出るモンスター（%dF）", g.Depth), Choices: g.monsterLines(m), kind: promptInfo, unrecorded: true}
+	g.Prompt = &Prompt{Title: trf("この階に出るモンスター（%dF）", g.Depth), Choices: g.monsterLines(m), Picture: def.picture(), kind: promptInfo, unrecorded: true}
 }
 
 // FloorKinds are the kinds of monsters that appear on the floor f

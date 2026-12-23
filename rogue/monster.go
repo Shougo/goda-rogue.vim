@@ -819,7 +819,7 @@ func (g *Game) hitPlayer(m *Monster) {
 	g.event("hurt %d %s", n, m.Def.ID)
 	if g.HP <= 0 {
 		g.HP = 0
-		g.end(false, "%sに倒された", m.Name)
+		g.slain(m)
 		return
 	}
 	g.holdBy(m)
@@ -844,7 +844,7 @@ func (g *Game) drainPlayer(m *Monster, name string, n int) {
 	g.event("hurt %d %s", n, m.Def.ID)
 	if g.HP <= 0 {
 		g.HP = 0
-		g.end(false, "%sに倒された", m.Name)
+		g.slain(m)
 	}
 }
 

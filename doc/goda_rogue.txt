@@ -18,6 +18,7 @@ Screen			|goda-rogue-screen|
 Prompts			|goda-rogue-prompts|
 Dungeons		|goda-rogue-dungeons|
 Effects			|goda-rogue-effects|
+Pictures		|goda-rogue-pictures|
 Mini-map		|goda-rogue-mini-map|
 Item list		|goda-rogue-item-list|
 Replays			|goda-rogue-replays|
@@ -823,7 +824,8 @@ monsters                                                 *goda-rogue-monsters*
 		(monster_table.txt), as a guide would, with their ranks.
 		Choosing one tells about it in a window as |goda-rogue-look|
 		does, as it comes on this floor (HP, attack, defense, EXP,
-		abilities and the damage either way).  It costs no turn.
+		abilities and the damage either way), under its picture
+		(|goda-rogue-pictures|).  It costs no turn.
 
 map                                                           *goda-rogue-map*
 		Show or hide the mini-map (|goda-rogue-mini-map|).  It costs
@@ -896,7 +898,8 @@ braille
 		|v:false|: nothing is shown in braille characters, for a font
 		without them: the walls are "＃", the mini-map is of the
 		size "ascii" (|goda-rogue-mini-map|), and there are no
-		traces (|goda-rogue-effects|).  Default: |v:true|.
+		traces (|goda-rogue-effects|) and no pictures
+		(|goda-rogue-pictures|).  Default: |v:true|.
 
                                                    *goda-rogue-option-effects*
 effects
@@ -2176,6 +2179,17 @@ sees shows; nothing blind, and nothing of a monster unseen.  It takes about a
 tenth of a second; a key typed meanwhile skips it.  A replay, and a run played
 by a bot, show none.  The option "effects" turns them off
 (|goda-rogue-option-effects|).
+
+==============================================================================
+PICTURES                                                 *goda-rogue-pictures*
+
+A monster looked up (|goda-rogue-monsters|) is shown with its picture, in
+braille characters and in the color of its rank, above what is told of it; the
+result of a run a monster ended has its picture beside it.  All the ranks of a
+family (a glyph) have the same.  For now 鼠, 骸 and 竜 have one.  None is
+shown where there is no room for it (the result needs a window some 60 cells
+wide), nor without the option "braille" (|goda-rogue-option-braille|).  With
+the option "prompt_func", the plugin shows it in the middle of the map.
 
 ==============================================================================
 MINI-MAP                                                 *goda-rogue-mini-map*

@@ -939,6 +939,33 @@ function! s:broken() abort
   unlet g:goda_rogue#prompt_func
 endfunction
 
+" A monster looked up comes with its picture, in a window over the map: gone
+" with the next action, and none without the option braille.
+function! s:picture() abort
+  let g:goda_rogue#prompt_func = function('s:fake_prompt')
+  let Lines = {-> filter(s:floats(''), {_, f -> join(f.lines) =~# '[⠁-⣿]'})}
+  for [braille, shown] in [[v:true, 1], [v:false, 0]]
+    call goda_rogue#set_option('braille', braille)
+    let s:asked = {}
+    call goda_rogue#start(#{dungeon: 'cave', seed: 'e2e'})
+    if !empty(s:asked)
+      " (A run left behind: not resumed.)
+      call s:answer(2)
+    endif
+    call goda_rogue#do('monsters')
+    call s:check('no picture of the list', Lines(), [])
+    call s:answer(match(s:asked.choices, '^鼠') + 1)
+    call s:check('picture ' . braille, len(Lines()), shown)
+    if shown
+      call s:check('picture tiles', Lines()[0].tiles, 1)
+    endif
+    call s:answer(0)
+    call s:check('picture closed ' . braille, Lines(), [])
+  endfor
+  call goda_rogue#set_option('braille', v:true)
+  unlet g:goda_rogue#prompt_func
+endfunction
+
 " The status line {status} without its play time.
 function! s:timeless(status) abort
   return substitute(a:status, '時間 \S\+', '', '')
@@ -975,6 +1002,7 @@ try
   call s:replays()
   call s:debug()
   call s:broken()
+  call s:picture()
   call s:english()
 catch
   call add(s:errors, v:throwpoint . ': ' . v:exception)

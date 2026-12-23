@@ -976,7 +976,8 @@ func TestResultShowsMap(t *testing.T) {
 		}
 		wait(t, g, 1)
 	}
-	s := g.Render(Size{80, 40})
+	// (Too narrow for the picture beside the result: TestResultPicture.)
+	s := g.Render(Size{50, 40})
 	if !slices.Contains(s.Lines, "  冒険の結果") || !slices.Contains(s.Lines, "  結果      "+g.Over) {
 		t.Fatalf("no result: %q", s.Lines)
 	}

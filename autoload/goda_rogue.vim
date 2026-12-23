@@ -907,6 +907,7 @@ function! s:draw(screen) abort
   endif
 
   call s:draw_floats(a:screen)
+  call s:close_picture()
 
   if has_key(a:screen, 'log')
     call s:show_log(a:screen.log)
@@ -954,6 +955,9 @@ function! s:ask(prompt) abort
     call s:input_text(a:prompt, winid)
     return
   endif
+  if has_key(a:prompt, 'picture')
+    call s:show_picture(a:prompt.picture)
+  endif
   if get(a:prompt, 'multi', v:false)
     call s:select_many(a:prompt.title, a:prompt.choices,
           \ {idx -> goda_rogue#_answer(winid, idx)})
@@ -962,6 +966,89 @@ function! s:ask(prompt) abort
   call s:select(a:prompt.title, a:prompt.choices,
         \ {idx -> goda_rogue#_answer(winid, idx)}, get(a:prompt, 'cancel', ''),
         \ get(a:prompt, 'groups', []))
+endfunction
+
+" The window of the picture of the prompt shown (a popup in Vim, a floating
+" window in Neovim), -1 for none, and the size of its lines.
+let s:picture = #{win: -1, width: 0, height: 0}
+
+" Show {picture} ({lines, group}) of a prompt, over the map: in its middle
+" until the window of the menus places it above itself (s:over_map_place).
+function! s:show_picture(picture) abort
+  call s:close_picture()
+  " (It covers whole tiles of the map, as the windows of s:draw_float.)
+  let width = max(map(copy(a:picture.lines), 'strwidth(v:val)'))
+  let width += width % 2
+  let height = len(a:picture.lines)
+  if has('nvim')
+    let buf = nvim_create_buf(v:false, v:true)
+    call nvim_buf_set_lines(buf, 0, -1, v:true, a:picture.lines)
+    let win = nvim_open_win(buf, v:false, #{relative: 'editor',
+          \ row: 0, col: 0, width: width, height: height, style: 'minimal',
+          \ border: 'single', focusable: v:false, zindex: 60,
+          \ noautocmd: v:true})
+    call nvim_set_option_value('bufhidden', 'wipe', #{buf: buf})
+    call nvim_set_option_value('winblend', 0, #{win: win})
+    call nvim_set_option_value('winhighlight',
+          \ 'NormalFloat:' . a:picture.group, #{win: win})
+  else
+    let win = popup_create(a:picture.lines, #{border: [], zindex: 60,
+          \ highlight: a:picture.group, borderhighlight: ['Normal']})
+  endif
+  let s:picture = #{win: win, width: width, height: height}
+  let place = s:picture_place(0, 0)
+  if empty(place)
+    call s:close_picture()
+  else
+    call s:move_picture(place)
+  endif
+endfunction
+
+" The place of the picture with a window of the menus {h} lines and {w}
+" cells inside its border under it, over the map of the game, both in its
+" middle: {row, col, border, menu_row}, the screen rows and columns of
+" their top left corners (from 1).  The picture has no border where there
+" is no room for it; {} where there is none for the picture.
+function! s:picture_place(h, w) abort
+  let [first, rows, wincol, wincols] = s:map_area()
+  let menu = a:h > 0 ? a:h + 2 : 0
+  let spare = rows - s:picture.height - menu
+  let border = spare >= 2
+  if spare < 0 || max([s:picture.width + 2, a:w + 2]) > wincols
+    return {}
+  endif
+  let row = first + (spare - 2 * border) / 2
+  return #{row: row, border: border,
+        \ col: wincol + (wincols - s:picture.width - 2 * border) / 4 * 2,
+        \ menu_row: row + s:picture.height + 2 * border}
+endfunction
+
+function! s:move_picture(place) abort
+  let win = s:picture.win
+  if has('nvim')
+    call nvim_win_set_config(win, #{relative: 'editor',
+          \ row: a:place.row - 1, col: a:place.col - 1,
+          \ border: a:place.border ? 'single' : 'none'})
+  else
+    call popup_setoptions(win, #{border: a:place.border ? [] : [0, 0, 0, 0]})
+    call popup_move(win, #{line: a:place.row, col: a:place.col,
+          \ pos: 'topleft', minwidth: s:picture.width})
+  endif
+endfunction
+
+function! s:close_picture() abort
+  let win = s:picture.win
+  let s:picture.win = -1
+  if win < 0
+    return
+  endif
+  if has('nvim')
+    if nvim_win_is_valid(win)
+      call nvim_win_close(win, v:true)
+    endif
+  else
+    call popup_close(win)
+  endif
 endfunction
 
 " Ask for a text ({prompt}.input: a name), starting with {prompt}.default,
@@ -1141,20 +1228,34 @@ endfunction
 " status line under the map came up into it (Muse's play: the 13 items
 " over the turns, with the window 38 lines high or less).
 function! s:over_map_place(h, w) abort
+  let [first, rows, wincol, wincols] = s:map_area()
+  if s:picture.win >= 0
+    let place = s:picture_place(a:h, a:w)
+    if !empty(place)
+      call s:move_picture(place)
+      return [place.menu_row, wincol + (wincols - a:w - 2) / 2]
+    endif
+    " No room for both: the text goes first.
+    call s:close_picture()
+  endif
+  if a:h + 2 > rows || a:w + 2 > wincols
+    return [0, 0]
+  endif
+  return [first + (rows - a:h - 2) / 2, wincol + (wincols - a:w - 2) / 2]
+endfunction
+
+" Where the map of the game shown is on the screen: its first row (from
+" 1), how many rows, its first column and how many; no rows for no game.
+function! s:map_area() abort
   let winid = get(win_findbuf(bufnr('goda-rogue://game')), 0, -1)
   if winid < 0
-    return [0, 0]
+    return [0, 0, 0, 0]
   endif
   let info = getwininfo(winid)[0]
   " (The rows of the map, as s:draw_float.)
   let shown = min([info.height, line('$', winid)])
-  let first = info.winrow + s:over_map
-  let rows = shown - s:under_map - s:over_map
-  if a:h + 2 > rows || a:w + 2 > info.width
-    return [0, 0]
-  endif
-  return [first + (rows - a:h - 2) / 2,
-        \ info.wincol + (info.width - a:w - 2) / 2]
+  return [info.winrow + s:over_map, shown - s:under_map - s:over_map,
+        \ info.wincol, info.width]
 endfunction
 
 " Redraw, and empty the command line: a question answered stayed on it,
@@ -1471,6 +1572,7 @@ function! s:close_float(name) abort
 endfunction
 
 function! s:close_floats() abort
+  call s:close_picture()
   for name in keys(s:floats)
     call s:close_float(name)
   endfor
