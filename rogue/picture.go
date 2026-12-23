@@ -89,6 +89,7 @@ func (g *Game) addPicture(s *Screen, first, width int) {
 	if col+pictureWidth > width {
 		return
 	}
+	s.PictureEnd = first + len(p.Lines)
 	for i, l := range p.Lines {
 		text := beside[i] + strings.Repeat(" ", col-cells(beside[i]))
 		beside[i] = text + l

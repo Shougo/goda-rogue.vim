@@ -966,6 +966,40 @@ function! s:picture() abort
   unlet g:goda_rogue#prompt_func
 endfunction
 
+" What to do next, asked after a run a monster ended, is under the picture of
+" the monster, in a low window too (the popup of Vim).
+function! s:under_picture() abort
+  if has('nvim')
+    return
+  endif
+  let size = [&lines, &columns]
+  set lines=34 columns=100
+  let file = tempname()
+  call writefile(['ダンジョン	cave', '階	1', '主人公	3,2', 'HP	1/50',
+        \ '敵	4,2 nezumi4', '地形', '########', '#......#', '#......#',
+        \ '#......>', '########'], file)
+  call goda_rogue#load_state(file)
+  let end = 0
+  for _ in range(50)
+    call goda_rogue#do('wait')
+    let end = search('[⠁-⣿]', 'cnw') > 0 && search('冒険の結果', 'cnw') > 0
+    if end
+      break
+    endif
+  endfor
+  call s:check('picture of the result', end, 1)
+  call goda_rogue#do('wait')
+  let popups = popup_list()
+  call s:check('asked after the run', len(popups), 1)
+  " (The picture is 12 lines high at most, from the title on.)
+  let last = search('冒険の結果', 'cnw') + 10
+  call s:check('under the picture',
+        \ popup_getpos(popups[0]).line > screenpos(win_getid(), last, 1).row, 1)
+  call goda_rogue#do('redraw')
+  call popup_clear()
+  let [&lines, &columns] = size
+endfunction
+
 " The status line {status} without its play time.
 function! s:timeless(status) abort
   return substitute(a:status, '時間 \S\+', '', '')
@@ -1003,6 +1037,7 @@ try
   call s:debug()
   call s:broken()
   call s:picture()
+  call s:under_picture()
   call s:english()
 catch
   call add(s:errors, v:throwpoint . ': ' . v:exception)

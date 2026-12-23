@@ -889,6 +889,7 @@ function! s:draw(screen) abort
   call s:set_lines(a:screen.lines)
 
   let s:under_map = get(a:screen, 'under', 4)
+  let s:picture_end = get(a:screen, 'picture_end', 0)
   call s:highlight_buffer(bufnr('%'), a:screen.highlights)
   " The map fits in the window: no horizontal scroll for the cursor near
   " its edge (the user's 'sidescrolloff', which a :set also gives this
@@ -1241,7 +1242,13 @@ function! s:over_map_place(h, w) abort
   if a:h + 2 > rows || a:w + 2 > wincols
     return [0, 0]
   endif
-  return [first + (rows - a:h - 2) / 2, wincol + (wincols - a:w - 2) / 2]
+  let row = first + (rows - a:h - 2) / 2
+  " Under the picture beside the result of a run, if it fits there.
+  let under = first - s:over_map + s:picture_end
+  if s:picture_end > 0 && under + a:h + 2 <= first + rows
+    let row = max([row, under])
+  endif
+  return [row, wincol + (wincols - a:w - 2) / 2]
 endfunction
 
 " Where the map of the game shown is on the screen: its first row (from
@@ -1463,6 +1470,9 @@ endfunction
 " folded), which the windows beside the game leave uncovered.
 let s:over_map = 1
 let s:under_map = 4
+
+" The last line of the picture beside the result of a run, 0 for none.
+let s:picture_end = 0
 
 " Show the window {name} with {lines}, {title} and {highlights} in a corner
 " of the map in the current window.

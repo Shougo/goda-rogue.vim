@@ -106,6 +106,9 @@ type Screen struct {
 	Messages *ItemList `json:"messages,omitempty"`
 	// With what the player sees shown, Sights (sights.go).
 	Sights *ItemList `json:"sights,omitempty"`
+	// PictureEnd is the last line of the picture beside the result (0 for
+	// none): the window of a prompt goes under it, if there is room.
+	PictureEnd int `json:"picture_end,omitempty"`
 	// Log is all the messages, for the "log" action.
 	Log []string `json:"log,omitempty"`
 	// Serial numbers the screens of what is watched or driven (clock.go),

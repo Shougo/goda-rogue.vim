@@ -2185,7 +2185,8 @@ PICTURES                                                 *goda-rogue-pictures*
 
 A monster looked up (|goda-rogue-monsters|) is shown with its picture, in
 braille characters and in the color of its rank, above what is told of it; the
-result of a run a monster ended has its picture beside it.  The ranks 1 to 3 of
+result of a run a monster ended has its picture beside it, and what to do next
+is asked under it, if there is room.  The ranks 1 to 3 of
 a family (a glyph) have the same, told apart by the color; those of rank 4 wear
 a crown, or have one of their own (九尾, 玄武, 八咫烏, ...).  None is
 shown where there is no room for it (the result needs a window some 60 cells

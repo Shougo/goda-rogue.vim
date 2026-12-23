@@ -92,10 +92,13 @@ func TestResultPicture(t *testing.T) {
 		}
 		col = c
 	}
+	if wide.PictureEnd != at+len(art) {
+		t.Errorf("the picture ends at %d, not %d", wide.PictureEnd, at+len(art))
+	}
 	if hl := wide.Highlights[hlRank+"2"]; len(hl) < len(art) {
 		t.Errorf("highlights %+v", hl)
 	}
-	if drawn(g.Render(Size{Width: 50, Height: 40})) {
+	if s := g.Render(Size{Width: 50, Height: 40}); drawn(s) || s.PictureEnd != 0 {
 		t.Error("a picture in a window too narrow")
 	}
 	g, _ = roomGame(t, 6, 3)
