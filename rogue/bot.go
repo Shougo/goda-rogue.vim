@@ -346,6 +346,9 @@ type Bot struct {
 	// gaveUpOn: it does not trade for them again (trade).
 	gaveUp   map[*Item]bool
 	gaveUpOn *Level
+	// sold are what it sold on the floor soldOn (sellFor).
+	sold   []*Item
+	soldOn *Level
 	// awaited is where each enemy the bot waited for was then (await),
 	// on the floor awaitedOn.
 	awaited   map[*Monster]Point

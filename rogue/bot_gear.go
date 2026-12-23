@@ -324,21 +324,31 @@ const buyRoom = 2
 // picked up). Not in danger (dangerous), the shopkeepers angry, a
 // bracelet of 爆発 on (keepersNear), the mouth sealed (no paying), nothing
 // to be picked up on the floor (手ぶら: a bot stepped on and off the
-// goods 434 times, 2026-12-16), nor less than buyRoom places left.
+// goods 434 times, 2026-12-16). With less than buyRoom places left, only
+// what is worth the room (worthRoom) and more than the least it carries by
+// tradeMargin (as trade), which it sells first when the bag is full
+// (sellFor).
 // The gold has no other use to the bots (but to be stolen).
 func (b *Bot) buy(g *Game) (string, []string) {
-	if g.Shop == nil || !g.keepersCalm() || b.dangerous(g, b.threats(g)) || b.blasting(g) || g.Sealed || g.NoPickup ||
-		len(g.Inventory) >= g.Dungeon.Rules.Capacity-buyRoom {
+	if g.Shop == nil || !g.keepersCalm() || b.dangerous(g, b.threats(g)) || b.blasting(g) || g.Sealed || g.NoPickup {
 		return "", nil
 	}
 	left := g.Gold - g.debt()
+	var low *Item
+	least := 0.0
+	full := len(g.Inventory) >= g.Dungeon.Rules.Capacity
+	if len(g.Inventory) >= g.Dungeon.Rules.Capacity-buyRoom {
+		if low, least = b.leastToSell(g); low == nil {
+			return "", nil
+		}
+	}
 	var best *Item
 	bw := 0.0
 	for _, it := range g.Items {
-		if !it.ForSale || !g.IsSeen(it.Pos) || it.Pos == g.Player || keepersSpot(g, it.Pos) || price(it) > left || useless(g, it) {
+		if !it.ForSale || !g.IsSeen(it.Pos) || it.Pos == g.Player || keepersSpot(g, it.Pos) || price(it) > left || useless(g, it) || b.soldHere(g, it) {
 			continue
 		}
-		if w := b.worth(g, it, true); w > bw {
+		if w := b.worth(g, it, true); w > bw && (low == nil || w > least*tradeMargin && b.worthRoom(g, it)) {
 			best, bw = it, w
 		}
 	}
@@ -351,6 +361,9 @@ func (b *Bot) buy(g *Game) (string, []string) {
 		// to a shop across the floor and back to the stairs, till the
 		// wind.
 		return "", nil
+	}
+	if full {
+		return b.sellFor(g, low)
 	}
 	if p == best.Pos {
 		return "move", []string{directionName(p.Sub(g.Player))}
