@@ -1006,7 +1006,8 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 この階を自分でやりなおす	Play this floor again yourself
 やりなおしの階では交代できない。	No handing over on a floor played again.
 %dF をやりなおす（%dターン）。	Playing %dF again (turn %d).
-与えるダメージ %s（あと %d 発）  受けるダメージ（通常攻撃）%s（HP が尽きるまで %d 発）  命中 %d%% / %d%%	Dealt %s (%d more blows)  Taken by plain blows %s (%d blows to no HP)  Hit %d%% / %d%%
+与えるダメージ %s（あと %d 発）  命中 %d%%	Dealt %s (%d more blows)  Hit %d%%
+受けるダメージ（通常攻撃）%s（HP が尽きるまで %d 発）  命中 %d%%	Taken by plain blows %s (%d blows to no HP)  Hit %d%%
   ほかに %s（予測に含まない）	  also %s (not in the forecast)
 ＋特殊	+special
 Bot：%s	Bot: %s

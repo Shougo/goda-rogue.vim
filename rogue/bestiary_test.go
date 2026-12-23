@@ -41,7 +41,8 @@ func TestBestiary(t *testing.T) {
 		t.Fatalf("prompt %+v, turn %d, log %q", g.Prompt, g.Turn, g.Log[log:])
 	}
 	first := fmt.Sprintf("鼠：ランク1  通常  HP %d/%d  攻撃 %d  防御 %d  経験値 %d", def.HP, def.HP, def.Attack, def.Defense, def.EXP)
-	if !strings.HasPrefix(g.Prompt.Choices[0], first) || !strings.HasPrefix(g.Prompt.Choices[1], "与えるダメージ") {
+	if !strings.HasPrefix(g.Prompt.Choices[0], first) || len(g.Prompt.Choices) < 3 ||
+		!strings.HasPrefix(g.Prompt.Choices[1], "与えるダメージ") || !strings.HasPrefix(g.Prompt.Choices[2], "受けるダメージ") {
 		t.Errorf("told %q, want %q first", g.Prompt.Choices, first)
 	}
 	if err := g.Do("choose", []string{"0"}); err != nil || g.Prompt != nil {

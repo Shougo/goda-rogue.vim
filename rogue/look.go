@@ -453,18 +453,27 @@ func (g *Game) abilityText(a Ability) string {
 // damageText tells the damage of a blow of the player at m and of one of
 // m at the player, when they hit, and how many blows bring the HP to 0 so
 // (Shougo 2026-12-07: a roguelike's players reckon it with tools of
-// their own; better told here). Not the chances: 会心, its abilities.
+// their own; better told here), with the chance to hit of each. Not the
+// other chances: 会心, its abilities.
 func (g *Game) damageText(m *Monster) string {
+	dealt, taken := g.damageTexts(m)
+	return dealt + "  " + taken
+}
+
+// damageTexts are the two halves of damageText: the damage dealt, and the
+// damage taken.
+func (g *Game) damageTexts(m *Monster) (dealt, taken string) {
 	lo, hi := g.blowRange(m)
 	tlo, thi := g.hitRange(m)
 	blows := func(hp, lo, hi int) int { return max(int(math.Ceil(float64(hp)/(float64(lo+hi)/2))), 1) }
-	s := trf("与えるダメージ %s（あと %d 発）  受けるダメージ（通常攻撃）%s（HP が尽きるまで %d 発）  命中 %d%% / %d%%",
-		span(lo, hi), blows(m.HP, lo, hi), span(tlo, thi), blows(g.HP, tlo, thi),
-		evaded(g.Dungeon.Rules.PlayerHitRate, m, false), g.Dungeon.Rules.monsterHitRate(m))
+	dealt = trf("与えるダメージ %s（あと %d 発）  命中 %d%%",
+		span(lo, hi), blows(m.HP, lo, hi), evaded(g.Dungeon.Rules.PlayerHitRate, m, false))
+	taken = trf("受けるダメージ（通常攻撃）%s（HP が尽きるまで %d 発）  命中 %d%%",
+		span(tlo, thi), blows(g.HP, tlo, thi), g.Dungeon.Rules.monsterHitRate(m))
 	if names := specialHarms(m); len(names) > 0 {
-		s += trf("  ほかに %s（予測に含まない）", strings.Join(names, "・"))
+		taken += trf("  ほかに %s（予測に含まない）", strings.Join(names, "・"))
 	}
-	return s
+	return dealt, taken
 }
 
 // harmAbilities are the abilities that hurt the player otherwise than by

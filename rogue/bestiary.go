@@ -51,6 +51,9 @@ func (g *Game) lookUp(n int) {
 	// In a window as the list was (any answer closes it): not in the
 	// messages, as the list is not in the replay.
 	lines := g.monsterLines(m)
+	// (The damage in two lines: in one, the end was cut.)
+	dealt, taken := g.damageTexts(m)
+	lines = slices.Replace(lines, 1, 2, dealt, taken)
 	if t := g.correctionText(m); t != "" {
 		lines = slices.Insert(lines, 1, t)
 	}
