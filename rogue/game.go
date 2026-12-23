@@ -530,7 +530,7 @@ func (g *Game) populate(rng *rand.Rand, rooms []int, start int) {
 
 // bringAllies puts the allies that came along (and the first one, on
 // the first floor, or those of the course, as the run starts) next to the
-// player.
+// player, or near it where the tiles next to it are taken.
 func (g *Game) bringAllies(along []*Monster) {
 	d := g.Dungeon
 	switch c := d.course; {
@@ -543,13 +543,9 @@ func (g *Game) bringAllies(along []*Monster) {
 		ally.Ally = true
 		along = append(along, ally)
 	}
-	place := func() (Point, bool) { return g.freeNeighbor(g.Player) }
-	if g.starting {
-		place = g.freeNear
-	}
 	g.starting = false
 	for _, ally := range along {
-		if p, ok := place(); ok {
+		if p, ok := g.freeNear(); ok {
 			ally.Pos = p
 			// One that waited came along: it follows again.
 			if ally.Order == OrderWait {
@@ -569,6 +565,26 @@ func (g *Game) randomTile(rng *rand.Rand, i int) Point {
 		return p
 	}
 	return Point{r.X, r.Y}
+}
+
+// freeNear returns a free walkable tile next to the player, or where all
+// are taken (by a wall, in a maze, among monsters and items), the nearest
+// by the way there: an ally never vanishes for want of one.
+func (g *Game) freeNear() (Point, bool) {
+	if p, ok := g.freeNeighbor(g.Player); ok {
+		return p, true
+	}
+	var at Point
+	best := -1
+	for i, steps := range g.distances(g.Player, false) {
+		if steps < 0 || best >= 0 && steps >= best {
+			continue
+		}
+		if p := (Point{i % g.Level.W, i / g.Level.W}); g.Level.At(p).Walkable() && g.free(p) {
+			at, best = p, steps
+		}
+	}
+	return at, best >= 0
 }
 
 // freeNeighbor returns a free walkable tile next to p.

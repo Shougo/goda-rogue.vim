@@ -332,7 +332,7 @@ func (g *Game) takeChallenge(c *Challenge) error {
 	}
 	m := newMonster(g.Dungeon.Monster(r.Monster))
 	m.Ally, m.Order = true, OrderFollow
-	if p, ok := g.freeNeighbor(g.Player); ok {
+	if p, ok := g.freeNear(); ok {
 		m.Pos = p
 		g.Monsters = append(g.Monsters, m)
 		g.sayf("%sが仲間になった。", m.Name)

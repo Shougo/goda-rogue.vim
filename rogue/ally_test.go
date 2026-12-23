@@ -375,3 +375,60 @@ func TestAllyDodgesLines(t *testing.T) {
 		t.Errorf("the ally went to %v", a.Pos)
 	}
 }
+
+// TestAlliesAllArrive: every ally that comes along is on the next floor,
+// by the player, also where all the tiles next to it are taken (a corner,
+// a maze, among monsters and items: they vanished without a word).
+func TestAlliesAllArrive(t *testing.T) {
+	d, err := LoadBuiltin("nakama")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lost, floors, crowded := 0, 0, 0
+	for i := range 10 {
+		g := NewGame(d, fmt.Sprint("arrive", i))
+		for g.Depth < d.Floors {
+			g.Monsters = nil
+			var along []*Monster
+			for range 3 {
+				p, ok := g.freeNear()
+				if !ok {
+					t.Fatalf("seed %d, %dF: no free tile", i, g.Depth)
+				}
+				a := place(g, kind("nezumi1"), p)
+				a.Ally = true
+				along = append(along, a)
+			}
+			g.Shop = nil
+			for _, a := range along {
+				// (Whatever the way down: they are taken along.)
+				a.Pos = g.Player.Add(Point{1, 0})
+			}
+			g.descend()
+			floors++
+			for _, a := range along {
+				steps := -1
+				if slices.Contains(g.Monsters, a) {
+					j, _ := g.index(a.Pos)
+					steps = g.distances(g.Player, false)[j]
+				}
+				switch {
+				case steps < 0:
+					lost++
+				case chebyshev(a.Pos, g.Player) > 1:
+					crowded++
+					if steps > 6 {
+						t.Errorf("seed %d, %dF: an ally %d steps away", i, g.Depth, steps)
+					}
+				}
+			}
+		}
+	}
+	if lost > 0 {
+		t.Errorf("%d allies lost over %d floors", lost, floors)
+	}
+	if crowded == 0 {
+		t.Error("never a crowded arrival")
+	}
+	t.Logf("%d floors, %d allies not next to the player", floors, crowded)
+}

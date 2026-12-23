@@ -92,27 +92,3 @@ func (g *Game) courseAlly(a CourseAlly) *Monster {
 	}
 	return m
 }
-
-// freeNear returns a free walkable tile next to the player, or where all
-// are taken (a start by a wall, among monsters), the nearest in its room.
-func (g *Game) freeNear() (Point, bool) {
-	if p, ok := g.freeNeighbor(g.Player); ok {
-		return p, true
-	}
-	i := g.Level.RoomAt(g.Player)
-	if i < 0 {
-		return Point{}, false
-	}
-	r := g.Level.Rooms[i]
-	var at Point
-	best := -1
-	for y := r.Y; y < r.Y+r.H; y++ {
-		for x := r.X; x < r.X+r.W; x++ {
-			p := Point{x, y}
-			if d := chebyshev(p, g.Player); (best < 0 || d < best) && g.Level.At(p).Walkable() && g.free(p) {
-				at, best = p, d
-			}
-		}
-	}
-	return at, best >= 0
-}
