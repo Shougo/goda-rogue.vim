@@ -19,12 +19,12 @@ their rank is their color.
 ＃＃＃＃＃＃＃＃＃＃＃＃＃
 ```
 
-> Status: version 0.3.0. はじまりの洞窟 (30 floors) is balanced and can be
-> played from start to end; 果ての洞窟 (50 or 99 floors) and 物忘れの迷宮
-> are not balanced yet (調整中 in the menu). The messages are in Japanese, or
-> in English (`call goda_rogue#set_option('language', 'en')`); the names of
-> items and monsters stay Japanese. The walls, the mini-map and the traces of
-> arrows and fire are in braille characters; with a font without them,
+> Status: version 0.3.0. The dungeons are balanced, from はじまりの洞窟 (30
+> floors), to begin with, to 修羅の洞窟 (99 floors), the hardest: the stars in
+> the menu tell how hard each is. The messages are in Japanese, or in English
+> (`call goda_rogue#set_option('language', 'en')`); the names of items and
+> monsters stay Japanese. The walls, the mini-map and the traces of arrows and
+> fire are in braille characters; with a font without them,
 > `call goda_rogue#set_option('braille', v:false)`.
 
 What there is: floors made from a seed (big rooms, mazes, monster houses,
@@ -125,9 +125,9 @@ Dungeons are data: tab-separated text files in `rogue/dungeons/{id}/`
 (monsters, which floors they appear on, items, rules, growth tables).
 Among them: `cave` (はじまりの洞窟, 30 floors), `far` (果ての洞窟, a course
 of 50 floors and one of 99) and `forget` (物忘れの迷宮, 30 floors, where
-what is identified is forgotten); `far` and `forget` are not balanced yet. A dungeon can be based on
-another and have only the files that differ. Your own dungeons go in the
-data directory, as `user/{name}`, and are in the menu with the others.
+what is identified is forgotten). A dungeon can be based on another and have
+only the files that differ. Your own dungeons go in the data directory, as
+`user/{name}`, and are in the menu with the others.
 See `:help goda-rogue-dungeons` and `:help goda-rogue-user-dungeons`.
 
 To see how a dungeon plays, let bots play it many times:

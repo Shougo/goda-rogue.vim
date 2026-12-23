@@ -15,5 +15,3 @@
 元	far
 縮尺	2
 敵の先行	6
-# Not balanced yet: shown in the menu and the description.
-調整中	バランスはまだ合わせていない。

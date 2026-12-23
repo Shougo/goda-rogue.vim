@@ -12,5 +12,3 @@
 説明	腕輪がたくさん出て、すぐに傷む50階の迷宮。拾った腕輪を着け替えながら進む。
 階数	50
 元	far
-# Not balanced yet: shown in the menu and the description.
-調整中	バランスはまだ合わせていない。

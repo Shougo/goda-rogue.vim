@@ -92,6 +92,9 @@ func difficulty(id, course string) int {
 // does not measure it here).
 const difficultyKey = "難しさ"
 
+// tuningKey is the line of what is left to tune (Dungeon.Tuning).
+const tuningKey = "調整中"
+
 // parseStars reads the stars an author gives, 1 to maxStars by halves
 // ("3.5"), as half stars.
 func parseStars(s string) (int, error) {
@@ -102,17 +105,18 @@ func parseStars(s string) (int, error) {
 	return int(f * 2), nil
 }
 
-// withoutDifficulty is the text of a header.txt or of a course without its
-// lines 難しさ, for the hashes: its author may give a dungeon its stars
-// once it is played, with the same floors and the replays as good.
-func withoutDifficulty(text string) string {
-	if !strings.Contains(text, difficultyKey) {
+// withoutNotes is the text of a header.txt or of a course without its lines
+// 難しさ and 調整中, for the hashes: its author may give a dungeon its stars
+// once it is played, or call it balanced, with the same floors and the
+// replays as good.
+func withoutNotes(text string) string {
+	if !strings.Contains(text, difficultyKey) && !strings.Contains(text, tuningKey) {
 		return text
 	}
 	var b strings.Builder
 	for line := range strings.Lines(text) {
 		key, _, _ := strings.Cut(line, "\t")
-		if strings.TrimSpace(key) != difficultyKey {
+		if k := strings.TrimSpace(key); k != difficultyKey && k != tuningKey {
 			b.WriteString(line)
 		}
 	}

@@ -11,5 +11,3 @@
 説明	識別したことを忘れていく30階の迷宮。識別し直すか、知らないまま戦うか。
 階数	30
 元	far
-# Not balanced yet: shown in the menu and the description.
-調整中	バランスはまだ合わせていない。

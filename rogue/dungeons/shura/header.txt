@@ -3,9 +3,8 @@
 # earlier (monster_table.txt), and one strong kind is among those of the
 # first floors. A dungeon and not a course of 果て: a file more there
 # would change every floor of its courses (Dungeon.Hash). The files not
-# here are 果て's (元), and through it the cave's. The name is a draft.
+# here are 果て's (元), and through it the cave's.
 名前	修羅の洞窟
 説明	99階を目指す、果ての洞窟より難しいダンジョン。強い魔物が早くから出て、序盤にも手ごわい熊がまぎれている。
 階数	99
 元	far
-調整中	テスト中の版。名前もバランスもまだ決まっていない。

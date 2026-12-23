@@ -445,7 +445,7 @@ func (d *Dungeon) WithCourse(c *Course) *Dungeon {
 	}
 	dc.Name = d.Name + "・" + c.Name
 	dc.Floors = c.End
-	sum := sha256.Sum256([]byte(hash + "\x00" + withoutDifficulty(c.Text)))
+	sum := sha256.Sum256([]byte(hash + "\x00" + withoutNotes(c.Text)))
 	dc.Hash = fmt.Sprintf("%x", sum[:4])
 	dc.course = c
 	return &dc

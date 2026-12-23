@@ -28,7 +28,7 @@ func TestMenuDungeons(t *testing.T) {
 		t.Fatalf("dungeons %+v", r)
 	}
 	if c := r.Prompt.Choices; !strings.HasPrefix(c[0], "はじまりの洞窟（30F） ") || !strings.HasSuffix(c[0], "  "+starText(difficulty("cave", ""))) ||
-		!strings.HasPrefix(c[1], "果ての洞窟（99F・調整中） ") || !strings.Contains(c[1], "〜★") || c[len(c)-1] != "問題を解く" {
+		!strings.HasPrefix(c[1], "果ての洞窟（99F） ") || !strings.Contains(c[1], "〜★") || c[len(c)-1] != "問題を解く" {
 		t.Errorf("choices %q", c)
 	}
 	r = menuStep(t, m, 1)
@@ -99,7 +99,7 @@ func TestMenuCourseStars(t *testing.T) {
 	}
 	menuStep(t, m, 2)
 	r := menuStep(t, m, 1)
-	if r.Prompt.Title != "果ての洞窟（99F・調整中）のコース" {
+	if r.Prompt.Title != "果ての洞窟（99F）のコース" {
 		t.Fatalf("courses %+v", r.Prompt)
 	}
 	i := slices.IndexFunc(r.Prompt.Choices, func(c string) bool { return strings.HasPrefix(c, "99F（99F） ") })

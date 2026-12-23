@@ -111,7 +111,7 @@ func TestAuthorStars(t *testing.T) {
 	if least, most := plain.difficulties(); least != 0 || most != 0 {
 		t.Errorf("no stars given: %d to %d", least, most)
 	}
-	d, err := load("名前\t洞窟\n難しさ\t4\n階数\t30\n元\tcave\n", course+"難しさ\t1.5\n")
+	d, err := load("名前\t洞窟\n難しさ\t4\n階数\t30\n調整中\tまだ\n元\tcave\n", course+"難しさ\t1.5\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,10 @@ func TestAuthorStars(t *testing.T) {
 		t.Errorf("stars %q", s)
 	}
 	if d.Hash != plain.Hash {
-		t.Error("the stars of the dungeon change its hash")
+		t.Error("the stars of the dungeon or 調整中 change its hash")
+	}
+	if l := (menuDungeon{id: "user/mine", d: d}).label(); l != "洞窟（30F・調整中・ユーザー）" {
+		t.Errorf("label %q", l)
 	}
 	a, b := d.WithCourse(d.Course("a")), plain.WithCourse(plain.Course("a"))
 	if a.Hash != b.Hash {

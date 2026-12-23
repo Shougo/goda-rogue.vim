@@ -66,11 +66,10 @@ like rogue: the map is drawn with full-width characters, enemies are kanji,
 and their rank is their color.  The game is Go, in a binary built from this
 plugin, and Vim talks to it through goda.vim.
 
-This is version 0.3.0 (|goda_rogue#version()|): はじまりの洞窟 (30 floors),
-ゴーゴー洞窟 (10 floors) and ゴーゴー果て (20 floors) are balanced,
-果ての洞窟 (its courses of 50 and 99 floors), 物忘れの迷宮, ゴーゴー
-果て・極, 腕輪の迷宮, 仲間の洞窟, 暗闇の回廊 and 修羅の洞窟 are not yet
-(調整中 in the menu).
+This is version 0.3.0 (|goda_rogue#version()|).  Its dungeons go from
+はじまりの洞窟 (30 floors), to begin with, to 修羅の洞窟 (99 floors), the
+hardest: the stars in the menu tell how hard each is
+(|goda-rogue-difficulty|).
 The player moves around and attacks, and the enemies wander, chase and
 attack the player.  An enemy that loses sight of the player follows its
 footprints, the last 14 tiles it stepped on: 15 tiles away from where it
@@ -1356,7 +1355,7 @@ The built-in dungeons:
 		gentler than the cave's.  Its course 50F has tables of its
 		own (courses/50f, once the dungeon 奈落の洞窟): the deep
 		floors are made of rank 3, rank 4 only the weak families
-		on the last floors.  Not balanced yet (no bot clears it).
+		on the last floors.
 	forget	物忘れの迷宮: 30 floors, based on "far", with the tables
 		of its course 50F to 30F (ranks 1 and 2).
 		On each new floor, the player forgets a kind of item
@@ -1364,7 +1363,7 @@ The built-in dungeons:
 		the trap and the monsters of 物忘れ come more often.  So do
 		the means to identify again, and 未知の腕輪, which is
 		stronger with more kinds not identified: either way should
-		do.  Not balanced yet.
+		do.
 	gogo	ゴーゴー洞窟: 10 floors, based on the cave: its 30 floors
 		in 10 (its items and traps of the floors 3n-2 to 3n on the
 		nth, its monsters about 6 floors ahead: of the floors 3n+4
@@ -1404,7 +1403,6 @@ The built-in dungeons:
 		twice the EXP a level, the allies grow by the table
 		仲間 (half of 普通's EXP, and more a level: 仲間の成長 of
 		rules.txt).  A staff of its own: 復活 (extra_items.txt).
-		Not balanced yet.
 	udewa	腕輪の迷宮: 50 floors, based on "far", with the tables
 		of its course 50F, where bracelets are many and wear
 		out fast: three times as many on the floors and in the
@@ -1413,7 +1411,7 @@ The built-in dungeons:
 		(腕輪の傷みやすさ 200), and 砕 and the trap of ひび
 		come more often and earlier.  The scroll and the pot
 		of identification come twice as often.  Its courses
-		are 30F and 50F.  Not balanced yet.
+		are 30F and 50F.
 	kurayami 暗闇の回廊: 25 floors, based on "far": its first 50
 		floors in 25 (縮尺 2), where no one sees farther than
 		next to it, the player, its allies and the monsters
@@ -1426,8 +1424,8 @@ The built-in dungeons:
 		fight (転移草, 眠りの巻物, 吹き飛ばしの杖, 煙の壺 and
 		more), あかり, 千里眼, 導きの杖 and food twice as
 		likely; no bracelets of 気配察知 nor incense of 視界
-		不良 (weights.txt).  Not balanced yet.
-	shura	修羅の洞窟 (the name a draft): 99 floors, harder than
+		不良 (weights.txt).
+	shura	修羅の洞窟: 99 floors, harder than
 		those of 果て, on which it is based.  The monsters are
 		as strong, but come earlier (monster_table.txt): past
 		20F as if the floors were 0.7 as many, those of rank 4
@@ -1438,7 +1436,6 @@ The built-in dungeons:
 		Two families of its own (extra_monsters.txt): 召 warps
 		those awake on the floor to the player, 写 has the
 		player's attack and defense.
-		Not balanced yet.
 
 	header.txt		The name (名前), the description (説明) and
 				the number of floors (階数): key<TAB>value.

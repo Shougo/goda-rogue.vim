@@ -6,5 +6,3 @@
 説明	50階か99階を目指す、持ち込みなしの素潜りダンジョン。深い階ほど強い魔物が出る。
 階数	99
 元	cave
-# Not balanced yet: shown in the menu and the description.
-調整中	バランスはまだ合わせていない（Bot はクリアできない）。

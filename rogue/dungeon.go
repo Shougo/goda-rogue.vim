@@ -915,8 +915,8 @@ func (l *loader) read(file string) []line {
 	l.h = append(l.h, file...)
 	l.h = append(l.h, 0)
 	if file == "header.txt" {
-		// (Its stars change no floor.)
-		l.h = append(l.h, withoutDifficulty(string(b))...)
+		// (Its stars and 調整中 change no floor.)
+		l.h = append(l.h, withoutNotes(string(b))...)
 	} else {
 		l.h = append(l.h, b...)
 	}
@@ -1074,7 +1074,7 @@ func (l *loader) load() {
 // loadHeader reads the header: the name, the description and the floors.
 func (l *loader) loadHeader() {
 	d := l.d
-	h := l.keys("header.txt", []string{"名前", "説明", "階数", headerBase, "調整中", difficultyKey, "縮尺", "敵の先行"})
+	h := l.keys("header.txt", []string{"名前", "説明", "階数", headerBase, tuningKey, difficultyKey, "縮尺", "敵の先行"})
 	if ln, ok := h["名前"]; ok {
 		d.Name = ln.fields[1]
 	} else {
@@ -1087,7 +1087,7 @@ func (l *loader) loadHeader() {
 	if l.floorsOver > 0 {
 		d.Floors = l.floorsOver
 	}
-	if ln, ok := h["調整中"]; ok {
+	if ln, ok := h[tuningKey]; ok {
 		d.Tuning = ln.fields[1]
 	}
 	if ln, ok := h[difficultyKey]; ok {

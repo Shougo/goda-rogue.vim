@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"fmt"
 	"math/rand/v2"
 	"strings"
 	"testing"
@@ -148,15 +149,16 @@ func TestTracesOfActions(t *testing.T) {
 	}
 }
 
-// TestTracesChangeNothing: a run with the traces made is the same run.
+// TestTracesChangeNothing: a run with the traces made is the same run. (By
+// the floors, a run may have none: the next seed then.)
 func TestTracesChangeNothing(t *testing.T) {
 	made := 0
-	play := func(st *stage) string {
+	play := func(seed string, st *stage) string {
 		d, err := LoadBuiltin("far")
 		if err != nil {
 			t.Fatal(err)
 		}
-		g := NewGame(d, "traces")
+		g := NewGame(d, seed)
 		g.DebugMode, g.Invincible = true, true
 		if err := g.Do("debug", []string{debugFloor, "20"}); err != nil {
 			t.Fatal(err)
@@ -176,8 +178,11 @@ func TestTracesChangeNothing(t *testing.T) {
 		g.stage = nil
 		return strings.Join(g.Log, "\n") + screenText(g.Render(Size{80, 24}))
 	}
-	if play(nil) != play(&stage{size: Size{80, 24}}) {
-		t.Error("the runs differ")
+	for i := 0; i < 20 && made == 0; i++ {
+		seed := fmt.Sprintf("traces%d", i)
+		if play(seed, nil) != play(seed, &stage{size: Size{80, 24}}) {
+			t.Errorf("%s: the runs differ", seed)
+		}
 	}
 	if made == 0 {
 		t.Error("no traces were made")
