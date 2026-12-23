@@ -73,7 +73,8 @@ func (r clearRate) stars() int {
 }
 
 // difficulty is the half stars of the course of the dungeon id ("" without
-// courses), from 2 to 2*maxStars; 0 when not known (a user's dungeon).
+// courses) by the bot's clears, from 2 to 2*maxStars; 0 when not known (a
+// user's dungeon).
 func difficulty(id, course string) int {
 	rates, err := clearRates()
 	if err != nil {
@@ -86,15 +87,64 @@ func difficulty(id, course string) int {
 	return r.stars()
 }
 
+// difficultyKey is the line of a header.txt or of a course by which the
+// author of a user's dungeon gives it its stars (Shougo 2026-12-23: the bot
+// does not measure it here).
+const difficultyKey = "難しさ"
+
+// parseStars reads the stars an author gives, 1 to maxStars by halves
+// ("3.5"), as half stars.
+func parseStars(s string) (int, error) {
+	f, err := strconv.ParseFloat(s, 64)
+	if err != nil || !(f >= 1 && f <= maxStars) || f*2 != math.Trunc(f*2) {
+		return 0, fmt.Errorf("want stars from 1 to %d, a half at most (3.5), not %q", maxStars, s)
+	}
+	return int(f * 2), nil
+}
+
+// withoutDifficulty is the text of a header.txt or of a course without its
+// lines 難しさ, for the hashes: its author may give a dungeon its stars
+// once it is played, with the same floors and the replays as good.
+func withoutDifficulty(text string) string {
+	if !strings.Contains(text, difficultyKey) {
+		return text
+	}
+	var b strings.Builder
+	for line := range strings.Lines(text) {
+		key, _, _ := strings.Cut(line, "\t")
+		if strings.TrimSpace(key) != difficultyKey {
+			b.WriteString(line)
+		}
+	}
+	return b.String()
+}
+
+// courseStars is the half stars of the course c of d (nil for d without
+// courses): by the bot's clears, else as its author says, of the course or
+// of the whole dungeon; 0 when not known.
+func (d *Dungeon) courseStars(c *Course) int {
+	id, own := "", 0
+	if c != nil {
+		id, own = c.ID, c.Stars
+	}
+	if n := difficulty(d.ID, id); n > 0 {
+		return n
+	}
+	if own > 0 {
+		return own
+	}
+	return d.Stars
+}
+
 // difficulties are the least and the most half stars of d, of its courses if it
 // has any; 0 when not known.
 func (d *Dungeon) difficulties() (least, most int) {
 	if len(d.Courses) == 0 {
-		n := difficulty(d.ID, "")
+		n := d.courseStars(nil)
 		return n, n
 	}
 	for _, c := range d.Courses {
-		n := difficulty(d.ID, c.ID)
+		n := d.courseStars(c)
 		if n == 0 {
 			continue
 		}

@@ -248,7 +248,7 @@ func courseList(d *Dungeon) []map[string]any {
 	for _, c := range d.Courses {
 		list = append(list, map[string]any{
 			"id": c.ID, "name": c.Name, "description": c.Description, "start": c.Start, "end": c.End,
-			"difficulty": float64(difficulty(d.ID, c.ID)) / 2,
+			"difficulty": float64(d.courseStars(c)) / 2,
 		})
 	}
 	return list

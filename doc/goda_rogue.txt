@@ -1207,7 +1207,8 @@ which, if it has more than one, and a challenge is asked on it.
 
 A course is a file of the directory "courses" of its dungeon (its name the
 ID of the course, without ".txt"; not those of the dungeon it is based on):
-its name (コース), its description (説明, optional), its first floor (階, 1
+its name (コース), its description (説明, optional), its stars (難しさ,
+optional, |goda-rogue-difficulty|), its first floor (階, 1
 by default), its last one (突破, the last of the dungeon by default), and the
 lines of the player of a state file (|goda_rogue#dump_state()|): レベル,
 経験値, HP, ちから, 満腹度, お金, 識別, 持ち物 and 状態: >
@@ -1321,7 +1322,15 @@ and of its hardest one.
 ½ is half a star: ★★★½☆ is about 35%.
 
 The bot is not a player: a dungeon may be easier or harder for you than its
-stars.  A user's dungeon has none.
+stars.
+
+The author of a user's dungeon gives it its stars, 1 to 5 by halves, by a
+line of its header.txt, and of a course of its own; a course without one has
+those of its dungeon, and without any, none are shown.  They change neither
+the floors nor the replays: they can be given once the dungeon is played. >
+	難しさ	3.5
+<
+A dungeon with this line cannot be read by goda-rogue.vim 0.3.0 or before.
 
 The built-in dungeons:
 
@@ -1415,7 +1424,9 @@ The built-in dungeons:
 				replaces the base's whole file.  Optional:
 				調整中, what is left to tune of a dungeon not
 				balanced yet: the menu shows 調整中 by its
-				name.  Optional with a base: 縮尺 N, its
+				name.  Optional for a user's dungeon: 難しさ,
+				its stars (|goda-rogue-difficulty|).
+				Optional with a base: 縮尺 N, its
 				floors as N of the base's each: the tables
 				of the base (開始, 終了) are read so, its nth
 				floor of the base's N(n-1)+1 to Nn (their

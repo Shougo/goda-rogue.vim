@@ -270,7 +270,7 @@ func (m *menu) courses(e menuDungeon, challenge bool) MenuReply {
 	var labels, stars []string
 	for _, c := range cs {
 		labels = append(labels, fmt.Sprintf("%s（%s）", c.Name, c.Floors()))
-		stars = append(stars, starText(difficulty(e.d.ID, c.ID)))
+		stars = append(stars, starText(e.d.courseStars(c)))
 	}
 	choices := withStars(labels, stars)
 	for i, c := range cs {

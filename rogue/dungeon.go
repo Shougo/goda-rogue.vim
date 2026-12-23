@@ -91,6 +91,10 @@ type Dungeon struct {
 	// Tuning says what is left to tune of a dungeon not balanced yet
 	// (header.txt 調整中; "" for a balanced one).
 	Tuning string
+	// Stars is the difficulty its author gives it, in half stars (header.txt
+	// 難しさ; 0 for none): a built-in one has its stars by the bot's
+	// clears (difficulty.go).
+	Stars int
 	// Base is the dungeon it is based on (header.txt 元; "" for none):
 	// the files it does not have are the base's.
 	Base string
@@ -869,7 +873,12 @@ func (l *loader) read(file string) []line {
 	}
 	l.h = append(l.h, file...)
 	l.h = append(l.h, 0)
-	l.h = append(l.h, b...)
+	if file == "header.txt" {
+		// (Its stars change no floor.)
+		l.h = append(l.h, withoutDifficulty(string(b))...)
+	} else {
+		l.h = append(l.h, b...)
+	}
 	var lines []line
 	for i, s := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
 		if strings.TrimSpace(s) == "" || strings.HasPrefix(s, "#") {
@@ -1024,7 +1033,7 @@ func (l *loader) load() {
 // loadHeader reads the header: the name, the description and the floors.
 func (l *loader) loadHeader() {
 	d := l.d
-	h := l.keys("header.txt", []string{"名前", "説明", "階数", headerBase, "調整中", "縮尺", "敵の先行"})
+	h := l.keys("header.txt", []string{"名前", "説明", "階数", headerBase, "調整中", difficultyKey, "縮尺", "敵の先行"})
 	if ln, ok := h["名前"]; ok {
 		d.Name = ln.fields[1]
 	} else {
@@ -1039,6 +1048,13 @@ func (l *loader) loadHeader() {
 	}
 	if ln, ok := h["調整中"]; ok {
 		d.Tuning = ln.fields[1]
+	}
+	if ln, ok := h[difficultyKey]; ok {
+		n, err := parseStars(ln.fields[1])
+		if err != nil {
+			l.errorf("header.txt", ln.n, "%s: %v", difficultyKey, err)
+		}
+		d.Stars = n
 	}
 	if ln, ok := h[headerBase]; ok {
 		d.Base = ln.fields[1]

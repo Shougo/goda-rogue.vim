@@ -1,6 +1,8 @@
 package rogue
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -77,5 +79,59 @@ func TestStars(t *testing.T) {
 	got := withStars([]string{"洞窟", "a", "ユーザーの洞窟"}, []string{"★", "☆", ""})
 	if got[0] != "洞窟  ★" || got[1] != "a     ☆" || got[2] != "ユーザーの洞窟" {
 		t.Errorf("column %q", got)
+	}
+}
+
+// TestAuthorStars: the stars the author of a user's dungeon gives it and
+// its courses; they change neither the floors nor what a replay checks.
+func TestAuthorStars(t *testing.T) {
+	dir := t.TempDir()
+	load := func(header, course string) (*Dungeon, error) {
+		t.Helper()
+		courses := filepath.Join(dir, "mine", courseDir)
+		if err := os.MkdirAll(courses, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for p, text := range map[string]string{
+			filepath.Join(dir, "mine", "header.txt"): header,
+			filepath.Join(courses, "a.txt"):          course,
+			filepath.Join(courses, "b.txt"):          "コース\tB\n",
+		} {
+			if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return Load("user/mine", dir)
+	}
+	const header, course = "名前\t洞窟\n階数\t30\n元\tcave\n", "コース\tA\n突破\t10\n"
+	plain, err := load(header, course)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if least, most := plain.difficulties(); least != 0 || most != 0 {
+		t.Errorf("no stars given: %d to %d", least, most)
+	}
+	d, err := load("名前\t洞窟\n難しさ\t4\n階数\t30\n元\tcave\n", course+"難しさ\t1.5\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The course b has none of its own: the dungeon's.
+	if s := starSpan(d.difficulties()); s != "★½☆☆☆〜★★★★☆" {
+		t.Errorf("stars %q", s)
+	}
+	if d.Hash != plain.Hash {
+		t.Error("the stars of the dungeon change its hash")
+	}
+	a, b := d.WithCourse(d.Course("a")), plain.WithCourse(plain.Course("a"))
+	if a.Hash != b.Hash {
+		t.Error("the stars of the course change its hash")
+	}
+	for _, s := range []string{"0", "5.5", "3.2", "x", "NaN", "★★★"} {
+		if _, err := load(header+"難しさ\t"+s+"\n", course); err == nil || !strings.Contains(err.Error(), "header.txt:4") {
+			t.Errorf("難しさ %s of the dungeon: %v", s, err)
+		}
+		if _, err := load(header, course+"難しさ\t"+s+"\n"); err == nil {
+			t.Errorf("難しさ %s of the course read", s)
+		}
 	}
 }

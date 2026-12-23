@@ -69,6 +69,9 @@ import (
 type Course struct {
 	// ID is the name of its file, without .txt.
 	ID, Name, Description string
+	// Stars is the difficulty its author gives it, in half stars (難しさ;
+	// 0 for none: its dungeon's), as Dungeon.Stars.
+	Stars int
 	// Start is its first floor, End its last.
 	Start, End int
 	// Text is the file as written (the replay keeps it).
@@ -253,7 +256,7 @@ func (g *Game) resupply() {
 const courseDir = "courses"
 
 // coursePlayerKeys are the lines of a state file a course may have, but
-// its own (コース, 説明, 突破, 階, 支給): of the player, read as a state file
+// its own (コース, 説明, 難しさ, 突破, 階, 支給): of the player, read as a state file
 // reads them (stateReaders).
 var coursePlayerKeys = []string{"レベル", "経験値", "HP", "ちから", "満腹度", "お金", "識別", "持ち物", "状態"}
 
@@ -287,6 +290,12 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 			c.Name = strings.Join(l.fields, " ")
 		case "説明":
 			c.Description = strings.Join(l.fields, " ")
+		case difficultyKey:
+			n, err := parseStars(strings.Join(l.fields, " "))
+			if err != nil {
+				return nil, stateError(l, err)
+			}
+			c.Stars = n
 		case "突破", "階":
 			n, err := stateInt(l, 0)
 			if err != nil || n < 1 || n > d.Floors {
@@ -422,7 +431,7 @@ func (d *Dungeon) Course(id string) *Course {
 
 // WithCourse is d as the course c plays it (NewGame starts its runs so):
 // its name with c's ("奈落・30F まで"), its last floor c's, its hash with
-// c's text (other floors than the dungeon's for the same seed: a course is
+// c's text but its stars (other floors than the dungeon's for the same seed: a course is
 // another game).
 func (d *Dungeon) WithCourse(c *Course) *Dungeon {
 	dc := *d
@@ -436,7 +445,7 @@ func (d *Dungeon) WithCourse(c *Course) *Dungeon {
 	}
 	dc.Name = d.Name + "・" + c.Name
 	dc.Floors = c.End
-	sum := sha256.Sum256([]byte(hash + "\x00" + c.Text))
+	sum := sha256.Sum256([]byte(hash + "\x00" + withoutDifficulty(c.Text)))
 	dc.Hash = fmt.Sprintf("%x", sum[:4])
 	dc.course = c
 	return &dc
