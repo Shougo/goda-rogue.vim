@@ -53,7 +53,7 @@ func TestMenuDungeons(t *testing.T) {
 	}
 	r = menuStep(t, m, 1)
 	r = menuStep(t, m, 3)
-	if !strings.HasPrefix(r.Prompt.Title, "はじまりの洞窟（30F）： ") || len(r.Prompt.Choices) != 1 {
+	if r.Prompt.Title != "はじまりの洞窟（30F）" || !slices.Equal(r.Prompt.Choices, []string{"30階を目指す、持ち込みなしの素潜りダンジョン。", "深さ補正：11F から 5 階ごとに 敵のHP・攻撃 +12% ずつ", "戻る"}) {
 		t.Errorf("description %+v", r.Prompt)
 	}
 	r = menuStep(t, m, 1)

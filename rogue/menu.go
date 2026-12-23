@@ -344,19 +344,21 @@ func (m *menu) challenges(e menuDungeon, course *Course) MenuReply {
 	})
 }
 
-// describe shows the description of the dungeon e, then its menu again.
+// describe shows the description of the dungeon e and what its monsters are
+// corrected by, a line each (a description in the title was cut), then its
+// menu again, whatever is chosen.
 func (m *menu) describe(e menuDungeon) MenuReply {
-	text := ""
-	switch {
-	case e.err != nil:
-		text = e.err.Error()
-	default:
-		text = tr(e.d.Description)
+	var lines []string
+	if e.err != nil {
+		lines = append(lines, e.err.Error())
+	} else {
+		lines = append(lines, tr(e.d.Description))
 		if e.d.Tuning != "" {
-			text += fmt.Sprintf(tr("（調整中：%s）"), e.d.Tuning)
+			lines = append(lines, fmt.Sprintf(tr("（調整中：%s）"), e.d.Tuning))
 		}
+		lines = append(lines, e.d.allCorrections()...)
 	}
-	return m.ask(e.label()+"： "+text, []string{tr("戻る")},
+	return m.ask(e.label(), append(lines, tr("戻る")),
 		func(int) (MenuReply, error) { return m.dungeonMenu(e), nil })
 }
 

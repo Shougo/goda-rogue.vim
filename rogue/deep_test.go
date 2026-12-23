@@ -29,7 +29,7 @@ func TestDeepen(t *testing.T) {
 	}
 	g.sights, g.Message = []sight{{pos: m.Pos, monster: m}}, ""
 	g.lookAt(0)
-	if !strings.Contains(g.Message, "深さ補正 +20%") {
+	if !strings.Contains(g.Message, "深さ補正 HP・攻撃 +20%") {
 		t.Errorf("look: %q", g.Message)
 	}
 	g.rankUp(m)

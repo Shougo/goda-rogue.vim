@@ -107,7 +107,9 @@ type Dungeon struct {
 	Monsters []*MonsterDef
 	// overKinds are the monsters beyond the last rank that the monster
 	// tables have (over.go).
-	overKinds   []*MonsterDef
+	overKinds []*MonsterDef
+	// strengths are the rows of strengths.txt, as read (corrections).
+	strengths   []strengthRow
 	MonsterRows []FloorRow
 	// MonsterTables are the monster tables, by name (monster_tables.txt;
 	// specialhouse.go), and Houses the kinds of special monster houses.
@@ -310,8 +312,10 @@ type MonsterDef struct {
 	Attack  int
 	Defense int
 	EXP     int
-	Speed   Speed
-	Growth  string
+	// rates are what strengths.txt multiplied its numbers by.
+	rates  rates
+	Speed  Speed
+	Growth string
 	// Kind is "" for monsters of the floors, KindKeeper or KindGuard.
 	Kind string
 	// Over is how many levels beyond its rank, the last, a monster table

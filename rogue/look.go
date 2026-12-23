@@ -175,6 +175,10 @@ func (g *Game) lookAt(n int) {
 		return
 	}
 	lines := g.monsterLines(m)
+	if t := g.correctionText(m); t != "" && !m.Ally {
+		// (On the line of the numbers: few messages show at once.)
+		lines[0] += trf("（%s）", t)
+	}
 	for _, l := range lines {
 		g.say(l)
 	}
@@ -211,13 +215,6 @@ func (g *Game) monsterLines(m *Monster) []string {
 			msg += trf("  HP %d/%d  攻撃 %d  防御 %d  経験値 0（後から湧いた）", m.HP, m.MaxHP, m.Attack, m.Defense)
 		} else {
 			msg += trf("  HP %d/%d  攻撃 %d  防御 %d  経験値 %d", m.HP, m.MaxHP, m.Attack, m.Defense, m.EXP)
-		}
-		if m.Deep > 0 {
-			if g.Dungeon.Rules.DeepAttackOnly {
-				msg += trf("（深さ補正 攻撃 +%d%%）", m.Deep)
-			} else {
-				msg += trf("（深さ補正 +%d%%）", m.Deep)
-			}
 		}
 	}
 	if m.swallowed > 0 {

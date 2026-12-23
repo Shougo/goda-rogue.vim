@@ -30,7 +30,7 @@ func (l *loader) loadStrengths(d *Dungeon) {
 		return
 	}
 	for _, row := range l.table(strengthsFile, "対象", "HP", "攻撃", "防御") {
-		var rates [3]*big.Rat
+		var rs rates
 		ok := true
 		for i, col := range []string{"HP", "攻撃", "防御"} {
 			v := row.cols[col]
@@ -43,7 +43,7 @@ func (l *loader) loadStrengths(d *Dungeon) {
 				ok = false
 				continue
 			}
-			rates[i] = r
+			rs[i] = r
 		}
 		if !ok {
 			continue
@@ -53,20 +53,28 @@ func (l *loader) loadStrengths(d *Dungeon) {
 		n, err := strconv.Atoi(rank)
 		isRank = isRank && err == nil
 		found := false
+		s := strengthRow{rates: rs}
 		for _, m := range d.Monsters {
 			if m.ID != target && !(isRank && m.Rank == n) {
 				continue
 			}
 			found = true
 			for i, v := range []*int{&m.HP, &m.Attack, &m.Defense} {
-				if rates[i] != nil {
-					*v = rateTimes(rates[i], *v)
+				if rs[i] != nil {
+					*v = rateTimes(rs[i], *v)
 				}
 			}
+			m.rates = m.rates.times(rs)
+			s.name = m.Name
 		}
 		if !found {
 			l.errorf(row.file, row.n, "対象: no monster %q", target)
+			continue
 		}
+		if isRank {
+			s.rank, s.name = n, ""
+		}
+		d.strengths = append(d.strengths, s)
 	}
 }
 
