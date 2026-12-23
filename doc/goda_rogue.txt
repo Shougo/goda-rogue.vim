@@ -1237,6 +1237,20 @@ of that category of the table: >
 What does not fit in the inventory is not given; money adds to the gold.
 With 毎階, the money carried (in a pot too) goes to the gold before the
 items are gone.
+The run may start with allies (仲間), a line each, as many as the dungeon
+allows (仲間の上限 of rules.txt, 3 in the cave): the ID of a monster of the
+dungeon (monsters.txt), and how far it has grown: >
+	仲間	oni1 レベル=5
+	仲間	nezumi2 HP=60 攻撃=20 防御=10
+<
+レベル=N is as if it had come to the level N with the player: the HP, the
+attack and the defense its growth table gives (仲間の成長 of rules.txt), and
+the EXP.  HP=N (its max too), 攻撃=N and 防御=N are its own numbers, over
+those of the level.  Without any, it is as a staff of 仲間 makes it on the
+first floors.  They are by the player on the first floor of the course,
+instead of the first ally of rules.txt (最初の仲間), and the challenge
+仲間を失わない is then to lose none of them (it brings no other).  A course
+with this line cannot be read by goda-rogue.vim 0.4.0 or before.
 The items lying on a floor may be fewer (床の道具): a number or min-max, as
 道具の数 of floors.txt, 0 for none; an island then holds no more, and with
 0 there are no guaranteed items (guaranteed_items.txt) either.  Those of a
@@ -1471,9 +1485,11 @@ The built-in dungeons:
 				player, the growth table of the monsters
 				as allies without one of their own (仲間の
 				成長, optional, default the player's), the
-				first ally, how many allies at
-				most (仲間の上限, optional, default 3), how
-				rarely a weapon or a shield, a bracelet, food
+				first ally (最初の仲間, the ID of a monster,
+				optional; with its level, or more than one, by
+				a course: |goda-rogue-courses|), how many
+				allies at most (仲間の上限, optional, default
+				3), how rarely a weapon or a shield, a bracelet, food
 				and another item are cursed, one in so many
 				(武具の呪い, 腕輪の呪い, 食料の呪い and
 				道具の呪い, optional, default 0: never), how

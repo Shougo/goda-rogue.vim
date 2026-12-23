@@ -15,6 +15,9 @@ import (
 type Game struct {
 	// Dungeon is what the run is in.
 	Dungeon *Dungeon
+	// starting says that the first floor of the run is not made yet
+	// (bringAllies).
+	starting bool
 	// Seed is the text the run was started from: the same seed makes the
 	// same floors.
 	Seed     string
@@ -283,7 +286,7 @@ func NewGame(d *Dungeon, seed string) *Game {
 func newGame(d *Dungeon, seed string) *Game {
 	r := d.Rules
 	g := &Game{
-		Dungeon: d, Seed: seed, Facing: "down",
+		Dungeon: d, Seed: seed, Facing: "down", starting: true,
 		HP: r.PlayerHP, MaxHP: r.PlayerHP, PlayerLevel: 1, Strength: r.Strength, MaxStrength: r.Strength,
 		Fullness: r.Fullness, MaxFullness: r.Fullness,
 		Started:    time.Now(),
@@ -526,16 +529,27 @@ func (g *Game) populate(rng *rand.Rand, rooms []int, start int) {
 }
 
 // bringAllies puts the allies that came along (and the first one, on
-// the first floor) next to the player.
+// the first floor, or those of the course, as the run starts) next to the
+// player.
 func (g *Game) bringAllies(along []*Monster) {
 	d := g.Dungeon
-	if g.Depth == 1 && d.Rules.FirstAlly != "" {
+	switch c := d.course; {
+	case g.starting && c != nil && len(c.Allies) > 0:
+		for _, a := range c.Allies {
+			along = append(along, g.courseAlly(a))
+		}
+	case g.Depth == 1 && d.Rules.FirstAlly != "":
 		ally := newMonster(d.Monster(d.Rules.FirstAlly))
 		ally.Ally = true
 		along = append(along, ally)
 	}
+	place := func() (Point, bool) { return g.freeNeighbor(g.Player) }
+	if g.starting {
+		place = g.freeNear
+	}
+	g.starting = false
 	for _, ally := range along {
-		if p, ok := g.freeNeighbor(g.Player); ok {
+		if p, ok := place(); ok {
 			ally.Pos = p
 			// One that waited came along: it follows again.
 			if ally.Order == OrderWait {

@@ -997,14 +997,18 @@ func (g *Game) allyGains(a *Monster, exp int) {
 	a.Gained += exp
 	growth := g.Dungeon.Growth[a.Def.Growth]
 	for a.Level-1 < len(growth) && a.Gained >= growth[a.Level-1].EXP {
-		gr := growth[a.Level-1]
-		a.Level++
-		a.MaxHP += gr.HP
-		a.HP += gr.HP
-		a.Attack += gr.Attack
-		a.Defense += gr.Defense
+		a.grow(growth[a.Level-1])
 		g.sayf("%sはレベル%dに上がった。", a.Name, a.Level)
 	}
+}
+
+// grow raises the ally a a level, to gr of its growth table.
+func (a *Monster) grow(gr GrowthRow) {
+	a.Level++
+	a.MaxHP += gr.HP
+	a.HP += gr.HP
+	a.Attack += gr.Attack
+	a.Defense += gr.Defense
 }
 
 // rankUp makes m the kind of its family one rank above, if there is one,

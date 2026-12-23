@@ -315,7 +315,8 @@ func (g *Game) clearsChallenge() (string, bool) {
 }
 
 // takeChallenge makes c the challenge of the run, as it starts (a run or
-// its replay): 仲間を失わない brings its ally next to the player.
+// its replay): 仲間を失わない brings its ally next to the player,
+// but on a course that starts with allies.
 func (g *Game) takeChallenge(c *Challenge) error {
 	g.Challenge = c
 	r, ok := g.rule(ChallengeKeepAllies)
@@ -324,6 +325,10 @@ func (g *Game) takeChallenge(c *Challenge) error {
 	}
 	if err := c.checkFor(g.Dungeon); err != nil {
 		return err
+	}
+	if co := g.Dungeon.course; co != nil && len(co.Allies) > 0 {
+		// (A course of companions: those are not to be lost.)
+		return nil
 	}
 	m := newMonster(g.Dungeon.Monster(r.Monster))
 	m.Ally, m.Order = true, OrderFollow

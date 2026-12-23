@@ -92,6 +92,9 @@ type Course struct {
 	// MinFloorItem to MaxFloorItem, not as floors.txt says.
 	FloorItems                 bool
 	MinFloorItem, MaxFloorItem int
+	// Allies are the companions the run starts with (仲間:
+	// courseally.go).
+	Allies []CourseAlly
 }
 
 // Supply is a line 支給 of a course: N items of an item table, on its
@@ -256,7 +259,7 @@ func (g *Game) resupply() {
 const courseDir = "courses"
 
 // coursePlayerKeys are the lines of a state file a course may have, but
-// its own (コース, 説明, 難しさ, 突破, 階, 支給): of the player, read as a state file
+// its own (コース, 説明, 難しさ, 突破, 階, 支給, 仲間): of the player, read as a state file
 // reads them (stateReaders).
 var coursePlayerKeys = []string{"レベル", "経験値", "HP", "ちから", "満腹度", "お金", "識別", "持ち物", "状態"}
 
@@ -325,6 +328,15 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 				return nil, stateError(l, err)
 			}
 			c.Supplies = append(c.Supplies, sp)
+		case "仲間":
+			a, err := parseCourseAlly(d, l)
+			if err != nil {
+				return nil, stateError(l, err)
+			}
+			if len(c.Allies) >= d.Rules.MaxAllies {
+				return nil, stateError(l, fmt.Errorf("%d allies at most (仲間の上限 of rules.txt)", d.Rules.MaxAllies))
+			}
+			c.Allies = append(c.Allies, a)
 		default:
 			if !slices.Contains(coursePlayerKeys, l.key) {
 				return nil, stateError(l, errors.New("not a line of a course"))
