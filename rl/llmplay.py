@@ -539,10 +539,9 @@ def main():
     ap.add_argument("--first", type=int, default=0, help="the index of the first run")
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--workers", type=int, default=4, help="runs played at once")
-    # (Sonnet: on gogo 10F Sonnet 5.5 played as well as Opus 5.5 at about
-    # 60% of the cost, Shougo 2026-12-14; rl/README.md. 5.6 from
-    # 2026-12-22, Shougo.)
-    ap.add_argument("--model", default="claude-sonnet-5-6")
+    # (Opus 5.6 at low effort, Shougo 2026-12-24, by public benchmarks, not
+    # measured here; Sonnet was the default from 2026-12-14. rl/README.md.)
+    ap.add_argument("--model", default="claude-opus-5-6")
     ap.add_argument("--effort", default="low", choices=["low", "medium", "high", "xhigh", "max"])
     # (Medium, not high: Haiku on 59 positions where the careful bot died
     # left the floor 46 times at medium, 48 at high, 31 at low; the

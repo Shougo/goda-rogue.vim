@@ -303,8 +303,9 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--summaries", required=True, help="JSON lines of cmd/runsummary")
     p.add_argument("--out", default="classified.jsonl")
-    # (Sonnet 5.6, Shougo 2026-12-22; the counts before are of Opus 5.5.)
-    p.add_argument("--model", default="claude-sonnet-5-6")
+    # (Opus 5.6 at low effort, Shougo 2026-12-24. The counts up to
+    # 2026-12-21 are of Opus 5.5; Sonnet 5.6 was the default from 12-22.)
+    p.add_argument("--model", default="claude-opus-5-6")
     p.add_argument("--effort", default="low", choices=["low", "medium", "high", "xhigh", "max"])
     p.add_argument("--max-tokens", type=int, default=8000)
     p.add_argument("--limit", type=int, help="only the first N runs (10 to try)")

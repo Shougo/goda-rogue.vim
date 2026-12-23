@@ -44,10 +44,12 @@ python3 rl/train.py --rlenv ./rlenv --algo maskable --steps 1000000 --out runs/m
   (sections of doc/goda_rogue.txt, cached), the model's own notes, its last
   turns and what it sees; it answers its notes and the actions (several at
   once; llmenv stops them when an enemy comes, the HP goes down or the
-  floor changes). `--model` is Sonnet 5.6 by default: on gogo 10F (seeds
-  llm 0-2) Sonnet 5.5 played as well as Opus 5.5 (cleared 1 of 3, 9.3F on
-  the mean; Opus 2 of 3, 7.3F) at about 60% of the cost (a clear $4.2
-  against $7.0); the 5.6 models cost the same a token.
+  floor changes). `--model` is Opus 5.6 by default, at `--effort low`
+  (`--danger-effort medium` in danger): public benchmarks put it well above
+  Sonnet 5.6 at low effort, at a higher cost a task. Not measured on this
+  game: on gogo 10F (seeds llm 0-2, 2026-12-14) Sonnet 5.5 played about as
+  well as Opus 5.5 (cleared 1 of 3, 9.3F on the mean; Opus 2 of 3, 7.3F) at
+  about 60% of the cost; `--model claude-sonnet-5-6` is the cheaper way.
   `--dry-run` prints the first turn and its tokens and the cost per 1000
   turns for each model (free). The costs stop at
   `--max-calls` / `--max-cost` per run and `--budget` for all. `--out` gets
