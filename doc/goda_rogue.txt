@@ -2185,8 +2185,9 @@ PICTURES                                                 *goda-rogue-pictures*
 
 A monster looked up (|goda-rogue-monsters|) is shown with its picture, in
 braille characters and in the color of its rank, above what is told of it; the
-result of a run a monster ended has its picture beside it.  All the ranks of a
-family (a glyph) have the same.  For now 鼠, 骸 and 竜 have one.  None is
+result of a run a monster ended has its picture beside it.  The ranks 1 to 3 of
+a family (a glyph) have the same, told apart by the color; those of rank 4 wear
+a crown, or have one of their own (九尾, 玄武, 八咫烏, ...).  None is
 shown where there is no room for it (the result needs a window some 60 cells
 wide), nor without the option "braille" (|goda-rogue-option-braille|).  With
 the option "prompt_func", the plugin shows it in the middle of the map.

@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// TestPictures: the pictures are in braille, of the size said, and each of a
-// family there is.
+// TestPictures: every family has a picture, and another at rank 4; they are
+// in braille, of the size said, each of a family there is.
 func TestPictures(t *testing.T) {
 	families := map[string]bool{}
 	for _, id := range []string{"cave", "far"} {
@@ -17,12 +17,16 @@ func TestPictures(t *testing.T) {
 		}
 		for _, m := range d.Monsters {
 			families[m.Glyph] = true
+			p := m.picture()
+			if p == nil {
+				t.Errorf("%s: no picture", m.Name)
+			} else if own := !slices.Equal(p.Lines, pictures()[m.Glyph]); own != (m.Rank == 4) {
+				t.Errorf("%s (rank %d): a picture of its own %v", m.Name, m.Rank, own)
+			}
 		}
 	}
-	if len(pictures()) == 0 {
-		t.Error("no pictures")
-	}
-	for glyph, lines := range pictures() {
+	for name, lines := range pictures() {
+		glyph, _, _ := strings.Cut(name, " ")
 		if !families[glyph] {
 			t.Errorf("%s: no such family", glyph)
 		}

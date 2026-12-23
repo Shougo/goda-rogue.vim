@@ -2,12 +2,13 @@ package rogue
 
 import (
 	_ "embed"
+	"fmt"
 	"strings"
 	"sync"
 )
 
 // The pictures of the monsters in braille (Shougo 2026-12-23, after the
-// faces of a mahjong game drawn so): one a family, where the player reads
+// faces of a mahjong game drawn so): one a family, and one of its rank 4, where the player reads
 // rather than moves, the monster looked up (lookUp) and the result of a run
 // it ended. They are no data of the dungeons: the floors do not change
 // with them.
@@ -21,7 +22,8 @@ const (
 	pictureHeight = 12
 )
 
-// pictures are the lines of the pictures, by glyph.
+// pictures are the lines of the pictures, by glyph, or glyph and rank
+// ("鼠 4").
 var pictures = sync.OnceValue(func() map[string][]string {
 	all := map[string][]string{}
 	glyph := ""
@@ -43,10 +45,13 @@ type Picture struct {
 	Group string   `json:"group"`
 }
 
-// picture returns the picture of the family of def; nil for none, or
-// without braille.
+// picture returns the picture of the rank of def, or of its family; nil for
+// none, or without braille.
 func (def *MonsterDef) picture() *Picture {
-	lines := pictures()[def.Glyph]
+	lines := pictures()[fmt.Sprintf("%s %d", def.Glyph, def.Rank)]
+	if lines == nil {
+		lines = pictures()[def.Glyph]
+	}
 	if noBraille || lines == nil {
 		return nil
 	}
