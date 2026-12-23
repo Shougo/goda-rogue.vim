@@ -241,7 +241,8 @@ const tradeMargin = 1.25
 // Food is worth several times its price while the bot holds little of it
 // (foodWorth: hunger ends runs), a rotten onigiri little; equipment in use, or better than that in use, is never
 // given up; what it has no use for is worth nothing; the rest, what using
-// it costs (itemCost: the less the more of the kind it carries). extra
+// it costs (itemCost: the less the more of the kind it carries), and a card
+// for many enemies more than all of these (manyWorth). extra
 // counts it as one more of its kind (an item on the floor).
 func (b *Bot) worth(g *Game, it *Item, extra bool) float64 {
 	if it.Equipped {
@@ -302,6 +303,9 @@ func (b *Bot) worth(g *Game, it *Item, extra bool) float64 {
 			}
 		}
 		w *= float64(n+1) / float64(n+2)
+	}
+	if b.manyCard(g, it) {
+		return manyWorth + w
 	}
 	return w
 }
