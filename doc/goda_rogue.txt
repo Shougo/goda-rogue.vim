@@ -1561,8 +1561,9 @@ The built-in dungeons:
 				a course: |goda-rogue-courses|), how many
 				allies at most (仲間の上限, optional, default
 				3), how rarely a weapon or a shield, a
-				bracelet, food and another item are cursed, one in so many
-				(武具の呪い, 腕輪の呪い, 食料の呪い and
+				bracelet, food and another item are cursed,
+				one in so many (武具の呪い, 腕輪の呪い,
+				食料の呪い and
 				道具の呪い, optional, default 0: never), how
 				rarely such an item is blessed (祝福, the
 				same), how rarely a scroll is lucky (ラッキー,
@@ -2586,9 +2587,9 @@ mimic that looks like the stairs: >
 The shop is its ID in shops.txt and its area x,y,w,h, and 泥棒 once the
 player stole from it; its shopkeepers are the monsters with 店主.  The
 monster house is a tile of its room, 見つけた once the player has entered it,
-and 種類=id for a special one (houses.txt).  The line 経過 is the turns spent on the floor and how
-many times the wind has blown on it, and 足跡 the last tiles the player
-stepped on, the oldest first: >
+and 種類=id for a special one (houses.txt).  The line 経過 is the turns spent
+on the floor and how many times the wind has blown on it, and 足跡 the last
+tiles the player stepped on, the oldest first: >
 	経過	900 1
 	足跡	5,4 5,3 5,2
 <
