@@ -1025,7 +1025,6 @@ HP %d/%d  与 %s（%d発）  受 %s（%d発）	HP %d/%d  deal %s (%d blows)  tak
 床にはりついている	stuck to the floor
 拾えない	cannot pick up
 足元	under the feet
-拾う	picks it up
 いらない（使い道がないか、同じ使い道の物を持っている）	not wanted (no use, or one of the same use carried)
 店主の場所	where the shopkeeper stands
 持ち物がいっぱい：入れ替えをあきらめた	full: gave up trading for it

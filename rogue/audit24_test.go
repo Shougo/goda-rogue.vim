@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -929,5 +930,25 @@ func TestBotGoesByStairsSeen(t *testing.T) {
 		if action, args := b.tidy(g); action != "" {
 			t.Errorf("tidies on the mimic: %s %v", action, args)
 		}
+	}
+}
+
+// TestCatalogOnce: no text has two translations (the last one won: the
+// command 拾う of the inventory was "picks it up").
+func TestCatalogOnce(t *testing.T) {
+	b, err := os.ReadFile("lang/en.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for line := range strings.SplitSeq(string(b), "\n") {
+		ja, _, ok := strings.Cut(line, "\t")
+		if !ok || strings.HasPrefix(line, "#") {
+			continue
+		}
+		if seen[ja] {
+			t.Errorf("%q is there twice", ja)
+		}
+		seen[ja] = true
 	}
 }
