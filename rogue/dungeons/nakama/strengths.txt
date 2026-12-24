@@ -1,0 +1,8 @@
+# The strengths of the course 99F (30F and 50F have their own:
+# courses/50f/strengths.txt), Shougo 2026-12-24: 仲間の洞窟 should be
+# harder. The careful bot cleared 99F 53.3% of the time without them; the
+# aim is about 20%. Rank 2 to 4 1.4 times cleared 40%, 1.7 times 8%.
+対象	HP	攻撃	防御
+ランク2	3/2	3/2	-
+ランク3	8/5	8/5	-
+ランク4	8/5	8/5	-

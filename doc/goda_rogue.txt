@@ -1483,6 +1483,9 @@ The built-in dungeons:
 		twice the EXP a level, the allies grow by the table
 		仲間 (half of 普通's EXP, and more a level: 仲間の成長 of
 		rules.txt).  A staff of its own: 復活 (extra_items.txt).
+		The monsters of rank 2 are 1.6 times and those of rank 3
+		and 4 1.45 times as strong on 30F and 50F, 1.5 and 1.6
+		times on 99F (strengths.txt).
 	udewa	腕輪の迷宮: 50 floors, based on "far", with the tables
 		of its course 50F, where bracelets are many and wear
 		out fast: three times as many on the floors and in the
