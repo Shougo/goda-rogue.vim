@@ -981,7 +981,7 @@ func (g *Game) kill(m, by *Monster, byPlayer, shown bool) {
 		g.defeated(m)
 	}
 	if m.Ally {
-		g.lostAlly(m, "が倒れた")
+		g.lostAlly(m, "縛りを破った（%sが倒れた）")
 	}
 	g.dropStolen(m)
 	g.dropBelly(m)

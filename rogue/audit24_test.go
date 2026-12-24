@@ -313,3 +313,116 @@ func TestGravityKeepsAll(t *testing.T) {
 		t.Errorf("the thief at %v: %q", thief.Pos, g.Message)
 	}
 }
+
+// TestMenuBotCourse: a bot watched from the menus plays a course of a dungeon
+// that has some, as the player does: the only one, or the one chosen.
+func TestMenuBotCourse(t *testing.T) {
+	for _, c := range []struct {
+		id    string
+		asked bool
+	}{{"gogofar5", false}, {"gogo", true}} {
+		m := &menu{opts: MenuOptions{Options: map[string]any{}}}
+		d, err := LoadBuiltin(c.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m.dungeonMenu(menuDungeon{c.id, d, nil})
+		r := menuStep(t, m, 4)
+		if c.asked {
+			if len(r.Prompt.Choices) != len(d.Courses)+1 {
+				t.Fatalf("%s: no course asked: %q", c.id, r.Prompt.Choices)
+			}
+			r = menuStep(t, m, 1)
+		}
+		if r = menuStep(t, m, 1); r.Call != menuWatchBot || r.Options["course"] != d.Courses[0].ID || r.Options["dungeon"] != c.id {
+			t.Errorf("%s: %+v", c.id, r)
+		}
+	}
+}
+
+// TestPickWithoutRows: a floor without traps in the trap table makes no trap
+// out of a pillar, a monster house or the scroll of 罠, and a special house
+// whose table has nothing for the floor of 敵の階 does not come.
+func TestPickWithoutRows(t *testing.T) {
+	g, _ := roomGame(t, 6, 5)
+	d := *g.Dungeon
+	g.Dungeon = &d
+	d.TrapRows = []FloorRow{{First: 5, Last: 9, ID: "jirai", Weight: 1}}
+	d.Rules.HiddenItems, d.Rules.HiddenTraps = 0, 100
+	g.Level.Hidden = map[Point]*Hidden{{1, 1}: {Kind: HiddenPillar}}
+	g.fillHidden(g.rng)
+	g.stockHouse(g.rng, g.Level.RoomAt(g.Player), true)
+	g.trapsAround()
+	if len(g.Traps) > 0 {
+		t.Errorf("%d traps", len(g.Traps))
+	}
+	d.course = &Course{MonsterFloors: 2, dungeonFloors: 30}
+	d.MonsterTables = map[string][]FloorRow{"x": {{First: 1, Last: 3, ID: "nezumi1", Weight: 1}}}
+	d.Houses = []HouseDef{{First: 1, Last: 3, Weight: 1, Table: "x"}}
+	g.Depth = 1
+	if g.specialHouse(g.rng, 100) == nil {
+		t.Error("no special house on 1F")
+	}
+	g.Depth = 2
+	if g.specialHouse(g.rng, 100) != nil {
+		t.Error("a special house with no monster for the floor")
+	}
+}
+
+// TestRetryKeepsChallenge: at the end of a run, the same dungeon again is
+// with the same challenge and its number, and a problem is tried again.
+func TestRetryKeepsChallenge(t *testing.T) {
+	d := cave()
+	i := slices.IndexFunc(d.Challenges, func(c *Challenge) bool { return c.Ask != "" })
+	c, err := d.Challenges[i].WithNumber(77)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := NewGame(d, "retry")
+	if err := g.takeChallenge(c); err != nil {
+		t.Fatal(err)
+	}
+	p := &Plugin{game: g}
+	var s Screen
+	p.overChoices()[0].set(&s)
+	if s.Next != nextRetry || s.Challenge != c.ID || s.ChallengeNumber != 77 {
+		t.Errorf("retry with %q, %d", s.Challenge, s.ChallengeNumber)
+	}
+	p.game = solve(t, "basics/01")
+	s = Screen{}
+	cs := p.overChoices()
+	if cs[0].set(&s); s.Problem != "basics/01" || len(cs) != 3 {
+		t.Errorf("a problem again: %+v", s)
+	}
+}
+
+// TestScreensTranslated: what the screens say around the names is in the
+// language of the messages.
+func TestScreensTranslated(t *testing.T) {
+	saved := Language
+	t.Cleanup(func() { Language = saved })
+	Language = "en"
+	g := shopGame(t, "yorozu")
+	g.Player = forSale(g)[0].Pos
+	carry(g, "yakusou", 0)
+	p := &Plugin{game: g, driver: NewBot(BotCareful, 0)}
+	size := Size{100, 30}
+	drive := p.driveScreen(size)
+	p.driver, p.watching = nil, &watch{bot: NewBot(BotCareful, 0)}
+	watched := p.watchScreen(size)
+	g.showCatalog()
+	texts := []string{last(map[string]any{"lines": []any{drive.Lines[len(drive.Lines)-1]}}), watched.Lines[len(watched.Lines)-1],
+		g.itemList().Title, g.Prompt.Choices[0], g.Summary()}
+	texts = append(texts, recordLines([]Record{{Dungeon: "cave", Result: "x"}}, nil)...)
+	for _, s := range texts {
+		for _, w := range []string{"遊んで", "手", "持ち物", "識別", "ターン", "シード", "記録", "ベスト"} {
+			if strings.Contains(s, w) {
+				t.Errorf("%q in %q", w, s)
+			}
+		}
+	}
+	g.Challenge = &Challenge{Rules: []ChallengeRule{{Kind: ChallengeNoSynthesis}}}
+	if g.synthesized(); g.OverText() != "broke the challenge (synthesized)" || g.Over != "縛りを破った（合成した）" {
+		t.Errorf("over %q, %q", g.OverText(), g.Over)
+	}
+}

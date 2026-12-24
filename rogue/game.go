@@ -359,7 +359,7 @@ func (g *Game) descend() {
 			if !m.splitOff {
 				left = append(left, m.Name)
 			}
-			g.lostAlly(m, "を置いていった")
+			g.lostAlly(m, "縛りを破った（%sを置いていった）")
 		}
 	}
 	if g.Over != "" {
@@ -1645,11 +1645,8 @@ func (g *Game) end(cleared bool, format string, args ...any) {
 	if !cleared && (g.spared() || !g.blown && g.revived()) {
 		return
 	}
-	if cleared {
-		if broken, ok := g.clearsChallenge(); !ok {
-			g.failChallenge(broken)
-			return
-		}
+	if cleared && !g.clearsChallenge() {
+		return
 	}
 	g.Cleared, g.Ended = cleared, time.Now()
 	g.setOver(format, args...)

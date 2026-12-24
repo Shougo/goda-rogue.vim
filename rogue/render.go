@@ -128,7 +128,13 @@ type Screen struct {
 	Dungeon string `json:"dungeon,omitempty"`
 	Course  string `json:"course,omitempty"`
 	Seed    string `json:"seed,omitempty"`
-	Bot     string `json:"bot,omitempty"`
+	// Challenge is the challenge of the new run, ChallengeNumber the
+	// number it asks for (0 for none), and Problem the problem to start
+	// instead.
+	Challenge       string `json:"challenge,omitempty"`
+	ChallengeNumber int    `json:"challenge_number,omitempty"`
+	Problem         string `json:"problem,omitempty"`
+	Bot             string `json:"bot,omitempty"`
 	// Notice is a note for the Vim script to echo (not an error).
 	Notice string `json:"notice,omitempty"`
 	// Under is how many lines are under the map: the status line, folded
@@ -347,10 +353,10 @@ func (g *Game) problemResult(s *Screen) {
 // floor and how it ended, the play time, the turns and the seed.
 func (g *Game) Summary() string {
 	if p := g.Problem; p != nil {
-		return fmt.Sprintf("問題「%s」（%s） %s  %s  %dターン", p.Title, p.ID(), g.Over, playTime(g.PlayTime()), g.Turn)
+		return trf("問題「%s」（%s） %s  %s  %dターン", p.Title, p.ID(), g.OverText(), playTime(g.PlayTime()), g.Turn)
 	}
-	return runTags(g.Debugged, g.Continued, g.Botted, challengeName(g.Challenge)) + fmt.Sprintf("%s %dF %s  %s  %dターン  シード %s",
-		g.Dungeon.Name, g.Depth, g.Over, playTime(g.PlayTime()), g.Turn, g.Seed)
+	return runTags(g.Debugged, g.Continued, g.Botted, challengeName(g.Challenge)) + trf("%s %dF %s  %s  %dターン  シード %s",
+		g.Dungeon.Name, g.Depth, g.OverText(), playTime(g.PlayTime()), g.Turn, g.Seed)
 }
 
 // runTags are the marks of a run that is not all the player's own: in
@@ -358,13 +364,13 @@ func (g *Game) Summary() string {
 func runTags(debugged, continued, botted bool, challenge string) string {
 	s := ""
 	if challenge != "" {
-		s += "[縛り：" + challenge + "] "
+		s += trf("[縛り：%s] ", challenge)
 	}
 	if debugged {
-		s += "[デバッグ] "
+		s += tr("[デバッグ] ")
 	}
 	if continued {
-		s += "[続き] "
+		s += tr("[続き] ")
 	}
 	if botted {
 		s += "[Bot] "

@@ -418,7 +418,8 @@ goda_rogue#start([{options}])
 		Once a run is over, its result stays on the screen.  An
 		action in the dungeon (a move, say) then asks what comes
 		next: 同じダンジョンに再挑戦する starts a new run in the same
-		dungeon (and course, a new seed), この階を Bot でやりなおす
+		dungeon (its course and challenge too, with a new seed; after
+		a problem, もう一度解く), この階を Bot でやりなおす
 		(a run lost; この階を自分でやりなおす for one a bot lost,
 		|goda_rogue#bot_play()|) plays the floor lost again by the
 		other (|goda_rogue#retry_floor()|), 同じシードでもう一度 a

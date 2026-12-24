@@ -1,7 +1,5 @@
 package rogue
 
-import "slices"
-
 // pack puts the monsters that come with m (AbilityPack) next to it, as
 // it is (dozing or not), and returns them: as many as there is room for.
 func (g *Game) pack(m *Monster) []*Monster {
@@ -40,7 +38,7 @@ const trapsHidden = 3
 // trap can be there; it says whether it did.
 func (g *Game) setTrap(m *Monster) bool {
 	d := g.Dungeon
-	if !slices.ContainsFunc(d.TrapRows, func(r FloorRow) bool { return r.First <= g.Depth && g.Depth <= r.Last && r.Weight > 0 }) {
+	if !anyOn(d.TrapRows, g.Depth) {
 		return false
 	}
 	def := d.Trap(pick(g.rng, d.TrapRows, g.Depth))

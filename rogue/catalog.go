@@ -82,7 +82,7 @@ func (g *Game) showCatalog() {
 		if len(known)+len(unknown) == 0 {
 			continue
 		}
-		lines = append(lines, fmt.Sprintf("■ %s（識別 %d / %d）", c, len(known), len(known)+len(unknown)))
+		lines = append(lines, trf("■ %s（識別 %d / %d）", string(c), len(known), len(known)+len(unknown)))
 		for _, s := range known {
 			lines = append(lines, "  "+s)
 		}
@@ -90,7 +90,7 @@ func (g *Game) showCatalog() {
 			lines = append(lines, "  "+s)
 		}
 		if len(unknown) > 0 {
-			lines = append(lines, "  未識別: "+strings.Join(unknown, "、"))
+			lines = append(lines, "  "+tr("未識別: ")+strings.Join(unknown, "、"))
 		}
 	}
 	if len(lines) == 0 {

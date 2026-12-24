@@ -790,9 +790,11 @@ function! goda_rogue#do(action, ...) abort
   endif
   " The run is over, and the player chose what comes next.
   let next = get(screen, 'next', '')
-  if next ==# 'retry'
+  if next ==# 'retry' && has_key(screen, 'problem')
+    call s:start_game(#{problem: screen.problem})
+  elseif next ==# 'retry'
     let options = #{dungeon: screen.dungeon}
-    for key in ['course', 'seed']
+    for key in ['course', 'seed', 'challenge', 'challenge_number']
       if has_key(screen, key)
         let options[key] = screen[key]
       endif

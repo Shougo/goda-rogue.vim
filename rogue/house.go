@@ -120,7 +120,7 @@ func (g *Game) stockHouse(rng *rand.Rand, i int, traps bool) {
 			g.Items = append(g.Items, g.newItem(rng, p))
 		}
 	}
-	if !traps {
+	if !traps || !anyOn(d.TrapRows, g.Depth) {
 		return
 	}
 	c := d.counts(g.Depth)

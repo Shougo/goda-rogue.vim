@@ -561,7 +561,7 @@ func (g *Game) inventory() (entries []string, items []int) {
 		e := g.Entry(it)
 		if open && !it.ForSale && sellPrice(it) > 0 {
 			// In a shop: what it pays.
-			e += fmt.Sprintf(" 売%dG", sellPrice(it))
+			e += trf(" 売%dG", sellPrice(it))
 		}
 		entries = append(entries, e)
 		items = append(items, i)
@@ -571,7 +571,7 @@ func (g *Game) inventory() (entries []string, items []int) {
 		items = append(items, footIndex)
 	}
 	if t := g.foundTrapAt(g.Player); t != nil {
-		entries = append(entries, glyphTrap+" "+t.Def.Name+" [足元]")
+		entries = append(entries, glyphTrap+" "+t.Def.Name+tr(" [足元]"))
 		items = append(items, footTrapIndex)
 	}
 	return entries, items
@@ -579,10 +579,10 @@ func (g *Game) inventory() (entries []string, items []int) {
 
 // itemList is the list of the items shown beside the map.
 func (g *Game) itemList() *ItemList {
-	l := &ItemList{Title: fmt.Sprintf("持ち物 %d/%d", len(g.Inventory), g.Dungeon.Rules.Capacity)}
+	l := &ItemList{Title: trf("持ち物 %d/%d", len(g.Inventory), g.Dungeon.Rules.Capacity)}
 	l.Lines, _ = g.inventory()
 	if len(l.Lines) == 0 {
-		l.Lines = []string{"何も持っていない"}
+		l.Lines = []string{tr("何も持っていない")}
 	}
 	return l
 }

@@ -281,37 +281,57 @@ func (g *Game) challengeForbids(it *Item, c string) bool {
 		c == commandPutIn && slices.Contains(r.Categories, CategoryPot)
 }
 
-// failChallenge ends the run: the player broke the challenge (why). No
-// revival saves it.
-func (g *Game) failChallenge(why string) {
+// failChallenge ends the run: the player broke the challenge (the format
+// why with args). No revival saves it.
+func (g *Game) failChallenge(why string, args ...any) {
 	if g.Over != "" {
 		return
 	}
 	g.Cleared, g.Ended = false, time.Now()
-	g.setOver("縛りを破った（%s）", why)
+	g.setOver(why, args...)
+}
+
+// askedChallenge is the challenge of the run as a new one takes it: its ID
+// ("" for none), and the number the player gave it (0 for one that asks
+// none).
+func (g *Game) askedChallenge() (string, int) {
+	if g.Challenge == nil {
+		return "", 0
+	}
+	def := g.Dungeon.Challenge(g.Challenge.ID)
+	if def == nil {
+		// (Of a replay: not one of the dungeon now.)
+		return "", 0
+	}
+	if def.Ask == "" {
+		return def.ID, 0
+	}
+	r, _ := g.rule(def.Ask)
+	return def.ID, r.N
 }
 
 // synthesized is the player synthesizing: 合成なし fails.
 func (g *Game) synthesized() {
 	if _, ok := g.rule(ChallengeNoSynthesis); ok {
-		g.failChallenge("合成した")
+		g.failChallenge("縛りを破った（合成した）")
 	}
 }
 
 // checkMaxHP fails 最大HP以下 as the max HP goes over it.
 func (g *Game) checkMaxHP() {
 	if r, ok := g.rule(ChallengeMaxHPAtMost); ok && g.MaxHP > r.N {
-		g.failChallenge(fmt.Sprintf("最大HPが%dを超えた", r.N))
+		g.failChallenge("縛りを破った（最大HPが%dを超えた）", r.N)
 	}
 }
 
-// clearsChallenge says whether clearing keeps the challenge (最大HP以上),
-// and why not.
-func (g *Game) clearsChallenge() (string, bool) {
+// clearsChallenge says whether clearing keeps the challenge (最大HP以上);
+// if not, the run is over so.
+func (g *Game) clearsChallenge() bool {
 	if r, ok := g.rule(ChallengeMaxHPAtLeast); ok && g.MaxHP < r.N {
-		return fmt.Sprintf("最大HPが%dに届かなかった", r.N), false
+		g.failChallenge("縛りを破った（最大HPが%dに届かなかった）", r.N)
+		return false
 	}
-	return "", true
+	return true
 }
 
 // takeChallenge makes c the challenge of the run, as it starts (a run or
@@ -340,10 +360,11 @@ func (g *Game) takeChallenge(c *Challenge) error {
 	return nil
 }
 
-// lostAlly is the ally m lost (why): 仲間を失わない fails.
+// lostAlly is the ally m lost (the format why, of its name): 仲間を失わない
+// fails.
 func (g *Game) lostAlly(m *Monster, why string) {
 	if _, ok := g.rule(ChallengeKeepAllies); ok {
-		g.failChallenge(m.Name + why)
+		g.failChallenge(why, m.Name)
 	}
 }
 

@@ -3,7 +3,6 @@ package rogue
 import (
 	"bufio"
 	"errors"
-	"fmt"
 	"os"
 	"slices"
 	"strconv"
@@ -164,8 +163,8 @@ func better(a, b Record) bool {
 // summary is the record in a line, as Game.Summary.
 func (r Record) summary(name string) string {
 	debug := runTags(r.Debug, r.Continued, r.Botted, r.Challenge)
-	return fmt.Sprintf("%s  %s%s %dF %s  %s  %dターン  シード %s",
-		r.Date.Local().Format("2006-01-02 15:04"), debug, name, r.Depth, r.Result,
+	return r.Date.Local().Format("2006-01-02 15:04") + "  " + debug + trf("%s %dF %s  %s  %dターン  シード %s",
+		name, r.Depth, r.Result,
 		playTime(r.Time), r.Turns, r.Seed)
 }
 
@@ -191,9 +190,9 @@ func recordLines(rs []Record, names map[string]string) []string {
 	}
 	key := func(r Record) string { return r.Dungeon + "\x00" + r.Course }
 	if len(rs) == 0 {
-		return []string{"記録はまだない。"}
+		return []string{tr("記録はまだない。")}
 	}
-	lines := []string{"自己ベスト", ""}
+	lines := []string{tr("自己ベスト"), ""}
 	best := map[string]Record{}
 	var dungeons []string
 	for _, r := range rs {
@@ -213,7 +212,7 @@ func recordLines(rs []Record, names map[string]string) []string {
 		lines = append(lines, "  "+best[id].summary(name(best[id])))
 	}
 	if len(dungeons) == 0 {
-		lines = append(lines, "  （自分だけで遊んだ記録はまだない）")
+		lines = append(lines, "  "+tr("（自分だけで遊んだ記録はまだない）"))
 	}
 	won := 0
 	for _, r := range rs {
@@ -221,7 +220,7 @@ func recordLines(rs []Record, names map[string]string) []string {
 			won++
 		}
 	}
-	lines = append(lines, "", fmt.Sprintf("すべての記録（%d回、踏破%d回）", len(rs), won), "")
+	lines = append(lines, "", trf("すべての記録（%d回、踏破%d回）", len(rs), won), "")
 	for _, r := range slices.Backward(rs) {
 		lines = append(lines, "  "+r.summary(name(r)))
 	}

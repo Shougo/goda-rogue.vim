@@ -68,8 +68,9 @@ func main() {
 // keyArgs are the functions of the game that take a text to translate (a
 // message, a format), and at which argument: say, sayf, tr, trf, phrase
 // (a text of a table), end and setOver (the format of why the run is
-// over), allySay (what an ally does to an enemy).
-var keyArgs = map[string]int{"say": 0, "sayf": 0, "tr": 0, "trf": 0, "phrase": 0, "end": 1, "setOver": 0, "allySay": 2}
+// over), failChallenge and lostAlly (the same, of a challenge), allySay
+// (what an ally does to an enemy).
+var keyArgs = map[string]int{"say": 0, "sayf": 0, "tr": 0, "trf": 0, "phrase": 0, "end": 1, "setOver": 0, "allySay": 2, "failChallenge": 0, "lostAlly": 1}
 
 // Keys returns the messages of the Go files of dir (not the tests): the
 // string literals that the functions of keyArgs take, or the string

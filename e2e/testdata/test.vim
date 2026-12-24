@@ -897,7 +897,8 @@ function! s:records() abort
   call s:check('retried: another seed', s:status() =~# 'シード records$', 0)
 
   " The same seed again: the same floors. (The debug mode ends the run.)
-  call goda_rogue#start(#{dungeon: 'cave', seed: 'again'})
+  " (Its challenge and the number of it stay too.)
+  call goda_rogue#start(#{dungeon: 'cave', seed: 'again', challenge: 'lowhp', challenge_number: 77})
   let first = getline(2, line('$') - 5)
   for _ in range(3000)
     if search('冒険の結果', 'nw') > 0
@@ -909,6 +910,7 @@ function! s:records() abort
   call s:answer(3)
   call s:check('again: the same seed', s:status() =~# 'シード again$', 1)
   call s:check('again: the same floor', getline(2, line('$') - 5), first)
+  call s:check('again: the same challenge', join(s:messages()) =~# '縛り：最大HP 77 以下', 1)
   " The floor lost played again, from the arrival there (by the player
   " here: a bot plays on by itself).
   for _ in range(3000)

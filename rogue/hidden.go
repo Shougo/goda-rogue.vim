@@ -122,7 +122,7 @@ func (g *Game) fillHidden(rng *rand.Rand) {
 		switch n := rng.IntN(100); {
 		case n < d.Rules.HiddenItems:
 			h.Item = g.newTreasure(rng, p)
-		case n < d.Rules.HiddenItems+d.Rules.HiddenTraps && len(d.TrapRows) > 0:
+		case n < d.Rules.HiddenItems+d.Rules.HiddenTraps && anyOn(d.TrapRows, g.Depth):
 			h.Trap = d.Trap(pick(rng, d.TrapRows, g.Depth))
 		default:
 			h.Monster = d.Monster(pick(rng, d.MonsterRows, g.monsterFloor()))

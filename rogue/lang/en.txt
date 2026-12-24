@@ -76,7 +76,6 @@ HPが半分になった。	Your HP was halved.
 識別する道具はない。	You have nothing to identify.
 識別帳	Catalog
 縛り（%s）で、それはできない。	The challenge (%s) does not allow that.
-縛りを破った（%s）	broke the challenge (%s)
 %sが仲間になった。	%s became your ally.
 冒険の続きを始めた（%dF、%dターン）。	You play on from the run (%dF, turn %d).
 %sは呪われていて使えない！	%s is cursed: you cannot use it!
@@ -1165,3 +1164,25 @@ HP %d/%d	HP %d/%d
 命令できる仲間がいない。	You have no ally to give orders to.
 仲間の全員に「%s」と伝えた。	You told all your allies "%s".
 %s：満腹度が %d 下がる。	%s: your fullness goes down by %d.
+■ %s（識別 %d / %d）	■ %s (identified %d / %d)
+未識別:\s	Not identified:\s
+縛りを破った（合成した）	broke the challenge (synthesized)
+縛りを破った（最大HPが%dを超えた）	broke the challenge (max HP went over %d)
+縛りを破った（最大HPが%dに届かなかった）	broke the challenge (max HP did not reach %d)
+縛りを破った（%sを置いていった）	broke the challenge (left %s behind)
+縛りを破った（%sが倒れた）	broke the challenge (%s fell)
+ 売%dG	 sells %dG
+ [足元]	 [at your feet]
+もう一度解く	Try it again
+Bot（%s）が遊んでいる  %d 手	The bot (%s) is playing  %d moves
+Bot（%s）  %d 手	Bot (%s)  %d moves
+リプレイ  %d/%d	Replay  %d/%d
+%s %dF %s  %s  %dターン  シード %s	%s %dF %s  %s  %d turns  seed %s
+記録はまだない。	No records yet.
+自己ベスト	Personal bests
+（自分だけで遊んだ記録はまだない）	(no run played by you alone yet)
+すべての記録（%d回、踏破%d回）	All the records (%d runs, %d cleared)
+問題「%s」（%s） %s  %s  %dターン	Problem "%s" (%s) %s  %s  %d turns
+[縛り：%s]\s	[Challenge: %s]\s
+[デバッグ]\s	[Debug]\s
+[続き]\s	[Continued]\s

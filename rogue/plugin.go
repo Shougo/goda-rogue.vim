@@ -84,7 +84,8 @@ type overChoice struct {
 }
 
 // overChoices are the choices at the end of the run: a new run of the
-// same dungeon (its course too), the floor lost played again by the other
+// same dungeon (its course and its challenge too), or the problem again,
+// the floor lost played again by the other
 // (a bot where the player played it, Shougo 2026-12-07), the same floors
 // again, another dungeon, the result.
 func (p *Plugin) overChoices() []overChoice {
@@ -94,9 +95,17 @@ func (p *Plugin) overChoices() []overChoice {
 		if c := g.Dungeon.course; c != nil {
 			s.Course = c.ID
 		}
+		s.Challenge, s.ChallengeNumber = g.askedChallenge()
+	}
+	if g.Problem != nil {
+		return []overChoice{
+			{phrase("もう一度解く"), func(s *Screen) { s.Next, s.Problem = nextRetry, g.Problem.ID() }},
+			{phrase("ダンジョンを選ぶ"), func(s *Screen) { s.Next = nextDungeons }},
+			{phrase("結果を見る"), nil},
+		}
 	}
 	choices := []overChoice{{phrase("同じダンジョンに再挑戦する"), retry}}
-	if !g.Cleared && g.Problem == nil && p.rec != nil {
+	if !g.Cleared && p.rec != nil {
 		label, style := phrase("この階を Bot でやりなおす"), "careful"
 		if p.botOver {
 			label, style = phrase("この階を自分でやりなおす"), ""
@@ -365,7 +374,7 @@ func lastRun(path string) LastRun {
 		}
 		return LastRun{State: "broken", Error: err.Error(), Reason: reason, Dungeon: d.ID, Name: d.Name}
 	}
-	r := LastRun{State: "over", Dungeon: d.ID, Name: d.Name, Depth: g.Depth, Turn: g.Turn, Time: playTime(g.PlayTime())}
+	r := LastRun{State: "over", Dungeon: d.ID, Name: g.Dungeon.Name, Depth: g.Depth, Turn: g.Turn, Time: playTime(g.PlayTime())}
 	if suspended {
 		r.State = "suspended"
 	}
@@ -467,7 +476,7 @@ func (p *Plugin) driveScreen(size Size) Screen {
 	if p.game.ShowSights {
 		s.Sights = p.game.sightList(p.driver)
 	}
-	s.Lines = append(s.Lines, fmt.Sprintf("Bot（%s）が遊んでいる  %d 手", botShortNames[p.driver.Style], p.driver.steps))
+	s.Lines = append(s.Lines, trf("Bot（%s）が遊んでいる  %d 手", botShortNames[p.driver.Style], p.driver.steps))
 	return s
 }
 
@@ -634,10 +643,10 @@ func (p *Plugin) watchScreen(size Size) Screen {
 		if p.game.ShowSights {
 			s.Sights = p.game.sightList(w.bot)
 		}
-		s.Lines = append(s.Lines, fmt.Sprintf("Bot（%s）  %d 手", w.bot.Style, w.next))
+		s.Lines = append(s.Lines, trf("Bot（%s）  %d 手", w.bot.Style.String(), w.next))
 		return s
 	}
-	s.Lines = append(s.Lines, fmt.Sprintf("リプレイ  %d/%d", w.next, len(w.replay.Actions)))
+	s.Lines = append(s.Lines, trf("リプレイ  %d/%d", w.next, len(w.replay.Actions)))
 	return s
 }
 

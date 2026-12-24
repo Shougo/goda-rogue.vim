@@ -270,7 +270,7 @@ func (g *Game) allySetTrap(m *Monster) bool {
 		return false
 	}
 	d := g.Dungeon
-	if !slices.ContainsFunc(d.TrapRows, func(r FloorRow) bool { return r.First <= g.Depth && g.Depth <= r.Last && r.Weight > 0 }) {
+	if !anyOn(d.TrapRows, g.Depth) {
 		return false
 	}
 	def := d.Trap(pick(g.rng, d.TrapRows, g.Depth))

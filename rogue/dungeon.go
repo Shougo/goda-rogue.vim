@@ -1812,6 +1812,9 @@ func (l *loader) checkFloors() {
 		if d.counts(f).MaxTrap > 0 && !onFloor(d.TrapRows, f) {
 			l.errorf("trap_table.txt", 0, "no trap on %dF", f)
 		}
+		if c := d.counts(f); c.House > 0 && c.MaxHouseTrap > 0 && !onFloor(d.TrapRows, f) {
+			l.errorf("trap_table.txt", 0, "no trap on %dF for its monster house", f)
+		}
 		if !slices.ContainsFunc(d.FloorRows, func(r FloorCounts) bool { return on(f, r.First, r.Last) }) {
 			l.errorf("floors.txt", 0, "no counts for %dF", f)
 		}
@@ -1904,6 +1907,11 @@ func byID[T any](defs []T, id func(T) string) map[string]T {
 		}
 	}
 	return m
+}
+
+// anyOn says whether pick finds a row of rows for the floor.
+func anyOn(rows []FloorRow, floor int) bool {
+	return slices.ContainsFunc(rows, func(r FloorRow) bool { return r.First <= floor && floor <= r.Last && r.Weight > 0 })
 }
 
 // pick returns an ID of rows for the floor, by weight.

@@ -684,6 +684,10 @@ func (g *Game) curseCarried(n int) {
 func (g *Game) trapsAround() {
 	d := g.Dungeon
 	n := 0
+	if !anyOn(d.TrapRows, g.Depth) {
+		g.say("何も起こらなかった。")
+		return
+	}
 	for _, dir := range around {
 		p := g.Player.Add(dir)
 		def := d.Trap(pick(g.rng, d.TrapRows, g.Depth))

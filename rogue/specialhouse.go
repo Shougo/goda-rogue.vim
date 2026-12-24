@@ -79,7 +79,9 @@ func (g *Game) specialHouse(rng *rand.Rand, share int) *HouseDef {
 	total := 0
 	for i := range g.Dungeon.Houses {
 		h := &g.Dungeon.Houses[i]
-		if h.First <= g.Depth && g.Depth <= h.Last && h.Weight > 0 {
+		// (Its table may have nothing for the floor of a course of 敵の階.)
+		if h.First <= g.Depth && g.Depth <= h.Last && h.Weight > 0 &&
+			anyOn(g.Dungeon.MonsterTables[h.Table], g.monsterFloor()) {
 			kinds = append(kinds, h)
 			total += h.Weight
 		}
