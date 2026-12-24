@@ -297,6 +297,21 @@ func (g *Game) itemShare(it *Item, e SealEffect) float64 {
 	return 1 - not
 }
 
+// itemAdded is what the abilities of the effect e of the item it alone
+// (its innate ability and its seals) add up to, as sealStrength.
+func (g *Game) itemAdded(it *Item, e SealEffect) int {
+	n, c := 0, it.Def.Category
+	if s := g.Dungeon.SealOn(it.Def.Seal, c); s != nil && s.Effect == e {
+		n += s.Strength
+	}
+	for _, glyph := range it.Seals {
+		if s := g.Dungeon.SealOn(glyph, c); s != nil && s.Effect == e {
+			n += s.AsSeal
+		}
+	}
+	return n
+}
+
 // grow is 成長 going down the stairs: the equipped weapon and shield
 // with it go up by one, each by its own chance, up to growCap.
 func (g *Game) grow() {

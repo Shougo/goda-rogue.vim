@@ -1104,9 +1104,24 @@ func (g *Game) Attack() int {
 func (g *Game) attackWith(s int) int {
 	a := playerAttack(g.PlayerLevel, s)
 	if w := g.equipped(CategoryWeapon); w != nil {
-		a += int(float64(w.Strength()) * (0.75 + float64(s)/32))
+		a += weaponAttack(w, s)
 	}
 	return a + g.sealStrength(SealAttack) + g.asIfAttack
+}
+
+// weaponAttack is what the strength of the weapon w adds to the attack of
+// the player with the strength s, its abilities left out.
+func weaponAttack(w *Item, s int) int {
+	return int(float64(w.Strength()) * (0.75 + float64(s)/32))
+}
+
+// gives is what the weapon or the shield it adds to the attack or the
+// defense of the player worn, its abilities (攻撃, 防御) included.
+func (g *Game) gives(it *Item) int {
+	if it.Def.Category == CategoryShield {
+		return it.Strength() + g.itemAdded(it, SealDefense)
+	}
+	return weaponAttack(it, g.CurrentStrength()) + g.itemAdded(it, SealAttack)
 }
 
 // Defense is the defense of the player: its shield.

@@ -1286,8 +1286,8 @@ floor, over what the player starts with); 識別 makes them known, 呪いなし
 none cursed, 装備 wears a weapon, a shield or a bracelet where none of its
 kind is worn (a start with gear drawn), 強ければ装備 (with 識別 and
 呪いなし) wears a weapon or a shield also in place of a weaker one, by the
-strength shown, and 種類=武器 draws only the items of that category of the
-table: >
+attack or the defense it gives (its abilities 攻撃 and 防御 counted), and
+種類=武器 draws only the items of that category of the table: >
 	支給	最初	床	4	識別
 	支給	毎階	床	12	識別 呪いなし
 	支給	最初	武具	1	呪いなし 装備 種類=武器

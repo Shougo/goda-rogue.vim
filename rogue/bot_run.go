@@ -196,17 +196,10 @@ func gearWorn(g *Game, c Category) GearWorn {
 	if c == CategoryShield {
 		e = SealDefense
 	}
-	if s := g.Dungeon.SealOn(it.Def.Seal, c); s != nil {
+	if g.Dungeon.SealOn(it.Def.Seal, c) != nil {
 		w.Seals++
-		if s.Effect == e {
-			w.Added += anAbility{s, true}.strength()
-		}
 	}
-	for _, glyph := range it.Seals {
-		if s := g.Dungeon.SealOn(glyph, c); s != nil && s.Effect == e {
-			w.Added += anAbility{s, false}.strength()
-		}
-	}
+	w.Added = g.itemAdded(it, e)
 	return w
 }
 

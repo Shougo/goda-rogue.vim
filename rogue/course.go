@@ -241,12 +241,13 @@ func (g *Game) supply(each bool) {
 }
 
 // takeOffWeaker takes off the weapon or the shield worn if it, given
-// (支給 強ければ装備), is a stronger one of its kind; not a cursed one.
+// (支給 強ければ装備), gives more attack or defense, its abilities
+// counted (gives); not a cursed one.
 func (g *Game) takeOffWeaker(it *Item) {
 	if c := it.Def.Category; c != CategoryWeapon && c != CategoryShield {
 		return
 	}
-	if worn := g.equipped(it.Def.Category); worn != nil && !worn.Cursed && it.Strength() > worn.Strength() {
+	if worn := g.equipped(it.Def.Category); worn != nil && !worn.Cursed && g.gives(it) > g.gives(worn) {
 		worn.Equipped = false
 	}
 }

@@ -93,7 +93,7 @@ func TestYarikuriSupplies(t *testing.T) {
 				if it.Equipped {
 					worn++
 				}
-				if w := g.equipped(c); w == nil || it.Strength() > w.Strength() {
+				if w := g.equipped(c); w == nil || g.gives(it) > g.gives(w) {
 					t.Errorf("%s: %s %+d in the bag on %dF, %v worn", g.Seed, it.Def.ID, it.Upgrade, g.Depth, w)
 				}
 			}
@@ -155,6 +155,39 @@ func TestCourseLeavesOut(t *testing.T) {
 	worn.Cursed = false
 	if g.takeOffWeaker(better); worn.Equipped {
 		t.Error("the weaker weapon still worn")
+	}
+}
+
+// TestStrongestByWhatItGives: 強ければ装備 counts what the abilities add:
+// a 守りの盾+1 (5, 防 +4) takes the place of an 鉄の盾 (7), and not the
+// other way round (Claude's play of 25ya, 13F); so does a 攻めの剣 (5,
+// 攻 +4) that of an 鉄の剣 (7).
+func TestStrongestByWhatItGives(t *testing.T) {
+	for _, tt := range []struct {
+		plain, able string
+		upgrade     int
+		total       func(g *Game) int
+	}{
+		{"tetsutate", "mamori", 1, (*Game).Defense},
+		{"tetsuken", "seme", 0, (*Game).Attack},
+	} {
+		g, _ := roomGame(t, 6, 3)
+		plain, able := carry(g, tt.plain, 0), carry(g, tt.able, tt.upgrade)
+		plain.Upgrade = 7 - plain.Def.Strength
+		wear := func(it, other *Item) int {
+			it.Equipped, other.Equipped = true, false
+			return tt.total(g)
+		}
+		if a, b := wear(able, plain), wear(plain, able); a <= b {
+			t.Fatalf("%s gives %d, %s %d", tt.able, a, tt.plain, b)
+		}
+		if g.takeOffWeaker(able); plain.Equipped {
+			t.Errorf("%s kept on over %s", tt.plain, tt.able)
+		}
+		wear(able, plain)
+		if g.takeOffWeaker(plain); !able.Equipped {
+			t.Errorf("%s taken off for %s", tt.able, tt.plain)
+		}
 	}
 }
 
