@@ -59,6 +59,12 @@ import (
 //	支給なし	seichouken gousei
 //	罠なし	otoshiana fuuinwana
 //
+// So may enemies of its monster tables, those of monster houses too (敵なし;
+// Shougo 2026-12-24: with nothing lying on the floors of やりくり, an item
+// there was always a 化け子). One named by a 組 comes still:
+//
+//	敵なし	bake1 bake2
+//
 // The items lying on a floor may be fewer (床の道具, Shougo 2026-12-06),
 // a number or min-max as 道具の数 of floors.txt; 0 for none:
 //
@@ -93,8 +99,9 @@ type Course struct {
 	Supplies []Supply
 	// NoSupply are the IDs of the items its Supplies never give
 	// (支給なし), NoTraps those of the traps its floors never have
-	// (罠なし).
-	NoSupply, NoTraps []string
+	// (罠なし), NoMonsters those of the monsters left out of its monster
+	// tables (敵なし).
+	NoSupply, NoTraps, NoMonsters []string
 	// Goods are weights added to those of items in its shops (店の品).
 	Goods []FloorRow
 	// MonsterFloors is how many floors of the dungeon's monster tables
@@ -330,7 +337,7 @@ func (g *Game) tellSupply(gold int) {
 const courseDir = "courses"
 
 // coursePlayerKeys are the lines of a state file a course may have, but
-// its own (コース, 説明, 難しさ, 突破, 階, 支給, 支給なし, 罠なし, 仲間, 組, 組の数): of the player, read as a state file
+// its own (コース, 説明, 難しさ, 突破, 階, 支給, 支給なし, 罠なし, 敵なし, 仲間, 組, 組の数): of the player, read as a state file
 // reads them (stateReaders).
 var coursePlayerKeys = []string{"レベル", "経験値", "HP", "ちから", "満腹度", "お金", "識別", "持ち物", "状態"}
 
@@ -413,14 +420,17 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 				}
 				c.Goods = append(c.Goods, FloorRow{First: 1, Last: d.Floors, ID: id, Weight: n})
 			}
-		case "支給なし", "罠なし":
+		case "支給なし", "罠なし", "敵なし":
 			if len(l.fields) == 0 {
 				return nil, stateError(l, errors.New("IDs expected"))
 			}
-			if l.key == "支給なし" {
+			switch l.key {
+			case "支給なし":
 				c.NoSupply = append(c.NoSupply, l.fields...)
-			} else {
+			case "罠なし":
 				c.NoTraps = append(c.NoTraps, l.fields...)
+			case "敵なし":
+				c.NoMonsters = append(c.NoMonsters, l.fields...)
 			}
 		case "組", "組の数":
 			if err := c.parseSets(d, l); err != nil {
@@ -466,7 +476,7 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 	return c, nil
 }
 
-// checkLeftOut checks a line 支給なし or 罠なし of c, a course of d with all
+// checkLeftOut checks a line 支給なし, 罠なし or 敵なし of c, a course of d with all
 // its lines read: what it leaves out was there, and something is left.
 func (c *Course) checkLeftOut(d *Dungeon, l stateLine) error {
 	switch l.key {
@@ -496,6 +506,18 @@ func (c *Course) checkLeftOut(d *Dungeon, l stateLine) error {
 		for f := c.Start; f <= c.End; f++ {
 			if anyOn(d.TrapRows, f) && !anyOn(left, f) {
 				return fmt.Errorf("no trap left on %dF", f)
+			}
+		}
+	case "敵なし":
+		for _, id := range l.fields {
+			if !slices.ContainsFunc(d.MonsterRows, func(r FloorRow) bool { return r.ID == id }) {
+				return fmt.Errorf("%q is not in monster_table.txt", id)
+			}
+		}
+		left := withoutRows(d.MonsterRows, c.NoMonsters)
+		for f := c.Start; f <= c.End; f++ {
+			if !anyOn(left, min(f*c.MonsterFloors, c.dungeonFloors)) {
+				return fmt.Errorf("no monster left on %dF", f)
 			}
 		}
 	}
@@ -621,6 +643,15 @@ func (d *Dungeon) WithCourse(c *Course) *Dungeon {
 	dc.course = c
 	if len(c.NoTraps) > 0 {
 		dc.TrapRows = withoutRows(dc.TrapRows, c.NoTraps)
+	}
+	if len(c.NoMonsters) > 0 {
+		dc.MonsterRows = withoutRows(dc.MonsterRows, c.NoMonsters)
+		// (A kind of house with none left does not come: specialHouse.)
+		tables := make(map[string][]FloorRow, len(dc.MonsterTables))
+		for name, rows := range dc.MonsterTables {
+			tables[name] = withoutRows(rows, c.NoMonsters)
+		}
+		dc.MonsterTables = tables
 	}
 	return &dc
 }

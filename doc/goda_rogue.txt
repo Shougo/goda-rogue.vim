@@ -1296,13 +1296,15 @@ attack or the defense it gives (its abilities 攻撃 and 防御 counted), and
 What does not fit in the inventory is not given; money adds to the gold.
 With 毎階, the money carried (in a pot too) goes to the gold before the
 items are gone.
-Items may be left out of what is given (支給なし), and traps of the floors
-(罠なし), those of a monster house, a pillar or a monster too: their IDs
-(items.txt, traps.txt).  What stays comes more often instead: >
+Items may be left out of what is given (支給なし), traps of the floors
+(罠なし), those of a monster house, a pillar or a monster too, and enemies
+of the monster tables (敵なし), those of monster houses too: their IDs
+(items.txt, traps.txt, monsters.txt).  What stays comes more often instead: >
 	支給なし	seichouken gousei
 	罠なし	otoshiana fuuinwana
+	敵なし	bake1 bake2
 <
-A course with one of these two lines or 強ければ装備 cannot be read by
+A course with one of these three lines or 強ければ装備 cannot be read by
 goda-rogue.vim 0.4.0 or before.
 The run may start with allies (仲間), a line each, as many as the dungeon
 allows (仲間の上限 of rules.txt, 3 in the cave): the ID of a monster of the

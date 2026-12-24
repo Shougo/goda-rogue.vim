@@ -191,6 +191,54 @@ func TestStrongestByWhatItGives(t *testing.T) {
 	}
 }
 
+// TestCourseNoMonsters: 敵なし leaves enemies out of the monster table and
+// of those of houses, the dungeon's own as they were; not one that is not
+// there, nor all of a floor. No mimic of any rank comes in やりくり.
+func TestCourseNoMonsters(t *testing.T) {
+	d, err := LoadBuiltin("far")
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := ""
+	for _, r := range d.MonsterRows {
+		if r.First == 1 {
+			first += " " + r.ID
+		}
+	}
+	for _, bad := range []string{"敵なし", "敵なし\tnone", "敵なし\t" + first[1:]} {
+		if _, err := ParseCourse(d, "x", "コース\tx\n"+bad+"\n"); err == nil {
+			t.Errorf("%q taken", bad)
+		}
+	}
+	has := func(d *Dungeon, id string) bool {
+		is := func(r FloorRow) bool { return r.ID == id }
+		for _, rows := range d.MonsterTables {
+			if slices.ContainsFunc(rows, is) {
+				return true
+			}
+		}
+		return slices.ContainsFunc(d.MonsterRows, is)
+	}
+	c, err := ParseCourse(d, "x", "コース\tx\n敵なし\tryu1\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if has(d.WithCourse(c), "ryu1") || !has(d, "ryu1") {
+		t.Error("ryu1 left in the course, or out of the dungeon")
+	}
+	y := yarikuri(t)
+	for _, m := range y.Monsters {
+		if _, ok := mimicOf(m); ok && has(y, m.ID) {
+			t.Errorf("%s in やりくり", m.ID)
+		}
+	}
+	eachSupply(t, 5, func(g *Game) {
+		if len(g.Decoys) > 0 || slices.ContainsFunc(g.Items, func(it *Item) bool { return it.Mimic != nil }) {
+			t.Errorf("%s: a mimic on %dF", g.Seed, g.Depth)
+		}
+	})
+}
+
 // allTraps are the IDs of the traps in the table of d.
 func allTraps(d *Dungeon) string {
 	s := ""

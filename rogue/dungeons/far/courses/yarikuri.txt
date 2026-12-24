@@ -6,7 +6,9 @@
 # and what is for slots of seals or for cracks. The pot of blessing and
 # the scroll that makes a pot larger stay: they strengthen the player on
 # the floor itself (Shougo 2026-12-24). No pits nor
-# sealing traps: they took all the items of a floor unused.
+# sealing traps: they took all the items of a floor unused. No mimics:
+# with nothing lying on the floors, an item there was always one (Shougo
+# 2026-12-24).
 # Its shops sell what stays with the player more often (店の品; Shougo
 # 2026-12-24): gold is all that is carried from floor to floor, and it had
 # little to buy.
@@ -22,6 +24,7 @@
 支給なし	gousei hozon futsuu innotsubo shuuritsubo
 支給なし	inzoudai inkeshi
 罠なし	otoshiana fuuinwana
+敵なし	bake1 bake2 bake3
 店の品	10	chikarakusa inochi shiawasesou
 # Harder in return (Shougo 2026-12-24): from 16F the sets of enemies of the
 # 50F (50f.txt), one a floor, and the monsters 1.1 times as strong
