@@ -245,9 +245,11 @@ type Bot struct {
 	// deciding says whether the bot is deciding on an action (Next): the
 	// game does not change meanwhile, so the ways from the player
 	// (searched) and the lines of the enemies (enemyLines) are worked out
-	// once for all its rules.
+	// once for all its rules: the first searches of searched, one for
+	// each set of tiles avoided (ways); the rest is room to search in.
 	deciding   bool
-	searched   [2]botWays
+	searched   []*botWays
+	searches   int
 	enemyLines map[Point]bool
 	hasLines   bool
 	// stuck counts the actions without moving, to get out of a loop.
@@ -438,7 +440,7 @@ func (b *Bot) byRules(g *Game) (string, []string) {
 	if b.reopen(g) {
 		// Nothing to do but through the tiles it keeps off (shut): on
 		// through them rather than wait there.
-		b.searched[0].done, b.searched[1].done, b.hasLines = false, false, false
+		b.searches, b.hasLines = 0, false
 		if action, args := b.decide(g); action != "" {
 			return action, args
 		}
@@ -447,7 +449,7 @@ func (b *Bot) byRules(g *Game) (string, []string) {
 		// Nothing to do but by a shopkeeper: the way on is by it, and
 		// the bot passes by (not staying: keepOff).
 		b.passBy = g.Level
-		b.searched[0].done, b.searched[1].done, b.hasLines = false, false, false
+		b.searches, b.hasLines = 0, false
 		if action, args := b.decide(g); action != "" {
 			return action, args
 		}
@@ -512,7 +514,7 @@ func (b *Bot) decide(g *Game) (string, []string) {
 func (b *Bot) begin() {
 	b.plan = nil
 	b.deciding, b.hasLines, b.hasRooms, b.hasZone = true, false, false, false
-	b.searched[0].done, b.searched[1].done = false, false
+	b.searches = 0
 	clear(b.leasts)
 	clear(b.kinds)
 	b.hasItemTiles = false

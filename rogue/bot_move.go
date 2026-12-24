@@ -842,12 +842,13 @@ type botWays struct {
 	// tile is asked once, not from each of its neighbors.
 	blocked []int8
 	start   int
-	done    bool
 	// next is the index in order of the next tile to search from; the
 	// search is over when it reaches its end.
 	next int
 	b    *Bot
 	g    *Game
+	// avoid are the tiles avoided.
+	avoid map[Point]bool
 	// zone is what the search keeps out of by the keepers (keptOut).
 	zone map[Point]bool
 	// steps and offsets are those of the level (Level.steps,
@@ -858,15 +859,22 @@ type botWays struct {
 
 // ways returns the ways from the player, not through the tiles avoid.
 // The search does not depend on where the bot wants to go, so while it
-// decides on an action (Next) there is one search for all its rules,
-// and another around the lines of the enemies (which: 1 with avoid).
+// decides on an action (Next) there is one search for all its rules, and
+// one more for each other set of tiles to avoid: the lines of the enemies
+// (route), the monsters asleep (leaveBigHouse).
 func (b *Bot) ways(g *Game, avoid map[Point]bool) *botWays {
 	w := &botWays{}
 	if b.deciding {
-		w = &b.searched[min(len(avoid), 1)]
-		if w.done {
-			return w
+		for _, w := range b.searched[:b.searches] {
+			if maps.Equal(w.avoid, avoid) {
+				return w
+			}
 		}
+		if b.searches == len(b.searched) {
+			b.searched = append(b.searched, w)
+		}
+		w = b.searched[b.searches]
+		b.searches++
 	}
 	l := g.Level
 	if cap(w.from) < len(l.Tiles) {
@@ -881,8 +889,8 @@ func (b *Bot) ways(g *Game, avoid map[Point]bool) *botWays {
 	}
 	w.blocked = w.blocked[:len(l.Tiles)]
 	clear(w.blocked)
-	w.order, w.done, w.next = w.order[:0], true, 0
-	w.b, w.g, w.zone = b, g, b.keptOut(g)
+	w.order, w.next = w.order[:0], 0
+	w.b, w.g, w.avoid, w.zone = b, g, avoid, b.keptOut(g)
 	for p, no := range avoid {
 		if i, ok := g.index(p); ok && no {
 			w.blocked[i] = 2
