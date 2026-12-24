@@ -7,14 +7,15 @@
 # Measured 2026-12-24, the bot selling in shops for a much stronger weapon
 # or shield (gearToBuy): seeds wf1 to wf8, 50 runs each.
 # far 50f with its sets of enemies (組); far yarikuri with its better shops,
-# its sets and its stronger monsters.
+# its sets and its stronger monsters, without money supplied nor mimics. (A
+# bot that sold all it had left there for what strengthens cleared 62%.)
 #dungeon	course	cleared	runs
 cave	-	323	400
 far	50f	123	400
 far	99f	117	400
 far	from31	27	400
 far	to30	351	400
-far	yarikuri	212	400
+far	yarikuri	190	400
 forget	-	194	400
 gogo	10f	272	400
 gogo	5f	252	400
