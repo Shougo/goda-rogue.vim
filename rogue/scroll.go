@@ -126,14 +126,19 @@ func (g *Game) gatherItems() int {
 // freeFloor returns the nearest tile to p on which an item may lie: the
 // floor (no water, no rock), no stairs, no item.
 func (g *Game) freeFloor(p Point) (Point, bool) {
-	for r := 0; r < max(g.Level.W, g.Level.H); r++ {
+	return g.nearest(p, 0, func(q Point) bool {
+		_, taken := g.ItemAt(q)
+		return !taken && g.Level.At(q).Walkable() && !g.stairsAt(q)
+	})
+}
+
+// nearest returns the tile nearest to p that ok says will do, r tiles off
+// or more: ring by ring, each from its top left.
+func (g *Game) nearest(p Point, r int, ok func(Point) bool) (Point, bool) {
+	for ; r < max(g.Level.W, g.Level.H); r++ {
 		for y := -r; y <= r; y++ {
 			for x := -r; x <= r; x++ {
-				q := p.Add(Point{x, y})
-				if chebyshev(p, q) != r || !g.Level.At(q).Walkable() || g.stairsAt(q) {
-					continue
-				}
-				if _, ok := g.ItemAt(q); !ok {
+				if q := p.Add(Point{x, y}); chebyshev(p, q) == r && ok(q) {
 					return q, true
 				}
 			}
@@ -360,17 +365,7 @@ func (g *Game) gatherFoes() {
 // nearFor returns the nearest tile to p (not p) where m can stand, with
 // no creature on it.
 func (g *Game) nearFor(m *Monster, p Point) (Point, bool) {
-	for r := 1; r < max(g.Level.W, g.Level.H); r++ {
-		for y := -r; y <= r; y++ {
-			for x := -r; x <= r; x++ {
-				q := p.Add(Point{x, y})
-				if chebyshev(p, q) == r && g.passable(m, q) && !g.occupied(q) {
-					return q, true
-				}
-			}
-		}
-	}
-	return Point{}, false
+	return g.nearest(p, 1, func(q Point) bool { return g.passable(m, q) && !g.occupied(q) })
 }
 
 // trouble is the scroll of 救い (Shougo, 2026-11-27): the HP comes back
@@ -618,20 +613,10 @@ func (g *Game) keepersToStairs() {
 // stepAside is the nearest tile the player may be moved to: a floor with
 // no creature, no item, no trap and no stairs.
 func (g *Game) stepAside() (Point, bool) {
-	for r := 1; r < max(g.Level.W, g.Level.H); r++ {
-		for y := -r; y <= r; y++ {
-			for x := -r; x <= r; x++ {
-				q := g.Player.Add(Point{x, y})
-				if chebyshev(g.Player, q) != r || !g.Level.At(q).Walkable() || g.stairsAt(q) || g.occupied(q) || g.TrapAt(q) != nil {
-					continue
-				}
-				if _, ok := g.ItemAt(q); !ok {
-					return q, true
-				}
-			}
-		}
-	}
-	return Point{}, false
+	return g.nearest(g.Player, 1, func(q Point) bool {
+		_, taken := g.ItemAt(q)
+		return !taken && g.Level.At(q).Walkable() && !g.stairsAt(q) && !g.occupied(q) && g.TrapAt(q) == nil
+	})
 }
 
 // monsterRoom is the scroll of 魔物部屋 (Shougo, 2026-11-27: for EXP and

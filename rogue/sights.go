@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"math"
 	"slices"
 	"strings"
 )
@@ -50,8 +49,7 @@ func (g *Game) monsterGlance(m *Monster) string {
 	}
 	lo, hi := g.blowRange(m)
 	tlo, thi := g.hitRange(m)
-	blows := func(hp, lo, hi int) int { return max(int(math.Ceil(float64(hp)/(float64(lo+hi)/2))), 1) }
-	s := trf("HP %d/%d  与 %s（%d発）  受 %s（%d発）", m.HP, m.MaxHP, span(lo, hi), blows(m.HP, lo, hi), span(tlo, thi), blows(g.HP, tlo, thi))
+	s := trf("HP %d/%d  与 %s（%d発）  受 %s（%d発）", m.HP, m.MaxHP, span(lo, hi), blowsFor(m.HP, lo, hi), span(tlo, thi), blowsFor(g.HP, tlo, thi))
 	harms := len(specialHarms(m))
 	if a, ok := m.ability(AbilityDrain); ok {
 		// (Its number: 40 HP of 69 at a blow, told as 特殊 only.)

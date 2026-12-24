@@ -549,19 +549,8 @@ func (g *Game) miniGlyph(p Point) (byte, string) {
 			// (Not even its rank.)
 			return miniMonster, ""
 		}
-		if m.Ally {
-			return miniMonster, hlAlly + string(rune('0'+m.Rank))
-		}
-		if m.Keeper && !m.Angry {
-			return miniMonster, hlKeeper + string(rune('0'+m.Rank))
-		}
-		if m.Keeper {
-			return miniMonster, hlKeeperAngry
-		}
-		if m.Over > 0 {
-			return miniMonster, hlOver
-		}
-		return miniMonster, hlRank + string(rune('0'+m.Rank))
+		group, _ := rankGroup(m)
+		return miniMonster, group
 	}
 	if it, ok := g.ItemAt(p); ok && g.itemShown(p) {
 		return miniItem, relicGroup(it)
@@ -648,24 +637,32 @@ func relicGroup(it *Item) string {
 // ally's, a shopkeeper's; an enemy asleep dim, one in another state
 // undercurled (Shougo 2026-12-06: they did not show).
 func monsterGroup(m *Monster) string {
+	rank, plain := rankGroup(m)
 	switch {
-	case m.Ally:
-		return hlAlly + string(rune('0'+m.Rank))
-	case m.Keeper && !m.Angry:
-		return hlKeeper + string(rune('0'+m.Rank))
-	case m.Keeper:
-		return hlKeeperAngry
-	case m.Over > 0:
-		return hlOver
-	}
-	rank := hlRank + string(rune('0'+m.Rank))
-	switch {
+	case !plain:
 	case m.Dozing || m.Asleep > 0:
 		return rank + hlAsleep
 	case len(m.States.names("", true)) > 0:
 		return rank + hlState
 	}
 	return rank
+}
+
+// rankGroup is monsterGroup without the states of m, as the mini-map shows
+// it; plain says that it is an enemy by its rank only.
+func rankGroup(m *Monster) (group string, plain bool) {
+	rank := string(rune('0' + m.Rank))
+	switch {
+	case m.Ally:
+		return hlAlly + rank, false
+	case m.Keeper && !m.Angry:
+		return hlKeeper + rank, false
+	case m.Keeper:
+		return hlKeeperAngry, false
+	case m.Over > 0:
+		return hlOver, false
+	}
+	return hlRank + rank, true
 }
 
 // The suffixes of the groups of the ranks for an enemy asleep and one in

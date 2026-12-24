@@ -1,7 +1,5 @@
 package rogue
 
-import ()
-
 // throwRange is how far a thrown item flies.
 const throwRange = 10
 

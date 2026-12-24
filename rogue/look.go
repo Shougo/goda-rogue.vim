@@ -494,15 +494,19 @@ func (g *Game) damageText(m *Monster) string {
 func (g *Game) damageTexts(m *Monster) (dealt, taken string) {
 	lo, hi := g.blowRange(m)
 	tlo, thi := g.hitRange(m)
-	blows := func(hp, lo, hi int) int { return max(int(math.Ceil(float64(hp)/(float64(lo+hi)/2))), 1) }
 	dealt = trf("与えるダメージ %s（あと %d 発）  命中 %d%%",
-		span(lo, hi), blows(m.HP, lo, hi), evaded(g.Dungeon.Rules.PlayerHitRate, m, false))
+		span(lo, hi), blowsFor(m.HP, lo, hi), evaded(g.Dungeon.Rules.PlayerHitRate, m, false))
 	taken = trf("受けるダメージ（通常攻撃）%s（HP が尽きるまで %d 発）  命中 %d%%",
-		span(tlo, thi), blows(g.HP, tlo, thi), g.hitRateOf(m))
+		span(tlo, thi), blowsFor(g.HP, tlo, thi), g.hitRateOf(m))
 	if names := specialHarms(m); len(names) > 0 {
 		taken += trf("  ほかに %s（予測に含まない）", strings.Join(names, "・"))
 	}
 	return dealt, taken
+}
+
+// blowsFor is how many blows of lo to hi damage take hp HP, at their mean.
+func blowsFor(hp, lo, hi int) int {
+	return max(int(math.Ceil(float64(hp)/(float64(lo+hi)/2))), 1)
 }
 
 // harmAbilities are the abilities that hurt the player otherwise than by

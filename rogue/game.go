@@ -1766,8 +1766,6 @@ func (g *Game) step(d Point, pick bool) bool {
 			m.Pos = g.Player
 		}
 	}
-	// Entering or leaving a room (its doorway too) wakes the monsters
-	// dozing in it.
 	from := g.Level.EnteredRoom(g.Player)
 	wasInShop := g.inShop(g.Player)
 	g.Player = to
@@ -1780,14 +1778,7 @@ func (g *Game) step(d Point, pick bool) bool {
 		g.use(EffectWalls)
 	}
 	g.Steps++
-	if room := g.Level.EnteredRoom(to); room != from {
-		g.wake(from)
-		g.wake(room)
-		g.enterHouse()
-		g.relicGlint()
-	}
-	g.enterShop(wasInShop)
-	g.look()
+	g.crossed(from, wasInShop)
 	if t := g.TrapAt(to); t != nil {
 		depth := g.Depth
 		if g.stepOn(t) && (g.Over != "" || g.Depth != depth || g.Player != to) {
@@ -1812,6 +1803,20 @@ func (g *Game) step(d Point, pick bool) bool {
 	return true
 }
 
+// crossed is the player come to its tile from the room from (EnteredRoom,
+// -1 for none) and, wasInShop says, a shop: entering or leaving a room (its
+// doorway too) wakes the monsters dozing in it, and it sees where it is.
+func (g *Game) crossed(from int, wasInShop bool) {
+	if room := g.Level.EnteredRoom(g.Player); room != from {
+		g.wake(from)
+		g.wake(room)
+		g.enterHouse()
+		g.relicGlint()
+	}
+	g.enterShop(wasInShop)
+	g.look()
+}
+
 // shove puts the player on to, as moved by a monster (pulled, blown away):
 // as a step, but nothing is picked up.
 func (g *Game) shove(to Point) {
@@ -1820,14 +1825,7 @@ func (g *Game) shove(to Point) {
 	g.footprintsTo(to)
 	g.Player = to
 	g.loosened()
-	if room := g.Level.EnteredRoom(to); room != from {
-		g.wake(from)
-		g.wake(room)
-		g.enterHouse()
-		g.relicGlint()
-	}
-	g.enterShop(wasInShop)
-	g.look()
+	g.crossed(from, wasInShop)
 	if t := g.TrapAt(to); t != nil {
 		if g.stepOn(t) {
 			return
