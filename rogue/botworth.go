@@ -156,11 +156,16 @@ func workOutTrait(g *Game, k traitKey) float64 {
 // nearMonsters are the monsters of the tables of this floor and of the n
 // next ones, as they come there.
 func nearMonsters(g *Game, n int) []tableMonster {
-	ms := slices.Clone(g.floorTables().monsters)
+	t := g.floorTables()
+	if ms, ok := t.near[n]; ok {
+		return ms
+	}
+	ms := slices.Clone(t.monsters)
 	for d := g.Depth + 1; d <= min(g.Depth+n, g.Dungeon.Floors); d++ {
 		ms = append(ms, tableMonsters(&Game{Dungeon: g.Dungeon, Depth: d})...)
 	}
-	return slices.DeleteFunc(ms, func(m tableMonster) bool { return m.weight <= 0 })
+	t.near[n] = slices.DeleteFunc(ms, func(m tableMonster) bool { return m.weight <= 0 })
+	return t.near[n]
 }
 
 // rusts is how many points of upgrade the monsters of rust of the n next

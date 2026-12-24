@@ -175,6 +175,8 @@ type floorTables struct {
 	damages map[damageKey][]float64
 	// monsters are those of the floor: read only.
 	monsters []tableMonster
+	// near keeps nearMonsters, by how many floors on: read only.
+	near map[int][]tableMonster
 	// traits keeps traitWorth.
 	traits map[traitKey]float64
 }
@@ -193,7 +195,7 @@ func (g *Game) floorTables() *floorTables {
 	}
 	// (A new one, not emptied: the copies of the game share it.)
 	t := &floorTables{dungeon: g.Dungeon, depth: g.Depth, weights: map[*ItemDef]int{}, damages: map[damageKey][]float64{},
-		traits: map[traitKey]float64{}, monsters: tableMonsters(g)}
+		traits: map[traitKey]float64{}, near: map[int][]tableMonster{}, monsters: tableMonsters(g)}
 	g.tables = t
 	return t
 }
@@ -203,7 +205,11 @@ func tableMonsters(g *Game) []tableMonster {
 	var ms []tableMonster
 	f := g.monsterFloor()
 	for _, r := range g.Dungeon.MonsterRows {
-		if def := g.Dungeon.Monster(r.ID); r.First <= f && f <= r.Last && def != nil {
+		// (The ID looked up of those of the floor only.)
+		if r.First > f || f > r.Last {
+			continue
+		}
+		if def := g.Dungeon.Monster(r.ID); def != nil {
 			ms = append(ms, tableMonster{g.deepen(newMonster(def)), r.Weight})
 		}
 	}
