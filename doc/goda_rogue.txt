@@ -160,11 +160,11 @@ its effect shows while it is worn (at once for one that senses, or that
 changes the strength or how full you can be; one of 値切り, once you see
 the goods of a shop with it).  A bracelet of warding (よけ) worn may tell it
 too, one time in ten, when the player falls into a state another of them
-wards off (sleep, confusion, blindness, a sealed mouth, weakness).  A scroll of identification tells it
-too, and also the upgrade value of a weapon or a shield (shown once it
-is equipped too; until then the weapon or the shield has a "?": 木刀?)
-and the charges of a staff (until then they show as [?], or as how many
-times the player waved it: [-2]).
+wards off (sleep, confusion, blindness, a sealed mouth, weakness).  A scroll
+of identification tells it too, and also the upgrade value of a weapon or a
+shield (shown once it is equipped too; until then the weapon or the shield
+has a "?": 木刀?) and the charges of a staff (until then they show as [?],
+or as how many times the player waved it: [-2]).
 
                                                            *goda-rogue-floors*
 Some floors are special: one big room; a maze of corridors, with things
@@ -184,7 +184,8 @@ Some floors have a shop: a room of items for sale, with their prices,
 and shopkeepers (商, in the color of their rank, reversed) by its doors,
 one for each door at least.  Picking an item up puts it on the bill: each
 shopkeeper then stands in its door at once, and walking into one asks
-to pay.  An item put down in the shop can be sold for half its price.
+to pay.  An item put down in the shop can be sold for half its price.  With
+the mouth sealed, the player can neither pay nor sell.
 Leaving the shop without paying (a warp, a pit, a door left free, a
 swap with a shopkeeper in its door) is stealing: the shopkeepers get
 angry, guards come after the thief, and up to four more shopkeepers stand
@@ -197,7 +198,8 @@ staff) angers all of the shop's shopkeepers (a red background): they
 fight, and sell no more, but it is no stealing until the player leaves
 the shop, or the floor, with goods.  After a theft, or with no
 shopkeeper left, the items are anyone's.  Items not paid for cannot be
-put in a pot.  A floor that is a maze has no shop.
+put in a pot.  A floor that is a maze has no shop, and the walls of a shop
+hide nothing (no sparkling wall).
 In a shop that trades, the inventory shows what the shop pays for each
 item (売), and the description of an item shows its price; for an item
 not identified, it also shows the kinds it may be by that price (the

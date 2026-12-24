@@ -1324,3 +1324,4 @@ HP %d/%d  与 %s  受 %s	HP %d/%d  deal %s  take %s
 何も起こらなかった。読まずに床に置くと効く巻物だ。	Nothing happened. This scroll works put down on the floor, not read.
 ＋射撃 %d	 + shot %d
 ＋舞い降り %d	 + swoop %d
+口が封じられていて売れない。	Your mouth is sealed: you cannot sell.

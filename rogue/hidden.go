@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"maps"
 	"math/rand/v2"
 	"slices"
 )
@@ -87,6 +88,15 @@ func (l *Level) sparkle(rng *rand.Rand, n int) {
 	for _, p := range spots[:min(len(spots), n)] {
 		l.hide(p, HiddenSparkle)
 	}
+}
+
+// dull makes the sparkling walls of the room r plain rock: a shop has none
+// (Shougo 2026-12-24: one broken opened the shop, and the player walked out
+// a thief with no word of it).
+func (l *Level) dull(r Room) {
+	maps.DeleteFunc(l.Hidden, func(p Point, h *Hidden) bool {
+		return h.Kind == HiddenSparkle && slices.ContainsFunc(around, func(d Point) bool { return r.Contains(p.Add(d)) })
+	})
 }
 
 // pillared says whether the room r has pillars: no shop opens there.

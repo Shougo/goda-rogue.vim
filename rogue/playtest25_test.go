@@ -132,3 +132,52 @@ func TestBargainShows(t *testing.T) {
 		t.Errorf("known %v, used %v: %q", g.identified[id], b.used, g.Message)
 	}
 }
+
+// TestShopWallsPlain: no wall of a shop sparkles (Shougo 2026-12-24), while
+// those of other rooms on its floor do.
+func TestShopWallsPlain(t *testing.T) {
+	d, err := LoadBuiltin("far")
+	if err != nil {
+		t.Fatal(err)
+	}
+	shops, others := 0, 0
+	for seed := range 60 {
+		g := NewGame(d, fmt.Sprint("walls", seed))
+		for range 15 {
+			g.descend()
+			if g.Shop == nil {
+				continue
+			}
+			shops++
+			for p, h := range g.Level.Hidden {
+				if h.Kind != HiddenSparkle {
+					continue
+				}
+				others++
+				if slices.ContainsFunc(around, func(d Point) bool { return g.Shop.Area.Contains(p.Add(d)) }) {
+					t.Errorf("seed %d %dF: a sparkling wall of the shop at %v", seed, g.Depth, p)
+				}
+			}
+		}
+	}
+	if shops == 0 || others == 0 {
+		t.Errorf("%d shops, %d sparkling walls on their floors", shops, others)
+	}
+	t.Logf("%d shops, %d sparkling walls elsewhere", shops, others)
+}
+
+// TestSealedCannotSell: with the mouth sealed, an item put down in a shop is
+// not sold (nor asked about), and can be taken back.
+func TestSealedCannotSell(t *testing.T) {
+	g, _ := priceShop(t)
+	it := carry(g, "yakusou", 0)
+	g.Sealed = true
+	if command(t, g, it, commandDrop); g.Prompt != nil || it.ForSale || !strings.Contains(g.Message, "売れない") {
+		t.Errorf("sealed: %+v, %q", g.Prompt, g.Message)
+	}
+	g.Do("pickup", nil)
+	g.Sealed = false
+	if command(t, g, it, commandDrop); g.Prompt == nil || g.Prompt.kind != promptSell {
+		t.Errorf("unsealed: %q", g.Message)
+	}
+}

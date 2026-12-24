@@ -121,6 +121,7 @@ func (g *Game) openShop(rng *rand.Rand, rooms []int, start int) {
 	g.Monsters = slices.DeleteFunc(g.Monsters, func(m *Monster) bool { return r.Contains(m.Pos) })
 	g.Items = slices.DeleteFunc(g.Items, func(it *Item) bool { return r.Contains(it.Pos) })
 	g.Shop = &Shop{Def: def, Room: room, Area: r}
+	g.Level.dull(r)
 
 	doors := g.doors(room)
 	// (A shopkeeper for each door at least: each stands in one when the
@@ -399,9 +400,15 @@ func (g *Game) joinArrows() {
 }
 
 // offer is the player putting it down in the shop: the shopkeeper offers
-// to buy it.
+// to buy it; not with the player's mouth sealed, as it cannot pay either
+// (Shougo 2026-12-24: it sold its things for a shield, and then could not
+// buy it).
 func (g *Game) offer(it *Item) {
 	if it.ForSale || sellPrice(it) == 0 || len(g.Shop.Keepers) == 0 || g.Shop.Keepers[0].Angry {
+		return
+	}
+	if g.Sealed {
+		g.say("口が封じられていて売れない。")
 		return
 	}
 	g.selling = it
