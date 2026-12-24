@@ -331,3 +331,64 @@ func TestFogRule(t *testing.T) {
 		t.Error("fog rule, lit: seen from afar")
 	}
 }
+
+// TestFogReach: in the fog no one rushes up or pulls from out of sight,
+// an ally no more than an enemy; a breath comes, and tells from where.
+func TestFogReach(t *testing.T) {
+	for _, fog := range []bool{false, true} {
+		game := func(id string, at Point) (*Game, *Monster) {
+			g, r := roomGame(t, 9, 5)
+			g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.Fog = fog })
+			g.Player = Point{r.X, r.Y + 2}
+			g.HP, g.MaxHP = 999, 999
+			return g, place(g, kind(id), g.Player.Add(at))
+		}
+		always := func(m *Monster, n AbilityName, i int) Ability {
+			a, ok := m.ability(n)
+			if !ok {
+				t.Fatalf("%s: no %s", m.Name, n)
+			}
+			a.Values = slices.Clone(a.Values)
+			if i > 0 {
+				a.Values[i] = 100
+			}
+			return a
+		}
+		g, m := game("inoshishi1", Point{4, 0})
+		if a := always(m, AbilityCharge, 0); chargeReaches(g, m, a) == fog || g.charge(m, a) == fog {
+			t.Errorf("fog %v: charge", fog)
+		}
+		g, m = game("kaeru1", Point{3, 0})
+		if g.pull(m, always(m, AbilityPull, 1)) == fog {
+			t.Errorf("fog %v: pull", fog)
+		}
+		for _, id := range []string{"inoshishi1", "kaeru1"} {
+			g, m = game(id, Point{1, 0})
+			m.Ally = true
+			f := place(g, kind("nezumi1"), m.Pos.Add(Point{3, 0}))
+			f.HP, f.MaxHP = 999, 999
+			var did bool
+			if id == "kaeru1" {
+				did = g.allyPull(m, always(m, AbilityPull, 1), []*Monster{f})
+			} else {
+				did = g.allyCharge(m, always(m, AbilityCharge, 0), []*Monster{f})
+			}
+			if did == fog {
+				t.Errorf("fog %v: the ally %s", fog, id)
+			}
+		}
+		g, m = game("ryuu2", Point{5, -1})
+		if !g.breathe(m, always(m, AbilityBreath, 1)) || strings.Contains(g.Message, "右から飛んできた。") != fog {
+			t.Errorf("fog %v: breath, %q", fog, g.Message)
+		}
+	}
+	g, _ := roomGame(t, 3, 3)
+	for _, c := range []struct {
+		d    Point
+		want string
+	}{{Point{3, 0}, "右"}, {Point{3, 2}, "右下"}, {Point{0, -4}, "上"}, {Point{-3, -3}, "左上"}, {Point{-5, 2}, "左"}, {Point{-2, 2}, "左下"}, {Point{2, -3}, "右上"}, {Point{1, 7}, "下"}} {
+		if got := g.side(g.Player.Add(c.d)); got != c.want {
+			t.Errorf("side of %v: %s, want %s", c.d, got, c.want)
+		}
+	}
+}

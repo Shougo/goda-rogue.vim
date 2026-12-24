@@ -112,7 +112,7 @@ func farHits(g *Game, m *Monster) []float64 {
 // reach, nothing in the way.
 func chargeReaches(g *Game, m *Monster, a Ability) bool {
 	d, _, ok := g.lineTo(m.Pos, g.Player, a.Values[0])
-	if !ok {
+	if !ok || g.fogged() {
 		return false
 	}
 	for p := m.Pos.Add(d); p != g.Player; p = p.Add(d) {

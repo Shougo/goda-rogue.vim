@@ -123,3 +123,27 @@ func TestHunt(t *testing.T) {
 		t.Error("a rabbit hunts")
 	}
 }
+
+// TestTrapsHidden: an enemy of 罠 hides trapsHidden traps on a floor, no
+// more, and as many again on another.
+func TestTrapsHidden(t *testing.T) {
+	g, r := roomGame(t, 9, 5)
+	g.Depth = 10
+	g.HP, g.MaxHP = 9999, 9999
+	m := place(g, kind("karakuri1"), Point{r.X + 5, r.Y + 2})
+	lay := func() {
+		g.Traps = nil
+		for i := range 2000 {
+			m.Pos = Point{r.X + 3 + i%5, r.Y + 1 + i/5%3}
+			g.act(m)
+		}
+	}
+	lay()
+	if len(g.Traps) != trapsHidden {
+		t.Errorf("%d traps, want %d", len(g.Traps), trapsHidden)
+	}
+	g.Depth = 11
+	if lay(); len(g.Traps) != trapsHidden {
+		t.Errorf("next floor: %d traps, want %d", len(g.Traps), trapsHidden)
+	}
+}

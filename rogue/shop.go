@@ -318,6 +318,21 @@ func (g *Game) keeperSwap(m *Monster, to Point) {
 	}
 }
 
+// keeperGoesBy says whether the shopkeeper k changes places with the
+// player walking into it: on its way back to its place, nothing owed, the
+// player on a tile nearer to it (Shougo 2026-12-24: it paid next to the
+// door, and the shopkeeper stood in the door for good, the player in its
+// way).
+func (g *Game) keeperGoesBy(k *Monster) bool {
+	if g.debt() > 0 || k.Pos == k.home {
+		return false
+	}
+	dist := g.distances(k.home, false)
+	at, in := g.index(k.Pos)
+	here, ok := g.index(g.Player)
+	return in && ok && dist[here] >= 0 && dist[here] < dist[at]
+}
+
 // talkTo is the player walking into the shopkeeper m: it asks to pay what
 // the player owes; not while the player is unseen.
 func (g *Game) talkTo(m *Monster) {

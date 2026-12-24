@@ -136,7 +136,8 @@ const (
 	AbilityFlee AbilityName = "逃げる"
 	// AbilityTrap: by a chance (a percent) of its actions, out of the
 	// player's reach, it hides a trap of the floor's table where it
-	// stands; defeated, it leaves one there (pack.go).
+	// stands, trapsHidden a floor at most; defeated, it leaves one more
+	// there (pack.go).
 	AbilityTrap AbilityName = "罠"
 	// AbilityLong: it hits the player two tiles away on one of its
 	// lines, with nothing in between (reach.go).
@@ -611,8 +612,12 @@ func (g *Game) reachAbility(m *Monster) bool {
 
 // charge is m rushing along its line to the player: it stops next to the
 // first creature in the way, hurts it and blows it away. It does not rush
-// over water it cannot stand on (the line itself may cross it).
+// over water it cannot stand on (the line itself may cross it). In the fog
+// it sees no line to rush along (Shougo 2026-12-24, as pull).
 func (g *Game) charge(m *Monster, a Ability) bool {
+	if g.fogged() {
+		return false
+	}
 	d, _, ok := g.lineTo(m.Pos, g.Player, a.Values[0])
 	if !ok {
 		return false
@@ -657,8 +662,12 @@ func (g *Game) charge(m *Monster, a Ability) bool {
 }
 
 // pull is m pulling the player next to it: along its line (stopping before
-// a creature in the way), or from anywhere in its room.
+// a creature in the way), or from anywhere in its room; not in the fog,
+// where it sees no farther than next to it.
 func (g *Game) pull(m *Monster, a Ability) bool {
+	if g.fogged() {
+		return false
+	}
 	reach, chance, hit := a.Values[0], a.Values[1], a.Values[2] == 1
 	to := g.Player
 	if reach == 0 {

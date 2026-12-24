@@ -352,7 +352,7 @@ func (g *Game) abilityText(a Ability) string {
 	case AbilityFlee:
 		return tr("プレイヤーから逃げる。追い詰められると戦う。他のモンスターに狩られる（倒したモンスターはランクが上がる）")
 	case AbilityTrap:
-		return trf("%d%%で足元に罠を仕掛ける。倒すとそこに罠が残る", v[0])
+		return trf("%d%%で足元に罠を仕掛ける（1フロアに%dつまで）。倒すとそこに罠が残る", v[0], trapsHidden)
 	case AbilityLong:
 		return tr("まっすぐ2マス先まで攻撃が届く")
 	case AbilityBlink:

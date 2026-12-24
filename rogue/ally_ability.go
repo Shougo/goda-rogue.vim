@@ -319,6 +319,9 @@ func (g *Game) allyBlink(m *Monster, foes []*Monster) bool {
 // allyCharge is the ally m rushing along its line to an enemy (AbilityCharge),
 // hurting it and blowing it away, as charge.
 func (g *Game) allyCharge(m *Monster, a Ability, foes []*Monster) bool {
+	if g.fogged() {
+		return false
+	}
 	for _, f := range foes {
 		d, ok := g.allyLine(m, f, a.Values[0])
 		if !ok {
@@ -351,6 +354,9 @@ func (g *Game) allyCharge(m *Monster, a Ability, foes []*Monster) bool {
 // pull: along its line, or from anywhere in its room; then it hits it,
 // if its ability says so.
 func (g *Game) allyPull(m *Monster, a Ability, foes []*Monster) bool {
+	if g.fogged() {
+		return false
+	}
 	reach, chance, hit := a.Values[0], a.Values[1], a.Values[2] == 1
 	for _, f := range foes {
 		if f.still() || f.Keeper {

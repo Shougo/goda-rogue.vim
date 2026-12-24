@@ -64,6 +64,15 @@ HPが半分になった。	Your HP was halved.
 %sは毒の息を吐いた！	%s breathed poison!
 毒が回った。	The poison spread through you.
 %sは炎を吐いた！	%s breathed fire!
+%sから飛んできた。	It came from the %s.
+右	right
+左	left
+上	top
+下	bottom
+右上	upper right
+右下	lower right
+左上	upper left
+左下	lower left
 識別する道具はない。	You have nothing to identify.
 識別帳	Catalog
 縛り（%s）で、それはできない。	The challenge (%s) does not allow that.
@@ -825,7 +834,7 @@ HPが%d%%以下になると怒り、攻撃が%d%%になる	At %d%% HP or less, g
 %sの祈りで主は経験値を%d得た。	By the prayer of %s, you gained %d EXP.
 %d匹の仲間と群れで現れる	Comes in a pack, with %d more
 プレイヤーから逃げる。追い詰められると戦う。他のモンスターに狩られる（倒したモンスターはランクが上がる）	Flees from the player, fighting when cornered. Other monsters hunt it (raising their rank)
-%d%%で足元に罠を仕掛ける。倒すとそこに罠が残る	Sets a trap at its feet at %d%%. Defeated, the trap stays
+%d%%で足元に罠を仕掛ける（1フロアに%dつまで）。倒すとそこに罠が残る	Sets a trap at its feet at %d%% (%d a floor at most). Defeated, the trap stays
 まっすぐ2マス先まで攻撃が届く	Its attacks reach 2 tiles straight ahead
 見えていると%d%%で目の前に現れる	In sight, appears in front of you at %d%%
 桂馬のように跳んで動く。桂馬の位置から舞い降りて%dのダメージ（防御は効かない）	Moves by a knight's leap. Swoops down from a knight's square for %d damage (defense does not count)

@@ -580,6 +580,9 @@ func fleeDeath(g *Game, ms []*Monster, hp, turns int, step Point) float64 {
 // pulledBack reports whether an awake enemy in sight would likely pull
 // the player back after its step to step.
 func pulledBack(g *Game, step Point) bool {
+	if g.fogged() {
+		return false
+	}
 	for _, m := range g.visibleEnemies() {
 		a, ok := m.ability(AbilityPull)
 		if !ok || m.Dozing || a.Values[1] < 50 {

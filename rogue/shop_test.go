@@ -706,3 +706,33 @@ func TestBigRoomNoKeepers(t *testing.T) {
 	g.Shop.Keepers = nil
 	g.bigRoom()
 }
+
+// TestKeeperGoesBy: a shopkeeper on its way back from the door, the
+// player on the way with nothing owed, changes places with the player
+// walking into it, its mouth sealed or not; owing, the player only talks.
+func TestKeeperGoesBy(t *testing.T) {
+	for _, owes := range []bool{false, true} {
+		g := shopGame(t, "yorozu")
+		k := g.Shop.Keepers[0]
+		in, door := g.entry(g.Shop.Room, k.door), k.door
+		g.Shop.Keepers, g.Monsters = []*Monster{k}, []*Monster{k}
+		k.Pos, g.Player = door, in
+		if owes {
+			it := forSale(g)[0]
+			g.Items = slices.DeleteFunc(g.Items, func(o *Item) bool { return o == it })
+			g.Inventory = append(g.Inventory, it)
+		} else {
+			g.Sealed = true
+		}
+		if err := g.Do("move", []string{directionName(door.Sub(in))}); err != nil {
+			t.Fatal(err)
+		}
+		if owes {
+			if g.Player != in || k.Pos != door || g.Prompt == nil {
+				t.Errorf("owing: player at %v (in %v), keeper at %v, prompt %v", g.Player, in, k.Pos, g.Prompt)
+			}
+		} else if g.Player != door || k.Pos != k.home {
+			t.Errorf("nothing owed: player at %v (door %v), keeper at %v (place %v)", g.Player, door, k.Pos, k.home)
+		}
+	}
+}

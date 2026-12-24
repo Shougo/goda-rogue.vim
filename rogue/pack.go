@@ -31,6 +31,11 @@ func (g *Game) pack(m *Monster) []*Monster {
 	return ms
 }
 
+// trapsHidden is how many traps an enemy of 罠 hides on a floor (Shougo
+// 2026-12-24: without an end, one left 25 on a floor of 暗闇の回廊, where
+// the player stays long and does not see it).
+const trapsHidden = 3
+
 // setTrap is m hiding a trap of the floor's table where it stands, if a
 // trap can be there; it says whether it did.
 func (g *Game) setTrap(m *Monster) bool {

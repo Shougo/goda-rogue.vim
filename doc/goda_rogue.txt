@@ -1430,6 +1430,9 @@ The built-in dungeons:
 		floors in 25 (縮尺 2), where no one sees farther than
 		next to it, the player, its allies and the monsters
 		alike, and every floor is dark (視界 隣 of rules.txt).
+		No monster rushes up (突進) or pulls (引き寄せ) from out
+		of sight there; a breath still comes, and the message
+		tells from where.
 		The monsters come 6 of 果て's floors ahead (敵の先行),
 		at 0.825 of their HP and attack (strengths.txt): a
 		dungeon to run through.  The wind comes later (風 1200,
@@ -1749,8 +1752,9 @@ The built-in dungeons:
 				             and rank up by killing it
 				  罠:C  C% of its actions, out of the player's
 				             reach, hide a trap of the floor's
-				             table where it stands; defeated,
-				             it leaves one there
+				             table where it stands, three a
+				             floor at most; defeated, it
+				             leaves one there
 				  長柄  it hits the player two tiles away on
 				             one of its lines, with nothing in
 				             between

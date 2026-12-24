@@ -1650,20 +1650,22 @@ func (g *Game) step(d Point, pick bool) bool {
 	}
 	to := g.Player.Add(d)
 	if m := g.MonsterAt(to); m != nil {
-		if m.Keeper && !m.Angry {
+		if m.Keeper && !m.Angry && g.keeperGoesBy(m) {
+			m.Pos = g.Player
+		} else if m.Keeper && !m.Angry {
 			if g.Sealed {
 				g.say("口が封じられていて話せない。")
 				return false
 			}
 			g.talkTo(m)
 			return false
-		}
-		if !m.Ally {
+		} else if !m.Ally {
 			g.sayf("%sがいる。", m.Name)
 			return false
+		} else {
+			// Change places with an ally.
+			m.Pos = g.Player
 		}
-		// Change places with an ally.
-		m.Pos = g.Player
 	}
 	// Entering or leaving a room (its doorway too) wakes the monsters
 	// dozing in it.

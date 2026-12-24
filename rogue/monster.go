@@ -111,8 +111,8 @@ type Monster struct {
 	// unhurts, levelUps and unseens count the bolts of 無敵, レベル+1 and
 	// 透明 an ally waved at a friend on a floor (allyHelp).
 	unhurts, levelUps, unseens floorCount
-	// trapsSet counts the traps an ally of 罠 set on a floor
-	// (allySetTrap).
+	// trapsSet counts the traps one of 罠 set on a floor (setTrap;
+	// allySetTrap of an ally).
 	trapsSet floorCount
 	// steals counts what an ally of 盗み made enemies drop on a floor
 	// (allySteal).
@@ -355,7 +355,8 @@ func (g *Game) actPlan(m *Monster) (acted, hit bool) {
 	if g.support(m) || g.summon(m) {
 		return true, false
 	}
-	if a, ok := m.ability(AbilityTrap); ok && chebyshev(m.Pos, g.Player) > 1 && g.rng.IntN(100) < a.Values[0] && g.setTrap(m) {
+	if a, ok := m.ability(AbilityTrap); ok && chebyshev(m.Pos, g.Player) > 1 && m.trapsSet.on(g.Depth) < trapsHidden && g.rng.IntN(100) < a.Values[0] && g.setTrap(m) {
+		m.trapsSet.add(g.Depth)
 		return true, false
 	}
 	if acted, hit := g.hunt(m); acted {
