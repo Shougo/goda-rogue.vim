@@ -851,6 +851,8 @@ type botWays struct {
 	avoid map[Point]bool
 	// zone is what the search keeps out of by the keepers (keptOut).
 	zone map[Point]bool
+	// owing says whether the search stays in the shop (Bot.owing).
+	owing bool
 	// steps and offsets are those of the level (Level.steps,
 	// aroundOffsets).
 	steps   []uint8
@@ -890,7 +892,7 @@ func (b *Bot) ways(g *Game, avoid map[Point]bool) *botWays {
 	w.blocked = w.blocked[:len(l.Tiles)]
 	clear(w.blocked)
 	w.order, w.next = w.order[:0], 0
-	w.b, w.g, w.avoid, w.zone = b, g, avoid, b.keptOut(g)
+	w.b, w.g, w.avoid, w.zone, w.owing = b, g, avoid, b.keptOut(g), b.owing(g)
 	for p, no := range avoid {
 		if i, ok := g.index(p); ok && no {
 			w.blocked[i] = 2
@@ -938,7 +940,7 @@ func (w *botWays) searchFrom(pi int) {
 		if w.blocked[qi] == 0 {
 			w.blocked[qi] = 1
 			q := Point{qi % l.W, qi / l.W}
-			if !w.b.passableTile(g, q, w.zone) {
+			if !w.b.passableTile(g, q, w.zone) || w.owing && !g.inShop(q) {
 				w.blocked[qi] = 2
 			}
 		}
@@ -987,6 +989,15 @@ func (b *Bot) routeAvoiding(g *Game, goal func(Point) bool, avoid map[Point]bool
 		return Point{i % l.W, i / l.W}, n, true
 	}
 	return Point{}, 0, false
+}
+
+// owing says whether the bot is in the shop of a maze with goods not paid
+// for: its ways stay in the shop then (searchFrom). Such a shop is open all
+// around, no shopkeeper in the ways out, and a bot on its way to pay went
+// round outside: a thief, killed by the shopkeeper (6% of the runs of
+// はじまりの洞窟, 2026-12-24).
+func (b *Bot) owing(g *Game) bool {
+	return g.Level.Maze && g.shopOpen() && g.debt() > 0
 }
 
 // passable says whether the bot walks through p: not onto a trap found

@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 )
@@ -86,5 +87,57 @@ func TestBotKeepsManyCards(t *testing.T) {
 	forget(g, CategoryGrass)
 	if b.manyCard(g, warp) {
 		t.Error("an unknown grass is a card for many")
+	}
+}
+
+// TestBotPaysInMaze: the shop of a maze is open all around; its shopkeeper
+// stays where one inside can pay, and the bot with goods in hand goes to it
+// inside the shop, not round outside, which makes a thief of it
+// (2026-12-24).
+func TestBotPaysInMaze(t *testing.T) {
+	d, err := LoadBuiltin("udewa")
+	if err != nil {
+		t.Fatal(err)
+	}
+	shops, paid := 0, 0
+	for i := 0; shops < 12 && i < 150; i++ {
+		g := NewGame(d, fmt.Sprint("maze", i))
+		for g.Depth < g.Dungeon.Floors && g.Over == "" && !(g.Level.Maze && g.Shop != nil) {
+			g.Shop = nil
+			g.descend()
+		}
+		if !g.Level.Maze || g.Shop == nil {
+			continue
+		}
+		shops++
+		for j := range g.Seen {
+			g.Seen[j] = true
+		}
+		g.Monsters = slices.DeleteFunc(g.Monsters, func(m *Monster) bool { return !m.Keeper })
+		g.Traps, g.Inventory = nil, nil
+		g.HP, g.MaxHP, g.Gold, g.Fullness = 999, 999, 1000000, 1000
+		r := g.Level.Rooms[g.Shop.Room]
+		g.Player = Point{r.X + 1, r.Y}
+		b, owed := NewBot(BotCareful, uint64(i)), false
+		for range 60 {
+			a, args := b.Next(g)
+			if err := g.Do(a, args); err != nil {
+				t.Fatal(err)
+			}
+			if g.Shop == nil || g.Shop.Robbed || g.Over != "" {
+				break
+			}
+			owed = owed || g.debt() > 0
+			if owed && g.debt() == 0 && g.Gold < 1000000 {
+				paid++
+				break
+			}
+		}
+		if g.Shop != nil && g.Shop.Robbed {
+			t.Errorf("%s %dF: a thief by %s", g.Seed, g.Depth, b.rule)
+		}
+	}
+	if shops < 12 || paid < shops {
+		t.Errorf("%d shops of a maze, paid in %d", shops, paid)
 	}
 }

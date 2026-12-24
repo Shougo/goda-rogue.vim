@@ -191,8 +191,9 @@ fight, and sell no more, but it is no stealing until the player leaves
 the shop, or the floor, with goods.  After a theft, or with no
 shopkeeper left, the items are anyone's.  Items not paid for cannot be
 put in a pot.  On a floor that is a maze, a shop is open all around, its goods
-in its corners: the first step out of it with goods not paid for is held back,
-with a warning; the next one is stealing.
+in its corners and its shopkeeper in the middle, where it stays: the first
+step out of it with goods not paid for is held back, with a warning; the next
+one is stealing.
 In a shop that trades, the inventory shows what the shop pays for each
 item (売), and the description of an item shows its price; for an item
 not identified, it also shows the kinds it may be by that price (the

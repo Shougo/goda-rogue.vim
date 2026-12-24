@@ -308,10 +308,14 @@ func (g *Game) debt() int {
 const sayBlocks = "店主が入り口に立ちふさがった。"
 
 // actKeeper is a turn of a shopkeeper not angry: it stands at its place
-// inside, or in its door while the player owes the shop.
+// inside, or in its door while the player owes the shop. Not in a maze,
+// where the shop is open all around: one door closed keeps no one in, and
+// the one it went to was mostly aslant past a corner of rock, where the
+// player inside could not talk to it to pay (8 of 12 shops, 2026-12-24).
+// It stays in the middle, next to every tile of the shop.
 func (g *Game) actKeeper(m *Monster) {
 	to := m.home
-	if g.debt() > 0 && g.inShop(g.Player) {
+	if g.debt() > 0 && g.inShop(g.Player) && !g.Level.Maze {
 		to = m.door
 		// At once, as in Shiren: the player owing cannot slip out
 		// before it gets there, only talk to it (talkTo).
