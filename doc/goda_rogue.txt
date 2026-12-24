@@ -248,7 +248,8 @@ hits an ally, up to the dungeon's limit (3 in the cave).  Looking at an
 ally (|goda-rogue-look|) asks what to tell it: ついてきて (stay by the
 player, fight the enemies that come next to it or within 2 tiles of the
 player, and step off the lines of those that charge, pull or shoot from
-afar; so it does at first),
+afar; so it does at first; in a corridor a faster one changes places with a
+slower one ahead of it, when no enemy awake is in sight),
 自由に (go where it likes and fight the enemies it sees) or 待って (stay there
 and fight the enemies next to it), or 別れる (part with it: it leaves the
 dungeon; a turn).  A sealed mouth gives no orders.  Allies too far off are

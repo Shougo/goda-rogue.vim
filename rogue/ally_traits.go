@@ -353,6 +353,51 @@ func (g *Game) makeWay(m *Monster) bool {
 	return false
 }
 
+// overtake is the ally m that follows, with no free step nearer the
+// player, changing places with a slower one that follows, in its way (a
+// corridor; Claude's playtest, 2026-12-24: behind a slow turtle the others
+// came 10 tiles late, 14 to 60 turns a floor at the stairs). Not with an
+// enemy awake in sight of one of them or of the player: the order of a
+// fight stays as it is (Shougo). It says whether they did.
+func (g *Game) overtake(m *Monster) bool {
+	dist := g.distances(g.Player, m.swims())
+	here, ok := g.index(m.Pos)
+	if !ok || dist[here] < 0 || m.still() {
+		return false
+	}
+	for _, d := range around {
+		p := m.Pos.Add(d)
+		i, ok := g.index(p)
+		o := g.MonsterAt(p)
+		if !ok || o == nil || !o.Ally || o.order() != OrderFollow || o.pace() >= m.pace() ||
+			dist[i] < 0 || dist[i] >= dist[here] || !g.clearFrom(m.Pos, d) || !g.passable(m, p) || !g.passable(o, m.Pos) ||
+			g.fightNear(m.Pos, p, g.Player) {
+			continue
+		}
+		o.Pos, m.Pos = m.Pos, p
+		return true
+	}
+	return false
+}
+
+// pace is how many actions m has in two turns, as it is now.
+func (m *Monster) pace() int {
+	switch {
+	case m.asleep() || m.Bound > 0:
+		return 0
+	case m.Slowed > 0:
+		return 1
+	}
+	return m.Speed.actions(0) + m.Speed.actions(1)
+}
+
+// fightNear says whether an enemy awake is in sight of one of ps.
+func (g *Game) fightNear(ps ...Point) bool {
+	return slices.ContainsFunc(g.Monsters, func(f *Monster) bool {
+		return f.hostile() && !f.asleep() && !g.hidden(f) && slices.ContainsFunc(ps, func(p Point) bool { return g.sees(p, f.Pos) })
+	})
+}
+
 // holdsUp says whether an ally that follows is held up behind the ally m,
 // next to it or behind others in a queue: one that would not come along,
 // with no step nearer the player.

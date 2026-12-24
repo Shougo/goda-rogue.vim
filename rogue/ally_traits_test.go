@@ -362,3 +362,72 @@ func TestMakeWay(t *testing.T) {
 		t.Fatalf("makeWay: at %v, want out of the mouth", a.Pos)
 	}
 }
+
+// TestOvertake: in a corridor, an ally that follows changes places with a
+// slower one ahead, not with one as fast, nor one told to wait, nor with an
+// enemy awake in sight.
+func TestOvertake(t *testing.T) {
+	start := func() (g *Game, front, behind *Monster) {
+		g, r := roomGameWhere(t, 8, 4, func(g *Game) bool { return g.Player.X > 8 })
+		y := r.Y + 1
+		for x := r.X - 8; x < r.X; x++ {
+			for _, dy := range []int{-1, 0, 1} {
+				g.Level.set(Point{x, y + dy}, TileRock)
+			}
+		}
+		for x := r.X - 7; x < r.X; x++ {
+			g.Level.set(Point{x, y}, TileCorridor)
+		}
+		g.Player = Point{r.X + 4, y}
+		front, behind = place(g, kind("oni1"), Point{r.X - 4, y}), place(g, kind("oni1"), Point{r.X - 5, y})
+		front.Ally, behind.Ally = true, true
+		front.Speed = SpeedSlow
+		return g, front, behind
+	}
+	passes := func(g *Game, front, behind *Monster) bool {
+		at := front.Pos
+		g.actAlly(behind)
+		return behind.Pos == at
+	}
+	g, front, behind := start()
+	was := behind.Pos
+	if !passes(g, front, behind) || front.Pos != was {
+		t.Fatalf("a slow one ahead: %v and %v", front.Pos, behind.Pos)
+	}
+	// (Not back again.)
+	if passes(g, behind, front) {
+		t.Error("the slow one passed the fast one")
+	}
+	g, front, behind = start()
+	front.Speed = SpeedNormal
+	if passes(g, front, behind) {
+		t.Error("passed one as fast")
+	}
+	front.Slowed = 5
+	if !passes(g, front, behind) {
+		t.Error("did not pass one slowed (鈍足)")
+	}
+	g, front, behind = start()
+	front.Order = OrderWait
+	if passes(g, front, behind) {
+		t.Error("passed one told to wait")
+	}
+	g, front, behind = start()
+	foe := place(g, kind("nezumi1"), g.Player.Add(Point{3, 1}))
+	if passes(g, front, behind) {
+		t.Error("passed with an enemy awake in sight")
+	}
+	foe.Dozing = true
+	if !passes(g, front, behind) {
+		t.Error("did not pass with the enemy asleep")
+	}
+
+	// Turns passing, those behind come along first.
+	g, front, behind = start()
+	third := place(g, kind("oni1"), behind.Pos.Add(Point{-1, 0}))
+	third.Ally = true
+	wait(t, g, 5)
+	if !g.withPlayer(behind) || !g.withPlayer(third) || g.withPlayer(front) {
+		t.Errorf("after 5 turns: %v and %v, the slow one %v", behind.Pos, third.Pos, front.Pos)
+	}
+}

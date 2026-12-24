@@ -539,8 +539,8 @@ func (g *Game) allyActs(m *Monster) bool {
 		if g.makeWay(m) {
 			return false
 		}
-		if chebyshev(m.Pos, g.Player) > 1 {
-			g.allyStep(m, g.Player)
+		if chebyshev(m.Pos, g.Player) > 1 && !g.allyStep(m, g.Player) {
+			g.overtake(m)
 		}
 	}
 	return false
