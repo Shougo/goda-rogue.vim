@@ -357,7 +357,7 @@ var (
 // floor, middling when on one of the nearFloors next, low otherwise.
 func wardWorth(g *Game, wards func(*MonsterDef) bool) int {
 	for d := g.Depth; d <= min(g.Depth+nearFloors, g.Dungeon.Floors); d++ {
-		f := monsterFloorOf(g, d)
+		f := g.Dungeon.monsterFloor(d)
 		for _, r := range g.Dungeon.MonsterRows {
 			if r.First > f || f > r.Last || r.Weight <= 0 {
 				continue
@@ -371,15 +371,6 @@ func wardWorth(g *Game, wards func(*MonsterDef) bool) int {
 		}
 	}
 	return worthLow
-}
-
-// monsterFloorOf is the floor of the monster table for the depth d.
-func monsterFloorOf(g *Game, d int) int {
-	c := g.Dungeon.course
-	if c == nil || c.MonsterFloors <= 1 {
-		return d
-	}
-	return min(d*c.MonsterFloors, c.dungeonFloors)
 }
 
 // braceletBoost is what a bracelet adds to a fight: strength, a rate of

@@ -5,13 +5,12 @@
 //	go run ./cmd/analyze -dungeon cave -runs 200
 //
 // The runs are reproducible: run i of a bot has a seed made from the prefix
-// and i (runSeed; the same floors for every bot) and the bot's randomness
+// and i (rogue.RunSeed; the same floors for every bot) and the bot's randomness
 // from i. The seed of a run is in the -tsv output.
 package main
 
 import (
 	"cmp"
-	"crypto/sha256"
 	"flag"
 	"fmt"
 	"io"
@@ -152,12 +151,10 @@ func main() {
 	}
 	whole := d
 	if *course != "" {
-		c := d.Course(*course)
-		if c == nil {
-			fmt.Fprintf(os.Stderr, "analyze: the dungeon %s has no course %q\n", d.ID, *course)
+		if d, err = d.PlayCourse(*course); err != nil {
+			fmt.Fprintln(os.Stderr, "analyze:", err)
 			os.Exit(2)
 		}
-		d = d.WithCourse(c)
 	}
 	// The bots as the flags set them up, for the runs and for -trace (the
 	// run traced is the one played).
@@ -212,7 +209,7 @@ func main() {
 		}
 		b := rogue.NewBot(s, uint64(*trace))
 		setup(b)
-		fmt.Println(rogue.TraceBot(d, runSeed(*seed, *trace), b, *actions, func(l string) { fmt.Println(l) }))
+		fmt.Println(rogue.TraceBot(d, rogue.RunSeed(*seed, *trace), b, *actions, func(l string) { fmt.Println(l) }))
 		return
 	}
 	var styles []rogue.BotStyle
@@ -308,12 +305,12 @@ func play(d *rogue.Dungeon, s rogue.BotStyle, seed string, n, actions, jobs int,
 				if replays != "" || positions != "" {
 					b.Replay = &strings.Builder{}
 				}
-				rs[i], errs[i] = rogue.PlayBot(d, runSeed(seed, i), b, actions)
+				rs[i], errs[i] = rogue.PlayBot(d, rogue.RunSeed(seed, i), b, actions)
 				if replays != "" && errs[i] == nil {
-					errs[i] = os.WriteFile(filepath.Join(replays, runSeed(seed, i)+".replay"), []byte(b.Replay.String()), 0o644)
+					errs[i] = os.WriteFile(filepath.Join(replays, rogue.RunSeed(seed, i)+".replay"), []byte(b.Replay.String()), 0o644)
 				}
 				if positions != "" && errs[i] == nil && rs[i].Position > 0 {
-					errs[i] = os.WriteFile(filepath.Join(positions, runSeed(seed, i)+".replay"), []byte(b.Replay.String()[:rs[i].Position]), 0o644)
+					errs[i] = os.WriteFile(filepath.Join(positions, rogue.RunSeed(seed, i)+".replay"), []byte(b.Replay.String()[:rs[i].Position]), 0o644)
 				}
 			}
 		})
@@ -355,16 +352,6 @@ func parseGear(spec string) (func(int) int, error) {
 		}
 		return ups[len(ups)-1]
 	}, nil
-}
-
-// runSeed returns the seed of the run i of the runs of the prefix seed:
-// the prefix, and digits that have nothing in common from a run to the
-// next. Seeds alike ("analyze0", "analyze1", ...) make runs alike: the
-// share of clears of 300 such runs moved by 5 points from a prefix to
-// another, twice what chance alone gives.
-func runSeed(seed string, i int) string {
-	sum := sha256.Sum256(fmt.Append(nil, seed, "\x00", i))
-	return fmt.Sprintf("%s-%x", seed, sum[:8])
 }
 
 // summarize prints the summary of the runs rs of the bot s.

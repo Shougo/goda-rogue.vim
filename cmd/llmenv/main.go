@@ -28,7 +28,6 @@ package main
 
 import (
 	"bufio"
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -88,29 +87,6 @@ type answer struct {
 	rogue.TextResult
 }
 
-// runSeed returns the seed of the run i of the runs of the prefix seed,
-// as the analyze command does.
-func runSeed(seed string, i int) string {
-	sum := sha256.Sum256(fmt.Append(nil, seed, "\x00", i))
-	return fmt.Sprintf("%s-%x", seed, sum[:8])
-}
-
-// load returns the dungeon id as its course plays it.
-func load(id, course string) (*rogue.Dungeon, error) {
-	d, err := rogue.LoadBuiltin(id)
-	if err != nil {
-		return nil, err
-	}
-	if course == "" {
-		return d, nil
-	}
-	c := d.Course(course)
-	if c == nil {
-		return nil, fmt.Errorf("the dungeon %s has no course %q", d.ID, course)
-	}
-	return d.WithCourse(c), nil
-}
-
 func stateOf(e *rogue.TextEnv, seed string) *state {
 	g := e.Game
 	next, fall := e.Danger()
@@ -154,12 +130,12 @@ func handle(e **rogue.TextEnv, seed *string, req request) answer {
 	var a answer
 	switch req.Cmd {
 	case "reset":
-		d, err := load(req.Dungeon, req.Course)
+		d, err := rogue.LoadCourse(req.Dungeon, req.Course)
 		if err != nil {
 			a.Error = err.Error()
 			return a
 		}
-		*seed = runSeed(req.Seed, req.Index)
+		*seed = rogue.RunSeed(req.Seed, req.Index)
 		*e = rogue.NewTextEnv(d, *seed)
 	case "resume":
 		text, err := os.ReadFile(req.Path)

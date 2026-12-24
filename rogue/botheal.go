@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"math"
 	"slices"
 )
 
@@ -139,16 +138,7 @@ func (b *Bot) healingPot(g *Game) (*Item, *Item, bool) {
 	if pot == nil {
 		return nil, nil, false
 	}
-	var fuel *Item
-	low := math.Inf(1)
-	for _, it := range g.Inventory {
-		if it.ForSale || it.Equipped || it.Def.Category == CategoryPot {
-			continue
-		}
-		if w := b.worth(g, it, false); w < low {
-			fuel, low = it, w
-		}
-	}
+	fuel, _ := b.cheapest(g, notPot)
 	return pot, fuel, fuel != nil
 }
 

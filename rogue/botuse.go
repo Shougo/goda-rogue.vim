@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"math"
 	"slices"
 	"strconv"
 )
@@ -142,16 +141,9 @@ func (b *Bot) toWrite(g *Game) string {
 // toOnigiri is the item carried, not scroll (the one read), the bot
 // would turn into an onigiri: the one worth least; nil if none.
 func (b *Bot) toOnigiri(g *Game, scroll *Item) *Item {
-	var low *Item
-	lw := math.Inf(1)
-	for _, it := range g.Inventory {
-		if it == scroll || it.ForSale || it.Equipped || it.Def.Category == CategoryFood && it.Def.Effect != EffectRotten {
-			continue
-		}
-		if w := b.worth(g, it, false); w < lw {
-			low, lw = it, w
-		}
-	}
+	low, _ := b.cheapest(g, func(it *Item) bool {
+		return it != scroll && (it.Def.Category != CategoryFood || it.Def.Effect == EffectRotten)
+	})
 	return low
 }
 

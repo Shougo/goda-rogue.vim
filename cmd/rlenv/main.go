@@ -38,7 +38,6 @@ package main
 import (
 	"bufio"
 	"cmp"
-	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -82,29 +81,6 @@ func main() {
 		fmt.Fprintln(os.Stderr, "rlenv:", err)
 		os.Exit(1)
 	}
-}
-
-// runSeed returns the seed of the run i of the runs of the prefix seed,
-// as the analyze command does.
-func runSeed(seed string, i int) string {
-	sum := sha256.Sum256(fmt.Append(nil, seed, "\x00", i))
-	return fmt.Sprintf("%s-%x", seed, sum[:8])
-}
-
-// load returns the dungeon id as its course plays it.
-func load(id, course string) (*rogue.Dungeon, error) {
-	d, err := rogue.LoadBuiltin(id)
-	if err != nil {
-		return nil, err
-	}
-	if course == "" {
-		return d, nil
-	}
-	c := d.Course(course)
-	if c == nil {
-		return nil, fmt.Errorf("the dungeon %s has no course %q", d.ID, course)
-	}
-	return d.WithCourse(c), nil
 }
 
 // request is a request of the protocol.
@@ -174,7 +150,7 @@ type server struct {
 }
 
 func (s *server) start(i int) {
-	s.seeds[i] = runSeed(s.seed, s.next)
+	s.seeds[i] = rogue.RunSeed(s.seed, s.next)
 	s.next++
 	s.envs[i].Reset(s.seeds[i])
 }
@@ -216,7 +192,7 @@ func (s *server) reset(r request) (any, error) {
 	if r.Course != nil {
 		course = *r.Course
 	}
-	d, err := load(id, course)
+	d, err := rogue.LoadCourse(id, course)
 	if err != nil {
 		return nil, err
 	}
@@ -427,7 +403,7 @@ func playRandom(d *rogue.Dungeon, seed string, i int, masked bool, maxSteps int)
 	if err != nil {
 		return outcome{}, err
 	}
-	e.Reset(runSeed(seed, i))
+	e.Reset(rogue.RunSeed(seed, i))
 	rng := rand.New(rand.NewPCG(uint64(i), 0))
 	for {
 		a := rng.IntN(len(rogue.RLActions))
@@ -450,7 +426,7 @@ func playRandom(d *rogue.Dungeon, seed string, i int, masked bool, maxSteps int)
 
 // runBaseline prints how deep the runs of each of players go.
 func runBaseline(w io.Writer, players, id, course, seed string, runs, jobs, maxSteps, actions int) error {
-	d, err := load(id, course)
+	d, err := rogue.LoadCourse(id, course)
 	if err != nil {
 		return err
 	}
@@ -467,7 +443,7 @@ func runBaseline(w io.Writer, players, id, course, seed string, runs, jobs, maxS
 				return fmt.Errorf("no player %q", p)
 			}
 			play = func(i int) (outcome, error) {
-				r, err := rogue.PlayBot(d, runSeed(seed, i), rogue.NewBot(style, uint64(i)), actions)
+				r, err := rogue.PlayBot(d, rogue.RunSeed(seed, i), rogue.NewBot(style, uint64(i)), actions)
 				return outcome{depth: r.Depth, cleared: r.Cleared, cause: r.Over, steps: r.Actions}, err
 			}
 		}
@@ -537,7 +513,7 @@ func each(n, jobs int, play func(int) (outcome, error)) ([]outcome, error) {
 // the steps alone, then with the observation, then with it in JSON as
 // served.
 func runBench(w io.Writer, id, course, seed string, long time.Duration, maxSteps int) error {
-	d, err := load(id, course)
+	d, err := rogue.LoadCourse(id, course)
 	if err != nil {
 		return err
 	}
@@ -552,7 +528,7 @@ func runBench(w io.Writer, id, course, seed string, long time.Duration, maxSteps
 		var buf []byte
 		var stats []float64
 		steps, runs := 0, 0
-		e.Reset(runSeed(seed, runs))
+		e.Reset(rogue.RunSeed(seed, runs))
 		start := time.Now()
 		for time.Since(start) < long {
 			_, done, truncated, err := e.Step(rogue.RLRandom(rng, e.Mask()))
@@ -562,7 +538,7 @@ func runBench(w io.Writer, id, course, seed string, long time.Duration, maxSteps
 			steps++
 			if done || truncated {
 				runs++
-				e.Reset(runSeed(seed, runs))
+				e.Reset(rogue.RunSeed(seed, runs))
 			}
 			switch mode {
 			case "step+observe":

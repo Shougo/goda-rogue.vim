@@ -330,18 +330,7 @@ const (
 // has no use for goes for it. So too with need or more: what it eats to the
 // end of the dungeon (foodNeed).
 func foodWorth(g *Game, it *Item, need float64) float64 {
-	total := g.Fullness
-	var count func(its []*Item)
-	count = func(its []*Item) {
-		for _, o := range its {
-			if o != it && !o.ForSale && o.Def.Category == CategoryFood && o.Def.Effect != EffectRotten {
-				total += o.Def.Strength
-			}
-			count(o.Contents)
-		}
-	}
-	count(g.Inventory)
-	switch t := float64(total); {
+	switch t := float64(foodWithout(g, it)); {
 	case t >= need:
 		return foodSpare
 	case t < foodLow:
@@ -399,16 +388,7 @@ func (b *Bot) workOutLeast(g *Game, foot *Item) *Item {
 	if foot.ForSale || foot.Def.Category == CategoryMoney || useless(g, foot) {
 		return nil
 	}
-	var low *Item
-	lw := math.Inf(1)
-	for _, it := range g.Inventory {
-		if it.ForSale || it.Equipped {
-			continue
-		}
-		if w := b.worth(g, it, false); w < lw {
-			low, lw = it, w
-		}
-	}
+	low, lw := b.cheapest(g, func(*Item) bool { return true })
 	if low == nil || lw*tradeMargin >= b.worth(g, foot, true) {
 		return nil
 	}

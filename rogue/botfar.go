@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"math"
 	"slices"
 )
 
@@ -324,16 +323,7 @@ func scentShare(g *Game) float64 {
 // which changes nothing of a fight it reckons; a warp is no answer of
 // its, so not 重力 either.)
 func (b *Bot) incenseAnswers(g *Game, ms []*Monster) []botAnswer {
-	var fuel *Item
-	low := math.Inf(1)
-	for _, it := range g.Inventory {
-		if it.ForSale || it.Equipped || it.Def.Category == CategoryPot {
-			continue
-		}
-		if w := b.worth(g, it, false); w < low {
-			fuel, low = it, w
-		}
-	}
+	fuel, low := b.cheapest(g, notPot)
 	if fuel == nil {
 		return nil
 	}

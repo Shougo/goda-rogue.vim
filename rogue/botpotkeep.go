@@ -75,7 +75,7 @@ func keptPotKnown(g *Game, it *Item) (keep, ok bool) {
 // the next incenseAhead-1 has a monster ok says yes to.
 func monstersAhead(g *Game, ok func(*MonsterDef) bool) bool {
 	for d := g.Depth; d < g.Depth+incenseAhead && d <= g.Dungeon.Floors; d++ {
-		f := monsterFloorOf(g, d)
+		f := g.Dungeon.monsterFloor(d)
 		for _, r := range g.Dungeon.MonsterRows {
 			if r.First > f || f > r.Last || r.Weight <= 0 {
 				continue
@@ -138,7 +138,7 @@ func (b *Bot) housePot(g *Game) (botAnswer, bool) {
 		return it.Def.Category == CategoryPot && it.Def.Effect == EffectIncenseFog && g.identified[it.Def.ID] && !spoiled(it) &&
 			!(it.Known && it.Charges <= len(it.Contents))
 	})
-	fuel := b.cheapest(g)
+	fuel, _ := b.cheapest(g, notPot)
 	if pot == nil || fuel == nil {
 		return botAnswer{}, false
 	}
@@ -158,7 +158,7 @@ func (b *Bot) burnEcho(g *Game) (string, []string) {
 		return it.Def.Category == CategoryPot && it.Def.Effect == EffectIncenseEcho && g.identified[it.Def.ID] && !spoiled(it) &&
 			!(it.Known && it.Charges <= len(it.Contents))
 	})
-	fuel := b.cheapest(g)
+	fuel, _ := b.cheapest(g, notPot)
 	if pot == nil || fuel == nil {
 		return "", nil
 	}

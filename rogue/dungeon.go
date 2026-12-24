@@ -745,6 +745,15 @@ func LoadBuiltin(id string) (*Dungeon, error) {
 	return Load(id, "")
 }
 
+// LoadCourse is LoadBuiltin as the course plays it ("" for none).
+func LoadCourse(id, course string) (*Dungeon, error) {
+	d, err := LoadBuiltin(id)
+	if err != nil || course == "" {
+		return d, err
+	}
+	return d.PlayCourse(course)
+}
+
 // UserPrefix starts the IDs of the dungeons of the user (Shougo
 // 2026-12-01): user/cave is the directory cave of the user's dungeons,
 // never the cave of the binary.

@@ -68,7 +68,7 @@ func (b *Bot) guardGear(g *Game) (string, []string) {
 			return it.Def.Category == CategoryPot && it.Def.Effect == EffectIncenseWatch && g.identified[it.Def.ID] && !it.ForSale && !spoiled(it) &&
 				!(it.Known && it.Charges <= len(it.Contents))
 		}); pot != nil {
-			if fuel := b.cheapest(g); fuel != nil {
+			if fuel, _ := b.cheapest(g, notPot); fuel != nil {
 				return b.putIn(pot, fuel)
 			}
 		}
@@ -97,21 +97,24 @@ func (b *Bot) guardGear(g *Game) (string, []string) {
 	return b.take(g, &a)
 }
 
-// cheapest is the item carried worth least to the bot, to burn (not a
-// pot, nor one equipped); nil for none.
-func (b *Bot) cheapest(g *Game) *Item {
-	var fuel *Item
-	low := math.Inf(1)
+// cheapest is the item carried worth least to the bot among those ok says
+// may go, and its worth; not one equipped, nor of a shop; nil for none.
+func (b *Bot) cheapest(g *Game, ok func(*Item) bool) (*Item, float64) {
+	var low *Item
+	lw := math.Inf(1)
 	for _, it := range g.Inventory {
-		if it.ForSale || it.Equipped || it.Def.Category == CategoryPot {
+		if it.ForSale || it.Equipped || !ok(it) {
 			continue
 		}
-		if w := b.worth(g, it, false); w < low {
-			fuel, low = it, w
+		if w := b.worth(g, it, false); w < lw {
+			low, lw = it, w
 		}
 	}
-	return fuel
+	return low, lw
 }
+
+// notPot says whether it may go into a pot, or burn in one (cheapest).
+func notPot(it *Item) bool { return it.Def.Category != CategoryPot }
 
 // thiefNear says whether a thief of items (not of money only) awake, not
 // fled with its loot, or a stripper awake with the gear on to strip, is

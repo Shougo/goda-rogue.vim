@@ -43,7 +43,7 @@ func TestServe(t *testing.T) {
 	if reset.N != 2 || reset.View != 9 || len(reset.Obs) != 2 || len(reset.Actions) != len(rogue.RLActions) {
 		t.Fatalf("reset: %s", lines[0])
 	}
-	if reset.Obs[0].Seed != runSeed("t", 0) || reset.Obs[1].Seed != runSeed("t", 1) {
+	if reset.Obs[0].Seed != rogue.RunSeed("t", 0) || reset.Obs[1].Seed != rogue.RunSeed("t", 1) {
 		t.Errorf("seeds: %s, %s", reset.Obs[0].Seed, reset.Obs[1].Seed)
 	}
 	for _, o := range reset.Obs {
@@ -63,10 +63,10 @@ func TestServe(t *testing.T) {
 			if (r.Final != nil) != (i == 4) || r.Truncated != (i == 4) {
 				t.Errorf("step %d run %d: final %v, truncated %v", i, k, r.Final, r.Truncated)
 			}
-			if i == 4 && (r.Final.Obs == nil || r.Final.Obs.Seed != runSeed("t", k)) {
+			if i == 4 && (r.Final.Obs == nil || r.Final.Obs.Seed != rogue.RunSeed("t", k)) {
 				t.Errorf("run %d: the last observation %v", k, r.Final.Obs)
 			}
-			if i == 4 && r.Obs.Seed != runSeed("t", 2+k) {
+			if i == 4 && r.Obs.Seed != rogue.RunSeed("t", 2+k) {
 				t.Errorf("run %d after the cut: %s", k, r.Obs.Seed)
 			}
 		}
@@ -94,14 +94,14 @@ func TestServeReplays(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := a.Results[0].Final
-	if f == nil || f.Replay != filepath.Join(dir, runSeed("r", 0)+".replay") {
+	if f == nil || f.Replay != filepath.Join(dir, rogue.RunSeed("r", 0)+".replay") {
 		t.Fatalf("final: %+v", f)
 	}
 	rp, err := rogue.ReadReplay(f.Replay)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rp.Seed != runSeed("r", 0) || len(rp.Actions) != 3 {
+	if rp.Seed != rogue.RunSeed("r", 0) || len(rp.Actions) != 3 {
 		t.Errorf("the replay: seed %s, %d actions", rp.Seed, len(rp.Actions))
 	}
 }

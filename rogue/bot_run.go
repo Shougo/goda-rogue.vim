@@ -3,6 +3,7 @@ package rogue
 // A run played by a bot to its end (PlayBot), and what it counts.
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"maps"
 	"strconv"
@@ -305,23 +306,28 @@ func (b *Bot) arriving(g *Game) BotFloor {
 	}
 	f.Weapon, f.Armor, f.Fed = gearWorn(g, CategoryWeapon), gearWorn(g, CategoryShield), g.Fullness
 	// (In pots too: the bots keep food in a pot of keeping, bank.)
-	var count func(its []*Item)
-	count = func(its []*Item) {
-		for _, it := range its {
-			if !it.ForSale && it.Def.Category == CategoryFood {
-				f.Food++
-				f.FoodFull += it.Def.Strength
-			}
-			count(it.Contents)
+	eachItem(g.Inventory, func(it *Item) {
+		if !it.ForSale && it.Def.Category == CategoryFood {
+			f.Food++
+			f.FoodFull += it.Def.Strength
 		}
-	}
-	count(g.Inventory)
+	})
 	return f
 }
 
 // unfairTurns are the turns after arriving on a floor in which a death
 // is unfair.
 const unfairTurns = 10
+
+// RunSeed returns the seed of the run i of the runs of the prefix seed:
+// the prefix, and digits that have nothing in common from a run to the
+// next. Seeds alike ("analyze0", "analyze1", ...) make runs alike: the
+// share of clears of 300 such runs moved by 5 points from a prefix to
+// another, twice what chance alone gives.
+func RunSeed(seed string, i int) string {
+	sum := sha256.Sum256(fmt.Append(nil, seed, "\x00", i))
+	return fmt.Sprintf("%s-%x", seed, sum[:8])
+}
 
 // PlayBot plays a run of d with seed by b, up to maxActions actions.
 func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
@@ -685,13 +691,9 @@ func reachesNow(g *Game, m *Monster) bool {
 
 // synthPots is how many pots of synthesis g's player carries.
 func synthPots(g *Game) int {
-	n := 0
-	for _, it := range g.Inventory {
-		if it.Def.Category == CategoryPot && it.Def.Effect == EffectSynthesis {
-			n++
-		}
-	}
-	return n
+	return carriedPots(g, func(_ *Game, it *Item) bool {
+		return it.Def.Category == CategoryPot && it.Def.Effect == EffectSynthesis
+	})
 }
 
 // carriedPots is how many pots of the kind of is (cloudPot, pitPot) g's

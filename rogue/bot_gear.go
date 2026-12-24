@@ -249,18 +249,26 @@ func (b *Bot) foodFloors(g *Game) int {
 // foodTotal is the fullness and that of the food carried, in pots too (not
 // rotten).
 func foodTotal(g *Game) int {
+	return foodWithout(g, nil)
+}
+
+// foodWithout is foodTotal less what it brings.
+func foodWithout(g *Game, it *Item) int {
 	total := g.Fullness
-	var count func(its []*Item)
-	count = func(its []*Item) {
-		for _, o := range its {
-			if !o.ForSale && o.Def.Category == CategoryFood && o.Def.Effect != EffectRotten {
-				total += o.Def.Strength
-			}
-			count(o.Contents)
+	eachItem(g.Inventory, func(o *Item) {
+		if o != it && !o.ForSale && o.Def.Category == CategoryFood && o.Def.Effect != EffectRotten {
+			total += o.Def.Strength
 		}
-	}
-	count(g.Inventory)
+	})
 	return total
+}
+
+// eachItem calls do for each of the items, those in the pots too.
+func eachItem(its []*Item, do func(*Item)) {
+	for _, it := range its {
+		do(it)
+		eachItem(it.Contents, do)
+	}
 }
 
 // hungerRate is how many times as fast as without a bracelet the player

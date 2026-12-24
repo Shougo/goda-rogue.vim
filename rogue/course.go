@@ -358,7 +358,6 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 		return nil, fmt.Errorf("突破 %d before 階 %d", c.End, c.Start)
 	}
 	c.tables = tables
-	c.tables = tables
 	// The lines of the player, tried on a game of the course.
 	if err := newGame(d.WithCourse(c), "course").startCourse(c); err != nil {
 		return nil, err
@@ -449,6 +448,15 @@ func (d *Dungeon) Course(id string) *Course {
 		}
 	}
 	return nil
+}
+
+// PlayCourse is d as its course of the ID plays it.
+func (d *Dungeon) PlayCourse(id string) (*Dungeon, error) {
+	c := d.Course(id)
+	if c == nil {
+		return nil, fmt.Errorf("the dungeon %s has no course %q", d.ID, id)
+	}
+	return d.WithCourse(c), nil
 }
 
 // WithCourse is d as the course c plays it (NewGame starts its runs so):
@@ -568,10 +576,13 @@ func (g *Game) floorItems(rng *rand.Rand, c FloorCounts) (int, int) {
 // monsterFloor is the floor whose monsters the floor of g has (the
 // monster tables): its own, or deeper for a course of 敵の階, the last of
 // the dungeon at most.
-func (g *Game) monsterFloor() int {
-	c := g.Dungeon.course
+func (g *Game) monsterFloor() int { return g.Dungeon.monsterFloor(g.Depth) }
+
+// monsterFloor is Game.monsterFloor for the floor depth.
+func (d *Dungeon) monsterFloor(depth int) int {
+	c := d.course
 	if c == nil || c.MonsterFloors <= 1 {
-		return g.Depth
+		return depth
 	}
-	return min(g.Depth*c.MonsterFloors, c.dungeonFloors)
+	return min(depth*c.MonsterFloors, c.dungeonFloors)
 }

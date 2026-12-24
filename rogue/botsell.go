@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"math"
 	"slices"
 )
 
@@ -14,17 +13,7 @@ import (
 // shop buys, and its worth; nil if none. Not a bracelet or equipment better
 // than that worn (worth without end).
 func (b *Bot) leastToSell(g *Game) (*Item, float64) {
-	var low *Item
-	lw := math.Inf(1)
-	for _, it := range g.Inventory {
-		if it.ForSale || it.Equipped || sellPrice(it) == 0 {
-			continue
-		}
-		if w := b.worth(g, it, false); w < lw {
-			low, lw = it, w
-		}
-	}
-	return low, lw
+	return b.cheapest(g, func(it *Item) bool { return sellPrice(it) != 0 })
 }
 
 // sellFor sells low in the shop, to make room for goods: on a tile of the

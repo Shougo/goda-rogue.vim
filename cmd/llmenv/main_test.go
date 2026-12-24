@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Shougo/goda-rogue.vim/rogue"
 )
 
 // jsonString returns s as a JSON string (a path of Windows has
@@ -51,7 +53,7 @@ func TestServe(t *testing.T) {
 	if as[0].Error == "" {
 		t.Error("an act before a reset")
 	}
-	if s := as[1].State; s == nil || s.Seed != runSeed("llm", 4) || s.Depth != 1 || s.Floors != 5 || !strings.Contains(as[1].Obs, "== mini-map") {
+	if s := as[1].State; s == nil || s.Seed != rogue.RunSeed("llm", 4) || s.Depth != 1 || s.Floors != 5 || !strings.Contains(as[1].Obs, "== mini-map") {
 		t.Errorf("reset: %+v", as[1])
 	}
 	if as[2].Done != 3 || as[2].State.Turn != 1 {
@@ -90,7 +92,7 @@ func TestServeResume(t *testing.T) {
 		}
 		as = append(as, a)
 	}
-	if s := as[3].State; as[3].Error != "" || s == nil || s.Turn != as[1].State.Turn || s.Seed != runSeed("llm", 4) {
+	if s := as[3].State; as[3].Error != "" || s == nil || s.Turn != as[1].State.Turn || s.Seed != rogue.RunSeed("llm", 4) {
 		t.Errorf("resume: %+v", as[3])
 	}
 	if as[4].Error == "" {

@@ -288,15 +288,14 @@ func (b *Bot) probePot(g *Game) (string, []string) {
 			return "", nil
 		}
 		pot, how = heal, "回復目当て"
-		low := float64(probeWorth)
-		for _, it := range g.Inventory {
-			c := it.Def.Category
-			if it.ForSale || it.Equipped || c == CategoryPot || c == CategoryFood || c == CategoryWeapon || c == CategoryShield || c == CategoryBracelet {
-				continue
+		if it, w := b.cheapest(g, func(it *Item) bool {
+			switch it.Def.Category {
+			case CategoryPot, CategoryFood, CategoryWeapon, CategoryShield, CategoryBracelet:
+				return false
 			}
-			if w := b.worth(g, it, false); w < low {
-				fuel, low = it, w
-			}
+			return true
+		}); w < probeWorth {
+			fuel = it
 		}
 	}
 	if fuel == nil {

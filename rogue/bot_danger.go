@@ -5,6 +5,7 @@ package rogue
 
 import (
 	"encoding/binary"
+	"iter"
 	"math"
 	"slices"
 	"strings"
@@ -1647,14 +1648,21 @@ func (b *Bot) mayBe(g *Game, it *Item) []*ItemDef {
 	if g.identified[it.Def.ID] {
 		return []*ItemDef{it.Def}
 	}
-	priced := g.priced[it.Def.ID]
-	var kinds []*ItemDef
-	for _, def := range g.Dungeon.Items {
-		if def.Category == it.Def.Category && !g.identified[def.ID] && (!priced || def.Price == it.Def.Price) {
-			kinds = append(kinds, def)
+	return slices.Collect(g.unknownLike(it))
+}
+
+// unknownLike are the kinds an item of a kind not identified may be, as far
+// as the player knows: those of its category not identified, of its price
+// if a shop showed it.
+func (g *Game) unknownLike(it *Item) iter.Seq[*ItemDef] {
+	return func(yield func(*ItemDef) bool) {
+		priced := g.priced[it.Def.ID]
+		for _, def := range g.Dungeon.Items {
+			if def.Category == it.Def.Category && !g.identified[def.ID] && (!priced || def.Price == it.Def.Price) && !yield(def) {
+				return
+			}
 		}
 	}
-	return kinds
 }
 
 // kindsOf is mayBe counted, up to 2, with the first kind: whether it is
@@ -1683,17 +1691,14 @@ func workOutKinds(g *Game, it *Item) (*ItemDef, int) {
 	if g.identified[it.Def.ID] {
 		return it.Def, 1
 	}
-	priced := g.priced[it.Def.ID]
 	var first *ItemDef
 	n := 0
-	for _, def := range g.Dungeon.Items {
-		if def.Category == it.Def.Category && !g.identified[def.ID] && (!priced || def.Price == it.Def.Price) {
-			if n == 0 {
-				first = def
-			}
-			if n++; n == 2 {
-				break
-			}
+	for def := range g.unknownLike(it) {
+		if n == 0 {
+			first = def
+		}
+		if n++; n == 2 {
+			break
 		}
 	}
 	return first, n
