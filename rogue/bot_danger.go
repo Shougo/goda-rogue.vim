@@ -610,11 +610,12 @@ func deathDP(g *Game, hp int, foes []foe) float64 {
 		return 1
 	}
 	key := g.deaths.key(g.Turn, hp, foes)
-	if d, ok := g.deaths.chances[key]; ok {
+	// (Looked up as bytes: a string is made for a new one only.)
+	if d, ok := g.deaths.chances[string(key)]; ok {
 		return d
 	}
 	d := workOutDeath(g, hp, foes)
-	g.deaths.chances[key] = d
+	g.deaths.chances[string(key)] = d
 	return d
 }
 
@@ -629,8 +630,8 @@ type deathCache struct {
 }
 
 // key is the key of the chance of dying with hp to foes on the turn,
-// the chances of another turn forgotten.
-func (c *deathCache) key(turn, hp int, foes []foe) string {
+// the chances of another turn forgotten (good until the next key).
+func (c *deathCache) key(turn, hp int, foes []foe) []byte {
 	if c.chances == nil || c.turn != turn {
 		c.turn = turn
 		c.chances = map[string]float64{}
@@ -648,7 +649,7 @@ func (c *deathCache) key(turn, hp int, foes []foe) string {
 		b = binary.AppendVarint(b, int64(f.m.Slowed))
 	}
 	c.buf = b
-	return string(b)
+	return b
 }
 
 // workOutDeath is deathDP, worked out.
@@ -812,12 +813,14 @@ func strike(alive, next []float64, bs []blowChance, dead *float64, lo, hi int) (
 	}
 	// (Added to in the same order as to *dead, kept in a variable.)
 	sum := *dead
+	deadly := bs // The damages that kill at h: from the first of h or more.
 	for h := lo; h <= min(hi, bs[len(bs)-1].d); h++ {
+		for deadly[0].d < h {
+			deadly = deadly[1:]
+		}
 		if p := alive[h]; p != 0 {
-			for _, b := range bs {
-				if h-b.d <= 0 {
-					sum += p * b.q
-				}
+			for _, b := range deadly {
+				sum += p * b.q
 			}
 		}
 	}
@@ -828,8 +831,9 @@ func strike(alive, next []float64, bs []blowChance, dead *float64, lo, hi int) (
 			continue
 		}
 		q := b.q
-		to := next[from-b.d : hi-b.d+1]
-		for i, p := range alive[from : hi+1] {
+		blown := alive[from : hi+1]
+		to := next[from-b.d:][:len(blown)]
+		for i, p := range blown {
 			to[i] += p * q
 		}
 	}

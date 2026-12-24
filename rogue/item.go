@@ -1038,9 +1038,11 @@ func (g *Game) bracelets() []*Item {
 // bracelet is the bracelet with the effect e the player wears, if any
 // (two of the same kind do as much as one).
 func (g *Game) bracelet(e Effect) *Item {
-	for _, b := range g.bracelets() {
-		if b.Def.Effect == e {
-			return b
+	// (Over the inventory, not bracelets: asked many times for each blow
+	// reckoned, it makes no list.)
+	for _, it := range g.Inventory {
+		if it.Equipped && it.Def.Effect == e && it.Def.Category == CategoryBracelet {
+			return it
 		}
 	}
 	return nil

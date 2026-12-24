@@ -125,7 +125,7 @@ type Dungeon struct {
 	monsterByID map[string]*MonsterDef
 	trapByID    map[string]*TrapDef
 	// sealsByGlyph are the seals by glyph, in their order (Seal, SealOn).
-	sealsByGlyph map[string][]*SealDef
+	sealsByGlyph *sealTable
 	// ItemTables are the item tables, by name (itemtable.go).
 	ItemTables map[string]*ItemTable
 	// Treasure are the weights added to those of the items at the places
@@ -1903,10 +1903,36 @@ func (d *Dungeon) index() {
 	d.itemByID = byID(d.Items, func(it *ItemDef) string { return it.ID })
 	d.monsterByID = byID(d.Monsters, func(m *MonsterDef) string { return m.ID })
 	d.trapByID = byID(d.Traps, func(t *TrapDef) string { return t.ID })
-	d.sealsByGlyph = map[string][]*SealDef{}
+	d.sealsByGlyph = &sealTable{}
 	for _, s := range d.Seals {
-		d.sealsByGlyph[s.Glyph] = append(d.sealsByGlyph[s.Glyph], s)
+		b := sealBucket(s.Glyph)
+		d.sealsByGlyph[b] = append(d.sealsByGlyph[b], s)
 	}
+}
+
+// sealTable is the seals by a number made of their glyph (sealBucket), the
+// few of the same number in their order. The seals of the gear are looked
+// up for every attack and defense reckoned: a map took a seventh of the
+// time of the careful bot in far (2026-12-24).
+type sealTable [256][]*SealDef
+
+// sealBucket is where in a sealTable the seals of the glyph (not empty)
+// are: by its last two bytes, which tell kanji apart.
+func sealBucket(glyph string) uint8 {
+	n := len(glyph)
+	if n < 2 {
+		return glyph[0]
+	}
+	return glyph[n-1]&0x3f | glyph[n-2]<<6
+}
+
+// sealsNear are the seals to look through for the glyph (not empty), in
+// their order: those of its bucket, or all of them before index.
+func (d *Dungeon) sealsNear(glyph string) []*SealDef {
+	if d.sealsByGlyph == nil {
+		return d.Seals
+	}
+	return d.sealsByGlyph[sealBucket(glyph)]
 }
 
 // byID is the map of the defs by their IDs (the first of each).
@@ -2017,13 +2043,7 @@ func (d *Dungeon) Seal(glyph string) *SealDef {
 	if glyph == "" {
 		return nil
 	}
-	if d.sealsByGlyph != nil {
-		if ss := d.sealsByGlyph[glyph]; len(ss) > 0 {
-			return ss[0]
-		}
-		return nil
-	}
-	for _, s := range d.Seals {
+	for _, s := range d.sealsNear(glyph) {
 		if s.Glyph == glyph {
 			return s
 		}
@@ -2037,11 +2057,7 @@ func (d *Dungeon) SealOn(glyph string, c Category) *SealDef {
 	if glyph == "" {
 		return nil
 	}
-	ss := d.Seals
-	if d.sealsByGlyph != nil {
-		ss = d.sealsByGlyph[glyph]
-	}
-	for _, s := range ss {
+	for _, s := range d.sealsNear(glyph) {
 		if s.Glyph == glyph && (s.For == "" || s.For == c) {
 			return s
 		}
