@@ -47,15 +47,20 @@ import (
 // 枠+N (more slots), 装備, 祝福, 呪い, 識別 (its kind, upgrade and
 // charges known), 回数=N or 容量=N (charges), 数=N (arrows), 金額=N (money),
 // 中身=id;id (in a pot; the attributes of each after a /, as
-// id/+3/印=会), ひび=N (the cracks of a bracelet), 売り物, 貼りつき,
+// id/+3/印=会, and what is in a pot there in
+// parentheses), ひび=N (the cracks of a bracelet), 売り物, 貼りつき,
 // ミミック=id (a mimic hidden as it). Of a monster: 眠り, 仲間, HP=N,
 // 最大HP=N, 攻撃=N, 防御=N (other than its kind's), レベル=N and 経験=N (an
 // ally's), 超過=N (its levels beyond rank 4), 深さ補正=N (the percent it was
-// corrected by, as told), its states (below), 速さ=鈍足,
+// corrected by, as told), 盗品=id;id (what a thief stole), 腹=id;id (what a
+// monster of synthesis holds), 飲み込み=N (how many it swallowed),
+// 飲み込み攻撃=N (its attack risen by them), 化けた物=id (what a mimic looked
+// like), 毒=N (the attack lost to poison), its states (below), 速さ=鈍足,
 // 通常, 倍速 or 移動倍速 (other than its kind's, as look names them), 怒り (enraged), 逃げ
 // (fled), 導火 (about to explode), ハウス (of the monster house), 店主
 // with 家=x,y and 戸=x,y (its place and its door), 敵対 (an angry
-// shopkeeper). Of a trap: 見える.
+// shopkeeper). Of a trap: 見える, 敵用 (set by an
+// ally: only the enemies set it off).
 //
 // The states, of a monster or of the player (the line 状態): 混乱=N,
 // 鈍足=N, 倍速=N, 睡眠=N, 封印, 目つぶし=N, かなしばり=N, 同士討ち=N, 空振り=N, 糸=N
@@ -383,7 +388,7 @@ func (g *Game) stateMonster(l stateLine, _ *stateLoad) error {
 		return cmp.Compare(boolInt(!strings.HasPrefix(a, "最大HP=")), boolInt(!strings.HasPrefix(b, "最大HP=")))
 	})
 	for _, a := range attrs {
-		if err := monsterAttr(m, a); err != nil {
+		if err := g.monsterAttr(m, a); err != nil {
 			return err
 		}
 	}
@@ -455,10 +460,14 @@ func (g *Game) stateTrap(l stateLine, _ *stateLoad) error {
 	}
 	t := &Trap{Def: g.Dungeon.Trap(l.fields[1]), Pos: p}
 	for _, a := range l.fields[2:] {
-		if a != "見える" {
+		switch a {
+		case "見える":
+			t.Found = true
+		case "敵用":
+			t.ForEnemies = true
+		default:
 			return fmt.Errorf("unknown attribute %q", a)
 		}
-		t.Found = true
 	}
 	g.Traps = slices.DeleteFunc(g.Traps, func(x *Trap) bool { return x.Pos == p })
 	g.layTrap(t)
@@ -477,11 +486,15 @@ func (g *Game) stateHidden(l stateLine, _ *stateLoad) error {
 	h := &Hidden{Kind: HiddenKind(l.fields[1])}
 	what, id, _ := strings.Cut(l.fields[2], "=")
 	switch {
-	case what == "道具" && g.Dungeon.Item(id) != nil:
-		h.Item = g.newItemOf(g.rng, g.Dungeon.Item(id), p)
-		// Plain, as stateItem: not cursed by chance (a problem's staff
-		// came out cursed once the data changed the draws).
-		h.Item.Cursed, h.Item.Blessed, h.Item.Upgrade, h.Item.Mimic = false, false, 0, nil
+	case what == "道具":
+		// (Plain but for its attributes: a problem's staff came out
+		// cursed once the data changed the draws.)
+		items, err := g.stateItems(id)
+		if err != nil {
+			return err
+		}
+		h.Item = items[0]
+		h.Item.Pos = p
 	case what == "罠" && g.Dungeon.Trap(id) != nil:
 		h.Trap = g.Dungeon.Trap(id)
 	case what == "敵" && g.Dungeon.Monster(id) != nil:
@@ -556,6 +569,59 @@ func statePoint(l stateLine, i int) (Point, error) {
 	return Point{x, y}, nil
 }
 
+// stateItems are the items of the text of an attribute (中身, 盗品): id;id,
+// the attributes of each after a /. What is in a pot among them is between
+// parentheses: hozon/中身=(katana/+3;yakusou);ken.
+func (g *Game) stateItems(text string) ([]*Item, error) {
+	var items []*Item
+	for _, one := range splitOutside(text, ';') {
+		it, err := g.stateItem(splitOutside(one, '/'), Point{})
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, it)
+	}
+	return items, nil
+}
+
+// splitOutside splits s at each sep outside parentheses, those around the
+// whole of s aside.
+func splitOutside(s string, sep rune) []string {
+	if strings.HasPrefix(s, "(") && strings.HasSuffix(s, ")") {
+		s = s[1 : len(s)-1]
+	}
+	depth := 0
+	parts := []string{""}
+	for _, r := range s {
+		switch r {
+		case '(':
+			depth++
+		case ')':
+			depth--
+		case sep:
+			if depth == 0 {
+				parts = append(parts, "")
+				continue
+			}
+		}
+		parts[len(parts)-1] += string(r)
+	}
+	return parts
+}
+
+// stateItemsText is the items in an attribute, as stateItems reads them.
+func stateItemsText(items []*Item) string {
+	var texts []string
+	for _, it := range items {
+		attrs := stateItemAttrs(it)
+		if len(it.Contents) > 0 {
+			attrs = append(attrs, "中身=("+stateItemsText(it.Contents)+")")
+		}
+		texts = append(texts, strings.Join(attrs, "/"))
+	}
+	return strings.Join(texts, ";")
+}
+
 // stateItem is the item of the fields (its ID, then its attributes) at p.
 func (g *Game) stateItem(fields []string, p Point) (*Item, error) {
 	if len(fields) == 0 || g.Dungeon.Item(fields[0]) == nil {
@@ -612,13 +678,7 @@ func (g *Game) stateItem(fields []string, p Point) (*Item, error) {
 				err = fmt.Errorf("no monster %q", v)
 			}
 		case k == "中身":
-			for text := range strings.SplitSeq(v, ";") {
-				in, err := g.stateItem(strings.Split(text, "/"), Point{})
-				if err != nil {
-					return nil, err
-				}
-				it.Contents = append(it.Contents, in)
-			}
+			it.Contents, err = g.stateItems(v)
 		default:
 			err = fmt.Errorf("unknown attribute %q", a)
 		}
@@ -758,6 +818,9 @@ func (g *Game) DumpState() string {
 		if t.Found {
 			s += " 見える"
 		}
+		if t.ForEnemies {
+			s += " 敵用"
+		}
 		fmt.Fprintf(&b, "罠\t%s\n", s)
 	}
 	for _, d := range g.Decoys {
@@ -777,7 +840,7 @@ func (g *Game) DumpState() string {
 		what := ""
 		switch {
 		case h.Item != nil:
-			what = "道具=" + h.Item.Def.ID
+			what = "道具=" + stateItemsText([]*Item{h.Item})
 		case h.Trap != nil:
 			what = "罠=" + h.Trap.ID
 		case h.Monster != nil:
@@ -823,6 +886,15 @@ var relicAttrs = map[int]string{RelicBlue: "青神器", RelicGold: "金神器"}
 
 // stateItemText is the item it in a state file: its ID and attributes.
 func stateItemText(it *Item) string {
+	s := stateItemAttrs(it)
+	if len(it.Contents) > 0 {
+		s = append(s, "中身="+stateItemsText(it.Contents))
+	}
+	return strings.Join(s, " ")
+}
+
+// stateItemAttrs are the ID and the attributes of it, but what is in it.
+func stateItemAttrs(it *Item) []string {
 	s := []string{it.Def.ID}
 	if it.Upgrade != 0 {
 		s = append(s, fmt.Sprintf("%+d", it.Upgrade))
@@ -862,14 +934,7 @@ func stateItemText(it *Item) string {
 	if it.Mimic != nil {
 		s = append(s, "ミミック="+it.Mimic.ID)
 	}
-	if len(it.Contents) > 0 {
-		var in []string
-		for _, c := range it.Contents {
-			in = append(in, strings.ReplaceAll(stateItemText(c), " ", "/"))
-		}
-		s = append(s, "中身="+strings.Join(in, ";"))
-	}
-	return strings.Join(s, " ")
+	return s
 }
 
 // statesAttrs are the states s in a state file.
@@ -943,9 +1008,22 @@ func monsterAttrs(m *Monster) []string {
 		n, kinds int
 		attr     string
 	}{{m.MaxHP, m.Def.HP, "最大HP"}, {m.Attack, m.Def.Attack, "攻撃"}, {m.Defense, m.Def.Defense, "防御"},
-		{m.Level, 1, "レベル"}, {m.Gained, 0, "経験"}, {m.Over, 0, "超過"}, {m.Deep, 0, "深さ補正"}} {
+		{m.Level, 1, "レベル"}, {m.Gained, 0, "経験"}, {m.Over, 0, "超過"}, {m.Deep, 0, "深さ補正"},
+		{m.swallowed, 0, "飲み込み"}, {m.risen, 0, "飲み込み攻撃"}, {m.poisoned, 0, "毒"}} {
 		if f.n != f.kinds {
 			a = append(a, fmt.Sprintf("%s=%d", f.attr, f.n))
+		}
+	}
+	loot := []*Item{}
+	if m.loot != nil {
+		loot = append(loot, m.loot)
+	}
+	for _, f := range []struct {
+		items []*Item
+		attr  string
+	}{{m.stolen, "盗品"}, {m.belly, "腹"}, {loot, "化けた物"}} {
+		if len(f.items) > 0 {
+			a = append(a, f.attr+"="+stateItemsText(f.items))
 		}
 	}
 	if m.Speed != m.Def.Speed {
@@ -961,7 +1039,7 @@ func monsterAttrs(m *Monster) []string {
 }
 
 // monsterAttr sets the attribute a of a monster in a state file on m.
-func monsterAttr(m *Monster, a string) error {
+func (g *Game) monsterAttr(m *Monster, a string) error {
 	k, v, valued := strings.Cut(a, "=")
 	// (怒り alone is a monster enraged by its ability; 怒り=N the state of
 	// the staff, of the states below.)
@@ -979,7 +1057,8 @@ func monsterAttr(m *Monster, a string) error {
 		n     *int
 		least int
 	}{"攻撃": {&m.Attack, 0}, "防御": {&m.Defense, 0}, "レベル": {&m.Level, 1}, "経験": {&m.Gained, 0},
-		"超過": {&m.Over, 0}, "深さ補正": {&m.Deep, 0}}
+		"超過": {&m.Over, 0}, "深さ補正": {&m.Deep, 0},
+		"飲み込み": {&m.swallowed, 0}, "飲み込み攻撃": {&m.risen, 0}, "毒": {&m.poisoned, 0}}
 	if f, ok := numbers[k]; ok {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < f.least {
@@ -990,6 +1069,15 @@ func monsterAttr(m *Monster, a string) error {
 	}
 	var err error
 	switch k {
+	case "盗品":
+		m.stolen, err = g.stateItems(v)
+	case "腹":
+		m.belly, err = g.stateItems(v)
+	case "化けた物":
+		var items []*Item
+		if items, err = g.stateItems(v); err == nil {
+			m.loot = items[0]
+		}
 	case "眠り":
 		m.Dozing = true
 	case "仲間":

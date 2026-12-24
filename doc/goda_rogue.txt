@@ -2500,15 +2500,23 @@ The attributes of an item: +N or -N (the upgrade value), 印=会,錆 (seals),
 回数=N or 容量=N (the charges of a staff, the room of a pot), 数=N (arrows),
 金額=N (money), 中身=id;id (in a pot; the attributes of each after a "/", as
 中身=katana/+3/印=会;yakusou), ひび=N (the cracks of a bracelet), 売り物,
-貼りつき, ミミック=id (a mimic hidden as it).  Of a monster: 眠り, 仲間, HP=N,
-最大HP=N, 攻撃=N and 防御=N (other than its kind's), レベル=N and 経験=N (an
-ally's level and EXP), 超過=N (its levels beyond rank 4), 深さ補正=N (the
-percent it was corrected by, as looking at it tells; the numbers are those
-written), its states (below), 速さ=鈍足,
+貼りつき, ミミック=id (a mimic hidden as it).
+
+Of a monster: 眠り, 仲間, HP=N, 最大HP=N, 攻撃=N and 防御=N (other than its
+kind's), レベル=N and 経験=N (an ally's level and EXP), 超過=N (its levels
+beyond rank 4), 深さ補正=N (the percent it was corrected by, as looking at it
+tells; the numbers are those written), 毒=N (the attack it lost to poison),
+its states (below), 盗品=id;id (what a thief stole), 腹=id;id (what a monster
+of synthesis holds, merged), 飲み込み=N (how many items it swallowed) and
+飲み込み攻撃=N (its attack risen by them), 化けた物=id (what a mimic looked
+like).  These items are written as those in a pot; what is in a pot among them
+is in parentheses, as 盗品=hozon/中身=(katana/+3;yakusou);kiya.  速さ=鈍足,
 通常, 倍速 or 移動倍速 (other than its kind's), 怒り (enraged by its ability;
 怒り=N is the state), 逃げ (fled), 導火 (about to explode), ハウス (of the
 monster house), 店主 with 家=x,y and 戸=x,y (its place and the door it
-guards), 敵対 (an angry shopkeeper).  Of a trap: 見える.
+guards), 敵対 (an angry shopkeeper).
+
+Of a trap: 見える, 敵用 (set by an ally: only the enemies set it off).
 
 The states, of a monster or of the player (the line 状態): 混乱=N, 鈍足=N,
 倍速=N, 睡眠=N, 封印, 目つぶし=N, かなしばり=N, 同士討ち=N, 空振り=N, 無敵=N,
@@ -2517,7 +2525,7 @@ The states, of a monster or of the player (the line 状態): 混乱=N, 鈍足=N,
 あかり, 停止 (debug freeze), 不死身 (debug invincible).
 
 A pillar or a sparkling wall is a line 隠し: its tile, 柱 or キラキラ壁,
-and what it hides, 道具=id, 罠=id or 敵=id: >
+and what it hides, 道具=id (its attributes as in a pot), 罠=id or 敵=id: >
 	隠し	9,3 柱 道具=yakusou
 <
 A line 作った壁 is a wall a staff of 壁作り made over the floor of the terrain

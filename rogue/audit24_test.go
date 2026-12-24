@@ -1273,3 +1273,69 @@ func TestCauseChallenge(t *testing.T) {
 		t.Errorf("%q", c)
 	}
 }
+
+// TestDumpStateHeld: a state file keeps what a thief stole, a pot with items
+// in it too, what a monster of synthesis swallowed, what a mimic looked like,
+// the attack lost to poison, the item in a pillar as it is and the trap an
+// ally set: read again, they fall and come back.
+func TestDumpStateHeld(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	g.DebugMode = true
+	g.Player = Point{r.X, r.Y}
+	item := func(attrs ...string) *Item {
+		it, err := g.stateItem(attrs, Point{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return it
+	}
+	thief := place(g, kind("oni1"), Point{r.X + 2, r.Y + 1})
+	pot := item("hozon", "回数=2")
+	pot.Contents = []*Item{item("katana", "+3", "印=会,錆"), item("yakusou")}
+	thief.stolen = []*Item{pot, item("nakama", "回数=5")}
+	eater := place(g, kind("oni1"), Point{r.X + 5, r.Y + 1})
+	eater.belly, eater.swallowed = []*Item{item("katana", "+4")}, 2
+	eater.rise()
+	eater.poison()
+	eater.loot = item("yakusou", "祝福")
+	pillar := Point{r.X + 7, r.Y + 3}
+	g.Level.set(pillar, TileRock)
+	g.Level.hide(pillar, HiddenPillar)
+	g.Level.Hidden[pillar] = &Hidden{Kind: HiddenPillar, Item: item("katana", "+2", "呪い")}
+	g.Traps = append(g.Traps, &Trap{Def: trapOf(t, g, TrapPit), Pos: Point{r.X + 3, r.Y + 3}, Found: true, ForEnemies: true})
+
+	text := g.DumpState()
+	h := NewGame(g.Dungeon, "other")
+	h.DebugMode = true
+	if err := h.Do("debug", []string{"state", text}); err != nil {
+		t.Fatalf("%v\n%s", err, text)
+	}
+	if again := h.DumpState(); strings.SplitN(again, "\n", 2)[1] != strings.SplitN(text, "\n", 2)[1] {
+		t.Errorf("dumped again:\n%s\nfirst:\n%s", again, text)
+	}
+	a, b := h.MonsterAt(thief.Pos), h.MonsterAt(eater.Pos)
+	if len(a.stolen) != 2 || len(a.stolen[0].Contents) != 2 || a.stolen[0].Contents[0].Upgrade != 3 ||
+		strings.Join(a.stolen[0].Contents[0].Seals, "") != "会錆" || a.stolen[1].Charges != 5 {
+		t.Fatalf("stolen: %s", stateItemsText(a.stolen))
+	}
+	if len(b.belly) != 1 || b.belly[0].Upgrade != 4 || b.swallowed != 2 || b.risen != eater.risen || b.poisoned != eater.poisoned || b.loot == nil || !b.loot.Blessed {
+		t.Errorf("swallowed: %+v", b)
+	}
+	if hid := h.Level.Hidden[pillar]; hid == nil || hid.Item == nil || hid.Item.Upgrade != 2 || !hid.Item.Cursed {
+		t.Errorf("in the pillar: %+v", hid)
+	}
+	if tr := h.TrapAt(Point{r.X + 3, r.Y + 3}); tr == nil || !tr.ForEnemies {
+		t.Errorf("the trap of an ally: %+v", tr)
+	}
+	n := len(h.Items)
+	h.dropHeld(a)
+	h.dropHeld(b)
+	if len(h.Items) != n+3 {
+		t.Errorf("%d items fell, want 3", len(h.Items)-n)
+	}
+	for _, bad := range []string{"盗品=none", "腹=", "飲み込み=x"} {
+		if err := h.monsterAttr(b, bad); err == nil {
+			t.Errorf("%q read", bad)
+		}
+	}
+}
