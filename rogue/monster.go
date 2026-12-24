@@ -92,7 +92,8 @@ type Monster struct {
 	// Enraged says whether its anger (AbilityAnger) raised its attack.
 	Enraged bool
 	// Revived says whether it got up once (AbilityRevive); Fused that it
-	// will explode at its next action (AbilityExplode).
+	// will explode at its next action (AbilityExplode), after one it
+	// loses (waits).
 	Revived, Fused bool
 	// struckOn is the turn it last attacked the player plus 1 (hitPlayer,
 	// playerHurt; 0 for never): the message tells the player so, seen or

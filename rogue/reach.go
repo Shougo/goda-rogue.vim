@@ -4,7 +4,8 @@ import "slices"
 
 // longHit is m that hits from two tiles away (AbilityLong) hitting the
 // player there, on one of its lines with nothing in between; it says
-// whether it did.
+// whether it did. The player who does not see it (in a dark corridor, or
+// it is invisible) is told from which side (Shougo 2026-12-24).
 func (g *Game) longHit(m *Monster) bool {
 	if _, ok := m.ability(AbilityLong); !ok {
 		return false
@@ -13,7 +14,12 @@ func (g *Game) longHit(m *Monster) bool {
 	if !ok || n != 2 || g.MonsterAt(m.Pos.Add(d)) != nil {
 		return false
 	}
+	from := m.Pos
+	unseen := !g.sees(g.Player, from) || g.hidden(m)
 	g.hitPlayer(m)
+	if unseen && g.Over == "" {
+		g.sayf("%sからの攻撃だ。", g.side(from))
+	}
 	return true
 }
 

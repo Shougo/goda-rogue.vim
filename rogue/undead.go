@@ -21,13 +21,15 @@ func (g *Game) revive(m *Monster) bool {
 }
 
 // fuse is m hurt: one that explodes (AbilityExplode), down to its share
-// of HP, will at its next action.
+// of HP, will: not at once, but at its action after the player's next one
+// (Shougo 2026-12-24: it blew up right after the warning, with no turn to
+// step away).
 func (g *Game) fuse(m *Monster) {
 	a, ok := m.ability(AbilityExplode)
 	if !ok || m.Fused || m.HP*100 > m.MaxHP*a.Values[0] {
 		return
 	}
-	m.Fused = true
+	m.Fused, m.waits = true, true
 	if g.sees(g.Player, m.Pos) {
 		g.sayf("%sは今にも爆発しそうだ！", m.called())
 	}

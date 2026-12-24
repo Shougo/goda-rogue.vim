@@ -26,6 +26,27 @@ func TestLongHit(t *testing.T) {
 	}
 }
 
+// TestLongHitUnseen: hit from two tiles away by an enemy it does not see,
+// the player is told from which side; not by one in sight.
+func TestLongHitUnseen(t *testing.T) {
+	for _, unseen := range []bool{false, true} {
+		g, r := roomGame(t, 8, 4)
+		g.HP, g.MaxHP = 999, 999
+		g.Player = Point{r.X + 1, r.Y + 1}
+		m := place(g, kind("kyojin1"), Point{r.X + 3, r.Y + 3})
+		if unseen {
+			g.Incense, g.IncenseTurns = EffectIncenseFog, 100
+		}
+		g.Message = ""
+		if !g.longHit(m) {
+			t.Fatal("no hit")
+		}
+		if got := strings.Contains(g.Message, "右下からの攻撃だ。"); got != unseen {
+			t.Errorf("unseen %v: %q", unseen, g.Message)
+		}
+	}
+}
+
 // TestBlink: a ninja that sees the player appears next to it.
 func TestBlink(t *testing.T) {
 	g, r := roomGame(t, 8, 4)

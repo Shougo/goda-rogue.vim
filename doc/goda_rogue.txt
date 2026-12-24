@@ -1809,8 +1809,10 @@ The built-in dungeons:
 				             again with P% of its max HP (and
 				             gives nothing yet)
 				  爆発:H:D  hurt down to H% of its max HP or
-				             below, it explodes at its next
-				             action: every creature next to it
+				             below, it loses its next action,
+				             a turn to step away, and explodes
+				             at the one after: every creature
+				             next to it
 				             loses D% of its HP, the items
 				             next to it and under it burn, and
 				             it is gone, giving nothing
@@ -1829,7 +1831,8 @@ The built-in dungeons:
 				             leaves one there
 				  長柄  it hits the player two tiles away on
 				             one of its lines, with nothing in
-				             between
+				             between (not seen, the message
+				             says from which side)
 				  瞬間移動:C  with the player in sight and not
 				             next to it, C% of its actions
 				             take it next to the player

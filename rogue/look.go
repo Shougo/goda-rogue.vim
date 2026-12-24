@@ -397,7 +397,7 @@ func (g *Game) abilityText(a Ability) string {
 	case AbilityRevive:
 		return trf("一度倒しても、最大HPの%d%%で起き上がる", v[0])
 	case AbilityExplode:
-		return trf("HPが%d%%以下になると、次の行動で爆発する。周りのHPを%d%%減らし、周りの道具を燃やす", v[0], v[1])
+		return trf("HPが%d%%以下になると、1ターンおいて爆発する。周りのHPを%d%%減らし、周りの道具を燃やす", v[0], v[1])
 	case AbilityStill:
 		return tr("その場から動かない")
 	case AbilityWeb:

@@ -123,9 +123,9 @@ const (
 	// share (a percent) of its max HP (undead.go).
 	AbilityRevive AbilityName = "復活"
 	// AbilityExplode: hurt down to a share (a percent) of its max HP or
-	// below, it explodes at its next action: every creature next to it
-	// loses a share (a percent) of its HP, the items next to it burn, and
-	// it is gone, giving nothing (undead.go).
+	// below, it loses its next action and explodes at the one after: every
+	// creature next to it loses a share (a percent) of its HP, the items
+	// next to it burn, and it is gone, giving nothing (undead.go).
 	AbilityExplode AbilityName = "爆発"
 	// AbilityPack: it comes with so many more of its kind next to it,
 	// on a new floor and when it appears later (pack.go).
