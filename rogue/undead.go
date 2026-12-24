@@ -15,7 +15,7 @@ func (g *Game) revive(m *Monster) bool {
 	m.Revived, m.Fused = true, false
 	m.HP = max(m.MaxHP*a.Values[0]/100, 1)
 	if g.sees(g.Player, m.Pos) {
-		g.sayf("%sは倒れたが、また起き上がった！", m.Name)
+		g.sayf("%sは倒れたが、また起き上がった！", m.called())
 	}
 	return true
 }
@@ -29,7 +29,7 @@ func (g *Game) fuse(m *Monster) {
 	}
 	m.Fused = true
 	if g.sees(g.Player, m.Pos) {
-		g.sayf("%sは今にも爆発しそうだ！", m.Name)
+		g.sayf("%sは今にも爆発しそうだ！", m.called())
 	}
 }
 
@@ -41,7 +41,7 @@ func (g *Game) explode(m *Monster) {
 	shown := g.sees(g.Player, m.Pos)
 	g.remove(m)
 	g.showBlast(m.Pos)
-	g.sayf("%sが爆発した！", m.Name)
+	g.sayf("%sが爆発した！", m.called())
 	share := 100
 	if len(a.Values) > 1 {
 		share = a.Values[1]
@@ -58,7 +58,7 @@ func (g *Game) explode(m *Monster) {
 		f.Bound = 0
 		f.Dozing = false
 		if shown {
-			g.sayf("%sに%dのダメージ。", f.Name, n)
+			g.sayf("%sに%dのダメージ。", f.called(), n)
 		}
 		if f.HP <= 0 {
 			g.kill(f, nil, false, shown)

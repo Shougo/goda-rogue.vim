@@ -85,16 +85,34 @@ var choosingEffects = []Effect{EffectIdentify, EffectUncurse, EffectMoreSlots, E
 
 // asks is the scroll it that asks for an item: whether it opened its
 // prompt (ok), which identifies it once chosen. Unknown, the prompt does
-// not tell what it is for.
+// not tell what it is for. The scroll is gone already: the prompt says so
+// (Claude's playtests, 2026-12-24: it was gone without a word when the
+// player left the prompt).
 func (g *Game) asks(it *Item, ok bool) bool {
 	if !ok {
 		return false
 	}
 	g.Prompt.scroll = it
 	if !g.identified[it.Def.ID] {
-		g.Prompt.Title = "どれに使う？"
+		g.Prompt.Title = phrase("どれに使う？")
+	}
+	if !g.has(it) {
+		g.Prompt.Title = trf("%s（やめても巻物はなくなる）", tr(g.Prompt.Title))
 	}
 	return true
+}
+
+// has says whether it is carried, or under the player.
+func (g *Game) has(it *Item) bool {
+	return slices.Contains(g.Inventory, it) || g.foot() == it
+}
+
+// wastes says that the scroll of the prompt p, left with nothing chosen,
+// is wasted (none for the other prompts).
+func (g *Game) wastes(p *Prompt) {
+	if p != nil && p.scroll != nil && !g.has(p.scroll) {
+		g.sayf("何も選ばず、%sを無駄にした。", g.Name(p.scroll))
+	}
 }
 
 // used is the effect of the scroll of the prompt p had: it is identified.
@@ -179,6 +197,10 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 	case EffectGrilled:
 		g.fill(n)
 		healed := min(n, g.MaxHP-g.HP)
+		if healed == 0 {
+			g.say("お腹がふくれた。")
+			break
+		}
 		g.HP += healed
 		g.sayf("お腹がふくれて、HPが%d回復した。", healed)
 	case EffectMaxHP:
@@ -190,6 +212,12 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 	case EffectLessFull:
 		g.stomach(-n)
 	case EffectRevive:
+		if it.Def.Category == CategoryStaff {
+			// (The staff of 復活 has the name of the effect of the grass:
+			// it did nothing, waved, 2026-12-24.)
+			g.cast(CategoryStaff, MagicRevive)
+			break
+		}
 		// (It works carried: drunk, it does nothing, as in Shiren.)
 		g.say("何も起こらなかった。")
 	case EffectFire:
@@ -198,7 +226,7 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 		// The weapon or the shield chosen (Shougo 2026-12-06: the one
 		// equipped only, before).
 		kind := map[Effect]string{EffectUpWeapon: promptUpWeapon, EffectUpShield: promptUpShield}[it.Def.Effect]
-		if !g.asks(it, g.ask(kind)) {
+		if !g.asks(it, g.ask(it, kind)) {
 			g.say("何も起こらなかった。")
 			break
 		}
@@ -214,11 +242,11 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 	case EffectGuide:
 		g.guide()
 	case EffectMoreSlots:
-		if !g.asks(it, g.ask(promptSlot)) {
+		if !g.asks(it, g.ask(it, promptSlot)) {
 			g.say("何も起こらなかった。")
 		}
 	case EffectEraseSeal:
-		if !g.asks(it, g.ask(promptEraseItem)) {
+		if !g.asks(it, g.ask(it, promptEraseItem)) {
 			g.say("何も起こらなかった。")
 		}
 	case EffectUncurse:
@@ -230,7 +258,7 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 			g.say(sayLucky)
 			g.uncurse()
 			g.identify(it)
-		case !g.asks(it, g.ask(promptUncurse)):
+		case !g.asks(it, g.ask(it, promptUncurse)):
 			g.say("何も起こらなかった。")
 		}
 	case EffectSlash:
@@ -279,7 +307,7 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 		g.say("何も起こらなかった。")
 	case EffectOnigiri, EffectPotUp, EffectSuck, EffectBless, EffectPlate:
 		kinds := map[Effect]string{EffectOnigiri: promptOnigiri, EffectPotUp: promptPotUp, EffectSuck: promptSuck, EffectBless: promptBless, EffectPlate: promptPlate}
-		if !g.asks(it, g.ask(kinds[it.Def.Effect])) {
+		if !g.asks(it, g.ask(it, kinds[it.Def.Effect])) {
 			g.say("何も起こらなかった。")
 		}
 	default:
@@ -385,12 +413,12 @@ func (g *Game) swapWith(m *Monster) {
 	if t := g.Level.At(g.Player); !t.Walkable() && !(t == TileWater && m.swims()) {
 		// (The player in the rock, with a bracelet of 壁抜け: the
 		// monster would be put there.)
-		g.sayf("%sとは入れ替われなかった。", m.Name)
+		g.sayf("%sとは入れ替われなかった。", m.called())
 		return
 	}
 	to := m.Pos
 	m.Pos = g.Player
-	g.sayf("%sと場所が入れ替わった。", m.Name)
+	g.sayf("%sと場所が入れ替わった。", m.called())
 	g.shove(to)
 }
 
@@ -413,7 +441,7 @@ func (g *Game) bolt() *Monster {
 		if m := g.MonsterAt(p); m != nil {
 			g.showTrace(fxMagic, nil, g.Player, p)
 			if magicProof(m) {
-				g.sayf("%sには魔法が効かない！", m.Name)
+				g.sayf("%sには魔法が効かない！", m.called())
 				return nil
 			}
 			return m
@@ -448,7 +476,7 @@ func (g *Game) pullStaff() {
 			g.showTrace(fxMagic, nil, g.Player, p)
 			switch {
 			case magicProof(m):
-				g.sayf("%sには魔法が効かない！", m.Name)
+				g.sayf("%sには魔法が効かない！", m.called())
 			case g.reflects(m, reflectStaffs):
 				g.magicOnPlayer(MagicPull, back(d), m)
 			default:
@@ -490,7 +518,7 @@ func (g *Game) blowAway() {
 	}
 	m.Dozing = false
 	g.provoke(m)
-	g.sayf("%sを吹き飛ばした。", m.Name)
+	g.sayf("%sを吹き飛ばした。", m.called())
 	g.fling(m, Directions[g.Facing], true)
 }
 
@@ -503,7 +531,7 @@ func (g *Game) fling(m *Monster, d Point, byPlayer bool) {
 		if g.Level.At(m.Pos) == TileWater && !m.swims() && slices.Contains(g.Monsters, m) {
 			if p, ok := g.freeTile(); ok {
 				m.Pos = p
-				g.sayf("%sは水路に落ちて、どこかへ流された。", m.Name)
+				g.sayf("%sは水路に落ちて、どこかへ流された。", m.called())
 			}
 		}
 	}()
@@ -519,7 +547,7 @@ func (g *Game) fling(m *Monster, d Point, byPlayer bool) {
 		m.HP -= n
 		// (A blow frees it of かなしばり.)
 		m.Bound = 0
-		g.sayf("%sはぶつかって%dのダメージ。", m.Name, n)
+		g.sayf("%sはぶつかって%dのダメージ。", m.called(), n)
 		if m.HP > 0 {
 			g.wounded(m)
 			return

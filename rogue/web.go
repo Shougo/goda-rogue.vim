@@ -24,7 +24,7 @@ func (g *Game) webAt(m *Monster, a Ability) bool {
 	if first == nil && g.Webbed > 0 || first != nil && (!first.Ally || first.Webbed > 0) || g.rng.IntN(100) >= a.Values[1] {
 		return false
 	}
-	g.sayf("%sは糸を飛ばした！", m.Name)
+	g.sayf("%sは糸を飛ばした！", m.called())
 	switch {
 	case g.scented(EffectIncenseDodge):
 		g.say("糸は当たらなかった。")
@@ -54,7 +54,7 @@ func (g *Game) webPlayer(turns int) {
 func (g *Game) web(f *Monster, turns int) {
 	f.Webbed = turns
 	if g.sees(g.Player, f.Pos) {
-		g.sayf("%sは糸に絡まった！", f.Name)
+		g.sayf("%sは糸に絡まった！", f.called())
 	}
 }
 
@@ -102,7 +102,7 @@ func (g *Game) allyWeb(m *Monster, a Ability, foes []*Monster) bool {
 		if g.rng.IntN(100) >= a.Values[1] {
 			return false
 		}
-		g.allySay(m, f, "%sは糸を飛ばした！", m.Name)
+		g.allySay(m, f, "%sは糸を飛ばした！", m.called())
 		g.web(f, a.Values[2])
 		return true
 	}

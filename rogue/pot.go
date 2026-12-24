@@ -245,9 +245,10 @@ func (g *Game) lookIn(i int) {
 }
 
 // inPotCommands returns what can be done with an item in pot: in a pot of
-// keeping, it is used (or thrown) where it is, or taken out; from the
-// others, taking it out is refused (doInPot), the pot told.
-func inPotCommands(pot, it *Item) []string {
+// keeping, it is used (or thrown) where it is, or taken out; from one of
+// the others not known yet, taking it out is refused (doInPot), the pot
+// told.
+func inPotCommands(pot, it *Item, known bool) []string {
 	var cs []string
 	if pot.Def.Effect == EffectKeep {
 		if c, ok := useCommands[it.Def.Category]; ok {
@@ -255,7 +256,11 @@ func inPotCommands(pot, it *Item) []string {
 		}
 		cs = append(cs, commandThrow)
 	}
-	return append(cs, commandTakeOut, commandInfo)
+	if pot.Def.Effect == EffectKeep || !known {
+		// (Known for another pot, it would only be refused.)
+		cs = append(cs, commandTakeOut)
+	}
+	return append(cs, commandInfo)
 }
 
 // askInPot asks what to do with the item at index n in the pot at index i
@@ -265,7 +270,7 @@ func (g *Game) askInPot(i, n int) {
 	it := pot.Contents[n]
 	g.Prompt = &Prompt{
 		Title:   g.Label(it),
-		Choices: inPotCommands(pot, it),
+		Choices: inPotCommands(pot, it, g.identified[pot.Def.ID]),
 		kind:    promptInPot, item: i, items: []int{n},
 	}
 }
@@ -379,7 +384,12 @@ func (g *Game) pitAt(p Point) {
 			break
 		}
 	}
-	if def == nil || !g.Level.At(p).Walkable() || g.stairsAt(p) || g.TrapAt(p) != nil || g.inShop(p) || g.Depth >= g.Dungeon.Floors {
+	if g.inShop(p) || def != nil && g.Depth >= g.Dungeon.Floors {
+		// (Told why: Claude's playtest, 2026-12-24.)
+		g.say("ここには落とし穴ができない。")
+		return
+	}
+	if def == nil || !g.Level.At(p).Walkable() || g.stairsAt(p) || g.TrapAt(p) != nil {
 		return
 	}
 	t := &Trap{Def: def, Pos: p, Found: true}
@@ -397,8 +407,7 @@ func (g *Game) pitAt(p Point) {
 // curse told), 強化 or 弱化 (a weapon or a shield: its upgrade value by
 // 1 to the pot's strength at random; a staff: its charges,
 // Shougo 2026-11-29), 換金 (money: what a shop would pay for it) or 変化
-// (an item of the item table 変化, Shougo 2026-11-27: some items come
-// only of it, some never).
+// (an item of another kind: changedKind).
 func (g *Game) changedIn(pot, it *Item) *Item {
 	n := pot.Def.Strength
 	switch pot.Def.Effect {
@@ -468,12 +477,9 @@ func (g *Game) changedIn(pot, it *Item) *Item {
 			g.sayf("%sのひびが直った。", g.Name(it))
 		}
 	case EffectChange:
-		t := g.Dungeon.ItemTable(changeTable)
-		if t == nil || len(t.categories(g.Depth)) == 0 {
-			break
-		}
-		def := t.pick(g.rng, g.Dungeon, g.Depth)
+		def := g.changedKind()
 		if def == nil {
+			g.say("何も起こらなかった。")
 			break
 		}
 		to := g.newItemOf(g.rng, def, Point{})
@@ -485,6 +491,32 @@ func (g *Game) changedIn(pot, it *Item) *Item {
 
 // changeTable is the item table of the pots of 変化.
 const changeTable = "変化"
+
+// changedKind is the kind a pot of 変化 makes on the floor: of its own
+// table (変化), or where the dungeon has none there, of the table of the
+// items of the floors, but a pot (one would be in a pot) and money
+// (2026-12-24: only はじまりの洞窟 and ゴーゴー洞窟 have the table, and the
+// pot did nothing in the others). Nil if there is none.
+func (g *Game) changedKind() *ItemDef {
+	d := g.Dungeon
+	if t := d.ItemTable(changeTable); t != nil && len(t.categories(g.Depth)) > 0 {
+		return t.pick(g.rng, d, g.Depth)
+	}
+	t := d.ItemTable(d.counts(g.Depth).ItemTable)
+	if t == nil {
+		return nil
+	}
+	floors := &ItemTable{Name: t.Name, Items: t.Items}
+	for _, r := range t.Categories {
+		if r.Category != CategoryPot && r.Category != CategoryMoney {
+			floors.Categories = append(floors.Categories, r)
+		}
+	}
+	if len(floors.categories(g.Depth)) == 0 {
+		return nil
+	}
+	return floors.pick(g.rng, d, g.Depth)
+}
 
 // moneyDef is the kind of money, or nil.
 func (d *Dungeon) moneyDef() *ItemDef {

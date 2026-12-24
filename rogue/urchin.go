@@ -47,7 +47,7 @@ func (g *Game) throwAt(m *Monster, a Ability) bool {
 		return false
 	}
 	g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == it })
-	g.sayf("%sは%sを投げつけた！", m.Name, g.Name(it))
+	g.sayf("%sは%sを投げつけた！", m.called(), g.Name(it))
 	if anywhere {
 		g.showTrace(fxArrow, m, m.Pos, g.Player)
 		if !hits(g.rng, g.Dungeon.Rules.MonsterThrowRate) {
@@ -144,7 +144,7 @@ func (g *Game) reflects(m *Monster, what int) bool {
 		return false
 	}
 	m.Dozing = false
-	g.sayf("%sははね返した！", m.Name)
+	g.sayf("%sははね返した！", m.called())
 	return true
 }
 
@@ -176,7 +176,7 @@ func (g *Game) ruin(m *Monster, a Ability) bool {
 		}
 		if g.wears(EffectNoTheft) || g.sealChance(SealNoTheft) {
 			g.use(EffectNoTheft)
-			g.sayf("%sは道具を狙ったが、盗みよけで防いだ。", m.Name)
+			g.sayf("%sは道具を狙ったが、盗みよけで防いだ。", m.called())
 			return true
 		}
 		it := can[g.rng.IntN(len(can))]
@@ -185,13 +185,13 @@ func (g *Game) ruin(m *Monster, a Ability) bool {
 		switch k {
 		case ruinStaff:
 			it.Charges = 0
-			g.sayf("%sは%sをつついた！　%sの力がなくなった。", m.Name, name, name)
+			g.sayf("%sは%sをつついた！　%sの力がなくなった。", m.called(), name, name)
 		case ruinGrass:
 			g.discard(it)
-			g.sayf("%sは%sをついばんだ！　%sはなくなった。", m.Name, name, name)
+			g.sayf("%sは%sをついばんだ！　%sはなくなった。", m.called(), name, name)
 		case ruinPot:
 			g.plainPot(it)
-			g.sayf("%sは%sをつついた！　%sは%sになった。", m.Name, name, name, g.Name(it))
+			g.sayf("%sは%sをつついた！　%sは%sになった。", m.called(), name, name, g.Name(it))
 		}
 		return true
 	}
@@ -314,7 +314,7 @@ const (
 // It always acts.
 func (g *Game) rustBy(m *Monster, a Ability) bool {
 	if g.rng.IntN(100) >= a.Values[0] {
-		g.sayf("%sは様子を見ている。", m.Name)
+		g.sayf("%sは様子を見ている。", m.called())
 		return true
 	}
 	var its []*Item
@@ -327,14 +327,14 @@ func (g *Game) rustBy(m *Monster, a Ability) bool {
 		if len(its) > 0 {
 			g.use(EffectNoRust)
 		}
-		g.sayf("%sはサビを吹きかけたが、何も起こらなかった。", m.Name)
+		g.sayf("%sはサビを吹きかけたが、何も起こらなかった。", m.called())
 		return true
 	}
 	g.event("rusted %s", m.Def.ID)
 	if g.rustWarded(m, its, a) {
 		return true
 	}
-	g.sayf("%sはサビを吹きかけた！", m.Name)
+	g.sayf("%sはサビを吹きかけた！", m.called())
 	its, done := g.rustTargets(a, its)
 	if done {
 		return true
@@ -357,7 +357,7 @@ func (g *Game) rustBy(m *Monster, a Ability) bool {
 func (g *Game) rustWarded(m *Monster, its []*Item, a Ability) bool {
 	for _, it := range its {
 		if s := g.Dungeon.SealOn(it.Def.Seal, it.Def.Category); s != nil && s.Effect == SealNoRust {
-			g.sayf("%sはサビを吹きかけたが、%sはサビない。", m.Name, g.Name(it))
+			g.sayf("%sはサビを吹きかけたが、%sはサビない。", m.called(), g.Name(it))
 			return true
 		}
 	}
@@ -365,10 +365,10 @@ func (g *Game) rustWarded(m *Monster, its []*Item, a Ability) bool {
 		for i, glyph := range it.Seals {
 			if s := g.Dungeon.SealOn(glyph, it.Def.Category); s != nil && s.Effect == SealNoRust {
 				if a.Values[2] != rustOrSeal {
-					g.sayf("%sはサビを吹きかけたが、サビよけの印が守った。", m.Name)
+					g.sayf("%sはサビを吹きかけたが、サビよけの印が守った。", m.called())
 					return true
 				}
-				g.sayf("%sはサビを吹きかけた！", m.Name)
+				g.sayf("%sはサビを吹きかけた！", m.called())
 				g.eraseSeal(it, i)
 				return true
 			}

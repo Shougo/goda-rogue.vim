@@ -34,7 +34,7 @@ func (g *Game) curser(m *Monster, a Ability) bool {
 			break
 		}
 		if !done {
-			g.sayf("%sは呪いをかけた！", m.Name)
+			g.sayf("%sは呪いをかけた！", m.called())
 			g.event("cursed %s", m.Def.ID)
 		}
 		done = true
@@ -81,7 +81,7 @@ func (g *Game) exorcise() bool {
 	gone := false
 	for _, m := range g.enemiesAround() {
 		if _, ok := m.ability(AbilityCurse); ok {
-			g.sayf("%sは消え去った。", m.Name)
+			g.sayf("%sは消え去った。", m.called())
 			g.kill(m, nil, true, true)
 			gone = true
 		}

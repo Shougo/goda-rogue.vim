@@ -155,10 +155,10 @@ func (g *Game) afflictBy(m *Monster, a Ability) bool {
 	case afflictCrack:
 		g.crackBy(m)
 	case afflictMute:
-		g.sayf("%sは口をふさいできた！", m.Name)
+		g.sayf("%sは口をふさいできた！", m.called())
 		g.afflict(MagicSeal)
 	case afflictBlind:
-		g.sayf("%sは目をくらませてきた！", m.Name)
+		g.sayf("%sは目をくらませてきた！", m.called())
 		before := g.Blind
 		g.afflict(MagicBlind)
 		if before == 0 && g.Blind > 0 {
@@ -166,21 +166,21 @@ func (g *Game) afflictBy(m *Monster, a Ability) bool {
 			g.Blind = turns
 		}
 	case afflictSleep:
-		g.sayf("%sは眠りの霧を吹きかけた！", m.Name)
+		g.sayf("%sは眠りの霧を吹きかけた！", m.called())
 		before := g.Asleep
 		g.afflict(MagicSleep)
 		if before == 0 && g.Asleep > 0 {
 			g.Asleep = turns
 		}
 	case afflictConfuse:
-		g.sayf("%sはにらみつけた！", m.Name)
+		g.sayf("%sはにらみつけた！", m.called())
 		before := g.Confused
 		g.afflict(MagicConfuse)
 		if before == 0 && g.Confused > 0 {
 			g.Confused = turns
 		}
 	case afflictWeaken:
-		g.sayf("%sは力を吸い取ろうとした！", m.Name)
+		g.sayf("%sは力を吸い取ろうとした！", m.called())
 		if g.Prevent {
 			g.say("予防の力で防いだ。")
 			return true

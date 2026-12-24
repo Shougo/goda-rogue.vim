@@ -44,7 +44,7 @@ func (g *Game) slash(n int) {
 		m.HP -= k
 		// (A blow frees it of かなしばり.)
 		m.Bound = 0
-		g.sayf("%sに%dのダメージ。", m.Name, k)
+		g.sayf("%sに%dのダメージ。", m.called(), k)
 		if m.HP > 0 {
 			g.wounded(m)
 			continue
@@ -157,9 +157,14 @@ func (g *Game) lost() {
 // A scroll that chooses (Shougo, 2026-11-27) lists every item carried,
 // whatever it does: unknown, the scroll must not tell by its choices.
 // One it cannot work on (nor the goods of a shop) does nothing, and the
-// scroll stays unknown.
+// scroll stays unknown. Known, it lists the kinds of items it works on
+// (Claude's playtest, 2026-12-24: 17 items to choose the one weapon
+// from).
 type chooser struct {
 	title string
+	// fits says whether it works on items of the kind of it, by what the
+	// player sees: not what is not known of the item.
+	fits func(it *Item) bool
 	// valid says whether it works on the item.
 	valid func(g *Game, it *Item) bool
 	apply func(g *Game, it *Item)
@@ -170,34 +175,41 @@ type chooser struct {
 const promptEraseItem = "erase item"
 
 var choosers = map[string]chooser{
-	promptOnigiri: {phrase("どれをおにぎりにする？"), func(g *Game, it *Item) bool { return !it.Equipped && g.Dungeon.plainOnigiri() != nil }, (*Game).toOnigiri},
-	promptPotUp:   {phrase("どの壺を大きくする？"), func(g *Game, it *Item) bool { return it.Def.Category == CategoryPot }, (*Game).potUp},
-	promptSuck: {phrase("どの壺の中身を出す？"), func(g *Game, it *Item) bool {
+	promptOnigiri: {phrase("どれをおにぎりにする？"), func(it *Item) bool { return !it.Equipped }, func(g *Game, it *Item) bool { return !it.Equipped && g.Dungeon.plainOnigiri() != nil }, (*Game).toOnigiri},
+	promptPotUp:   {phrase("どの壺を大きくする？"), isPot, func(g *Game, it *Item) bool { return it.Def.Category == CategoryPot }, (*Game).potUp},
+	promptSuck: {phrase("どの壺の中身を出す？"), isPot, func(g *Game, it *Item) bool {
 		return it.Def.Category == CategoryPot && len(it.Contents) > 0
 	}, (*Game).suckOut},
-	promptBless: {phrase("どれを祝福する？"), func(g *Game, it *Item) bool { return it.cursable() && !it.Blessed }, (*Game).bless},
-	promptPlate: {phrase("どれをメッキする？"), func(g *Game, it *Item) bool {
+	promptBless: {phrase("どれを祝福する？"), (*Item).cursable, func(g *Game, it *Item) bool { return it.cursable() && !it.Blessed }, (*Game).bless},
+	promptPlate: {phrase("どれをメッキする？"), func(it *Item) bool { return it.upgradable() || it.Def.Category == CategoryBracelet }, func(g *Game, it *Item) bool {
 		if it.Def.Category == CategoryBracelet {
 			return it.Cracks > 0
 		}
 		return it.upgradable() && len(it.Seals) < it.slots() && !g.hasNoRust(it)
 	}, (*Game).plate},
-	promptSlot: {phrase("どれの印の枠を増やす？"), func(g *Game, it *Item) bool {
+	promptSlot: {phrase("どれの印の枠を増やす？"), (*Item).upgradable, func(g *Game, it *Item) bool {
 		return it.upgradable() && it.slots() < maxSlots
 	}, (*Game).addSlot},
 	// (Any that can be cursed: not cursed, it says so.)
-	promptUncurse:   {phrase("どれの呪いを解く？"), func(g *Game, it *Item) bool { return it.cursable() }, (*Game).uncurseOne},
-	promptEraseItem: {phrase("どれの印を消す？"), func(g *Game, it *Item) bool { return it.upgradable() && len(it.Seals) > 0 }, nil},
-	promptUpWeapon:  {phrase("どの武器を強化する？"), func(g *Game, it *Item) bool { return it.Def.Category == CategoryWeapon }, nil},
-	promptUpShield:  {phrase("どの盾を強化する？"), func(g *Game, it *Item) bool { return it.Def.Category == CategoryShield }, nil},
+	promptUncurse:   {phrase("どれの呪いを解く？"), (*Item).cursable, func(g *Game, it *Item) bool { return it.cursable() }, (*Game).uncurseOne},
+	promptEraseItem: {phrase("どれの印を消す？"), (*Item).upgradable, func(g *Game, it *Item) bool { return it.upgradable() && len(it.Seals) > 0 }, nil},
+	promptUpWeapon:  {phrase("どの武器を強化する？"), func(it *Item) bool { return it.Def.Category == CategoryWeapon }, func(g *Game, it *Item) bool { return it.Def.Category == CategoryWeapon }, nil},
+	promptUpShield:  {phrase("どの盾を強化する？"), func(it *Item) bool { return it.Def.Category == CategoryShield }, func(g *Game, it *Item) bool { return it.Def.Category == CategoryShield }, nil},
 }
 
-// ask asks for an item carried, for the scroll that chooses of kind; it
-// says whether there is any.
-func (g *Game) ask(kind string) bool {
+// isPot says whether it is a pot.
+func isPot(it *Item) bool { return it.Def.Category == CategoryPot }
+
+// ask asks for an item carried, for the scroll read that chooses, of
+// kind; it says whether there is any.
+func (g *Game) ask(scroll *Item, kind string) bool {
 	c := choosers[kind]
 	p := &Prompt{Title: c.title, kind: kind}
+	known := g.identified[scroll.Def.ID]
 	for i, it := range g.Inventory {
+		if known && (it.ForSale || !c.fits(it)) {
+			continue
+		}
 		p.Choices = append(p.Choices, g.Entry(it))
 		p.items = append(p.items, i)
 		p.targets = append(p.targets, it)
@@ -523,7 +535,7 @@ func (g *Game) actZowa(m *Monster) bool {
 			return true
 		}
 		if g.sees(g.Player, m.Pos) {
-			g.sayf("%sはそっぽを向いて攻撃した。", m.Name)
+			g.sayf("%sはそっぽを向いて攻撃した。", m.called())
 		}
 		return true
 	}

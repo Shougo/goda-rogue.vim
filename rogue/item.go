@@ -733,6 +733,12 @@ func (g *Game) choose(arg string) (bool, error) {
 		g.eraseSeal(p.targets[n], p.items[n])
 		g.used(p)
 		return false, nil
+	case promptStairs:
+		if n == 0 {
+			// (A turn of its own, as the action.)
+			g.goDown()
+		}
+		return false, nil
 	case promptPay:
 		if n == 0 {
 			g.pay()

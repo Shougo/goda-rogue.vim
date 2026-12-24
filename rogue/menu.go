@@ -357,9 +357,36 @@ func (m *menu) describe(e menuDungeon) MenuReply {
 			lines = append(lines, fmt.Sprintf(tr("（調整中：%s）"), e.d.Tuning))
 		}
 		lines = append(lines, e.d.allCorrections()...)
+		lines = append(lines, e.d.courseTexts()...)
 	}
 	return m.ask(e.label(), append(lines, tr("戻る")),
 		func(int) (MenuReply, error) { return m.dungeonMenu(e), nil })
+}
+
+// courseTexts tell of the courses of d what the list of them does not:
+// the only one (no list asks for it), and the companions of each, with
+// their numbers.
+func (d *Dungeon) courseTexts() []string {
+	var lines []string
+	for _, c := range d.Courses {
+		if len(d.Courses) > 1 && len(c.Allies) == 0 {
+			continue
+		}
+		s := trf("コース：%s（%s）", c.Name, c.Floors())
+		if c.Description != "" {
+			s += trf("：%s", tr(c.Description))
+		}
+		lines = append(lines, s)
+		if len(c.Allies) == 0 {
+			continue
+		}
+		g := newGame(d.WithCourse(c), "course")
+		for _, a := range c.Allies {
+			m := g.courseAlly(a)
+			lines = append(lines, trf("　仲間 %s Lv%d  HP %d  攻撃 %d  防御 %d  %s", m.Name, m.Level, m.MaxHP, m.Attack, m.Defense, tr(speedNames[m.Speed])))
+		}
+	}
+	return lines
 }
 
 // bots asks which bot plays the dungeon e, to watch it.

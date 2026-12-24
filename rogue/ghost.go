@@ -61,11 +61,11 @@ func (g *Game) starve(m *Monster, a Ability) bool {
 	}
 	if g.wears(EffectNoStarve) {
 		g.use(EffectNoStarve)
-		g.sayf("%sは満腹度を吸おうとした。しかし空腹よけの腕輪が守った。", m.Name)
+		g.sayf("%sは満腹度を吸おうとした。しかし空腹よけの腕輪が守った。", m.called())
 		return true
 	}
 	if g.sealChance(SealNoStarve) {
-		g.sayf("%sは満腹度を吸おうとした。しかし盾が守った。", m.Name)
+		g.sayf("%sは満腹度を吸おうとした。しかし盾が守った。", m.called())
 		return true
 	}
 	least := g.Dungeon.Rules.Fullness * minMaxFullness / 100
@@ -73,10 +73,10 @@ func (g *Game) starve(m *Monster, a Ability) bool {
 	case top > 0 && g.MaxFullness > least:
 		g.MaxFullness = max(g.MaxFullness-top, least)
 		g.Fullness = min(g.Fullness, g.MaxFullness)
-		g.sayf("%sに最大満腹度を吸われた！", m.Name)
+		g.sayf("%sに最大満腹度を吸われた！", m.called())
 	case n > 0 && g.Fullness > 0:
 		g.Fullness = max(g.Fullness-n, 0)
-		g.sayf("%sに満腹度を吸われた！", m.Name)
+		g.sayf("%sに満腹度を吸われた！", m.called())
 	default:
 		return false
 	}
@@ -90,7 +90,7 @@ func (g *Game) feed(m *Monster, it *Item) bool {
 	if _, ok := m.ability(AbilityHunger); !ok || it.Def.Category != CategoryFood {
 		return false
 	}
-	g.sayf("%sは%sを食べて成仏した。", m.Name, g.Name(it))
+	g.sayf("%sは%sを食べて成仏した。", m.called(), g.Name(it))
 	g.kill(m, nil, true, true)
 	return true
 }

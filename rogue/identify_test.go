@@ -179,7 +179,7 @@ func TestIdentifyScroll(t *testing.T) {
 		t.Errorf("message %q, turn %d", g.Message, g.Turn)
 	}
 	p := g.Prompt
-	if p == nil || p.Title != "どれに使う？" || len(p.Choices) != 3 {
+	if p == nil || p.Title != "どれに使う？（やめても巻物はなくなる）" || len(p.Choices) != 3 {
 		t.Fatalf("prompt %+v", p)
 	}
 	choose(t, g, grass)
@@ -190,7 +190,7 @@ func TestIdentifyScroll(t *testing.T) {
 
 	// Known already: nothing happens.
 	command(t, g, carry(g, "shikibetsu", 0), commandRead)
-	if g.Prompt == nil || g.Prompt.Title != "何を識別する？" {
+	if g.Prompt == nil || g.Prompt.Title != "何を識別する？（やめても巻物はなくなる）" {
 		t.Fatalf("prompt %+v", g.Prompt)
 	}
 	choose(t, g, onigiri)

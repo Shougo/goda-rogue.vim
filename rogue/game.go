@@ -346,10 +346,14 @@ func (g *Game) descend() {
 		g.steal()
 	}
 	var along []*Monster
+	var left []string
 	for _, m := range g.allies() {
 		if g.comesAlong(m) {
 			along = append(along, m)
 		} else {
+			if !m.splitOff {
+				left = append(left, m.Name)
+			}
 			g.lostAlly(m, "を置いていった")
 		}
 	}
@@ -367,12 +371,23 @@ func (g *Game) descend() {
 	g.newLevel(rng)
 	rooms, start := g.placeStairs(rng)
 	g.populate(rng, rooms, start)
-	g.bringAllies(along)
+	new := g.bringAllies(along)
 	g.resupply()
 	g.look()
 	g.markSafe(g.Player)
 	g.footprints = append(g.footprints[:0], g.Player)
 	g.sayf("%dF に着いた。", g.Depth)
+	if len(new) > 0 {
+		var names []string
+		for _, m := range new {
+			names = append(names, trf("%s Lv%d", m.Name, m.Level))
+		}
+		g.sayf("一緒に来た仲間：%s。", strings.Join(names, tr("、")))
+	}
+	if len(left) > 0 {
+		// (By a pit too: the ally was gone without a word.)
+		g.sayf("仲間の%sとはぐれた。", strings.Join(left, tr("、")))
+	}
 	g.forgetOnFloor()
 	g.tellDeep()
 	g.enterHouse()
@@ -532,9 +547,11 @@ func (g *Game) populate(rng *rand.Rand, rooms []int, start int) {
 
 // bringAllies puts the allies that came along (and the first one, on
 // the first floor, or those of the course, as the run starts) next to the
-// player, or near it where the tiles next to it are taken.
-func (g *Game) bringAllies(along []*Monster) {
+// player, or near it where the tiles next to it are taken. It returns the
+// new ones, of the start.
+func (g *Game) bringAllies(along []*Monster) []*Monster {
 	d := g.Dungeon
+	old := len(along)
 	switch c := d.course; {
 	case g.starting && c != nil && len(c.Allies) > 0:
 		for _, a := range c.Allies {
@@ -558,6 +575,7 @@ func (g *Game) bringAllies(along []*Monster) {
 			g.Monsters = append(g.Monsters, ally)
 		}
 	}
+	return along[old:]
 }
 
 // randomTile returns a free tile of the room i.
@@ -712,16 +730,23 @@ func (g *Game) Do(action string, args []string) error {
 		return nil
 	}
 	// Any other action drops the choice the game was waiting for.
+	var dropped *Prompt
 	switch action {
 	case "redraw", "log", "map", "items", "messages", "sights", "choose", "cancel", "back":
 	default:
-		g.Prompt = nil
+		dropped, g.Prompt = g.Prompt, nil
 	}
 	do, ok := actions[action]
 	if !ok {
 		return fmt.Errorf("unknown action %q", action)
 	}
-	return do(g, action, args)
+	if err := do(g, action, args); err != nil {
+		return err
+	}
+	if g.Over == "" {
+		g.wastes(dropped)
+	}
+	return nil
 }
 
 // actions are the actions of the player (Do), by name: each gets the
@@ -758,6 +783,7 @@ var actions = map[string]func(g *Game, action string, args []string) error{
 	},
 	"choose": (*Game).doChoose,
 	"cancel": func(g *Game, _ string, _ []string) error {
+		g.wastes(g.Prompt)
 		g.Prompt, g.blanking, g.debugInput = nil, nil, ""
 		return nil
 	},
@@ -768,6 +794,7 @@ var actions = map[string]func(g *Game, action string, args []string) error{
 		var back *Prompt
 		if g.Prompt != nil {
 			back = g.Prompt.back
+			g.wastes(g.Prompt)
 		}
 		g.Prompt, g.blanking, g.debugInput = back, nil, ""
 		return nil
@@ -1008,7 +1035,7 @@ func (g *Game) doDash(action string, args []string) error {
 
 // doStairs goes down the stairs under the player: to the next floor, the
 // end of the dungeon, or of the problem.
-func (g *Game) doStairs(_ string, _ []string) error {
+func (g *Game) doStairs(_ string, args []string) error {
 	g.beginAction()
 	if i := g.decoyAt(g.Player); i >= 0 {
 		g.unmaskDecoy(i, true)
@@ -1019,18 +1046,67 @@ func (g *Game) doStairs(_ string, _ []string) error {
 		g.say("ここに階段はない。")
 		return nil
 	}
+	if slices.Equal(args, []string{stairsAsk}) && g.asksStairs() {
+		return nil
+	}
+	g.goDown()
+	return nil
+}
+
+// stairsAsk is the argument of the action stairs of a player at the
+// keys: it asks before it leaves allies behind. Without it (a bot, a
+// replay of before) the player goes down.
+const stairsAsk = "ask"
+
+// atKeys returns the args of the action of a player at the keys (or one
+// that plays by them, TextEnv).
+func atKeys(action string, args []string) []string {
+	if action == "stairs" && len(args) == 0 {
+		return []string{stairsAsk}
+	}
+	return args
+}
+
+// promptStairs asks whether to go down without the allies far off.
+const promptStairs = "stairs"
+
+// asksStairs asks before the stairs, with allies that would be left
+// behind (Shougo 2026-12-24, Claude's playtest: they were gone without a
+// word, one two steps off); it says whether it asked. It costs no turn.
+func (g *Game) asksStairs() bool {
+	if g.Problem != nil || g.Depth >= g.Dungeon.Floors || g.Retry > 0 && g.Depth >= g.Retry {
+		return false
+	}
+	var left []string
+	for _, m := range g.allies() {
+		if !m.splitOff && !g.comesAlong(m) {
+			left = append(left, m.Name)
+		}
+	}
+	if len(left) == 0 {
+		return false
+	}
+	g.Prompt = &Prompt{
+		Title:   trf("%sがまだ来ていない。置いて降りる？", strings.Join(left, tr("、"))),
+		Choices: []string{phrase("降りる"), phrase("待つ")},
+		kind:    promptStairs,
+	}
+	return true
+}
+
+// goDown takes the player down the stairs it stands on.
+func (g *Game) goDown() {
 	g.Turn++
 	if g.Problem != nil {
 		g.problemDescends(true)
-		return nil
+		return
 	}
 	if g.Depth >= g.Dungeon.Floors {
 		g.end(true, "%dF を踏破した", g.Depth)
-		return nil
+		return
 	}
 	g.wearAndTear()
 	g.descend()
-	return nil
 }
 
 // clockwise are the directions clockwise from up.
@@ -1123,7 +1199,7 @@ func (g *Game) attack() bool {
 		return true
 	}
 	if m != nil && !g.reachesRock(m.Pos) {
-		g.sayf("%sは壁の中にいて、攻撃が届かない。", m.Name)
+		g.sayf("%sは壁の中にいて、攻撃が届かない。", m.called())
 		return true
 	}
 	// No attack around a corner of rock (but with a bracelet of 壁抜け).
@@ -1178,7 +1254,7 @@ func (g *Game) blow(m *Monster, share float64, ahead bool) {
 		return
 	}
 	if !hits(g.rng, evaded(r.PlayerHitRate, m, asleep)) && !g.sealChance(SealSure) {
-		g.sayf("%sにかわされた。", m.Name)
+		g.sayf("%sにかわされた。", m.called())
 		return
 	}
 	n := damage(g.rng, g.Attack(), m.Defense, r)
@@ -1210,7 +1286,7 @@ func (g *Game) blow(m *Monster, share float64, ahead bool) {
 	m.HP -= n
 	// (A blow frees it of かなしばり.)
 	m.Bound = 0
-	g.sayf("%sに%dのダメージ。", m.Name, n)
+	g.sayf("%sに%dのダメージ。", m.called(), n)
 	if m.HP > 0 {
 		g.wounded(m)
 		g.split(m)
@@ -1514,7 +1590,7 @@ func (g *Game) linger() {
 	case 1:
 		g.say("風が吹いてきた……。")
 	case 2:
-		g.say("強い風が吹いてきた！　何かが近づいてくる。")
+		g.say("強い風が吹いてきた！　フロアの敵が強くなり、何かが近づいてくる。")
 		for _, m := range g.Monsters {
 			if !m.Ally && m.Def.Kind == "" {
 				g.rankUp(m)
@@ -1648,18 +1724,25 @@ func (g *Game) step(d Point, pick bool) bool {
 		return false
 	}
 	to := g.Player.Add(d)
+	if g.warnsDebt(to) {
+		return false
+	}
 	if m := g.MonsterAt(to); m != nil {
 		if m.Keeper && !m.Angry && g.keeperGoesBy(m) {
 			m.Pos = g.Player
 		} else if m.Keeper && !m.Angry {
 			if g.Sealed {
-				g.say("口が封じられていて話せない。")
+				if g.debt() > 0 {
+					g.say("口が封じられていて払えない。品物を床に戻せば通してくれる。")
+				} else {
+					g.say("口が封じられていて話せない。")
+				}
 				return false
 			}
 			g.talkTo(m)
 			return false
 		} else if !m.Ally {
-			g.sayf("%sがいる。", m.Name)
+			g.sayf("%sがいる。", m.called())
 			return false
 		} else {
 			// Change places with an ally.
@@ -1849,6 +1932,14 @@ func (g *Game) statusItems() []statusItem {
 	for _, name := range g.States.names(phrase("口封じ"), true) {
 		add(name)
 	}
+	if g.Stuck > 0 {
+		// (Counted by the tries to move only.)
+		if g.heldBy != nil {
+			add(trf("捕まっている(%d)", g.Stuck))
+		} else {
+			add(trf("トラばさみ(%d)", g.Stuck))
+		}
+	}
 	if g.AttackDown > 0 {
 		add(trf("攻撃ダウン(%d)", g.AttackDown))
 	}
@@ -1885,10 +1976,10 @@ func (g *Game) struggle() {
 	g.Stuck--
 	switch {
 	case g.heldBy != nil && g.Stuck == 0:
-		g.sayf("%sから抜け出した。", g.heldBy.Name)
+		g.sayf("%sから抜け出した。", g.heldBy.called())
 		g.heldBy = nil
 	case g.heldBy != nil:
-		g.sayf("%sに捕まっていて動けない。", g.heldBy.Name)
+		g.sayf("%sに捕まっていて動けない。", g.heldBy.called())
 	case g.Stuck == 0:
 		g.say("トラばさみから抜け出した。")
 	default:

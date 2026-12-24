@@ -117,7 +117,7 @@ func TestRuin(t *testing.T) {
 	}
 	// What is in a plain pot neither comes out nor is used.
 	i := slices.Index(g.Inventory, p)
-	if cs := inPotCommands(p, p.Contents[0]); slices.Contains(cs, commandDrink) {
+	if cs := inPotCommands(p, p.Contents[0], true); slices.Contains(cs, commandDrink) {
 		t.Errorf("commands %v", cs)
 	}
 	g.doInPot(i, 0, commandTakeOut)

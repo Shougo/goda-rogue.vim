@@ -13,7 +13,7 @@ func (g *Game) seenName(m *Monster) string {
 	if g.hidden(m) {
 		return "何者か"
 	}
-	return m.Name
+	return m.called()
 }
 
 // throughWalls is m that goes through rock (AbilityWalls) stepping

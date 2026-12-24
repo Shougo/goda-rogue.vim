@@ -33,7 +33,7 @@ func (g *Game) thieve(m *Monster, a Ability) bool {
 		n := min(between(g.rng, lo, hi), g.Gold)
 		g.Gold -= n
 		m.stolen = append(m.stolen, g.money(n))
-		g.sayf("%sに%dG を盗まれた！", m.Name, n)
+		g.sayf("%sに%dG を盗まれた！", m.called(), n)
 	default:
 		for range a.Values[2] {
 			var can []*Item
@@ -52,7 +52,7 @@ func (g *Game) thieve(m *Monster, a Ability) bool {
 			g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == it })
 			it.used = false
 			m.stolen = append(m.stolen, it)
-			g.sayf("%sを%sに盗まれた！", g.Name(it), m.Name)
+			g.sayf("%sを%sに盗まれた！", g.Name(it), m.called())
 		}
 		if len(m.stolen) == 0 {
 			return false
@@ -62,7 +62,7 @@ func (g *Game) thieve(m *Monster, a Ability) bool {
 	m.Fled, m.hasTarget = true, false
 	if p, ok := g.freeTile(); ok {
 		m.Pos = p
-		g.sayf("%sは消えた。", m.Name)
+		g.sayf("%sは消えた。", m.called())
 	}
 	return true
 }

@@ -133,9 +133,9 @@ func TestItemScrolls(t *testing.T) {
 	if rotten.Def.ID != "onigiri" {
 		t.Errorf("おにぎり: %s", rotten.Def.ID)
 	}
-	use("onigirimaki", sword)
-	if sword.Def.ID != "doutanuki" {
-		t.Error("おにぎり: the equipped sword turned")
+	read(g, "onigirimaki")
+	if slices.Contains(g.Prompt.targets, sword) {
+		t.Error("おにぎり: the equipped sword offered")
 	}
 
 	use("tsubozoudai", pot)
@@ -168,7 +168,7 @@ func TestPlateScroll(t *testing.T) {
 	gold := carry(g, "kintate", 0)
 	delete(g.identified, "mekki")
 	read(g, "mekki")
-	if g.Prompt == nil || g.Prompt.Title != "どれに使う？" || g.identified["mekki"] {
+	if g.Prompt == nil || g.Prompt.Title != "どれに使う？（やめても巻物はなくなる）" || g.identified["mekki"] {
 		t.Fatalf("prompt %+v, identified %v", g.Prompt, g.identified["mekki"])
 	}
 	if len(g.Prompt.targets) != len(g.Inventory) {
@@ -201,7 +201,7 @@ func TestPlateScroll(t *testing.T) {
 	b := carry(g, "kehai", 0)
 	b.Cracks = 2
 	read(g, "mekki")
-	if g.Prompt == nil || g.Prompt.Title != "どれをメッキする？" {
+	if g.Prompt == nil || g.Prompt.Title != "どれをメッキする？（やめても巻物はなくなる）" {
 		t.Fatalf("prompt %+v", g.Prompt)
 	}
 	choose(t, g, b)
@@ -217,7 +217,7 @@ func TestChoosingScrollUnknown(t *testing.T) {
 	carry(g, "hozon", 0)
 	delete(g.identified, "tsubozoudai")
 	read(g, "tsubozoudai")
-	if g.Prompt == nil || g.Prompt.Title != "どれに使う？" {
+	if g.Prompt == nil || g.Prompt.Title != "どれに使う？（やめても巻物はなくなる）" {
 		t.Fatalf("prompt %+v", g.Prompt)
 	}
 	if err := g.Do("cancel", nil); err != nil {
@@ -225,6 +225,19 @@ func TestChoosingScrollUnknown(t *testing.T) {
 	}
 	if g.identified["tsubozoudai"] {
 		t.Error("identified, cancelled")
+	}
+	if !strings.Contains(g.Message, "を無駄にした。") {
+		t.Errorf("wasted without a word: %q", g.Message)
+	}
+	// Dropped by another action too; not once chosen, nor kept by its
+	// blessing.
+	read(g, "tsubozoudai")
+	if g.Do("wait", nil); g.Prompt != nil || !strings.Contains(g.Message, "を無駄にした。") {
+		t.Errorf("dropped: %q", g.Message)
+	}
+	read(g, "tsubozoudai")
+	if g.Do("choose", []string{"0"}); strings.Contains(g.Message, "を無駄にした。") {
+		t.Errorf("chosen: %q", g.Message)
 	}
 }
 

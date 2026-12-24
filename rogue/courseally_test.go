@@ -2,7 +2,9 @@ package rogue
 
 import (
 	"fmt"
+	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 // TestCourseAllies: 仲間 of a course starts the run with those allies by
@@ -83,7 +85,7 @@ func TestCourseAlliesBad(t *testing.T) {
 	}
 	for _, bad := range []string{
 		"", "nothing", keeper, "nezumi1 レベル=0", "nezumi1 レベル=x", "nezumi1 レベル=9999", "nezumi1 HP=0",
-		"nezumi1 攻撃=-1", "nezumi1 眠り", "nezumi1\n仲間\tnezumi1\n仲間\tnezumi1\n仲間\tnezumi1",
+		"nezumi1 攻撃=-1", "nezumi1 眠り", "nezumi1 レベル=5 レベル=9", "nezumi1\n仲間\tnezumi1\n仲間\tnezumi1\n仲間\tnezumi1",
 	} {
 		if _, err := ParseCourse(d, "x", "コース\tx\n仲間\t"+bad+"\n"); err == nil {
 			t.Errorf("%q taken", bad)
@@ -93,5 +95,31 @@ func TestCourseAlliesBad(t *testing.T) {
 	top := len(d.Growth[d.Monster("nezumi1").Growth]) + 1
 	if _, err := ParseCourse(d, "x", fmt.Sprintf("コース\tx\n仲間\tnezumi1 レベル=%d\n", top)); err != nil {
 		t.Error(err)
+	}
+}
+
+// TestCourseAllyTexts: a name for an ID tells the ID; an error of a course
+// tells its file and line; the only course of a dungeon, and its
+// companions with their numbers, are in the description of the menu.
+func TestCourseAllyTexts(t *testing.T) {
+	_, err := ParseCourse(cave(), "x", "コース\tx\n仲間\t小鬼\n")
+	if err == nil || !strings.Contains(err.Error(), `"oni1"`) {
+		t.Errorf("a name: %v", err)
+	}
+	fsys := copyFS(t)
+	fsys["courses/a.txt"] = &fstest.MapFile{Data: []byte("コース\t旅\n説明\t三人で\n仲間\toni1 レベル=5\n")}
+	d, err := LoadDungeon(fsys, "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Join(d.courseTexts(), "\n")
+	for _, want := range []string{"コース：旅（30F）：三人で", "小鬼 Lv5  HP "} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q in %q", want, text)
+		}
+	}
+	fsys["courses/a.txt"] = &fstest.MapFile{Data: []byte("コース\t旅\n仲間\tnothing\n")}
+	if _, err = LoadDungeon(fsys, "x"); err == nil || !strings.Contains(err.Error(), "courses/a.txt:2: 仲間") {
+		t.Errorf("where: %v", err)
 	}
 }

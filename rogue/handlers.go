@@ -316,7 +316,7 @@ func (p *Plugin) handleDo(ctx context.Context, h sdk.Host, params []any) (any, e
 	if !noBraille && !noEffects {
 		acting.stage = st
 	}
-	err := p.do(action, args)
+	err := p.do(action, atKeys(action, args))
 	acting.stage = nil
 	if err != nil {
 		return nil, err

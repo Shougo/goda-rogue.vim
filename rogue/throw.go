@@ -80,7 +80,7 @@ func (g *Game) throwItem(it *Item) {
 			// Missed, it falls at m's feet, and a trap there takes m
 			// (Shougo 2026-12-01), as with 投げ下手.
 			if usedUp {
-				g.sayf("%sに当たらなかった。", m.Name)
+				g.sayf("%sに当たらなかった。", m.called())
 			} else {
 				g.missed(thrown, m)
 			}
@@ -89,7 +89,7 @@ func (g *Game) throwItem(it *Item) {
 		if sure {
 			g.use(EffectSureThrow)
 		} else if g.dodges(m) {
-			g.sayf("%sは身をかわした！", m.Name)
+			g.sayf("%sは身をかわした！", m.called())
 			continue
 		}
 		if g.reflectThrown(m, thrown) || g.burn(m, thrown) || g.swallow(m, thrown) || g.feed(m, thrown) {
@@ -147,20 +147,27 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 		}
 	case CategoryGrass:
 		if it.Cursed {
-			// No effect: it hurts a little, as any other item.
+			// No effect: it hurts a little, as any other item. (Told,
+			// as drunk: Claude's playtest, 2026-12-24.)
+			it.CurseTold = true
+			g.sayf("%sは呪われていて、効果がなかった。", g.Name(it))
 			break
 		}
-		g.sayf("%sが%sに当たった。", g.Name(it), m.Name)
+		g.sayf("%sが%sに当たった。", g.Name(it), m.called())
 		switch it.Def.Effect {
 		case EffectHeal:
 			healed := min(it.Def.Strength, m.MaxHP-m.HP)
 			m.HP += healed
-			g.sayf("%sのHPが%d回復した。", m.Name, healed)
+			if healed > 0 {
+				g.sayf("%sのHPが%d回復した。", m.called(), healed)
+			} else {
+				g.sayf("%sのHPは減っていない。", m.called())
+			}
 			g.identify(it)
 		case EffectMaxHP:
 			m.MaxHP += it.Def.Strength
 			m.HP += it.Def.Strength
-			g.sayf("%sの最大HPが上がった。", m.Name)
+			g.sayf("%sの最大HPが上がった。", m.called())
 			g.identify(it)
 		case EffectFire:
 			g.identify(it)
@@ -168,7 +175,7 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 		case EffectRefresh:
 			g.identify(it)
 			m.Confused, m.Slowed, m.Blind, m.Bound = 0, 0, 0, 0
-			g.sayf("%sの調子が元に戻った。", m.Name)
+			g.sayf("%sの調子が元に戻った。", m.called())
 		case EffectForget:
 			g.identify(it)
 			g.provoke(m)
@@ -177,7 +184,7 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 			g.identify(it)
 			g.provoke(m)
 			if _, ok := m.ability(AbilityPoison); ok {
-				g.sayf("%sの毒が消え、%sは倒れた。", m.Name, m.Name)
+				g.sayf("%sの毒が消え、%sは倒れた。", m.called(), m.called())
 				m.HP = 0
 				g.kill(m, nil, true, true)
 				break
@@ -188,7 +195,7 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 			}
 			if m.Attack < full {
 				m.Attack = full
-				g.sayf("%sの毒が消えた。", m.Name)
+				g.sayf("%sの毒が消えた。", m.called())
 			} else {
 				g.say("何も起こらなかった。")
 			}
@@ -229,7 +236,7 @@ func (g *Game) hurt(m *Monster, n int) {
 	m.HP -= n
 	// (A blow frees it of かなしばり.)
 	m.Bound = 0
-	g.sayf("%sに%dのダメージ。", m.Name, n)
+	g.sayf("%sに%dのダメージ。", m.called(), n)
 	if m.HP > 0 {
 		g.wounded(m)
 	}
@@ -287,10 +294,10 @@ func (g *Game) staffHits(it *Item, m *Monster) bool {
 	if e != EffectSwap && e != EffectLeapTo && e != EffectRecruit && !castable(CategoryStaff, MagicEffect(e)) {
 		return false
 	}
-	g.sayf("%sが%sに当たった。", g.Name(it), m.Name)
+	g.sayf("%sが%sに当たった。", g.Name(it), m.called())
 	g.identify(it)
 	if magicProof(m) {
-		g.sayf("%sには魔法が効かない！", m.Name)
+		g.sayf("%sには魔法が効かない！", m.called())
 		return true
 	}
 	switch e {

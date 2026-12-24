@@ -21,7 +21,7 @@ func (g *Game) holdBy(m *Monster) {
 		return
 	}
 	g.Stuck, g.heldBy = a.Values[1], m
-	g.sayf("%sに捕まった！", m.Name)
+	g.sayf("%sに捕まった！", m.called())
 }
 
 // stillHeld says whether the player is still held, Stuck: by a snare, or
@@ -63,7 +63,7 @@ func (g *Game) holdMonster(m, f *Monster) {
 		return
 	}
 	f.holder, f.heldFor = m, a.Values[1]
-	g.allySay(m, f, "%sは%sを捕まえた！", m.Name, f.Name)
+	g.allySay(m, f, "%sは%sを捕まえた！", m.called(), f.called())
 }
 
 // held says whether the monster f is held now: by one there, next to it
@@ -116,11 +116,11 @@ func (g *Game) burn(m *Monster, it *Item) bool {
 	if grillable(it) && g.Dungeon.grilledDef() != nil {
 		// (An onigiri is grilled, and falls by it.)
 		g.grill(it)
-		g.sayf("%sに焼かれて、焼きおにぎりになった。", m.Name)
+		g.sayf("%sに焼かれて、焼きおにぎりになった。", m.called())
 		g.land(it, m.Pos)
 		return true
 	}
-	g.sayf("%sは%sに燃やされた！", g.Name(it), m.Name)
+	g.sayf("%sは%sに燃やされた！", g.Name(it), m.called())
 	return true
 }
 

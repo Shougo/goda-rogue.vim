@@ -9,7 +9,7 @@ func (g *Game) castAt(m *Monster, a Ability) bool {
 		return false
 	}
 	e := a.Effects[g.rng.IntN(len(a.Effects))]
-	g.sayf("%sは杖を振った！", m.Name)
+	g.sayf("%sは杖を振った！", m.called())
 	for p := m.Pos.Add(d); ; p = p.Add(d) {
 		if p == g.Player || g.MonsterAt(p) != nil {
 			g.showTrace(fxMagic, m, m.Pos, p)
@@ -65,6 +65,10 @@ func (g *Game) magicOnPlayer(e MagicEffect, d Point, m *Monster) {
 		}
 	case MagicHeal:
 		healed := min(healBolt, g.MaxHP-g.HP)
+		if healed == 0 {
+			g.say("HPは減っていない。")
+			break
+		}
 		g.HP += healed
 		g.sayf("HPが%d回復した。", healed)
 	case MagicDrain:
@@ -112,7 +116,7 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 	// (format: of the name of the monster.)
 	say := func(format string, args ...any) {
 		if shown {
-			g.sayf(format, append([]any{f.Name}, args...)...)
+			g.sayf(format, append([]any{f.called()}, args...)...)
 		}
 	}
 	if magicProof(f) {
@@ -135,6 +139,11 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 			f.Pos = p
 		}
 	case MagicHaste:
+		if f.Speed.faster() == f.Speed && f.Slowed == 0 {
+			// (Told as faster, and the charge was gone for nothing.)
+			say("%sはもうこれ以上速くならない。")
+			break
+		}
 		f.Speed = f.Speed.faster()
 		f.Slowed = 0
 		say("%sは速くなった！")
@@ -155,6 +164,10 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 		g.showMove(f, from, f.Pos)
 	case MagicHeal:
 		healed := min(healBolt, f.MaxHP-f.HP)
+		if healed == 0 {
+			say("%sのHPは減っていない。")
+			break
+		}
 		f.HP += healed
 		say("%sのHPが%d回復した。", healed)
 	case MagicDrain:
@@ -193,12 +206,12 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 		f.Bound = 0
 		say("%sのHPが%dになった。", f.HP)
 	case MagicLevel1, MagicLevel3:
-		name := f.Name
+		name, called := f.Name, f.called()
 		for range levels(e) {
 			g.rankDown(f)
 		}
 		if shown && f.Name != name {
-			g.sayf("%sは%sになった。", name, f.Name)
+			g.sayf("%sは%sになった。", called, f.Name)
 		}
 	case MagicLevelUp:
 		if f.Ally {
@@ -207,10 +220,10 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 			g.allyLevelUp(f)
 			break
 		}
-		name := f.Name
+		name, called := f.Name, f.called()
 		g.rankUp(f)
 		if shown && f.Name != name {
-			g.sayf("%sは%sになった。", name, f.Name)
+			g.sayf("%sは%sになった。", called, f.Name)
 		}
 	case MagicPoison:
 		n := g.harm(f, poisonDamage)

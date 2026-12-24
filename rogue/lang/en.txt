@@ -148,7 +148,7 @@ Bot から交代した。	You took over from the bot.
 パワーアップの効果が切れた。	Your power-up is over.
 怒りがおさまった。	Your anger calmed down.
 風が吹いてきた……。	The wind is rising...
-強い風が吹いてきた！　何かが近づいてくる。	A strong wind is blowing! Something is coming.
+強い風が吹いてきた！　フロアの敵が強くなり、何かが近づいてくる。	A strong wind blows!  The monsters of the floor grow stronger, and something is coming.
 風に吹き飛ばされた	blown away by the wind
 %s。	%s.
 口が封じられていて話せない。	Your mouth is sealed: you cannot talk.
@@ -663,7 +663,6 @@ HP が全回復し、困っていることを 1 つ（当てはまる中から�
 周りのマスに罠ができる（見えている）。罠使いの腕輪や、敵を罠にかけるのに使える。	Traps appear on the tiles around you (found). Good with the trapper bracelet, or to trap enemies.
 そのフロアにいる間、道具を拾えなくなる（お金も）。	While you are on the floor, you cannot pick up items (money too).
 口がふさがり、そのフロアにいる間、草を飲んだり巻物を読んだりできなくなる。	Your mouth is sealed: while you are on the floor, you cannot drink grasses or read scrolls.
-読んでも何も起こらない。床に置くと貼りつき（もう拾えない）、その上にいる間は敵が攻撃してこない。	Reading it does nothing. Put on the floor, it sticks (you cannot pick it up again), and enemies do not attack you while you stand on it.
 読むと、知っている（識別した）巻物の名前を書いて、その巻物として読める。	Reading it, you write the name of a scroll you know (identified), and read it as that scroll.
 選んだ武器か盾にサビよけの印【錆】が付く（枠が空いていて、サビよけのない物）。選んだ腕輪はひびが直る。	A weapon or a shield you choose gets the rust-proof seal [錆] (with a free slot and no rust-proofing). A bracelet you choose has its crack mended.
 %sをどこかへワープさせる。	Warps %s somewhere.
@@ -760,7 +759,6 @@ HP が満タンのとき、受けるダメージを %d%% 減らす。	At full HP
 【%s】%s：%s	[%s] %s: %s
 攻撃力 %d。%d 本。装備すると撃てる。	Attack %d. %d arrow(s). Equip them to shoot.
 ひびは入らない。	It does not crack.
-ひび %d/%d（着けたままフロアを出るとき、ひびが入ることがある。2 個着けると入りやすい）	Cracks %d/%d (worn when you leave a floor, it may crack; more likely wearing two)
 残り %d 回。	%d charge(s) left.
 残りの回数は分からない。	The charges left are not known.
 投げて当てると %d のダメージ（金額の 1/%d、防御は効かない）。	Thrown, it does %d damage (1/%d of the amount; defense does not count).
@@ -1021,7 +1019,6 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 ＋特殊	+special
 Bot：%s	Bot: %s
 見えるものはない	Nothing in sight
-仲間  HP %d/%d	Ally  HP %d/%d
 店主	Shopkeeper
 HP %d/%d  与 %s（%d発）  受 %s（%d発）	HP %d/%d  deal %s (%d blows)  take %s (%d blows)
 眠っている	asleep
@@ -1109,3 +1106,56 @@ HP	HP
 深さ補正：%dF から %d 階ごとに 敵の%s +%d%% ずつ	Depth bonus: from %dF, every %d floors, monsters' %s +%d%%
 %s %s倍	%s x%s
 （%s）	 (%s)
+そばについて来て、近くの敵と戦う	stays by you, and fights the monsters near
+歩き回って、見つけた敵と戦う	goes about, and fights the monsters it finds
+その場を動かず、隣に来た敵と戦う	stays where it is, and fights the monsters next to it
+ダンジョンから去る（戻ってこない）	leaves the dungeon for good
+%sは見えない所の敵へ%sを撃った！	%s shot %s at a monster out of your sight!
+道具	an item
+殴りが当たると%d%%で、敵に%sを落とさせる（1フロアに%d回まで）	Its blows make a monster drop %[2]s at %[1]d%% (up to %[3]d times a floor)
+壁の中に入って、そこから敵を殴る	Goes into the walls, and hits the monsters from there
+攻撃するまで、敵に気づかれない	Not noticed by the monsters until it attacks
+敵に殴られると%d%%で分裂する（分かれたほうは、自由に動く）	Hit by a monster, splits at %d%% (the new one goes as it likes)
+殴りが当たると%d%%で、敵の攻撃か防御を下げるか、能力を封じる	Its blows at %d%% lower a monster's attack or defense, or seal its abilities
+殴りが当たると%d%%で、敵の攻撃か防御を下げる	Its blows at %d%% lower a monster's attack or defense
+殴りが当たると%d%%で、敵を鈍足にする	Its blows at %d%% slow a monster
+殴りが当たると%d%%で、敵の攻撃か防御を%d%%下げる（同じ敵には一度だけ）	Its blows at %d%% lower a monster's attack or defense by %d%% (once each)
+殴りが当たると%d%%で、敵が%dターン主人公を見失う	Its blows at %d%% make a monster lose you for %d turns
+殴りが当たると%d%%で、敵の能力を%dターン止める	Its blows at %d%% stop a monster's abilities for %d turns
+殴りが当たると%d%%で、敵の防御を%d%%（金属なら%d%%）下げる（同じ敵には一度だけ）	Its blows at %d%% lower a monster's defense by %d%% (%d%% of metal; once each)
+殴りが当たると%d%%で、敵のHPを半分にする（同じ敵には一度だけ）	Its blows at %d%% halve a monster's HP (once each)
+同じ敵の隣にいるほかの仲間1匹につき、ダメージが%d%%増える	Hits %d%% harder for each other ally next to the same monster
+殴られると、受けたダメージの%d%%で相手を焼き返す	Hit, burns the attacker for %d%% of the damage
+敵だけが踏む罠を、1フロアに%dつ仕掛ける。見つけた罠を敵が踏むようになる	Sets %d trap a floor that only the monsters step on. They step on the traps found, too
+%s Lv%d	%s Lv%d
+一緒に来た仲間：%s。	Allies with you: %s.
+仲間の%sとはぐれた。	You lost your ally %s on the way.
+%sがまだ来ていない。置いて降りる？	%s is not with you yet. Go down without?
+降りる	Go down
+待つ	Wait
+口が封じられていて払えない。品物を床に戻せば通してくれる。	Your mouth is sealed: you cannot pay. Put the goods back on the floor to be let out.
+捕まっている(%d)	held(%d)
+トラばさみ(%d)	snare(%d)
+魔法弾が当たった敵を仲間にする（店主と番犬には効かない）。投げて当てても、同じように仲間にする。	Its bolt makes the monster it hits your ally (not a shopkeeper nor a watchdog). So it does thrown.
+何も起こらない。床に置くと貼りつき（もう拾えない）、その上にいる間は敵が攻撃してこない。	nothing happens. Put on the floor, it sticks (it cannot be picked up again), and no monster attacks you while you are on it.
+ひび %d/%d（効果が出たフロアを出るとき、ひびが入ることがある。先に外しても同じ。2 個着けると入りやすい）	Cracks %d/%d (it may crack as you leave a floor where it had its effect, taken off before or not; more often with two worn)
+（仲間 Lv%d）	 (ally Lv%d)
+仲間のほうへ歩くと、場所を入れ替わる。	Walk into an ally to change places with it.
+HPは減っていない。	Your HP is full.
+%sはもうこれ以上速くならない。	%s cannot get any faster.
+%sのHPは減っていない。	The HP of %s is full.
+コース：%s（%s）	Course: %s (%s)
+：%s	: %s
+　仲間 %s Lv%d  HP %d  攻撃 %d  防御 %d  %s	  Ally %s Lv%d  HP %d  Atk %d  Def %d  %s
+仲間の%s	your ally %s
+後から湧いた敵なので、経験値はない。	It came after the floor began: no EXP.
+まだお金を払っていない。このまま出ると泥棒になる。	You have not paid yet. Step out, and you are a thief.
+店で見た値段 %dG	Price seen in a shop: %dG
+HP %d/%d	HP %d/%d
+＋吸収 %d	 + drain %d
+%sは呪われていて、効果がなかった。	%s was cursed: it had no effect.
+どれに使う？	Use it on which?
+%s（やめても巻物はなくなる）	%s (the scroll is gone even if you leave)
+何も選ばず、%sを無駄にした。	You chose nothing: %s is wasted.
+後から湧いた敵なので、経験値も落とし物もない。	It came after the floor began: no EXP, and it drops nothing.
+ここには落とし穴ができない。	No pit can open here.

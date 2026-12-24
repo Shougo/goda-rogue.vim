@@ -34,7 +34,7 @@ func (b *Bot) useKnown(g *Game) (string, []string) {
 	}
 	if it := has(EffectBless); it != nil {
 		// (Kept for a growth or a 復活の草 while there is room.)
-		if to := b.toBless(g); to != nil && (full || b.growth(g, to) || b.known(g, to, EffectRevive)) {
+		if to := b.toBless(g); to != nil && (full || b.growth(g, to) || to.Def.Category == CategoryGrass && b.known(g, to, EffectRevive)) {
 			return b.use(it, commandRead)
 		}
 	}

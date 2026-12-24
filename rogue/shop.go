@@ -35,6 +35,9 @@ type Shop struct {
 	Keepers []*Monster
 	// Robbed says whether the player stole from it (steal).
 	Robbed bool
+	// warned says whether the player was told of what it owes at the
+	// edge of the shop (warnsDebt).
+	warned bool
 }
 
 // The prompts of a shop: paying, selling.
@@ -137,6 +140,18 @@ func (g *Game) openShop(rng *rand.Rand, rooms []int, start int) {
 		for x := r.X; x < r.X+r.W; x++ {
 			p := Point{x, y}
 			if g.free(p) && !slices.ContainsFunc(doors, func(d Point) bool { return chebyshev(d, p) <= 1 }) {
+				tiles = append(tiles, p)
+			}
+		}
+	}
+	if g.Level.Maze {
+		// A small room of a maze is open all around: every tile of it
+		// is next to a door, and its shop had no goods at all (Claude's
+		// playtest, 2026-12-24: 118 of 118). Its corners have them, the
+		// shopkeeper stands in the middle, and the ways in by the sides
+		// stay clear.
+		for _, p := range []Point{{r.X, r.Y}, {r.X + r.W - 1, r.Y}, {r.X, r.Y + r.H - 1}, {r.X + r.W - 1, r.Y + r.H - 1}} {
+			if g.free(p) && !slices.Contains(tiles, p) {
 				tiles = append(tiles, p)
 			}
 		}
@@ -249,6 +264,25 @@ func (g *Game) doors(i int) []Point {
 // inShop says whether p is in the shop of the floor.
 func (g *Game) inShop(p Point) bool {
 	return g.Shop != nil && g.Shop.Area.Contains(p)
+}
+
+// warnsDebt says whether a step to to is held back, once, for what the
+// player owes: in a maze the shop is open all around, and its shopkeeper
+// cannot stand in every way out, so a step would make a thief of one who
+// only picked goods up to look at them. The next step goes.
+func (g *Game) warnsDebt(to Point) bool {
+	if !g.Level.Maze || !g.shopOpen() || g.debt() == 0 {
+		if g.Shop != nil {
+			g.Shop.warned = false
+		}
+		return false
+	}
+	if g.Shop.warned || g.inShop(to) || g.MonsterAt(to) != nil || g.Confused > 0 {
+		return false
+	}
+	g.Shop.warned = true
+	g.say("まだお金を払っていない。このまま出ると泥棒になる。")
+	return true
 }
 
 // debt is what the player owes the shop: the items for sale it carries.
@@ -364,10 +398,30 @@ func (g *Game) pay() {
 	for _, it := range g.Inventory {
 		it.ForSale = false
 	}
+	g.joinArrows()
 	// What was bought cost less.
 	g.use(EffectBargain)
 	g.sayf("%dG 払った。", debt)
 	g.say(sayThanks)
+}
+
+// joinArrows joins the arrows carried of a kind: those bought with those
+// the player had (each took a place of the inventory).
+func (g *Game) joinArrows() {
+	have := map[*ItemDef]*Item{}
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool {
+		if it.Def.Category != CategoryArrow || it.ForSale {
+			return false
+		}
+		o := have[it.Def]
+		if o == nil {
+			have[it.Def] = it
+			return false
+		}
+		o.Count += it.Count
+		o.Equipped = o.Equipped || it.Equipped
+		return true
+	})
 }
 
 // offer is the player putting it down in the shop: the shopkeeper offers
@@ -518,6 +572,10 @@ func (g *Game) shopInfo(it *Item) []string {
 		lines = append(lines, trf("値段 %dG（店の商品）", g.buyPrice(it)))
 	case g.shopOpen() && sellPrice(it) > 0:
 		lines = append(lines, trf("売値 %dG（値段 %dG）", sellPrice(it), price(it)))
+	case g.priced[it.Def.ID] && it.Def.Price > 0:
+		// The price seen in a shop before (Claude's playtest,
+		// 2026-12-24: gone from here on leaving it).
+		lines = append(lines, trf("店で見た値段 %dG", it.Def.Price))
 	default:
 		return nil
 	}

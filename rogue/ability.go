@@ -485,7 +485,7 @@ func (g *Game) wounded(m *Monster) {
 	m.Enraged = true
 	m.Attack = m.Attack * a.Values[1] / 100
 	if g.sees(g.Player, m.Pos) {
-		g.sayf("%sは怒った！", m.Name)
+		g.sayf("%sは怒った！", m.called())
 	}
 }
 
@@ -631,13 +631,13 @@ func (g *Game) charge(m *Monster, a Ability) bool {
 	for next := m.Pos.Add(d); next != g.Player && g.MonsterAt(next) == nil; next = m.Pos.Add(d) {
 		m.Pos = next
 	}
-	g.sayf("%sが突進してきた！", m.Name)
+	g.sayf("%sが突進してきた！", m.called())
 	g.showMove(m, from, m.Pos)
 	n := a.Values[1]
 	if f := g.MonsterAt(m.Pos.Add(d)); f != nil {
 		if f.Keeper && !f.Angry {
 			// A shopkeeper keeps its shop (as against the bolts).
-			g.sayf("%sには効かなかった。", f.Name)
+			g.sayf("%sには効かなかった。", f.called())
 			return true
 		}
 		f.Dozing = false
@@ -645,13 +645,13 @@ func (g *Game) charge(m *Monster, a Ability) bool {
 		f.HP -= n
 		// (A blow frees it of かなしばり.)
 		f.Bound = 0
-		g.sayf("%sに%dのダメージ。", f.Name, n)
+		g.sayf("%sに%dのダメージ。", f.called(), n)
 		if f.HP <= 0 {
 			g.kill(f, m, false, true)
 			return true
 		}
 		g.wounded(f)
-		g.sayf("%sは吹き飛ばされた。", f.Name)
+		g.sayf("%sは吹き飛ばされた。", f.called())
 		g.fling(f, d, false)
 		return true
 	}
@@ -705,7 +705,7 @@ func (g *Game) pull(m *Monster, a Ability) bool {
 	if g.rng.IntN(100) >= chance {
 		return false
 	}
-	g.sayf("%sに引き寄せられた！", m.Name)
+	g.sayf("%sに引き寄せられた！", m.called())
 	g.showMove(nil, g.Player, to)
 	g.shove(to)
 	// Pulled over the water onto it, the player falls in (as blown).
@@ -767,7 +767,7 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 	}
 	def := g.Dungeon.Item(a.Item)
 	ar := arrow{from: m, def: def, attack: m.Attack/2 + def.Strength, pierce: a.Values[3] == 1}
-	g.sayf("%sは%sを撃った！", m.Name, def.Name)
+	g.sayf("%sは%sを撃った！", m.called(), def.Name)
 	p, last := m.Pos, m.Pos
 	for range throwRange {
 		if !g.clearFrom(p, d) || !g.Level.At(p.Add(d)).Open() {
@@ -827,14 +827,14 @@ func (g *Game) arrowAt(ar arrow, f *Monster) bool {
 	shown := g.sees(g.Player, f.Pos)
 	if _, ok := f.ability(AbilityBurn); ok {
 		if shown {
-			g.sayf("%sは%sに燃やされた！", def.Name, f.Name)
+			g.sayf("%sは%sに燃やされた！", def.Name, f.called())
 		}
 		return true
 	}
 	f.Dozing = false
 	if !hits(g.rng, r.MonsterThrowRate) || g.scented(EffectIncenseDodge) {
 		if shown {
-			g.sayf("%sは%sに当たらなかった。", def.Name, f.Name)
+			g.sayf("%sは%sに当たらなかった。", def.Name, f.called())
 		}
 		return false
 	}
@@ -844,7 +844,7 @@ func (g *Game) arrowAt(ar arrow, f *Monster) bool {
 	// (A blow frees it of かなしばり.)
 	f.Bound = 0
 	if shown {
-		g.sayf("%sが%sに当たった。%dのダメージ。", def.Name, f.Name, n)
+		g.sayf("%sが%sに当たった。%dのダメージ。", def.Name, f.called(), n)
 	}
 	if f.HP > 0 {
 		g.wounded(f)

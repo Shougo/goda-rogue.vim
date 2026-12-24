@@ -171,7 +171,7 @@ func (g *Game) forgetBy(m *Monster, a Ability) bool {
 	if g.rng.IntN(100) >= a.Values[0] || !g.knowsFakes() {
 		return false
 	}
-	g.sayf("%sは物忘れの呪文をとなえた！", m.Name)
+	g.sayf("%sは物忘れの呪文をとなえた！", m.called())
 	g.event("forgetting %s", m.Def.ID)
 	return g.forget(a.Values[1], nil)
 }

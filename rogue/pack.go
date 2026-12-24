@@ -49,7 +49,7 @@ func (g *Game) setTrap(m *Monster) bool {
 	}
 	g.layTrap(&Trap{Def: def, Pos: m.Pos})
 	if g.sees(g.Player, m.Pos) {
-		g.sayf("%sは何かを仕掛けた。", m.Name)
+		g.sayf("%sは何かを仕掛けた。", m.called())
 	}
 	return true
 }

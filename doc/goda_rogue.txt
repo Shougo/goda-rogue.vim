@@ -76,8 +76,9 @@ footprints, the last 14 tiles it stepped on: 15 tiles away from where it
 was last seen, it is lost.  Going down the stairs of the last floor clears the
 dungeon.  Items can be picked up and dropped, and a weapon, a shield and up
 to two bracelets equipped (weapons add to the attack, shields make the
-defense, a bracelet has its effect while it is worn; two worn crack twice as
-fast).  Grasses are
+defense, a bracelet has its effect while it is worn, and may crack as the
+player leaves a floor where it had it, taken off before or not; two worn crack
+twice as fast).  Grasses are
 drunk, scrolls read, staffs waved (a magic bolt to the front) and food eaten,
 arrows shot, and any item thrown.  Pots hold items: a pot of keeping to take
 them out again, a pot of synthesis merges them (a weapon or a shield gets the
@@ -107,9 +108,11 @@ instead.
 A scroll that asks for an item (識別, おはらい, 印増大, 印消し, おにぎり,
 壺増大, 吸い出し, 祝福, サビよけ) offers every item carried (識別, the one
 under the player too), and tells what it is once its effect is had:
-unknown, it asks "どれに使う？".  An item it cannot work on (or the goods
+unknown, it asks "どれに使う？".  Known, it offers only the kinds of items
+it works on (識別, all).  An item it cannot work on (or the goods
 of a shop, but for 識別) does nothing, and the scroll stays unknown, as
-when the choice is cancelled.  A seal of サビよけ does not add up: never
+when the choice is cancelled: the scroll is gone then (the prompt says so),
+unless its blessing kept it.  A seal of サビよけ does not add up: never
 twice on one item.
 
 An item of the dungeon, but arrows and money, may be cursed.  A cursed
@@ -186,12 +189,15 @@ staff) angers all of the shop's shopkeepers (a red background): they
 fight, and sell no more, but it is no stealing until the player leaves
 the shop, or the floor, with goods.  After a theft, or with no
 shopkeeper left, the items are anyone's.  Items not paid for cannot be
-put in a pot.
+put in a pot.  On a floor that is a maze, a shop is open all around, its goods
+in its corners: the first step out of it with goods not paid for is held back,
+with a warning; the next one is stealing.
 In a shop that trades, the inventory shows what the shop pays for each
 item (売), and the description of an item shows its price; for an item
 not identified, it also shows the kinds it may be by that price (the
 kinds of its category of the same price, not identified yet), as a player
-who knows the prices would reckon.  Each upgrade value of a weapon or a
+who knows the prices would reckon; out of the shop too, once the player
+carried one of its kind in a shop.  Each upgrade value of a weapon or a
 shield adds 5% to its price (a minus takes 5% off), and so does each charge
 of a staff and each room of a pot: the price tells them too.  So in such a
 shop, the upgrade value of a weapon or a shield carried or for sale is
@@ -241,7 +247,9 @@ player, and step off the lines of those that charge, pull or shoot from
 afar; so it does at first),
 自由に (go where it likes and fight the enemies it sees) or 待って (stay there
 and fight the enemies next to it), or 別れる (part with it: it leaves the
-dungeon; a turn).  A sealed mouth gives no orders.  An ally uses its
+dungeon; a turn).  A sealed mouth gives no orders.  Allies too far off are
+left behind on the stairs, which ask first (|goda-rogue-stairs|), and by a
+pit; a message tells who.  An ally uses its
 abilities on the awake enemies as an enemy uses them on the player: from afar
 along a line with no one in between (arrows, staffs, breaths, charges,
 pulls), next to one instead of a blow (warps, states, levels), or with its
@@ -704,7 +712,8 @@ wait                                                         *goda-rogue-wait*
 stairs                                                     *goda-rogue-stairs*
 		Go down the stairs the player stands on.  The allies next to
 		the player, in its room or at an entrance of it come along
-		(one told to wait follows again).
+		(one told to wait follows again).  With an ally that would
+		be left behind, it asks first (降りる, 待つ), at no turn.
 
 pickup                                                     *goda-rogue-pickup*
 		Pick up the item under the player.  Walking onto an item
@@ -796,8 +805,9 @@ look                                                         *goda-rogue-look*
 		封印, 目つぶし, かなしばり, 同士討ち, 無敵, 怒り, 空振り, 糸,
 		透明, 復活), what its abilities do
 		and what the dungeon says of it (monsters.txt 説明), the
-		level and order of an ally; the
-		kind of a trap and what it does.  Looking at an ally then
+		level and order of an ally, and what its abilities do for
+		the player; the kind of a trap and what it does; an item
+		as its description tells it (説明).  Looking at an ally then
 		asks what to tell it (ついてきて, 自由に, 待って), at no turn,
 		or to part with it (別れる), a turn.  Looking shows the
 		window of what the player sees too (|goda-rogue-sights|).
@@ -806,7 +816,8 @@ sights                                                     *goda-rogue-sights*
 		Show or hide the window of what the player sees, as
 		|goda-rogue-look| lists it, the nearest first: of an enemy,
 		its HP and the damage of a blow either way with the blows
-		to 0 HP (＋特殊: it hurts otherwise too).  Watching a bot,
+		to 0 HP (＋吸収: the HP it may drain at a blow; ＋特殊: it
+		hurts otherwise too).  Watching a bot,
 		or with one playing the run, the window tells the rule the
 		bot last acted by, and of each item what the bot makes of
 		it: that it picks it up, or why not (not wanted, full and
@@ -1248,8 +1259,9 @@ dungeon (monsters.txt), and how far it has grown: >
 attack and the defense its growth table gives (仲間の成長 of rules.txt), and
 the EXP.  HP=N (its max too), 攻撃=N and 防御=N are its own numbers, over
 those of the level.  Without any, it is as a staff of 仲間 makes it on the
-first floors.  They are by the player on the first floor of the course,
-instead of the first ally of rules.txt (最初の仲間), and the challenge
+first floors.  The description of the dungeon in the menu (説明を見る) lists
+them with their numbers.  They are by the player on the first floor of the
+course, instead of the first ally of rules.txt (最初の仲間), and the challenge
 仲間を失わない is then to lose none of them (it brings no other).  A course
 with this line cannot be read by goda-rogue.vim 0.4.0 or before.
 The items lying on a floor may be fewer (床の道具): a number or min-max, as
@@ -2014,6 +2026,9 @@ The built-in dungeons:
 				      (お香: what is put in burns, and the
 				      incense works on every creature of
 				      the floor for 150 turns)
+				(変化: an item of the item table 変化 of the
+				 dungeon; without one, any of its floors but
+				 a pot or money)
 				A bracelet with a 印 (and no 効果) has the
 				ability of the seal while worn, at the
 				strength an item is born with (seals.txt

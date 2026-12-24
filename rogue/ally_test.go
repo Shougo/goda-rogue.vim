@@ -159,10 +159,10 @@ func TestOrders(t *testing.T) {
 		if err := g.Do("choose", []string{"0"}); err != nil {
 			t.Fatal(err)
 		}
-		if g.Prompt == nil || g.Prompt.Choices[0] != "ついてきて [今]" {
+		if g.Prompt == nil || !strings.HasPrefix(g.Prompt.Choices[0], "ついてきて [今]：") {
 			t.Fatalf("prompt %+v", g.Prompt)
 		}
-		chooseLabel(t, g, string(o))
+		chooseOrder(t, g, string(o))
 	}
 	g, r := roomGame(t, 12, 3)
 	g.Monsters = nil
@@ -291,10 +291,10 @@ func TestPart(t *testing.T) {
 		t.Helper()
 		g.Do("look", nil)
 		g.Do("choose", []string{"0"})
-		if g.Prompt == nil || g.Prompt.Choices[len(g.Prompt.Choices)-1] != partChoice {
+		if g.Prompt == nil || !strings.HasPrefix(g.Prompt.Choices[len(g.Prompt.Choices)-1], partChoice) {
 			t.Fatalf("prompt %+v", g.Prompt)
 		}
-		chooseLabel(t, g, partChoice)
+		chooseOrder(t, g, partChoice)
 	}
 	g, r := roomGame(t, 12, 3)
 	g.Monsters = nil
@@ -431,4 +431,17 @@ func TestAlliesAllArrive(t *testing.T) {
 		t.Error("never a crowded arrival")
 	}
 	t.Logf("%d floors, %d allies not next to the player", floors, crowded)
+}
+
+// chooseOrder chooses the order (or 別れる) c of the prompt of an ally:
+// each is followed by what it does.
+func chooseOrder(t *testing.T, g *Game, c string) {
+	t.Helper()
+	i := slices.IndexFunc(g.Prompt.Choices, func(s string) bool { return strings.HasPrefix(s, c) })
+	if i < 0 {
+		t.Fatalf("no %q in %q", c, g.Prompt.Choices)
+	}
+	if err := g.Do("choose", []string{fmt.Sprint(i)}); err != nil {
+		t.Fatal(err)
+	}
 }

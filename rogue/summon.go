@@ -36,7 +36,7 @@ func (g *Game) summon(m *Monster) bool {
 	f.target, f.hasTarget = g.Player, true
 	m.summons++
 	g.event("summoned %s", f.Def.ID)
-	g.sayf("%sは%sを呼び寄せた！", m.Name, f.Name)
+	g.sayf("%sは%sを呼び寄せた！", m.called(), f.called())
 	return true
 }
 

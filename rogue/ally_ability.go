@@ -200,7 +200,7 @@ func (g *Game) allyHelp(m *Monster) bool {
 			return false
 		}
 		e := es[g.rng.IntN(len(es))]
-		g.sayf("%sは杖を振った！", m.Name)
+		g.sayf("%sは杖を振った！", m.called())
 		switch {
 		case e == MagicUnhurt:
 			m.unhurts.add(g.Depth)
@@ -283,7 +283,7 @@ func (g *Game) allySwoop(m, f *Monster) bool {
 	if !ok || !slices.Contains(knightMoves, f.Pos.Sub(m.Pos)) {
 		return false
 	}
-	g.allySay(m, f, "%sが%sに舞い降りた！", m.Name, f.Name)
+	g.allySay(m, f, "%sが%sに舞い降りた！", m.called(), f.called())
 	g.allyHurt(m, f, a.Values[0])
 	return true
 }
@@ -310,7 +310,7 @@ func (g *Game) allyBlink(m *Monster, foes []*Monster) bool {
 			return false
 		}
 		m.Pos = free[g.rng.IntN(len(free))]
-		g.allySay(m, f, "%sが%sの目の前に現れた！", m.Name, f.Name)
+		g.allySay(m, f, "%sが%sの目の前に現れた！", m.called(), f.called())
 		return true
 	}
 	return false
@@ -341,10 +341,10 @@ func (g *Game) allyCharge(m *Monster, a Ability, foes []*Monster) bool {
 		for next := m.Pos.Add(d); next != f.Pos; next = m.Pos.Add(d) {
 			m.Pos = next
 		}
-		g.allySay(m, f, "%sが%sに突進した！", m.Name, f.Name)
+		g.allySay(m, f, "%sが%sに突進した！", m.called(), f.called())
 		g.showMove(m, from, m.Pos)
 		if g.allyHurt(m, f, a.Values[1]) {
-			g.allySay(m, f, "%sは吹き飛ばされた。", f.Name)
+			g.allySay(m, f, "%sは吹き飛ばされた。", f.called())
 			g.fling(f, d, false)
 		}
 		return true
@@ -389,7 +389,7 @@ func (g *Game) allyPull(m *Monster, a Ability, foes []*Monster) bool {
 		if g.rng.IntN(100) >= chance {
 			return false
 		}
-		g.allySay(m, f, "%sは%sを引き寄せた！", m.Name, f.Name)
+		g.allySay(m, f, "%sは%sを引き寄せた！", m.called(), f.called())
 		g.showMove(f, f.Pos, to)
 		f.Pos = to
 		if hit && chebyshev(m.Pos, f.Pos) == 1 {
@@ -440,17 +440,17 @@ func (g *Game) allyBreathe(m *Monster, a Ability, kind AbilityName, foes []*Mons
 		g.showTrace(breathFx[kind], m, m.Pos, f.Pos)
 		switch kind {
 		case AbilityFrost:
-			g.allySay(m, f, "%sは%sに冷気を吐いた！", m.Name, f.Name)
+			g.allySay(m, f, "%sは%sに冷気を吐いた！", m.called(), f.called())
 			if g.allyHurt(m, f, a.Values[2]) {
 				g.allyState(f, MagicSlow, 0)
 			}
 		case AbilityVenom:
-			g.allySay(m, f, "%sは%sに毒の息を吐いた！", m.Name, f.Name)
+			g.allySay(m, f, "%sは%sに毒の息を吐いた！", m.called(), f.called())
 			if g.allyHurt(m, f, a.Values[2]) {
 				g.weakenAttack(f, a.Values[3])
 			}
 		default:
-			g.allySay(m, f, "%sは%sに炎を吐いた！", m.Name, f.Name)
+			g.allySay(m, f, "%sは%sに炎を吐いた！", m.called(), f.called())
 			g.burnMonster(f, a.Values[2])
 		}
 		return true
@@ -475,7 +475,12 @@ func (g *Game) allyShoot(m *Monster, a Ability, foes []*Monster) bool {
 		}
 		def := g.Dungeon.Item(a.Item)
 		ar := arrow{from: m, def: def, attack: m.Attack/2 + def.Strength, pierce: a.Values[3] == 1}
-		g.allySay(m, f, "%sは%sを撃った！", m.Name, def.Name)
+		if g.sees(g.Player, m.Pos) && !g.sees(g.Player, f.Pos) {
+			// (No word of how it went: the player does not see.)
+			g.sayf("%sは見えない所の敵へ%sを撃った！", m.called(), def.Name)
+		} else {
+			g.allySay(m, f, "%sは%sを撃った！", m.called(), def.Name)
+		}
 		p, last := m.Pos, m.Pos
 		for range throwRange {
 			if !g.clearFrom(p, d) || !g.Level.At(p.Add(d)).Open() {
@@ -542,7 +547,7 @@ func (g *Game) allyThrow(m *Monster, a Ability, foes []*Monster) bool {
 			return false
 		}
 		g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == it })
-		g.allySay(m, f, "%sは%sを%sに投げつけた！", m.Name, g.Name(it), f.Name)
+		g.allySay(m, f, "%sは%sを%sに投げつけた！", m.called(), g.Name(it), f.called())
 		g.showTrace(fxArrow, m, m.Pos, f.Pos)
 		if !hits(g.rng, g.Dungeon.Rules.MonsterThrowRate) {
 			g.sayf("%sは当たらなかった。", g.Name(it))
@@ -591,7 +596,7 @@ func (g *Game) allyCast(m *Monster, a Ability, foes []*Monster) bool {
 		if g.rng.IntN(100) >= a.Values[1] {
 			return false
 		}
-		g.allySay(m, f, "%sは杖を振った！", m.Name)
+		g.allySay(m, f, "%sは杖を振った！", m.called())
 		g.showTrace(fxMagic, m, m.Pos, f.Pos)
 		g.magicOn(f, es[g.rng.IntN(len(es))], d)
 		return true
@@ -680,7 +685,7 @@ func (g *Game) allyAfflict(m, f *Monster, a Ability) bool {
 		return false
 	}
 	f.Dozing = false
-	g.allySay(m, f, "%sは%sに力を向けた！", m.Name, f.Name)
+	g.allySay(m, f, "%sは%sに力を向けた！", m.called(), f.called())
 	if kind == afflictWeaken {
 		g.weakenFoe(f)
 		return true
@@ -707,7 +712,7 @@ func (g *Game) allyState(f *Monster, e MagicEffect, turns int) {
 		}
 	}
 	if g.sees(g.Player, f.Pos) {
-		g.sayf(stateTexts[e].monster, f.Name)
+		g.sayf(stateTexts[e].monster, f.called())
 	}
 }
 
@@ -717,13 +722,13 @@ func (g *Game) weakenFoe(f *Monster) {
 	if g.rng.IntN(2) == 0 {
 		f.Attack = max(int(float64(f.Attack)*(1-weakShare)), 1)
 		if g.sees(g.Player, f.Pos) {
-			g.sayf("%sの攻撃力が下がった！", f.Name)
+			g.sayf("%sの攻撃力が下がった！", f.called())
 		}
 		return
 	}
 	f.Defense = int(float64(f.Defense) * (1 - weakShare))
 	if g.sees(g.Player, f.Pos) {
-		g.sayf("%sの防御力が下がった！", f.Name)
+		g.sayf("%sの防御力が下がった！", f.called())
 	}
 }
 
@@ -736,7 +741,7 @@ func (g *Game) weakenAttack(f *Monster, n int) {
 	}
 	f.Attack = max(f.Attack-n, 1)
 	if g.sees(g.Player, f.Pos) {
-		g.sayf("%sは毒で攻撃力が下がった。", f.Name)
+		g.sayf("%sは毒で攻撃力が下がった。", f.called())
 	}
 }
 
@@ -747,7 +752,7 @@ func (g *Game) allyInstead(m, f *Monster) bool {
 	if a, ok := m.ability(AbilityWarp); ok && !f.Keeper && !f.still() && !g.scented(EffectIncenseGravity) &&
 		g.rng.IntN(100) < a.Values[0] {
 		if p, ok := g.freeTile(); ok {
-			g.allySay(m, f, "%sは%sをワープさせた！", m.Name, f.Name)
+			g.allySay(m, f, "%sは%sをワープさせた！", m.called(), f.called())
 			f.Pos, f.Dozing = p, false
 			return true
 		}
@@ -774,12 +779,12 @@ func (g *Game) allyDrainLevel(m, f *Monster) bool {
 	if !ok || g.Dungeon.prevRank(f.Def) == nil || g.rng.IntN(100) >= a.Values[0] {
 		return false
 	}
-	name := f.Name
+	name := f.called()
 	f.Dozing = false
 	for range a.Values[1] {
 		g.rankDown(f)
 	}
-	g.allySay(m, f, "%sは%sの経験を吸い取った！%sは%sになった。", m.Name, name, name, f.Name)
+	g.allySay(m, f, "%sは%sの経験を吸い取った！%sは%sになった。", m.called(), name, name, f.called())
 	return true
 }
 
@@ -797,7 +802,7 @@ func (g *Game) allyHeal(m *Monster) bool {
 		}
 		n := min(a.Values[1], g.MaxHP-g.HP)
 		g.HP += n
-		g.sayf("%sは主のHPを%d回復した。", m.Name, n)
+		g.sayf("%sは主のHPを%d回復した。", m.called(), n)
 		return true
 	}
 	for _, f := range g.Monsters {
@@ -809,7 +814,7 @@ func (g *Game) allyHeal(m *Monster) bool {
 		}
 		n := min(a.Values[1], f.MaxHP-f.HP)
 		f.HP += n
-		g.allySay(m, f, "%sは%sのHPを%d回復した。", m.Name, f.Name, n)
+		g.allySay(m, f, "%sは%sのHPを%d回復した。", m.called(), f.called(), n)
 		return true
 	}
 	return false
@@ -825,7 +830,7 @@ func (g *Game) allyHurt(m, f *Monster, n int) bool {
 	// (A blow frees it of かなしばり.)
 	f.Bound = 0
 	if shown {
-		g.sayf("%sに%dのダメージ。", f.Name, n)
+		g.sayf("%sに%dのダメージ。", f.called(), n)
 	}
 	if f.HP > 0 {
 		g.wounded(f)
@@ -859,7 +864,7 @@ func (g *Game) levelUpBolt(f *Monster) {
 	}
 	exp := max((growth[f.Level-1].EXP-from)*levelUpShare/100, 1)
 	if g.sees(g.Player, f.Pos) {
-		g.sayf("%sは経験値を%d得た。", f.Name, exp)
+		g.sayf("%sは経験値を%d得た。", f.called(), exp)
 	}
 	g.allyGains(f, exp)
 }

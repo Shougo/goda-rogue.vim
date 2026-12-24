@@ -423,6 +423,11 @@ func (l *loader) loadCourses() {
 		}
 		id := strings.TrimSuffix(path.Base(name), ".txt")
 		c, err := ParseCourse(l.d, id, string(b))
+		if at := (*lineError)(nil); errors.As(err, &at) {
+			// (As the other files: courses/a.txt:2.)
+			l.errorf(name, at.n, "%s: %v", at.key, at.err)
+			continue
+		}
 		if err != nil {
 			l.errorf(name, 0, "%v", err)
 			continue

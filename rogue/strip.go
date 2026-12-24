@@ -51,10 +51,10 @@ func (g *Game) stripBy(m *Monster, a Ability) bool {
 		if n == stripAll {
 			return false
 		}
-		g.sayf("%sは装備をはぎ取ろうとした。しかし何も起こらなかった。", m.Name)
+		g.sayf("%sは装備をはぎ取ろうとした。しかし何も起こらなかった。", m.called())
 		return true
 	}
-	g.sayf("%sは装備をはぎ取った！", m.Name)
+	g.sayf("%sは装備をはぎ取った！", m.called())
 	g.event("strip %s", m.Def.ID)
 	g.strip(n, bracelets)
 	return true

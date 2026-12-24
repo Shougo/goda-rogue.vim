@@ -58,7 +58,7 @@ func (g *Game) allyBlowTraits(m, f *Monster) {
 		g.allyRot(m, f)
 	}
 	if a, ok := m.ability(AbilityHunger); ok && !g.inState(f, MagicSlow) && g.rng.IntN(100) < a.Values[0] {
-		g.allySay(m, f, "%sは%sの腹を空かせた！", m.Name, f.Name)
+		g.allySay(m, f, "%sは%sの腹を空かせた！", m.called(), f.called())
 		g.allyState(f, MagicSlow, 0)
 	}
 	if a, ok := m.ability(AbilityStrip); ok && !f.stripped && g.rng.IntN(100) < a.Values[0] {
@@ -66,11 +66,11 @@ func (g *Game) allyBlowTraits(m, f *Monster) {
 	}
 	if a, ok := m.ability(AbilityForget); ok && f.lost == 0 && g.rng.IntN(100) < a.Values[0] {
 		f.lost = forgetTurns
-		g.allySay(m, f, "%sは%sに主を忘れさせた！", m.Name, f.Name)
+		g.allySay(m, f, "%sは%sに主を忘れさせた！", m.called(), f.called())
 	}
 	if a, ok := m.ability(AbilityRuin); ok && f.muted == 0 && g.rng.IntN(100) < a.Values[0] {
 		f.muted = ruinTurns
-		g.allySay(m, f, "%sは%sの特技を荒らした！", m.Name, f.Name)
+		g.allySay(m, f, "%sは%sの特技を荒らした！", m.called(), f.called())
 	}
 	if a, ok := m.ability(AbilityRust); ok && !f.rusted && g.rng.IntN(100) < a.Values[0] {
 		f.rusted = true
@@ -79,12 +79,12 @@ func (g *Game) allyBlowTraits(m, f *Monster) {
 			share *= 2
 		}
 		f.Defense = f.Defense * (100 - share) / 100
-		g.allySay(m, f, "%sは%sを錆びさせた！", m.Name, f.Name)
+		g.allySay(m, f, "%sは%sを錆びさせた！", m.called(), f.called())
 	}
 	if a, ok := m.ability(AbilityCurse); ok && !f.hexed && f.HP >= 2 && g.rng.IntN(100) < a.Values[0] {
 		f.hexed = true
 		f.HP /= 2
-		g.allySay(m, f, "%sは%sを呪った！%sのHPが半分になった。", m.Name, f.Name, f.Name)
+		g.allySay(m, f, "%sは%sを呪った！%sのHPが半分になった。", m.called(), f.called(), f.called())
 	}
 }
 
@@ -97,7 +97,7 @@ func (g *Game) allySteal(m, f *Monster, a Ability) {
 		return
 	}
 	m.steals.add(g.Depth)
-	g.allySay(m, f, "%sは%sの持ち物を落とさせた！", m.Name, f.Name)
+	g.allySay(m, f, "%sは%sの持ち物を落とさせた！", m.called(), f.called())
 	g.robDrop(f, a.Values[1] == stealGold)
 }
 
@@ -125,11 +125,11 @@ func (g *Game) robDrop(f *Monster, gold bool) {
 // may be sealed.
 func (g *Game) allyRot(m, f *Monster) {
 	if m.Rank >= rotSealRank && !f.Sealed && g.rng.IntN(3) == 0 {
-		g.allySay(m, f, "%sは%sを腐らせた！", m.Name, f.Name)
+		g.allySay(m, f, "%sは%sを腐らせた！", m.called(), f.called())
 		g.allyState(f, MagicSeal, 0)
 		return
 	}
-	g.allySay(m, f, "%sは%sを腐らせた！", m.Name, f.Name)
+	g.allySay(m, f, "%sは%sを腐らせた！", m.called(), f.called())
 	g.weakenFoe(f)
 }
 
@@ -138,14 +138,14 @@ func (g *Game) allyRot(m, f *Monster) {
 func (g *Game) allyStrip(m, f *Monster) {
 	f.stripped = true
 	share := min(stripShare*max(m.Rank, 1), 90)
-	g.allySay(m, f, "%sは%sの装備を剥ぎ取った！", m.Name, f.Name)
+	g.allySay(m, f, "%sは%sの装備を剥ぎ取った！", m.called(), f.called())
 	if g.rng.IntN(2) == 0 {
 		f.Attack = max(f.Attack*(100-share)/100, 1)
-		g.allySay(m, f, "%sの攻撃力が下がった！", f.Name)
+		g.allySay(m, f, "%sの攻撃力が下がった！", f.called())
 		return
 	}
 	f.Defense = f.Defense * (100 - share) / 100
-	g.allySay(m, f, "%sの防御力が下がった！", f.Name)
+	g.allySay(m, f, "%sの防御力が下がった！", f.called())
 }
 
 // allySplit is the ally m of 分裂, struck by an enemy and still standing
@@ -170,7 +170,7 @@ func (g *Game) allySplit(m *Monster) {
 	c.Ally, c.Order, c.splitOff = true, OrderFree, true
 	g.Monsters = append(g.Monsters, c)
 	if g.sees(g.Player, m.Pos) {
-		g.sayf("%sが分裂した！", m.Name)
+		g.sayf("%sが分裂した！", m.called())
 	}
 }
 
@@ -294,7 +294,7 @@ func (g *Game) allySetTrap(m *Monster) bool {
 	}
 	m.trapsSet.add(g.Depth)
 	g.layTrap(&Trap{Def: def, Pos: best, Found: true, ForEnemies: true})
-	g.allySay(m, m, "%sは%sを仕掛けた。", m.Name, def.Name)
+	g.allySay(m, m, "%sは%sを仕掛けた。", m.called(), def.Name)
 	return true
 }
 
@@ -324,24 +324,19 @@ func (g *Game) allyBurn(m, f *Monster, n int) {
 		return
 	}
 	back := max(n*burnShare/100, 1)
-	g.allySay(m, f, "%sの炎が%sを焼いた！", m.Name, f.Name)
+	g.allySay(m, f, "%sの炎が%sを焼いた！", m.called(), f.called())
 	g.allyHurt(m, f, back)
 }
 
 // makeWay steps the ally m that follows out of the way of another that
 // follows it and has no step nearer the player (the one behind in a
 // corridor, m at its mouth), to a tile in the player's room or next to
-// the player: both then come along down the stairs. It says whether it
+// the player: both then come along down the stairs. The one held up may
+// be farther back in the queue (Claude's playtest, 2026-12-24: of three
+// in a row the last never came, 80 turns long). It says whether it
 // stepped.
 func (g *Game) makeWay(m *Monster) bool {
-	blocked := slices.ContainsFunc(g.allies(), func(o *Monster) bool {
-		if o == m || o.order() != OrderFollow || chebyshev(o.Pos, m.Pos) != 1 || chebyshev(o.Pos, g.Player) <= chebyshev(m.Pos, g.Player) || g.comesAlong(o) {
-			return false
-		}
-		_, ok := g.stepFor(o, g.Player)
-		return !ok
-	})
-	if !blocked {
+	if !g.holdsUp(m) {
 		return false
 	}
 	room := g.Level.RoomAt(g.Player)
@@ -356,4 +351,76 @@ func (g *Game) makeWay(m *Monster) bool {
 		}
 	}
 	return false
+}
+
+// holdsUp says whether an ally that follows is held up behind the ally m,
+// next to it or behind others in a queue: one that would not come along,
+// with no step nearer the player.
+func (g *Game) holdsUp(m *Monster) bool {
+	allies := g.allies()
+	seen := map[*Monster]bool{m: true}
+	for queue := []*Monster{m}; len(queue) > 0; {
+		a := queue[0]
+		queue = queue[1:]
+		for _, o := range allies {
+			if seen[o] || o.order() != OrderFollow || chebyshev(o.Pos, a.Pos) != 1 || chebyshev(o.Pos, g.Player) <= chebyshev(a.Pos, g.Player) {
+				continue
+			}
+			if _, ok := g.stepFor(o, g.Player); ok {
+				continue
+			}
+			if !g.comesAlong(o) {
+				return true
+			}
+			seen[o] = true
+			queue = append(queue, o)
+		}
+	}
+	return false
+}
+
+// allyText tells what the ability a does for the ally m that has it, where
+// it is not what it does as an enemy (the traits above; Claude's playtest,
+// 2026-12-24: a thief looked at still told that it steals and flees); ""
+// for the others.
+func allyText(a Ability, m *Monster) string {
+	v := a.Values
+	switch a.Name {
+	case AbilitySteal:
+		what := tr("道具")
+		if v[1] == stealGold {
+			what = tr("お金")
+		}
+		return trf("殴りが当たると%d%%で、敵に%sを落とさせる（1フロアに%d回まで）", v[0], what, stealsPerFloor)
+	case AbilityErratic:
+		return tr("壁の中に入って、そこから敵を殴る")
+	case AbilityMimic, AbilityInvisible:
+		return tr("攻撃するまで、敵に気づかれない")
+	case AbilitySplit:
+		return trf("敵に殴られると%d%%で分裂する（分かれたほうは、自由に動く）", v[0]*splitShare/100)
+	case AbilityRot:
+		if m.Rank >= rotSealRank {
+			return trf("殴りが当たると%d%%で、敵の攻撃か防御を下げるか、能力を封じる", v[0])
+		}
+		return trf("殴りが当たると%d%%で、敵の攻撃か防御を下げる", v[0])
+	case AbilityHunger:
+		return trf("殴りが当たると%d%%で、敵を鈍足にする", v[0])
+	case AbilityStrip:
+		return trf("殴りが当たると%d%%で、敵の攻撃か防御を%d%%下げる（同じ敵には一度だけ）", v[0], min(stripShare*max(m.Rank, 1), 90))
+	case AbilityForget:
+		return trf("殴りが当たると%d%%で、敵が%dターン主人公を見失う", v[0], forgetTurns)
+	case AbilityRuin:
+		return trf("殴りが当たると%d%%で、敵の能力を%dターン止める", v[0], ruinTurns)
+	case AbilityRust:
+		return trf("殴りが当たると%d%%で、敵の防御を%d%%（金属なら%d%%）下げる（同じ敵には一度だけ）", v[0], rustShare, 2*rustShare)
+	case AbilityCurse:
+		return trf("殴りが当たると%d%%で、敵のHPを半分にする（同じ敵には一度だけ）", v[0])
+	case AbilityPack:
+		return trf("同じ敵の隣にいるほかの仲間1匹につき、ダメージが%d%%増える", packShare)
+	case AbilityBurn:
+		return trf("殴られると、受けたダメージの%d%%で相手を焼き返す", burnShare)
+	case AbilityTrap:
+		return trf("敵だけが踏む罠を、1フロアに%dつ仕掛ける。見つけた罠を敵が踏むようになる", trapsPerFloor)
+	}
+	return ""
 }

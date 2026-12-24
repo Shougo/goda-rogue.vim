@@ -183,8 +183,19 @@ func (g *Game) loadState(text string) error {
 
 // stateError is the error err of the line l of a state file.
 func stateError(l stateLine, err error) error {
-	return fmt.Errorf("state %d: %s: %v", l.n, l.key, err)
+	return &lineError{l.n, l.key, err}
 }
+
+// lineError is an error of a line of a state file or a course.
+type lineError struct {
+	n   int
+	key string
+	err error
+}
+
+func (e *lineError) Error() string { return fmt.Sprintf("state %d: %s: %v", e.n, e.key, e.err) }
+
+func (e *lineError) Unwrap() error { return e.err }
 
 // stateFloor reads the lines ダンジョン (which must be the dungeon's) and
 // 階 of a state file, before the others: the floor (0 for none).

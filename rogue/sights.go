@@ -42,7 +42,8 @@ func (g *Game) sightList(b *Bot) *ItemList {
 // whether it sleeps.
 func (g *Game) monsterGlance(m *Monster) string {
 	if m.Ally {
-		return trf("仲間  HP %d/%d", m.HP, m.MaxHP)
+		// (That it is one, and its level: sightName.)
+		return trf("HP %d/%d", m.HP, m.MaxHP)
 	}
 	if m.Keeper && !m.Angry {
 		return tr("店主")
@@ -51,11 +52,17 @@ func (g *Game) monsterGlance(m *Monster) string {
 	tlo, thi := g.hitRange(m)
 	blows := func(hp, lo, hi int) int { return max(int(math.Ceil(float64(hp)/(float64(lo+hi)/2))), 1) }
 	s := trf("HP %d/%d  与 %s（%d発）  受 %s（%d発）", m.HP, m.MaxHP, span(lo, hi), blows(m.HP, lo, hi), span(tlo, thi), blows(g.HP, tlo, thi))
-	if len(specialHarms(m)) > 0 {
+	harms := len(specialHarms(m))
+	if a, ok := m.ability(AbilityDrain); ok {
+		// (Its number: 40 HP of 69 at a blow, told as 特殊 only.)
+		s += trf("＋吸収 %d", a.Values[1])
+		harms--
+	}
+	if harms > 0 {
 		// (Of the plain blows: more by its abilities.)
 		s += tr("＋特殊")
 	}
-	if m.Dozing {
+	if m.Dozing || m.Asleep > 0 {
 		s += "  " + tr("眠っている")
 	}
 	return s

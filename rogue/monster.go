@@ -187,6 +187,16 @@ func newMonster(def *MonsterDef) *Monster {
 	}
 }
 
+// called is what the messages call m: its name, an ally's told apart from
+// the enemies of its kind (Claude's playtests, 2026-12-24: "盗人は盗人に3の
+// ダメージ" said not which was which).
+func (m *Monster) called() string {
+	if m.Ally {
+		return trf("仲間の%s", m.Name)
+	}
+	return m.Name
+}
+
 // around are the eight directions, in a fixed order (no map iteration:
 // the same seed and actions must give the same run).
 var around = []Point{{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}}
@@ -866,7 +876,7 @@ func (g *Game) hitMonster(a, m *Monster) {
 	r := g.Dungeon.Rules
 	if !hits(g.rng, evaded(r.monsterHitRate(a), m, asleep)) {
 		if shown {
-			g.sayf("%sの攻撃は外れた。", a.Name)
+			g.sayf("%sの攻撃は外れた。", a.called())
 		}
 		return
 	}
@@ -876,7 +886,7 @@ func (g *Game) hitMonster(a, m *Monster) {
 	}
 	if a.Whiff > 0 {
 		if shown {
-			g.sayf("%sの攻撃は空振りした。", a.Name)
+			g.sayf("%sの攻撃は空振りした。", a.called())
 		}
 		return
 	}
@@ -893,7 +903,7 @@ func (g *Game) hitMonster(a, m *Monster) {
 	// (A blow frees it of かなしばり.)
 	m.Bound = 0
 	if shown {
-		g.sayf("%sは%sに%dのダメージ。", a.Name, m.Name, n)
+		g.sayf("%sは%sに%dのダメージ。", a.called(), m.called(), n)
 	}
 	if m.HP > 0 {
 		g.wounded(m)
@@ -922,7 +932,7 @@ func (g *Game) drainMonster(a, m *Monster, n int) {
 	a.HP = min(a.HP+n, a.MaxHP)
 	m.Bound = 0
 	if shown {
-		g.sayf("%sは%sのHPを%d吸い取った。", a.Name, m.Name, n)
+		g.sayf("%sは%sのHPを%d吸い取った。", a.called(), m.called(), n)
 	}
 	if m.HP > 0 {
 		g.wounded(m)
@@ -948,9 +958,18 @@ func (g *Game) kill(m, by *Monster, byPlayer, shown bool) {
 		g.setTrap(m)
 	}
 	if byPlayer {
-		g.sayf("%sを倒した。", m.Name)
+		g.sayf("%sを倒した。", m.called())
+		if m.Spawned && !m.Keeper && m.EXP > 0 {
+			// (Claude's playtests, 2026-12-24: 110 HP fought down for
+			// nothing, without a word.)
+			if m.Called || len(m.stolen) > 0 {
+				g.say("後から湧いた敵なので、経験値はない。")
+			} else {
+				g.say("後から湧いた敵なので、経験値も落とし物もない。")
+			}
+		}
 	} else if shown {
-		g.sayf("%sは倒れた。", m.Name)
+		g.sayf("%sは倒れた。", m.called())
 	}
 	if !m.Ally && (byPlayer || by != nil && by.Ally) {
 		g.defeated(m)
@@ -999,7 +1018,7 @@ func (g *Game) allyGains(a *Monster, exp int) {
 	growth := g.Dungeon.Growth[a.Def.Growth]
 	for a.Level-1 < len(growth) && a.Gained >= growth[a.Level-1].EXP {
 		a.grow(growth[a.Level-1])
-		g.sayf("%sはレベル%dに上がった。", a.Name, a.Level)
+		g.sayf("%sはレベル%dに上がった。", a.called(), a.Level)
 	}
 }
 

@@ -36,7 +36,7 @@ func (g *Game) blink(m *Monster) bool {
 		return false
 	}
 	m.Pos = free[g.rng.IntN(len(free))]
-	g.sayf("%sが目の前に現れた！", m.Name)
+	g.sayf("%sが目の前に現れた！", m.called())
 	return true
 }
 
@@ -52,7 +52,7 @@ func (g *Game) swoop(m *Monster) bool {
 	}
 	v := g.Player.Sub(m.Pos)
 	if slices.Contains(knightMoves, v) {
-		g.sayf("%sが舞い降りてきた！", m.Name)
+		g.sayf("%sが舞い降りてきた！", m.called())
 		g.playerHurt(a.Values[0], m)
 		return true
 	}

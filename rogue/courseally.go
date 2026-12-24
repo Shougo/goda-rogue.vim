@@ -38,14 +38,24 @@ func parseCourseAlly(d *Dungeon, l stateLine) (CourseAlly, error) {
 	a.Monster = l.fields[0]
 	def := d.Monster(a.Monster)
 	if def == nil {
+		for _, m := range d.Monsters {
+			if m.Name == a.Monster {
+				return a, fmt.Errorf("the ID of %s is %q: write it", m.Name, m.ID)
+			}
+		}
 		return a, fmt.Errorf("no monster %q", a.Monster)
 	}
 	if def.Kind != "" {
 		// (As the staff of 仲間: not a shopkeeper nor a guard.)
 		return a, fmt.Errorf("%q cannot be an ally", a.Monster)
 	}
+	given := map[string]bool{}
 	for _, f := range l.fields[1:] {
 		k, v, _ := strings.Cut(f, "=")
+		if given[k] {
+			return a, fmt.Errorf("%s= twice", k)
+		}
+		given[k] = true
 		n, err := strconv.Atoi(v)
 		least := 1
 		switch k {

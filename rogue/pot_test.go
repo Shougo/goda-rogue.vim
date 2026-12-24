@@ -155,7 +155,14 @@ func TestSynthesis(t *testing.T) {
 		t.Errorf("a full pot: prompt %+v, message %q", g.Prompt, g.Message)
 	}
 
-	// Nothing comes out of it, nor is used in it.
+	// Nothing comes out of it, nor is used in it: not offered, once the
+	// pot is known.
+	command(t, g, p, commandLook)
+	chooseLabel(t, g, g.Entry(base))
+	if !slices.Equal(g.Prompt.Choices, []string{commandInfo}) {
+		t.Fatalf("known: choices %q", g.Prompt.Choices)
+	}
+	delete(g.identified, p.Def.ID)
 	command(t, g, p, commandLook)
 	chooseLabel(t, g, g.Entry(base))
 	if !slices.Equal(g.Prompt.Choices, []string{commandTakeOut, commandInfo}) {
@@ -462,6 +469,7 @@ func TestTakeOutKeepOnly(t *testing.T) {
 	if w.Upgrade < 1 || len(p.Contents) != 1 {
 		t.Fatalf("upgrade %d, contents %d", w.Upgrade, len(p.Contents))
 	}
+	delete(g.identified, p.Def.ID)
 	command(t, g, p, commandLook)
 	chooseLabel(t, g, g.Entry(w))
 	chooseLabel(t, g, commandTakeOut)

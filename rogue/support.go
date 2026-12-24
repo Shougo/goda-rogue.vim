@@ -9,7 +9,7 @@ func (g *Game) support(m *Monster) bool {
 			n := min(a.Values[1], f.MaxHP-f.HP)
 			f.HP += n
 			if g.sees(g.Player, m.Pos) {
-				g.sayf("%sは%sのHPを%d回復した。", m.Name, f.Name, n)
+				g.sayf("%sは%sのHPを%d回復した。", m.called(), f.called(), n)
 			}
 			return true
 		}
@@ -19,11 +19,11 @@ func (g *Game) support(m *Monster) bool {
 			_, cheers := f.ability(AbilityCheer)
 			return f.Def.Kind == "" && !cheers && !f.Prayed && g.Dungeon.nextRank(f.Def) != nil
 		}); f != nil {
-			name := f.Name
+			name := f.called()
 			g.rankUp(f)
 			f.Prayed = true
 			if g.sees(g.Player, m.Pos) || g.sees(g.Player, f.Pos) {
-				g.sayf("%sの祈りで%sは%sになった！", m.Name, name, f.Name)
+				g.sayf("%sの祈りで%sは%sになった！", m.called(), name, f.Name)
 			}
 			return true
 		}
@@ -49,7 +49,7 @@ func (g *Game) pray(m *Monster) bool {
 	}
 	m.prayers++
 	g.EXP += exp
-	g.sayf("%sの祈りで主は経験値を%d得た。", m.Name, exp)
+	g.sayf("%sの祈りで主は経験値を%d得た。", m.called(), exp)
 	g.levelUps()
 	return true
 }

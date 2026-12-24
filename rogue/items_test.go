@@ -165,14 +165,20 @@ func TestUpgradeChosen(t *testing.T) {
 	worn.Equipped = true
 	g.identified["ten"] = true
 	command(t, g, carry(g, "ten", 0), commandRead)
-	if g.Prompt == nil || g.Prompt.Title != "どの武器を強化する？" {
+	if g.Prompt == nil || g.Prompt.Title != "どの武器を強化する？（やめても巻物はなくなる）" {
 		t.Fatalf("prompt %+v", g.Prompt)
 	}
 	g.Do("choose", []string{fmt.Sprint(slices.Index(g.Prompt.targets, other))})
 	if other.Upgrade != 1 || worn.Upgrade != 0 {
 		t.Errorf("the other %+d, the one worn %+d", other.Upgrade, worn.Upgrade)
 	}
+	// Known, it offers the weapons only; unknown, anything.
 	shield := carry(g, "kitate", 0)
+	command(t, g, carry(g, "ten", 0), commandRead)
+	if len(g.Prompt.targets) != 2 || slices.Contains(g.Prompt.targets, shield) {
+		t.Errorf("offered %q", g.Prompt.Choices)
+	}
+	delete(g.identified, "ten")
 	command(t, g, carry(g, "ten", 0), commandRead)
 	g.Do("choose", []string{fmt.Sprint(slices.Index(g.Prompt.targets, shield))})
 	if shield.Upgrade != 0 || !strings.Contains(g.Message, "何も起こらなかった。") {

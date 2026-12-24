@@ -111,6 +111,11 @@ func (g *Game) sightName(s sight) (name, group string) {
 		name = glyphSensed + " " + tr("何かの気配")
 	case s.monster != nil:
 		name, group = s.monster.Glyph+" "+s.monster.Name, monsterGroup(s.monster)
+		if s.monster.Ally {
+			// (Of the kind of an enemy often: Claude's playtest,
+			// 2026-12-24.)
+			name += trf("（仲間 Lv%d）", s.monster.Level)
+		}
 	case s.trap != nil:
 		name, group = glyphTrap+" "+s.trap.Def.Name, hlTrap
 	case s.stairs:
@@ -154,7 +159,10 @@ func (g *Game) lookAt(n int) {
 	s := g.sights[n]
 	g.sights = nil
 	if s.item != nil {
+		// What the player knows of it, as of one under it (the goods
+		// of a shop told nothing from afar).
 		g.sayf("%sが落ちている。", g.describe(s.item))
+		g.showInfo(s.item)
 		return
 	}
 	if t := s.trap; t != nil {
@@ -183,6 +191,7 @@ func (g *Game) lookAt(n int) {
 		g.say(l)
 	}
 	if m.Ally {
+		g.say("仲間のほうへ歩くと、場所を入れ替わる。")
 		// The prompt hides the messages: its title tells the status.
 		g.askOrder(m, lines[0])
 	}
@@ -233,6 +242,10 @@ func (g *Game) monsterLines(m *Monster) []string {
 	if len(m.Def.Abilities) > 0 {
 		var texts []string
 		for _, a := range m.Def.Abilities {
+			if t := allyText(a, m); m.Ally && t != "" {
+				texts = append(texts, t)
+				continue
+			}
 			texts = append(texts, g.abilityText(a))
 		}
 		text := strings.Join(texts, tr("。")) + tr("。")

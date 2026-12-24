@@ -29,7 +29,7 @@ func (g *Game) swallow(m *Monster, it *Item) bool {
 	if m.room() == 0 {
 		return false
 	}
-	g.sayf("%sは%sを飲み込んだ。", m.Name, g.Name(it))
+	g.sayf("%sは%sを飲み込んだ。", m.called(), g.Name(it))
 	g.digest(m, it)
 	return true
 }
@@ -84,7 +84,7 @@ func (g *Game) suck(m *Monster) bool {
 	name := g.Name(it)
 	it.Equipped, it.used = false, false
 	g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == it })
-	g.sayf("%sに%sを吸い込まれた！", m.Name, name)
+	g.sayf("%sに%sを吸い込まれた！", m.called(), name)
 	g.digest(m, it)
 	return true
 }

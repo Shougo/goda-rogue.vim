@@ -9,7 +9,7 @@ func (g *Game) warpBy(m *Monster, a Ability) bool {
 		return false
 	}
 	g.event("warped %s", m.Def.ID)
-	g.sayf("%sはワープさせようとしてきた！", m.Name)
+	g.sayf("%sはワープさせようとしてきた！", m.called())
 	if g.grounded() {
 		return true
 	}

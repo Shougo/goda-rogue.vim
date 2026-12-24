@@ -19,6 +19,14 @@ const (
 // orders are the orders, as the prompt lists them, then 別れる (part).
 var orders = []Order{OrderFollow, OrderFree, OrderWait}
 
+// orderTexts say what an ally does told each (Claude's playtest,
+// 2026-12-24: only the help did).
+var orderTexts = map[Order]string{
+	OrderFollow: phrase("そばについて来て、近くの敵と戦う"),
+	OrderFree:   phrase("歩き回って、見つけた敵と戦う"),
+	OrderWait:   phrase("その場を動かず、隣に来た敵と戦う"),
+}
+
 // partChoice is the choice of the prompt of orders that parts with the
 // ally: it leaves the dungeon (Shougo 2026-12-01).
 const partChoice = "別れる"
@@ -63,9 +71,9 @@ func (g *Game) askOrder(m *Monster, status string) {
 		if o == m.order() {
 			c = trf("%s [今]", c)
 		}
-		p.Choices = append(p.Choices, c)
+		p.Choices = append(p.Choices, trf("%s：%s", tr(c), tr(orderTexts[o])))
 	}
-	p.Choices = append(p.Choices, partChoice)
+	p.Choices = append(p.Choices, trf("%s：%s", tr(partChoice), tr("ダンジョンから去る（戻ってこない）")))
 	g.Prompt = p
 	g.ordered = m
 }

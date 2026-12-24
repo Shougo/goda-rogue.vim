@@ -180,7 +180,7 @@ func (e *TextEnv) Act(actions []TextAction) TextResult {
 			// went where the player faced.)
 			err = errors.New("no direction taken: turn first")
 		} else {
-			err = e.do(a.Action, a.Args)
+			err = e.do(a.Action, atKeys(a.Action, a.Args))
 		}
 		if err != nil {
 			r.Stopped = fmt.Sprintf("action %d (%s): %v", i, a.Action, err)
@@ -359,11 +359,19 @@ func (e *TextEnv) stepTo(dist []int) Point {
 	if dist[i] <= 0 {
 		return Point{}
 	}
-	for _, name := range clockwise {
-		d := Directions[name]
-		j, in := g.index(g.Player.Add(d))
-		if in && dist[j] >= 0 && dist[j] < dist[i] && g.MonsterAt(g.Player.Add(d)) == nil && g.canStep(d) {
-			return d
+	// (An ally in the way last: stepping onto it changes places with it.)
+	for _, ally := range []bool{false, true} {
+		for _, name := range clockwise {
+			d := Directions[name]
+			to := g.Player.Add(d)
+			j, in := g.index(to)
+			if !in || dist[j] < 0 || dist[j] >= dist[i] || !g.canStep(d) && !ally {
+				continue
+			}
+			m := g.MonsterAt(to)
+			if m == nil && !ally || m != nil && ally && m.Ally && g.clearFrom(g.Player, d) {
+				return d
+			}
 		}
 	}
 	return Point{}

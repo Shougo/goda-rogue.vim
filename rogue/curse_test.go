@@ -83,7 +83,7 @@ func TestUncurse(t *testing.T) {
 	// in it.
 	sc := carry(g, "oharai", 0)
 	command(t, g, sc, commandRead)
-	if g.Prompt == nil || g.Prompt.Title != "どれの呪いを解く？" {
+	if g.Prompt == nil || g.Prompt.Title != "どれの呪いを解く？（やめても巻物はなくなる）" {
 		t.Fatalf("prompt %+v", g.Prompt)
 	}
 	chooseLabel(t, g, g.Entry(p))

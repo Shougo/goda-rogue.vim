@@ -73,10 +73,10 @@ func (g *Game) blast() bool {
 		switch {
 		case m.Ally, m.Keeper:
 			m.HP = max((m.HP+1)/2, 1)
-			g.sayf("%sのHPが半分になった。", m.Name)
+			g.sayf("%sのHPが半分になった。", m.called())
 			g.provoke(m)
 		default:
-			g.sayf("%sは消し飛んだ。", m.Name)
+			g.sayf("%sは消し飛んだ。", m.called())
 			g.remove(m)
 			g.dropStolen(m)
 		}
@@ -119,7 +119,7 @@ func (g *Game) clumsy(it *Item, m *Monster) {
 // missed is the thrown item it missing m: it falls at m's feet (a pot
 // breaks there), and a trap under m goes off on m.
 func (g *Game) missed(it *Item, m *Monster) {
-	g.sayf("%sに当たらなかった。", m.Name)
+	g.sayf("%sに当たらなかった。", m.called())
 	g.fallAt(it, m.Pos)
 	if t := g.TrapAt(m.Pos); t != nil && slices.Contains(g.Monsters, m) {
 		g.monsterSprings(m, t)
@@ -272,10 +272,10 @@ func (g *Game) buyPrice(it *Item) int {
 // no bracelet worn, it fails (its action spent).
 func (g *Game) crackBy(m *Monster) {
 	if len(g.bracelets()) == 0 {
-		g.sayf("%sは腕輪を傷めようとした。しかし何も起こらなかった。", m.Name)
+		g.sayf("%sは腕輪を傷めようとした。しかし何も起こらなかった。", m.called())
 		return
 	}
-	g.sayf("%sは腕輪を傷めつけた！", m.Name)
+	g.sayf("%sは腕輪を傷めつけた！", m.called())
 	g.event("cracked %s", m.Def.ID)
 	g.crack(1)
 }

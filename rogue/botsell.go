@@ -94,7 +94,7 @@ func (b *Bot) manyCard(g *Game, it *Item) bool {
 	if b.unsure(g, it) || it.Def.Category == CategoryStaff && it.Known && it.Charges == 0 {
 		return false
 	}
-	if it.Def.Effect == EffectRevive {
+	if it.Def.Category == CategoryGrass && it.Def.Effect == EffectRevive {
 		return true
 	}
 	r := g.Dungeon.DeckRates()

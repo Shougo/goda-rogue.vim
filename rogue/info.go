@@ -34,6 +34,7 @@ var effectTexts = map[Effect]string{
 	EffectUpWeapon:       phrase("選んだ武器の修正値が %d 上がり、呪いが解ける。ラッキーならさらに 2 上がる。"),
 	EffectUpShield:       phrase("選んだ盾の修正値が %d 上がり、呪いが解ける。ラッキーならさらに 2 上がる。"),
 	EffectIdentify:       phrase("持ち物を 1 つ識別する。ラッキーなら持ち物すべて。"),
+	EffectRecruit:        phrase("魔法弾が当たった敵を仲間にする（店主と番犬には効かない）。投げて当てても、同じように仲間にする。"),
 	EffectBlowAway:       phrase("魔法弾が当たった敵を 10 マス吹き飛ばす。"),
 	EffectFood:           phrase("満腹度が %d 回復する。"),
 	EffectGrilled:        phrase("満腹度と HP が %d 回復する。腐らない。"),
@@ -124,7 +125,7 @@ var effectTexts = map[Effect]string{
 	EffectTraps:          phrase("周りのマスに罠ができる（見えている）。罠使いの腕輪や、敵を罠にかけるのに使える。"),
 	EffectNoPickup:       phrase("そのフロアにいる間、道具を拾えなくなる（お金も）。"),
 	EffectMute:           phrase("口がふさがり、そのフロアにいる間、草を飲んだり巻物を読んだりできなくなる。"),
-	EffectSanctuary:      phrase("読んでも何も起こらない。床に置くと貼りつき（もう拾えない）、その上にいる間は敵が攻撃してこない。"),
+	EffectSanctuary:      phrase("何も起こらない。床に置くと貼りつき（もう拾えない）、その上にいる間は敵が攻撃してこない。"),
 	EffectBlank:          phrase("読むと、知っている（識別した）巻物の名前を書いて、その巻物として読める。"),
 	EffectPlate:          phrase("選んだ武器か盾にサビよけの印【錆】が付く（枠が空いていて、サビよけのない物）。選んだ腕輪はひびが直る。"),
 }
@@ -352,7 +353,7 @@ func (g *Game) info(it *Item) []string {
 		case def.Crack == 0:
 			lines = append(lines, tr("ひびは入らない。"))
 		default:
-			lines = append(lines, trf("ひび %d/%d（着けたままフロアを出るとき、ひびが入ることがある。2 個着けると入りやすい）", it.Cracks, g.Dungeon.Rules.CrackStages))
+			lines = append(lines, trf("ひび %d/%d（効果が出たフロアを出るとき、ひびが入ることがある。先に外しても同じ。2 個着けると入りやすい）", it.Cracks, g.Dungeon.Rules.CrackStages))
 		}
 	case CategoryStaff:
 		lines = append(lines, effectText(def))

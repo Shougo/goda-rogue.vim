@@ -438,7 +438,7 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 	if g.Visible(t.Pos) {
 		t.Found = true
 	}
-	say("%sは%sを踏んだ！", m.Name, t.Def.Name)
+	say("%sは%sを踏んだ！", m.called(), t.Def.Name)
 	if g.vanishes(t) {
 		defer func() {
 			if g.Visible(t.Pos) {
@@ -449,20 +449,20 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 	n := t.Def.Strength
 	switch t.Def.Effect {
 	case TrapPit:
-		say("%sは落とし穴に落ちていった。", m.Name)
+		say("%sは落とし穴に落ちていった。", m.called())
 		g.remove(m)
 	case TrapMine, TrapBigMine:
 		g.showBlast(m.Pos)
 		if m.Unhurt == 0 {
 			m.HP = mineLeft(t.Def.Effect, m.HP)
 		}
-		say("%sは爆発に巻き込まれた。", m.Name)
+		say("%sは爆発に巻き込まれた。", m.called())
 	case TrapPoison:
 		n = g.harm(m, n)
 		m.HP -= n
 		// (A blow frees it of かなしばり.)
 		m.Bound = 0
-		say("毒矢が刺さった。%sに%dのダメージ。", m.Name, n)
+		say("毒矢が刺さった。%sに%dのダメージ。", m.called(), n)
 		if m.HP <= 0 {
 			g.kill(m, nil, true, shown)
 		}
@@ -472,23 +472,23 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		if m.Asleep == 0 {
 			m.Asleep = n
 		}
-		say("%sは動けなくなった。", m.Name)
+		say("%sは動けなくなった。", m.called())
 	case TrapWhiff:
 		if m.Whiff == 0 {
 			m.Whiff = n
 		}
-		say(stateTexts[MagicWhiff].monster, m.Name)
+		say(stateTexts[MagicWhiff].monster, m.called())
 	case TrapForget:
 		g.magicOn(m, MagicSeal, Point{})
 	case TrapWarp:
 		if p, ok := g.freeTile(); ok {
 			m.Pos = p
-			say("%sはどこかへ飛ばされた。", m.Name)
+			say("%sはどこかへ飛ばされた。", m.called())
 		}
 	case TrapOnigiri:
 		// (No EXP: it is not defeated.)
 		if o := g.Dungeon.plainOnigiri(); o != nil {
-			say("%sはおにぎりになった！", m.Name)
+			say("%sはおにぎりになった！", m.called())
 			p := m.Pos
 			g.remove(m)
 			g.land(&Item{Def: o, Glyph: o.Glyph}, p)
@@ -511,7 +511,7 @@ func (g *Game) monsterWalksOn(m *Monster, t *Trap) {
 			t.Found = true
 		}
 		if g.sees(g.Player, m.Pos) {
-			g.sayf("%sは%sを踏んだが、何も起こらなかった。", m.Name, t.Def.Name)
+			g.sayf("%sは%sを踏んだが、何も起こらなかった。", m.called(), t.Def.Name)
 		}
 		return
 	}

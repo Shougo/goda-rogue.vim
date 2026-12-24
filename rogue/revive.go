@@ -41,7 +41,7 @@ func (g *Game) revival(m *Monster) bool {
 	}
 	m.Revival, m.HP = false, m.MaxHP
 	if g.sees(g.Player, m.Pos) {
-		g.sayf("%sは倒れたが、復活の力で起き上がった！", m.Name)
+		g.sayf("%sは倒れたが、復活の力で起き上がった！", m.called())
 	}
 	g.dropBelly(m)
 	return true

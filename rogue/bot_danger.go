@@ -1733,7 +1733,9 @@ func (b *Bot) reviveAnswers(g *Game, ms []*Monster, answers []botAnswer, fight f
 	if _, ok := g.rule(ChallengeNoRevival); ok {
 		return answers, fight
 	}
-	grass := carried(g, func(it *Item) bool { return !it.ForSale && b.known(g, it, EffectRevive) })
+	grass := carried(g, func(it *Item) bool {
+		return !it.ForSale && it.Def.Category == CategoryGrass && b.known(g, it, EffectRevive)
+	})
 	if grass == nil {
 		return answers, fight
 	}
