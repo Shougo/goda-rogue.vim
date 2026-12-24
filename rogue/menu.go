@@ -321,8 +321,16 @@ func (m *menu) challenges(e menuDungeon, course *Course) MenuReply {
 			choices = append(choices, c.Name+"："+tr(c.Description))
 		}
 	}
+	var broken []error
+	if e.d != nil {
+		broken = e.d.brokenChallenges
+	}
+	choices = append(choices, unreadable(broken)...)
 	choices = append(choices, tr("戻る"))
 	return m.ask(title, choices, func(i int) (MenuReply, error) {
+		if i >= len(cs) && i < len(cs)+len(broken) {
+			return m.challenges(e, course), nil
+		}
 		if i < 0 || i >= len(cs) {
 			return back(), nil
 		}
@@ -453,13 +461,27 @@ func (m *menu) problems(s *ProblemSet, solved map[string]bool) MenuReply {
 			choices = append(choices, p.Title)
 		}
 	}
+	choices = append(choices, unreadable(s.Broken)...)
 	choices = append(choices, tr("戻る"))
 	return m.ask(s.Name, choices, func(i int) (MenuReply, error) {
+		if i >= len(s.Problems) && i < len(s.Problems)+len(s.Broken) {
+			return m.problems(s, solved), nil
+		}
 		if i < 0 || i >= len(s.Problems) {
 			return m.problemSets()
 		}
 		return m.call(menuStart, map[string]any{"problem": s.Problems[i].ID()}), nil
 	})
+}
+
+// unreadable are the lines of a menu for the user's files that could not
+// be read (errs), and why: a line chosen shows the menu again.
+func unreadable(errs []error) []string {
+	var lines []string
+	for _, err := range errs {
+		lines = append(lines, trf("[読めない] %s", strings.ReplaceAll(err.Error(), "\n", " ")))
+	}
+	return lines
 }
 
 // menuAnswer reads an answer of the Vim script: a choice from 1 (0 or

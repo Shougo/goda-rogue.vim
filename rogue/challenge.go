@@ -208,17 +208,15 @@ func (l *loader) challenges(file, prefix string) []*Challenge {
 
 // UserChallenges reads the user's challenges, the file path
 // (g:goda_rogue#data_dir/challenges.txt, Shougo 2026-12-01), for every
-// dungeon: their IDs are user/ and theirs. No file, none.
+// dungeon: their IDs are user/ and theirs. No file, none. With an error,
+// those that could be read come too.
 func UserChallenges(path string) ([]*Challenge, error) {
 	if _, err := os.Stat(path); err != nil {
 		return nil, nil
 	}
 	l := &loader{fsys: os.DirFS(filepath.Dir(path)), d: &Dungeon{}}
 	cs := l.challenges(filepath.Base(path), UserPrefix)
-	if len(l.errs) > 0 {
-		return nil, errors.Join(l.errs...)
-	}
-	return cs, nil
+	return cs, errors.Join(l.errs...)
 }
 
 // Challenge returns the challenge id of the dungeon.

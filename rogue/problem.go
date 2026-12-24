@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -74,6 +75,9 @@ func (p *Problem) ID() string { return p.Set + "/" + p.Name }
 type ProblemSet struct {
 	ID, Name string
 	Problems []*Problem
+	// Broken is why the files of the set left out could not be read (of
+	// the user's sets).
+	Broken []error
 }
 
 // parseProblem reads the problem text, of the set and the name.
@@ -145,7 +149,8 @@ func readProblemSet(fsys fs.FS, root, id string) (*ProblemSet, error) {
 		}
 		p, err := parseProblem(id, strings.TrimSuffix(e.Name(), ".txt"), string(b))
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", file, err)
+			set.Broken = append(set.Broken, fmt.Errorf("%s: %w", file, err))
+			continue
 		}
 		set.Problems = append(set.Problems, p)
 	}
@@ -153,7 +158,9 @@ func readProblemSet(fsys fs.FS, root, id string) (*ProblemSet, error) {
 }
 
 // ProblemSets returns the sets of problems: the built-in ones, then those
-// of userDir (the directory of the user's sets, "" for none).
+// of userDir (the directory of the user's sets, "" for none). A file of
+// the user's that cannot be read is left out, and told (Broken): the
+// other problems stay.
 func ProblemSets(userDir string) ([]*ProblemSet, error) {
 	var sets []*ProblemSet
 	entries, err := fs.ReadDir(builtinProblems, "problems")
@@ -163,6 +170,9 @@ func ProblemSets(userDir string) ([]*ProblemSet, error) {
 	for _, e := range entries {
 		if e.IsDir() {
 			s, err := readProblemSet(builtinProblems, path.Join("problems", e.Name()), e.Name())
+			if err == nil {
+				err = errors.Join(s.Broken...)
+			}
 			if err != nil {
 				return nil, err
 			}
@@ -177,7 +187,7 @@ func ProblemSets(userDir string) ([]*ProblemSet, error) {
 		if e.IsDir() {
 			s, err := readProblemSet(os.DirFS(userDir), e.Name(), UserPrefix+e.Name())
 			if err != nil {
-				return nil, err
+				s = &ProblemSet{ID: UserPrefix + e.Name(), Name: e.Name(), Broken: []error{err}}
 			}
 			sets = append(sets, s)
 		}
@@ -191,14 +201,18 @@ func FindProblem(id, userDir string) (*Problem, error) {
 	if err != nil {
 		return nil, err
 	}
+	var broken []error
 	for _, s := range sets {
 		for _, p := range s.Problems {
 			if p.ID() == id {
 				return p, nil
 			}
 		}
+		if strings.HasPrefix(id, s.ID+"/") {
+			broken = s.Broken
+		}
 	}
-	return nil, fmt.Errorf("no problem %q", id)
+	return nil, errors.Join(append([]error{fmt.Errorf("no problem %q", id)}, broken...)...)
 }
 
 // problemSeed is the seed of a problem: the same, every time.

@@ -79,6 +79,8 @@ type Dungeon struct {
 	Name        string
 	Description string
 	Floors      int
+	// brokenChallenges is why some of the user's could not be read.
+	brokenChallenges []error
 	// Challenges are its challenges (challenges.txt, or the common one).
 	Challenges []*Challenge
 	// Courses are its courses (course.go); course is the one it plays as

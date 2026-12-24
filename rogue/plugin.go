@@ -237,7 +237,7 @@ type StartOptions struct {
 	Debug bool `json:"debug"`
 	// State is the text of a state file (debugstate.go) to start from:
 	// the run is in the debug mode, in the dungeon the file names (but
-	// for Dungeon).
+	// for Dungeon), on Course if given.
 	State string `json:"state"`
 	// Challenge is the ID of the challenge of the run (縛り), of the
 	// dungeon's (goda_rogue#dungeons() "challenges"); empty for none.
@@ -303,7 +303,8 @@ func loadDungeon(id string) (*Dungeon, error) {
 	}
 	cs, err := UserChallenges(filepath.Join(filepath.Dir(userDungeonDir), "challenges.txt"))
 	if err != nil {
-		return nil, err
+		// (Told where a challenge is chosen: the dungeons stay.)
+		d.brokenChallenges = []error{err}
 	}
 	d.Challenges = append(slices.Clone(d.Challenges), cs...)
 	return d, nil

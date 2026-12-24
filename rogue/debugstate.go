@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"maps"
@@ -45,8 +46,12 @@ import (
 // The attributes of an item: +N or -N (upgrade value), 印=会,錆 (seals),
 // 枠+N (more slots), 装備, 祝福, 呪い, 識別 (its kind, upgrade and
 // charges known), 回数=N or 容量=N (charges), 数=N (arrows), 金額=N (money),
-// 中身=id;id (in a pot), 売り物, 貼りつき, ミミック=id (a mimic hidden as
-// it). Of a monster: 眠り, 仲間, HP=N, its states (below), 速さ=鈍足,
+// 中身=id;id (in a pot; the attributes of each after a /, as
+// id/+3/印=会), ひび=N (the cracks of a bracelet), 売り物, 貼りつき,
+// ミミック=id (a mimic hidden as it). Of a monster: 眠り, 仲間, HP=N,
+// 最大HP=N, 攻撃=N, 防御=N (other than its kind's), レベル=N and 経験=N (an
+// ally's), 超過=N (its levels beyond rank 4), 深さ補正=N (the percent it was
+// corrected by, as told), its states (below), 速さ=鈍足,
 // 通常, 倍速 or 移動倍速 (other than its kind's, as look names them), 怒り (enraged), 逃げ
 // (fled), 導火 (about to explode), ハウス (of the monster house), 店主
 // with 家=x,y and 戸=x,y (its place and its door), 敵対 (an angry
@@ -60,6 +65,10 @@ import (
 // The shop: 店 its ID (shops.txt) and its area x,y,w,h, and 泥棒 once
 // the player stole from it; its shopkeepers are the monsters with 店主. The monster house: モンスターハウス x,y (a
 // tile of its room), and 見つけた once the player entered it.
+//
+// 作った壁 x,y is a wall made by a staff over the tile the terrain has
+// there, which it leaves broken (水路: it was water). 擬態の階段 x,y id is
+// a mimic that looks like the stairs.
 
 // The terrain characters of a state file.
 const (
@@ -253,17 +262,19 @@ var stateReaders = map[string]func(g *Game, l stateLine, st *stateLoad) error{
 		g.PlayerLevel = n
 		return nil
 	},
-	"経験値": intField(func(g *Game) *int { return &g.EXP }),
-	"HP":  ratioField(func(g *Game) (*int, *int) { return &g.HP, &g.MaxHP }),
-	"ちから": ratioField(func(g *Game) (*int, *int) { return &g.Strength, &g.MaxStrength }),
-	"満腹度": ratioField(func(g *Game) (*int, *int) { return &g.Fullness, &g.MaxFullness }),
-	"お金":  intField(func(g *Game) *int { return &g.Gold }),
-	"識別":  (*Game).stateIdentified,
-	"持ち物": (*Game).stateInventory,
-	"道具":  (*Game).stateFloorItem,
-	"敵":   (*Game).stateMonster,
-	"罠":   (*Game).stateTrap,
-	"隠し":  (*Game).stateHidden,
+	"経験値":   intField(func(g *Game) *int { return &g.EXP }),
+	"HP":    ratioField(func(g *Game) (*int, *int) { return &g.HP, &g.MaxHP }),
+	"ちから":   ratioField(func(g *Game) (*int, *int) { return &g.Strength, &g.MaxStrength }),
+	"満腹度":   ratioField(func(g *Game) (*int, *int) { return &g.Fullness, &g.MaxFullness }),
+	"お金":    intField(func(g *Game) *int { return &g.Gold }),
+	"識別":    (*Game).stateIdentified,
+	"持ち物":   (*Game).stateInventory,
+	"道具":    (*Game).stateFloorItem,
+	"敵":     (*Game).stateMonster,
+	"罠":     (*Game).stateTrap,
+	"隠し":    (*Game).stateHidden,
+	"作った壁":  (*Game).stateMade,
+	"擬態の階段": (*Game).stateDecoy,
 }
 
 // skipStateLine is a line read elsewhere.
@@ -366,12 +377,69 @@ func (g *Game) stateMonster(l stateLine, _ *stateLoad) error {
 	}
 	m := newMonster(g.Dungeon.Monster(l.fields[1]))
 	m.Pos = p
-	for _, a := range l.fields[2:] {
+	// (The max HP first: HP=N is of it, wherever they are written.)
+	attrs := slices.Clone(l.fields[2:])
+	slices.SortStableFunc(attrs, func(a, b string) int {
+		return cmp.Compare(boolInt(!strings.HasPrefix(a, "最大HP=")), boolInt(!strings.HasPrefix(b, "最大HP=")))
+	})
+	for _, a := range attrs {
 		if err := monsterAttr(m, a); err != nil {
 			return err
 		}
 	}
+	if m.Over > 0 {
+		m.Name = overName(m.Def, m.Over)
+	}
 	g.Monsters = append(g.Monsters, m)
+	return nil
+}
+
+// stateMade reads 作った壁: x,y a wall made by a staff over the floor of
+// the terrain there, and 水路 if that was water.
+func (g *Game) stateMade(l stateLine, _ *stateLoad) error {
+	p, err := statePoint(l, 0)
+	if err != nil {
+		return err
+	}
+	t := g.Level.At(p)
+	if t != TileRoom && t != TileCorridor {
+		return fmt.Errorf("%v is no floor", p)
+	}
+	for _, a := range l.fields[1:] {
+		if a != "水路" {
+			return fmt.Errorf("unknown attribute %q", a)
+		}
+		if g.Level.Bridged == nil {
+			g.Level.Bridged = map[Point]bool{}
+		}
+		g.Level.Bridged[p] = true
+	}
+	if g.Level.Made == nil {
+		g.Level.Made = map[Point]Tile{}
+	}
+	g.Level.Made[p] = t
+	g.Level.set(p, TileRock)
+	return nil
+}
+
+// stateDecoy reads 擬態の階段: x,y and the mimic that looks like the
+// stairs there.
+func (g *Game) stateDecoy(l stateLine, _ *stateLoad) error {
+	p, err := statePoint(l, 0)
+	if err != nil {
+		return err
+	}
+	if !g.Level.At(p).Walkable() {
+		return fmt.Errorf("%v is no floor", p)
+	}
+	if len(l.fields) != 2 || g.Dungeon.Monster(l.fields[1]) == nil {
+		return errors.New("a monster expected")
+	}
+	def := g.Dungeon.Monster(l.fields[1])
+	if _, ok := mimicOf(def); !ok {
+		return fmt.Errorf("%s is no mimic", def.ID)
+	}
+	g.Decoys = append(g.Decoys, Decoy{Pos: p, Def: def})
 	return nil
 }
 
@@ -529,6 +597,8 @@ func (g *Game) stateItem(fields []string, p Point) (*Item, error) {
 			g.identified[def.ID] = true
 		case k == "回数" || k == "容量":
 			it.Charges, err = num()
+		case k == "ひび":
+			it.Cracks, err = num()
 		case k == "数":
 			it.Count, err = num()
 		case k == "金額":
@@ -542,8 +612,8 @@ func (g *Game) stateItem(fields []string, p Point) (*Item, error) {
 				err = fmt.Errorf("no monster %q", v)
 			}
 		case k == "中身":
-			for id := range strings.SplitSeq(v, ";") {
-				in, err := g.stateItem([]string{id}, Point{})
+			for text := range strings.SplitSeq(v, ";") {
+				in, err := g.stateItem(strings.Split(text, "/"), Point{})
 				if err != nil {
 					return nil, err
 				}
@@ -690,8 +760,18 @@ func (g *Game) DumpState() string {
 		}
 		fmt.Fprintf(&b, "罠\t%s\n", s)
 	}
-	hidden := slices.Collect(maps.Keys(g.Level.Hidden))
-	slices.SortFunc(hidden, func(a, c Point) int { return (a.Y-c.Y)*g.Level.W + a.X - c.X })
+	for _, d := range g.Decoys {
+		fmt.Fprintf(&b, "擬態の階段\t%d,%d %s\n", d.Pos.X, d.Pos.Y, d.Def.ID)
+	}
+	byPlace := func(a, c Point) int { return (a.Y-c.Y)*g.Level.W + a.X - c.X }
+	for _, p := range slices.SortedFunc(maps.Keys(g.Level.Made), byPlace) {
+		water := ""
+		if g.Level.Bridged[p] {
+			water = " 水路"
+		}
+		fmt.Fprintf(&b, "作った壁\t%d,%d%s\n", p.X, p.Y, water)
+	}
+	hidden := slices.SortedFunc(maps.Keys(g.Level.Hidden), byPlace)
 	for _, p := range hidden {
 		h := g.Level.Hidden[p]
 		what := ""
@@ -712,7 +792,12 @@ func (g *Game) DumpState() string {
 		row := make([]byte, g.Level.W)
 		for x := range g.Level.W {
 			p := Point{x, y}
-			switch g.Level.At(p) {
+			t := g.Level.At(p)
+			if under, ok := g.Level.Made[p]; ok {
+				// (The line 作った壁 puts the wall on it.)
+				t = under
+			}
+			switch t {
 			case TileRoom:
 				row[x] = stateRoom
 			case TileCorridor:
@@ -760,7 +845,12 @@ func stateItemText(it *Item) string {
 			s = append(s, f.attr)
 		}
 	}
-	if it.Charges != 0 {
+	if it.Cracks != 0 {
+		s = append(s, fmt.Sprintf("ひび=%d", it.Cracks))
+	}
+	// (A staff or a pot with none left too: without it, it gets those of
+	// a new one.)
+	if it.Charges != 0 || it.Def.Category == CategoryStaff || it.Def.Category == CategoryPot {
 		s = append(s, fmt.Sprintf("回数=%d", it.Charges))
 	}
 	if it.Count != 0 {
@@ -773,11 +863,11 @@ func stateItemText(it *Item) string {
 		s = append(s, "ミミック="+it.Mimic.ID)
 	}
 	if len(it.Contents) > 0 {
-		var ids []string
-		for _, in := range it.Contents {
-			ids = append(ids, in.Def.ID)
+		var in []string
+		for _, c := range it.Contents {
+			in = append(in, strings.ReplaceAll(stateItemText(c), " ", "/"))
 		}
-		s = append(s, "中身="+strings.Join(ids, ";"))
+		s = append(s, "中身="+strings.Join(in, ";"))
 	}
 	return strings.Join(s, " ")
 }
@@ -849,6 +939,15 @@ func monsterAttrs(m *Monster) []string {
 			a = append(a, f.attr)
 		}
 	}
+	for _, f := range []struct {
+		n, kinds int
+		attr     string
+	}{{m.MaxHP, m.Def.HP, "最大HP"}, {m.Attack, m.Def.Attack, "攻撃"}, {m.Defense, m.Def.Defense, "防御"},
+		{m.Level, 1, "レベル"}, {m.Gained, 0, "経験"}, {m.Over, 0, "超過"}, {m.Deep, 0, "深さ補正"}} {
+		if f.n != f.kinds {
+			a = append(a, fmt.Sprintf("%s=%d", f.attr, f.n))
+		}
+	}
 	if m.Speed != m.Def.Speed {
 		a = append(a, "速さ="+speedNames[m.Speed])
 	}
@@ -874,6 +973,20 @@ func monsterAttr(m *Monster, a string) error {
 		var p Point
 		_, err := fmt.Sscanf(v, "%d,%d", &p.X, &p.Y)
 		return p, err
+	}
+	// The numbers other than its kind's, each with the least it can be.
+	numbers := map[string]struct {
+		n     *int
+		least int
+	}{"攻撃": {&m.Attack, 0}, "防御": {&m.Defense, 0}, "レベル": {&m.Level, 1}, "経験": {&m.Gained, 0},
+		"超過": {&m.Over, 0}, "深さ補正": {&m.Deep, 0}}
+	if f, ok := numbers[k]; ok {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < f.least {
+			return fmt.Errorf("%s=%q: %d or more expected", k, v, f.least)
+		}
+		*f.n = n
+		return nil
 	}
 	var err error
 	switch k {
@@ -903,6 +1016,12 @@ func monsterAttr(m *Monster, a string) error {
 			return fmt.Errorf("HP=%q", v)
 		}
 		m.HP, m.MaxHP = n, max(m.MaxHP, n)
+	case "最大HP":
+		n, e := strconv.Atoi(v)
+		if e != nil || n < 1 {
+			return fmt.Errorf("最大HP=%q", v)
+		}
+		m.HP, m.MaxHP = n, n
 	case "速さ":
 		found := false
 		for s, name := range speedNames {

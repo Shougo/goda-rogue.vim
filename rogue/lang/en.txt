@@ -1186,3 +1186,4 @@ Bot（%s）  %d 手	Bot (%s)  %d moves
 [デバッグ]\s	[Debug]\s
 [続き]\s	[Continued]\s
 装備している腕輪にひびが入る（ひびが多いと壊れる）。	Cracks a bracelet you wear (one with many cracks breaks).
+[読めない] %s	[Unreadable] %s

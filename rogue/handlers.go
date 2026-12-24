@@ -23,7 +23,7 @@ func startChallenge(d *Dungeon, opts StartOptions) (*Challenge, error) {
 	}
 	challenge := d.Challenge(opts.Challenge)
 	if challenge == nil {
-		return nil, fmt.Errorf("dungeon %q: no challenge %q", d.ID, opts.Challenge)
+		return nil, errors.Join(append([]error{fmt.Errorf("dungeon %q: no challenge %q", d.ID, opts.Challenge)}, d.brokenChallenges...)...)
 	}
 	challenge, err := challenge.WithNumber(opts.ChallengeNumber)
 	if err != nil {
@@ -82,7 +82,7 @@ func (p *Plugin) handleStart(ctx context.Context, h sdk.Host, params []any) (any
 	if err != nil {
 		return nil, fmt.Errorf("dungeon %q: %w", opts.Dungeon, err)
 	}
-	if problem == nil && opts.State == "" {
+	if problem == nil {
 		if d, err = courseOf(d, opts.Course); err != nil {
 			return nil, err
 		}
@@ -158,7 +158,11 @@ func (p *Plugin) handleProblems(ctx context.Context, h sdk.Host, params []any) (
 				"goal": string(pr.Goal), "limit": pr.Limit, "solved": solved[pr.ID()],
 			})
 		}
-		list = append(list, map[string]any{"id": s.ID, "name": s.Name, "problems": ps})
+		broken := []string{}
+		for _, err := range s.Broken {
+			broken = append(broken, err.Error())
+		}
+		list = append(list, map[string]any{"id": s.ID, "name": s.Name, "problems": ps, "broken": broken})
 	}
 	return list, nil
 }

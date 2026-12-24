@@ -196,7 +196,18 @@ func TestProblemRules(t *testing.T) {
 		t.Errorf("user's: %v", err)
 	}
 	os.WriteFile(filepath.Join(dir, "mine", "b.txt"), []byte("問題\tX\n"), 0o644)
-	if _, err := ProblemSets(dir); err == nil || !strings.Contains(err.Error(), "b.txt") {
-		t.Errorf("broken: %v", err)
+	sets, err := ProblemSets(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mine := sets[len(sets)-1]
+	if len(mine.Problems) != 1 || len(mine.Broken) != 1 || !strings.Contains(mine.Broken[0].Error(), "b.txt") {
+		t.Errorf("one broken: %d problems, %v", len(mine.Problems), mine.Broken)
+	}
+	if _, err := FindProblem("user/mine/a", dir); err != nil {
+		t.Errorf("the good one by a broken one: %v", err)
+	}
+	if _, err := FindProblem("user/mine/b", dir); err == nil || !strings.Contains(err.Error(), "目標") {
+		t.Errorf("the broken one: %v", err)
 	}
 }

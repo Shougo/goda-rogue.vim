@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"slices"
@@ -1093,5 +1094,147 @@ func TestAntidoteGivesBackAll(t *testing.T) {
 	throw(g, m)
 	if m.Attack != 3 {
 		t.Errorf("not poisoned: attack %d", m.Attack)
+	}
+}
+
+// TestDumpStateDetails: a state file keeps the cracks of a bracelet, the
+// items in a pot as they are, a staff with no charge, the walls made and what
+// they stand on, the stairs of a mimic, and the numbers of a monster.
+func TestDumpStateDetails(t *testing.T) {
+	g, r := roomGame(t, 8, 5)
+	g.DebugMode = true
+	g.Player = Point{r.X, r.Y}
+	mimic := ""
+	for _, d := range g.Dungeon.Monsters {
+		if _, ok := mimicOf(d); ok {
+			mimic = d.ID
+			break
+		}
+	}
+	of := func(c Category) *ItemDef {
+		for _, d := range g.Dungeon.Items {
+			if d.Category == c {
+				return d
+			}
+		}
+		t.Fatalf("no item of %s", c)
+		return nil
+	}
+	item := func(d *ItemDef) *Item {
+		it := g.newItemOf(g.rng, d, Point{})
+		it.Cursed, it.Blessed, it.Upgrade, it.Mimic, it.Relic, it.RelicBonus, it.MoreSlots, it.Seals = false, false, 0, nil, 0, 0, 0, nil
+		return it
+	}
+	ring, staff, pot, sword := item(of(CategoryBracelet)), item(of(CategoryStaff)), item(of(CategoryPot)), item(g.Dungeon.Item("katana"))
+	ring.Cracks, staff.Charges = 2, 0
+	sword.Upgrade, sword.Seals, sword.Known = 3, []string{"会", "錆"}, true
+	inPot := item(of(CategoryStaff))
+	inPot.Charges = 7
+	pot.Contents, pot.Charges = []*Item{sword, inPot}, 1
+	g.Inventory = []*Item{ring, staff, pot}
+	g.Decoys = []Decoy{{Pos: Point{r.X + 5, r.Y + 3}, Def: g.Dungeon.Monster(mimic)}}
+	floor, water := Point{r.X + 2, r.Y + 2}, Point{r.X + 4, r.Y + 2}
+	for _, p := range []Point{floor, water} {
+		if p == water {
+			g.Level.set(p, TileWater)
+		}
+		g.Player, g.Facing = p.Sub(Point{1, 0}), "right"
+		g.makeWall()
+	}
+	m := place(g, kind("oni4"), Point{r.X + 6, r.Y + 1})
+	m.MaxHP, m.HP, m.Attack, m.Defense, m.Level, m.Gained, m.Over, m.Deep = m.Def.HP+50, 7, 77, 33, 4, 250, 2, 30
+	m.Name = overName(m.Def, 2)
+
+	text := g.DumpState()
+	h := NewGame(g.Dungeon, "other")
+	h.DebugMode = true
+	if err := h.Do("debug", []string{"state", text}); err != nil {
+		t.Fatalf("%v\n%s", err, text)
+	}
+	if again := h.DumpState(); strings.SplitN(again, "\n", 2)[1] != strings.SplitN(text, "\n", 2)[1] {
+		t.Errorf("dumped again:\n%s\nfirst:\n%s", again, text)
+	}
+	hm := h.MonsterAt(m.Pos)
+	if hm == nil || hm.HP != 7 || hm.MaxHP != m.MaxHP || hm.Attack != 77 || hm.Defense != 33 || hm.Level != 4 || hm.Gained != 250 || hm.Over != 2 || hm.Deep != 30 || hm.Name != m.Name {
+		t.Errorf("monster %+v", hm)
+	}
+	for _, it := range h.Inventory {
+		switch it.Def.Category {
+		case CategoryBracelet:
+			if it.Cracks != 2 {
+				t.Errorf("cracks %d", it.Cracks)
+			}
+		case CategoryStaff:
+			if it.Charges != 0 {
+				t.Errorf("charges %d", it.Charges)
+			}
+		case CategoryPot:
+			if len(it.Contents) != 2 || it.Contents[0].Upgrade != 3 || strings.Join(it.Contents[0].Seals, "") != "会錆" || it.Contents[1].Charges != 7 {
+				t.Errorf("in the pot: %s", stateItemText(it))
+			}
+		}
+	}
+	if h.decoyAt(Point{r.X + 5, r.Y + 3}) < 0 {
+		t.Error("no stairs of a mimic")
+	}
+	for _, p := range []Point{floor, water} {
+		if h.Level.At(p) != TileRock || !h.breakWall(p) || h.Level.At(p) != TileRoom || h.wasWater(p) != (p == water) {
+			t.Errorf("the wall at %v: %v", p, h.Level.At(p))
+		}
+	}
+}
+
+// TestBrokenChallenges: a line of the user's challenges.txt that cannot be
+// read leaves the dungeons and the other challenges, and the menu says why.
+func TestBrokenChallenges(t *testing.T) {
+	saved := userDungeonDir
+	t.Cleanup(func() { userDungeonDir = saved })
+	dir := t.TempDir()
+	userDungeonDir = filepath.Join(dir, "dungeons")
+	os.WriteFile(filepath.Join(dir, "challenges.txt"),
+		[]byte("ID\t名前\t縛り\t説明\nbad\tX\t知らない\t-\ngood\tY\t合成なし\t-\n"), 0o644)
+	d, err := loadDungeon("cave")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Challenge("user/good") == nil || d.Challenge("user/bad") != nil {
+		t.Error("not the good one alone")
+	}
+	m := &menu{opts: MenuOptions{Options: map[string]any{}}}
+	r := m.challenges(menuDungeon{"cave", d, nil}, nil)
+	line := slices.IndexFunc(r.Prompt.Choices, func(c string) bool {
+		return strings.Contains(c, "[読めない]") && strings.Contains(c, "challenges.txt")
+	})
+	if line < 0 {
+		t.Fatalf("not told: %q", r.Prompt.Choices)
+	}
+	// Chosen, it starts nothing.
+	if again := menuStep(t, m, line+1); again.Call != "" || again.Prompt == nil || again.Prompt.Title != r.Prompt.Title {
+		t.Errorf("%+v", again)
+	}
+	if _, err := startChallenge(d, StartOptions{Challenge: "user/bad"}); err == nil || !strings.Contains(err.Error(), "知らない") {
+		t.Errorf("the broken one: %v", err)
+	}
+}
+
+// TestStateOnCourse: a state file and a course given together: the scene is
+// played on the course.
+func TestStateOnCourse(t *testing.T) {
+	p := &Plugin{}
+	t.Cleanup(p.stop)
+	start := func(course string) error {
+		_, err := p.handleStart(context.Background(), nil, []any{
+			map[string]any{"dungeon": "gogo", "course": course, "state": "階\t2\nお金\t77", "seed": "x", "replay": filepath.Join(t.TempDir(), "x.replay")},
+			map[string]any{"width": 80, "height": 24}})
+		return err
+	}
+	if err := start("5f"); err != nil {
+		t.Fatal(err)
+	}
+	if c := p.game.Dungeon.course; c == nil || c.ID != "5f" || p.game.Depth != 2 || p.game.Gold != 77 {
+		t.Errorf("course %v, %dF, %d G", c, p.game.Depth, p.game.Gold)
+	}
+	if err := start("none"); err == nil {
+		t.Error("a course that is not there is said nothing of")
 	}
 }

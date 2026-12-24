@@ -451,7 +451,9 @@ goda_rogue#problems()
 		The sets of problems there are (|goda-rogue-problems|): a
 		|List| of |Dictionary| with "id", "name" and "problems" (a
 		|List| of |Dictionary| with "id", "title", "description",
-		"goal", "limit" (0 for none) and "solved").
+		"goal", "limit" (0 for none) and "solved"), and "broken" (a
+		|List| of why files of the set could not be read: they are
+		left out, and the menu tells them).
 
                                                           *goda_rogue#retry()*
 goda_rogue#retry()
@@ -1231,7 +1233,8 @@ name.  A number written ? (最大HP以下:?) is asked as the challenge is chosen
 and the ? of its name and description become it ("最大HP 80 以下"): its
 records are those of that number.  The challenges.txt in
 |goda-rogue-option-data_dir| are the user's, for every dungeon, after its own
-(their IDs "user/" and theirs).
+(their IDs "user/" and theirs).  A line that cannot be read is left out, and
+the list of challenges of the menu tells why.
 
                                                           *goda-rogue-courses*
 A course (コース) is a way to play a dungeon: from a floor to a floor, the
@@ -2495,8 +2498,13 @@ The attributes of an item: +N or -N (the upgrade value), 印=会,錆 (seals),
 枠+N (more slots), 青神器=N or 金神器=N (a relic, of the bonus N), 装備, 祝福,
 呪い, 識別 (its kind, value and charges known),
 回数=N or 容量=N (the charges of a staff, the room of a pot), 数=N (arrows),
-金額=N (money), 中身=id;id (in a pot), 売り物, 貼りつき, ミミック=id (a mimic
-hidden as it).  Of a monster: 眠り, 仲間, HP=N, its states (below), 速さ=鈍足,
+金額=N (money), 中身=id;id (in a pot; the attributes of each after a "/", as
+中身=katana/+3/印=会;yakusou), ひび=N (the cracks of a bracelet), 売り物,
+貼りつき, ミミック=id (a mimic hidden as it).  Of a monster: 眠り, 仲間, HP=N,
+最大HP=N, 攻撃=N and 防御=N (other than its kind's), レベル=N and 経験=N (an
+ally's level and EXP), 超過=N (its levels beyond rank 4), 深さ補正=N (the
+percent it was corrected by, as looking at it tells; the numbers are those
+written), its states (below), 速さ=鈍足,
 通常, 倍速 or 移動倍速 (other than its kind's), 怒り (enraged by its ability;
 怒り=N is the state), 逃げ (fled), 導火 (about to explode), ハウス (of the
 monster house), 店主 with 家=x,y and 戸=x,y (its place and the door it
@@ -2511,6 +2519,12 @@ The states, of a monster or of the player (the line 状態): 混乱=N, 鈍足=N,
 A pillar or a sparkling wall is a line 隠し: its tile, 柱 or キラキラ壁,
 and what it hides, 道具=id, 罠=id or 敵=id: >
 	隠し	9,3 柱 道具=yakusou
+<
+A line 作った壁 is a wall a staff of 壁作り made over the floor of the terrain
+there, which it leaves broken (水路: it was water).  A line 擬態の階段 is a
+mimic that looks like the stairs: >
+	作った壁	6,2 水路
+	擬態の階段	7,3 bake1
 <
 The shop is its ID in shops.txt and its area x,y,w,h, and 泥棒 once the
 player stole from it; its shopkeepers are the monsters with 店主.  The
