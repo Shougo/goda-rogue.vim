@@ -204,7 +204,7 @@ func (b *Bot) seekSynth(g *Game) (string, []string) {
 			return "", nil
 		}
 	}
-	if _, fed := b.feeding[m]; !fed && synthBase(g, true) == nil {
+	if !b.feeds(g, m) {
 		return "", nil
 	}
 	if _, ok := throwLine(g, m.Pos); ok {
@@ -232,6 +232,18 @@ func (b *Bot) seekSynth(g *Game) (string, []string) {
 		return "", nil
 	}
 	return b.walk(g, next)
+}
+
+// feeds says whether feedSynth has something to throw at m, once on a line
+// to it: the gear worn only with m held, a staff to hold it, or m weak
+// (else the bot came onto the line, threw nothing, went back to what it
+// did and came again, 48 times on a floor: TestBotNoPacing, 2026-12-24).
+func (b *Bot) feeds(g *Game, m *Monster) bool {
+	worn := synthHeld(m) || bareSafe(g, m) || holdStaff(g) != nil
+	if base, fed := b.feeding[m]; fed {
+		return synthFeed(g, base, worn) != nil || b.mixedFeed(g, base) != nil
+	}
+	return m.swallowed == 0 && synthBase(g, worn) != nil
 }
 
 // bringsSome says whether it brings something to a merge as a material:
