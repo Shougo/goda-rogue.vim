@@ -714,11 +714,8 @@ func (g *Game) sanctuary(p Point) bool {
 // scroll of 聖域: it attacks no one but an ally next to it, uses no
 // ability on the player, and comes on.
 func (g *Game) actSanctuary(m *Monster) bool {
-	for _, d := range around {
-		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.Ally && g.clearFrom(m.Pos, d) {
-			g.hitMonster(m, f)
-			return true
-		}
+	if g.attackAlly(m) {
+		return true
 	}
 	if chebyshev(m.Pos, g.Player) > 1 {
 		m.target, m.hasTarget = g.Player, true

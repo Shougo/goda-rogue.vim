@@ -532,7 +532,7 @@ func (g *Game) friendBeyond(p, d Point) bool {
 // (the player's to pick up).
 func (g *Game) allyThrow(m *Monster, a Ability, foes []*Monster) bool {
 	it, ok := g.ItemAt(m.Pos)
-	if !ok || it.ForSale || it.Def.Category == CategoryPot ||
+	if !ok || it.ForSale || it.Mimic != nil || it.Def.Category == CategoryPot ||
 		it.Def.Category == CategoryGrass && (it.Def.Effect != EffectFire || it.Cursed) {
 		return false
 	}
@@ -721,7 +721,7 @@ func (g *Game) allyState(f *Monster, e MagicEffect, turns int) {
 // at random, for good (a monster has no turns of weakness).
 func (g *Game) weakenFoe(f *Monster) {
 	if g.rng.IntN(2) == 0 {
-		f.Attack = max(int(float64(f.Attack)*(1-weakShare)), 1)
+		f.scaleAttack(100-int(100*weakShare), 100)
 		if g.sees(g.Player, f.Pos) {
 			g.sayf("%sの攻撃力が下がった！", f.called())
 		}

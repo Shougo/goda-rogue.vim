@@ -219,6 +219,7 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point, by *Monster) {
 		}
 		f.Bound = 0
 		say("%sのHPが%dになった。", f.HP)
+		g.wounded(f)
 	case MagicLevel1, MagicLevel3:
 		name, called := f.Name, f.called()
 		for range levels(e) {
@@ -243,7 +244,7 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point, by *Monster) {
 		n := g.harm(f, poisonDamage)
 		f.HP -= n
 		f.Bound = 0
-		f.Attack = max(f.Attack/2, 1)
+		f.scaleAttack(1, 2)
 		// (Slowed too: Shougo, 2026-11-28.)
 		f.Slowed, f.Hasted = slowTurns, 0
 		say("%sに%dのダメージ。攻撃力が下がり、遅くなった。", n)

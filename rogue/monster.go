@@ -804,6 +804,12 @@ func (g *Game) workOutDistances(to Point, swim bool) []int {
 	return dist
 }
 
+// hitRateOf is the chance (%) a blow of m hits the player, less with a
+// shield of 見切り.
+func (g *Game) hitRateOf(m *Monster) int {
+	return int(math.Round(float64(g.Dungeon.Rules.monsterHitRate(m)) * (1 - g.sealShare(SealDodge))))
+}
+
 // hitPlayer is an attack of m on the player.
 func (g *Game) hitPlayer(m *Monster) {
 	r := g.Dungeon.Rules
@@ -816,7 +822,7 @@ func (g *Game) hitPlayer(m *Monster) {
 		g.levelDown(a.Values[1])
 		return
 	}
-	if !hits(g.rng, int(math.Round(float64(r.monsterHitRate(m))*(1-g.sealShare(SealDodge))))) {
+	if !hits(g.rng, g.hitRateOf(m)) {
 		if g.sealShare(SealDodge) > 0 {
 			g.useSeal(SealDodge)
 		}

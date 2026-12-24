@@ -51,22 +51,34 @@ func (g *Game) lookAround() {
 	g.sights = sights
 }
 
+// shown says whether the map shows m to the player.
+func (g *Game) shown(m *Monster) bool {
+	return !g.hidden(m) && (m.Ally || g.Visible(m.Pos) || g.sensesMonster(m.Pos))
+}
+
+// covered says whether a monster shown stands on p, over what lies there
+// (one not shown would give itself away by it).
+func (g *Game) covered(p Point) bool {
+	m := g.MonsterAt(p)
+	return m != nil && g.shown(m)
+}
+
 // seen are what the player sees, the nearest first: the monsters, the
 // items, the traps found, the pillars and sparkling walls, the stairs.
 func (g *Game) seen() []sight {
 	var sights []sight
 	for _, m := range g.Monsters {
-		if !g.hidden(m) && (m.Ally || g.Visible(m.Pos) || g.sensesMonster(m.Pos)) {
+		if g.shown(m) {
 			sights = append(sights, sight{pos: m.Pos, monster: m})
 		}
 	}
 	for _, it := range g.Items {
-		if g.IsSeen(it.Pos) && g.itemShown(it.Pos) && g.MonsterAt(it.Pos) == nil || g.senses(it.Pos) {
+		if g.IsSeen(it.Pos) && g.itemShown(it.Pos) && !g.covered(it.Pos) || g.senses(it.Pos) {
 			sights = append(sights, sight{pos: it.Pos, item: it})
 		}
 	}
 	for _, t := range g.Traps {
-		if t.Found && g.IsSeen(t.Pos) && g.MonsterAt(t.Pos) == nil {
+		if t.Found && g.IsSeen(t.Pos) && !g.covered(t.Pos) {
 			sights = append(sights, sight{pos: t.Pos, trap: t})
 		}
 	}
@@ -486,7 +498,7 @@ func (g *Game) damageTexts(m *Monster) (dealt, taken string) {
 	dealt = trf("与えるダメージ %s（あと %d 発）  命中 %d%%",
 		span(lo, hi), blows(m.HP, lo, hi), evaded(g.Dungeon.Rules.PlayerHitRate, m, false))
 	taken = trf("受けるダメージ（通常攻撃）%s（HP が尽きるまで %d 発）  命中 %d%%",
-		span(tlo, thi), blows(g.HP, tlo, thi), g.Dungeon.Rules.monsterHitRate(m))
+		span(tlo, thi), blows(g.HP, tlo, thi), g.hitRateOf(m))
 	if names := specialHarms(m); len(names) > 0 {
 		taken += trf("  ほかに %s（予測に含まない）", strings.Join(names, "・"))
 	}

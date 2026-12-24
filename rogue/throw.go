@@ -174,7 +174,7 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 			g.burnMonster(m, g.fireDamage(it.Def.Strength, false))
 		case EffectRefresh:
 			g.identify(it)
-			m.Confused, m.Slowed, m.Blind, m.Bound = 0, 0, 0, 0
+			m.Confused, m.Slowed, m.Blind, m.Bound, m.Webbed = 0, 0, 0, 0, 0
 			g.sayf("%sの調子が元に戻った。", m.called())
 		case EffectForget:
 			g.identify(it)
@@ -263,6 +263,9 @@ func (g *Game) land(it *Item, p Point) {
 					continue
 				}
 				it.Pos = q
+				// (Out of the shop, or with its keepers angry, it is
+				// anyone's: what a thief stole, say.)
+				it.ForSale = it.ForSale && g.inShop(q) && !g.Shop.Robbed
 				g.Items = append(g.Items, it)
 				g.sayf("%sが落ちた。", g.Name(it))
 				return

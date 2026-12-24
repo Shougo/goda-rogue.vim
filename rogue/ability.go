@@ -483,7 +483,7 @@ func (g *Game) wounded(m *Monster) {
 		return
 	}
 	m.Enraged = true
-	m.Attack = m.Attack * a.Values[1] / 100
+	m.scaleAttack(a.Values[1], 100)
 	if g.sees(g.Player, m.Pos) {
 		g.sayf("%sは怒った！", m.called())
 	}

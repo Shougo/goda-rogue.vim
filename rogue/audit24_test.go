@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -424,5 +425,254 @@ func TestScreensTranslated(t *testing.T) {
 	g.Challenge = &Challenge{Rules: []ChallengeRule{{Kind: ChallengeNoSynthesis}}}
 	if g.synthesized(); g.OverText() != "broke the challenge (synthesized)" || g.Over != "縛りを破った（合成した）" {
 		t.Errorf("over %q, %q", g.OverText(), g.Over)
+	}
+}
+
+// TestTrapTexts: every kind of trap has its text to look at.
+func TestTrapTexts(t *testing.T) {
+	for _, e := range trapEffects {
+		if trapTexts[e] == "" {
+			t.Errorf("no text of %s", e)
+		}
+	}
+}
+
+// TestWarpTellsHouse: warped into a monster house, the player is told so, as
+// it is walking in.
+func TestWarpTellsHouse(t *testing.T) {
+	g, r := trapGame(t)
+	for i := range g.Level.Rooms {
+		if g.Level.Rooms[i].Contains(Point{r.X, r.Y}) {
+			g.House = i
+		} else {
+			g.Level.Rooms[i].Dummy = true
+		}
+	}
+	g.houseFound = false
+	g.warp()
+	if !g.houseFound {
+		t.Errorf("not told: %q", g.Message)
+	}
+}
+
+// TestSanctuarySparesUnseen: a monster driven to the player's side by the
+// scroll of 聖域 does not find an ally made unseen either.
+func TestSanctuarySparesUnseen(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X + 7, r.Y}
+	m := place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
+	a := place(g, kind("nezumi1"), Point{r.X, r.Y})
+	a.Ally, a.Invisible = true, true
+	if g.actSanctuary(m); strings.Contains(g.Message, a.called()) {
+		t.Errorf("struck: %q", g.Message)
+	}
+}
+
+// TestReachNotIntoRock: 間合い does not strike a monster in the rock, as no
+// blow does.
+func TestReachNotIntoRock(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	carry(g, "nagayari", 0).Equipped = true
+	g.Player = Point{r.X + r.W - 2, r.Y + 1}
+	p := Point{r.X + r.W, r.Y + 1}
+	g.Level.set(p, TileRock)
+	m := place(g, kind("nezumi1"), p)
+	if g.reachAhead(Directions["right"]) {
+		t.Errorf("struck in the rock: %d HP", m.HP)
+	}
+	g.Level.set(p, TileCorridor)
+	if !g.reachAhead(Directions["right"]) {
+		t.Error("not struck on the floor")
+	}
+}
+
+// TestHastedAsleep: a hasted player that falls asleep sleeps at once, not
+// after one more action.
+func TestHastedAsleep(t *testing.T) {
+	g, _ := trapGame(t)
+	g.Hasted = 10
+	turn := g.Turn
+	g.Asleep = 5
+	g.endTurn(false)
+	if g.Asleep != 0 || g.Turn < turn+5 {
+		t.Errorf("asleep %d, %d turns", g.Asleep, g.Turn-turn)
+	}
+}
+
+// TestMaxFullnessLostBigStomach: the max fullness sucked, the player with a
+// bracelet of 胃拡張 stays as full as it can be.
+func TestMaxFullnessLostBigStomach(t *testing.T) {
+	g, r := trapGame(t)
+	b := wear(g, "ikakuchou")
+	g.Fullness = g.fullnessCap()
+	m := place(g, kind("gaki3"), Point{r.X, r.Y})
+	g.starve(m, Ability{Values: []int{100, 0, 10}})
+	if g.Fullness != g.MaxFullness+b.Def.Strength {
+		t.Errorf("fullness %d, max %d + %d", g.Fullness, g.MaxFullness, b.Def.Strength)
+	}
+}
+
+// TestGoodsOutOfShop: goods that fall out of the shop (from a thief
+// defeated) or in one robbed are anyone's.
+func TestGoodsOutOfShop(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	var out Point
+	for i, r := range g.Level.Rooms {
+		if i != g.Shop.Room && !r.Dummy {
+			out = Point{r.X, r.Y}
+		}
+	}
+	in := g.Shop.Area
+	drop := func(p Point) bool {
+		it := g.newItemOf(g.rng, g.Dungeon.Item("yakusou"), p)
+		it.ForSale = true
+		g.land(it, p)
+		return it.ForSale
+	}
+	if drop(out) {
+		t.Error("still for sale out of the shop")
+	}
+	if !drop(Point{in.X, in.Y}) {
+		t.Error("free in the shop")
+	}
+	g.steal()
+	if drop(Point{in.X, in.Y}) {
+		t.Error("still for sale in the shop robbed")
+	}
+}
+
+// TestPoisonedSynthRises: a monster of synthesis poisoned rises from the
+// attack it has left.
+func TestPoisonedSynthRises(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	m := place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
+	m.HP, m.MaxHP = 100, 100
+	m.Attack, m.swallowed = 40, 4
+	m.rise()
+	g.magicOn(m, MagicPoison, Point{}, nil)
+	if m.Attack != 40 {
+		t.Fatalf("attack %d", m.Attack)
+	}
+	m.swallowed++
+	if m.rise(); m.Attack != 45 {
+		t.Errorf("attack %d after another item, want 20 + 125%%", m.Attack)
+	}
+}
+
+// TestWarpAwayStays: with nowhere to go, the player is not told it was sent
+// somewhere.
+func TestWarpAwayStays(t *testing.T) {
+	g, _ := trapGame(t)
+	for y := range g.Level.H {
+		for x := range g.Level.W {
+			if p := (Point{x, y}); p != g.Player && g.Level.At(p) == TileRoom {
+				g.Traps = append(g.Traps, &Trap{Def: g.Dungeon.Trap("suimin"), Pos: p})
+			}
+		}
+	}
+	from := g.Player
+	if g.warpAway(); g.Player != from || strings.Contains(g.Message, "どこかへ") {
+		t.Errorf("at %v from %v: %q", g.Player, from, g.Message)
+	}
+}
+
+// TestUnseenOverItem: an unseen monster on an item does not take it off what
+// the player sees: the map shows the item.
+func TestUnseenOverItem(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X, r.Y}
+	p := Point{r.X + 3, r.Y}
+	g.Items = append(g.Items, g.newItemOf(g.rng, g.Dungeon.Item("yakusou"), p))
+	m := place(g, kind("nezumi1"), p)
+	m.Invisible = true
+	g.look()
+	seen := func() (n int) {
+		for _, s := range g.seen() {
+			if s.pos == p {
+				n++
+			}
+		}
+		return n
+	}
+	if seen() != 1 {
+		t.Error("the item is not seen")
+	}
+	m.Invisible = false
+	if s := g.seen(); seen() != 1 || s[0].monster != m {
+		t.Error("the monster hides the item")
+	}
+}
+
+// TestHurtByTrapGetsAngry: a monster a poison arrow, a mine or a bolt that
+// halves its HP leaves low gets angry, as by a blow.
+func TestHurtByTrapGetsAngry(t *testing.T) {
+	for name, hurt := range map[string]func(*Game, *Monster){
+		"poison": func(g *Game, m *Monster) { g.monsterSprings(m, trap(g, "dokuya", m.Pos)) },
+		"mine":   func(g *Game, m *Monster) { g.monsterSprings(m, trap(g, "jirai", m.Pos)) },
+		"half":   func(g *Game, m *Monster) { g.magicOn(m, MagicHalf, Point{}, nil) },
+	} {
+		g, r := roomGame(t, 8, 3)
+		m := place(g, kind("oni1"), Point{r.X + 1, r.Y})
+		m.MaxHP, m.HP = 300, 101
+		if hurt(g, m); !m.Enraged {
+			t.Errorf("%s: not angry at %d HP: %q", name, m.HP, g.Message)
+		}
+	}
+}
+
+// TestHitRateToldDodge: the chance told of a blow of a monster reckons with
+// a shield of 見切り.
+func TestHitRateToldDodge(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	m := place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
+	_, was := g.damageTexts(m)
+	carry(g, "mikiri", 0).Equipped = true
+	rate := func(s string) string { return s[strings.LastIndex(s, "命中"):] }
+	if _, now := g.damageTexts(m); rate(now) == rate(was) {
+		t.Errorf("%q", now)
+	}
+}
+
+// TestThrowerLeavesMimic: a monster does not throw a mimic hidden as an item.
+func TestThrowerLeavesMimic(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Player = Point{r.X, r.Y}
+	m := place(g, kind("nezumi1"), Point{r.X + 3, r.Y})
+	it := g.newItemOf(g.rng, g.Dungeon.Item("yakusou"), m.Pos)
+	it.Mimic = kind("bake1")
+	g.Items = append(g.Items, it)
+	if g.throwAt(m, Ability{Values: []int{9, 100, 1}}) {
+		t.Errorf("thrown: %q", g.Message)
+	}
+}
+
+// TestStartFailedKeepsRun: a state that cannot be read leaves the run being
+// played, and a seed of two lines is one in the replay.
+func TestStartFailedKeepsRun(t *testing.T) {
+	p := New()
+	path := filepath.Join(t.TempDir(), "last.replay")
+	t.Cleanup(p.stop)
+	size := map[string]any{"width": 80, "height": 24}
+	request(t, p, "start", map[string]any{"dungeon": "cave", "seed": "a\nb", "replay": path}, size)
+	g := p.game
+	if rp, err := ReadReplay(path); err != nil || rp.Seed != g.Seed {
+		t.Errorf("replay %+v, %v", rp, err)
+	}
+	if _, err := p.Handlers()["start"](t.Context(), nil, []any{map[string]any{"state": "階\tx"}, size}); err == nil {
+		t.Fatal("read")
+	}
+	if p.game != g || p.rec == nil {
+		t.Error("the run is gone")
+	}
+}
+
+// TestThrownRefreshWeb: 元気草 thrown at a monster takes the web off it too,
+// as it does off the player.
+func TestThrownRefreshWeb(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	m := place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
+	m.Webbed = 5
+	if g.hitBy(g.newItemOf(g.rng, g.Dungeon.Item("genki"), m.Pos), m); m.Webbed != 0 {
+		t.Errorf("in the web: %q", g.Message)
 	}
 }

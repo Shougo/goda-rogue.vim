@@ -194,6 +194,7 @@ var trapTexts = map[TrapEffect]string{
 	TrapWhiff:   phrase("しばらく攻撃が当たらなくなる（空振り）。"),
 	TrapForget:  phrase("識別した道具を何だったか忘れる（敵が踏むと、その敵の特技が封印される）。"),
 	TrapStrip:   phrase("装備している武器・盾・腕輪がすべて外れる（呪われていても外れる）。"),
+	TrapCrack:   phrase("装備している腕輪にひびが入る（ひびが多いと壊れる）。"),
 	TrapOnigiri: phrase("持ち物が 1 つおにぎりになる（装備中の物、壺、食料はならない。敵が踏むと、その敵がおにぎりになる）。踏むと壊れることがある。"),
 }
 
@@ -457,6 +458,7 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		g.showBlast(m.Pos)
 		m.HP -= min(g.fireHarm(m, m.HP-mineLeft(t.Def.Effect, m.HP)), m.HP-1)
 		say("%sは爆発に巻き込まれた。", m.called())
+		g.wounded(m)
 	case TrapPoison:
 		n = g.harm(m, n)
 		m.HP -= n
@@ -465,6 +467,8 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		say("毒矢が刺さった。%sに%dのダメージ。", m.called(), n)
 		if m.HP <= 0 {
 			g.kill(m, nil, true, shown)
+		} else {
+			g.wounded(m)
 		}
 	case TrapWeb:
 		g.web(m, n)
@@ -573,5 +577,7 @@ func (g *Game) warp() {
 	}
 	g.enterShop(wasInShop)
 	g.look()
+	g.enterHouse()
+	g.relicGlint()
 	g.markSafe(p)
 }

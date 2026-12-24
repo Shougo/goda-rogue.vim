@@ -62,6 +62,13 @@ func (m *Monster) rise() {
 	m.Attack += m.risen
 }
 
+// scaleAttack makes the attack of m num/den of what it is (not under 1),
+// what it rose by the items swallowed too: rise takes that away first.
+func (m *Monster) scaleAttack(num, den int) {
+	m.Attack = max(m.Attack*num/den, 1)
+	m.risen = m.risen * num / den
+}
+
 // suck is m, next to the player, sucking a weapon or a shield the player
 // carries in by the chance of its ability, an equipped one too, a cursed
 // one too (not one in a pot); it says whether it did, instead of a blow.

@@ -20,7 +20,7 @@ func (g *Game) itemToThrow(m *Monster) (Point, bool) {
 	}
 	best, found := Point{}, false
 	for _, it := range g.Items {
-		if it.ForSale || !g.sees(m.Pos, it.Pos) || g.MonsterAt(it.Pos) != nil {
+		if it.ForSale || it.Mimic != nil || !g.sees(m.Pos, it.Pos) || g.MonsterAt(it.Pos) != nil {
 			continue
 		}
 		if !found || chebyshev(it.Pos, m.Pos) < chebyshev(best, m.Pos) {
@@ -38,7 +38,7 @@ func (g *Game) itemToThrow(m *Monster) (Point, bool) {
 // monster lets it fall by itself. It says whether m threw.
 func (g *Game) throwAt(m *Monster, a Ability) bool {
 	it, ok := g.ItemAt(m.Pos)
-	if !ok || it.ForSale || !g.sees(m.Pos, g.Player) {
+	if !ok || it.ForSale || it.Mimic != nil || !g.sees(m.Pos, g.Player) {
 		return false
 	}
 	d, _, line := g.lineTo(m.Pos, g.Player, a.Values[0])

@@ -55,7 +55,8 @@ func (p *Plugin) handleStart(ctx context.Context, h sdk.Host, params []any) (any
 		return nil, err
 	}
 	opts.Replay = orPath(opts.Replay, lastReplayPath())
-	if opts.Seed == "" {
+	// (A line of the header of its replay.)
+	if opts.Seed = cell(opts.Seed); opts.Seed == "" {
 		opts.Seed = fmt.Sprint(rand.N(100000000))
 	}
 	p.mu.Lock()
@@ -96,17 +97,25 @@ func (p *Plugin) handleStart(ctx context.Context, h sdk.Host, params []any) (any
 			return nil, err
 		}
 	}
-	p.stop()
 	if g == nil {
 		g = NewGame(d, opts.Seed)
 	}
 	g.DebugMode = opts.Debug
+	if opts.State != "" {
+		// (Tried first: a state that cannot be read leaves the run there
+		// was.)
+		if err := g.Clone().Do("debug", []string{debugState, opts.State}); err != nil {
+			return nil, err
+		}
+	}
 	if challenge != nil {
 		g.sayf("縛り：%s。", challenge.Name)
 		if err := g.takeChallenge(challenge); err != nil {
 			return nil, err
 		}
 	}
+	// (Here on, the run there was is over.)
+	p.stop()
 	if opts.Replay != "" {
 		if err := keepReplay(opts.Replay, opts.Keep); err != nil {
 			return nil, fmt.Errorf("keep the last replay: %w", err)
@@ -661,7 +670,8 @@ func (p *Plugin) handleBot(ctx context.Context, h sdk.Host, params []any) (any, 
 		return nil, err
 	}
 	opts.Replay = orPath(opts.Replay, botReplayPath())
-	if opts.Seed == "" {
+	// (A line of the header of its replay.)
+	if opts.Seed = cell(opts.Seed); opts.Seed == "" {
 		opts.Seed = fmt.Sprint(rand.N(100000000))
 	}
 	if opts.Dungeon == "" {

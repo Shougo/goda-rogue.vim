@@ -544,7 +544,7 @@ func (g *Game) miniGlyph(p Point) (byte, string) {
 	if !g.IsSeen(p) && !g.senses(p) {
 		return miniUnknown, ""
 	}
-	if m := g.MonsterAt(p); m != nil && !g.hidden(m) && (m.Ally || g.Visible(p) || g.sensesMonster(p)) {
+	if m := g.MonsterAt(p); m != nil && g.shown(m) {
 		if g.onlySensed(m) {
 			// (Not even its rank.)
 			return miniMonster, ""
@@ -602,7 +602,7 @@ func (g *Game) glyph(p Point) (string, string) {
 	if !g.IsSeen(p) && !g.senses(p) {
 		return glyphUnknown, ""
 	}
-	if m := g.MonsterAt(p); m != nil && !g.hidden(m) && (m.Ally || g.Visible(p) || g.sensesMonster(p)) {
+	if m := g.MonsterAt(p); m != nil && g.shown(m) {
 		if g.onlySensed(m) {
 			return glyphSensed, ""
 		}

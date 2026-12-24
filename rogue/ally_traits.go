@@ -140,7 +140,7 @@ func (g *Game) allyStrip(m, f *Monster) {
 	share := min(stripShare*max(m.Rank, 1), 90)
 	g.allySay(m, f, "%sは%sの装備を剥ぎ取った！", m.called(), f.called())
 	if g.rng.IntN(2) == 0 {
-		f.Attack = max(f.Attack*(100-share)/100, 1)
+		f.scaleAttack(100-share, 100)
 		g.allySay(m, f, "%sの攻撃力が下がった！", f.called())
 		return
 	}

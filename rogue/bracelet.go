@@ -40,8 +40,12 @@ func (g *Game) warpAway() {
 	if g.grounded() {
 		return
 	}
-	wasInShop := g.inShop(g.Player)
+	wasInShop, from := g.inShop(g.Player), g.Player
 	g.warp()
+	if g.Player == from {
+		g.say("しかし何も起こらなかった。")
+		return
+	}
 	g.say("どこかへ飛ばされた。")
 	if wasInShop && !g.inShop(g.Player) && g.debt() > 0 {
 		g.steal()

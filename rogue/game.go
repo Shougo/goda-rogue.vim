@@ -1341,7 +1341,7 @@ func (g *Game) reachAhead(d Point) bool {
 		return false
 	}
 	o := g.MonsterAt(mid.Add(d))
-	if o == nil || o.Ally || o.Keeper && !o.Angry {
+	if o == nil || o.Ally || o.Keeper && !o.Angry || !g.reachesRock(o.Pos) {
 		return false
 	}
 	g.blow(o, share, false)
@@ -1411,7 +1411,8 @@ func (g *Game) endTurn(rest bool) {
 		if g.Hasted == 0 {
 			g.say("体の速さが元に戻った。")
 		}
-		g.hasteSkip = !g.hasteSkip
+		// (Asleep or bound, there is no second action to wait for.)
+		g.hasteSkip = !g.hasteSkip && g.Asleep == 0 && g.Bound == 0
 		if g.hasteSkip {
 			// The monsters wait for the second action.
 			return
