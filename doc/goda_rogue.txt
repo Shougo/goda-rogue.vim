@@ -21,6 +21,7 @@ Effects			|goda-rogue-effects|
 Pictures		|goda-rogue-pictures|
 Mini-map		|goda-rogue-mini-map|
 Item list		|goda-rogue-item-list|
+Message list		|goda-rogue-message-list|
 Replays			|goda-rogue-replays|
 State files		|goda-rogue-states|
 
@@ -208,14 +209,14 @@ whether an item carried is cursed or blessed.
 Traps are hidden on the floors, more in a monster house, never at the
 entrance of a room (its tiles next to a corridor).  A swing at nothing
 (|goda-rogue-attack|) finds a trap in front of the player, or shows the
-tile as safe, as walking on it does; stepping on a hidden trap sets it
-off: a pit (down to the next floor), a landmine (half the HP), a snare
-(no moving for some turns), a poison arrow (damage, and the strength
-down), sleeping gas, warping, hunger, rust (the upgrade values of the
-weapon and the shield down).  A trap the player has found shows as 罠,
-a dash stops before it, and by the rule of the built-in dungeon it never
-goes off by itself: standing on it, the inventory lists it (marked
-[足元]), to step on it on purpose (踏む).  |goda-rogue-look| tells its
+tile as safe, as walking on it does; stepping on a hidden trap sets it off
+(one time in seven or so it fails, but a pit): a pit (down to the next floor),
+a landmine (half the HP), a snare (no moving for some turns), a poison arrow
+(damage, and the strength down), sleeping gas, warping, hunger, rust (the
+upgrade values of the weapon and the shield down).  A trap the player has
+found shows as 罠, a dash stops before it, and by the rule of the built-in
+dungeon it never goes off by itself: standing on it, the inventory lists it
+(marked [足元]), to step on it on purpose (踏む).  |goda-rogue-look| tells its
 kind and what it does.
 
 The player gets hungry: the fullness (満腹, on the top line) goes down a
@@ -662,7 +663,8 @@ goda_rogue#last_replay()
 
                                                           *goda_rogue#build()*
 goda_rogue#build()
-		Deprecated: |goda#rebuild()| ("rogue"; goda.vim 0.19.0 or later).
+		Deprecated: |goda#rebuild()| ("rogue"; goda.vim 0.19.0 or
+		later).
 		Build the binary again.  The running one is stopped; the next
 		action starts the new one.  After an update of this plugin, it
 		is built again by itself when it starts
@@ -796,6 +798,11 @@ back                                                         *goda-rogue-back*
 		inventory, what to do with an item, what is in a pot),
 		and cancel closes it.  The selection UI does it (back);
 		any other action drops the prompt.
+
+name {text}                                                  *goda-rogue-name*
+		Answer a prompt that asks for a text: the name of a kind of
+		item, the scroll to write on one of 白紙, or what the debug
+		mode asks for.
 
 look                                                         *goda-rogue-look*
 		Choose one of the monsters, items, found traps, pillars
@@ -1141,8 +1148,8 @@ characters for a wall:
 	剣 盾 腕 草 巻 杖 壺 矢 金 食
 		items
 	鼠 蛇 狼 霊 …
-		enemies: a kanji for each family (24 in はじまりの洞窟,
-		61 in 果ての洞窟), their color their rank
+		enemies: a kanji for each family (25 in はじまりの洞窟,
+		65 in 果ての洞窟), their color their rank
 	？	an enemy only sensed (a bracelet of 気配察知, out of
 		sight): where it is, not what it is, nor its rank
 
@@ -1399,7 +1406,8 @@ The built-in dungeons:
 		floors are made of rank 3, rank 4 only the weak families
 		on the last floors.
 	forget	物忘れの迷宮: 30 floors, based on "far", with the tables
-		of its course 50F to 30F (ranks 1 and 2).
+		of its course 50F to 30F (ranks 1 and 2, the HP and the
+		attack of rank 2 1.8 times as high: strengths.txt).
 		On each new floor, the player forgets a kind of item
 		identified half of the time (階で物忘れ of rules.txt), and
 		the trap and the monsters of 物忘れ come more often.  So do
@@ -1409,7 +1417,8 @@ The built-in dungeons:
 	gogo	ゴーゴー洞窟: 10 floors, based on the cave: its 30 floors
 		in 10 (its items and traps of the floors 3n-2 to 3n on the
 		nth, its monsters about 6 floors ahead: of the floors 3n+4
-		to 3n+7), a level for half the EXP, every item
+		to 3n+7), those of rank 2 and above 1.2 times as strong
+		(strengths.txt), a level for half the EXP, every item
 		known and none cursed, and none of no use when known
 		(the scrolls and the pots of identifying, the seed of
 		胃縮小, the staffs of 加速, 回復, 透明 and 怒り, ...),
@@ -1452,10 +1461,10 @@ The built-in dungeons:
 		more often and from 2F, any shop twice as often from
 		2F to 4F; they crack twice as fast
 		(腕輪の傷みやすさ 200), and 砕 and the trap of ひび
-		come more often and earlier.  The scroll and the pot
-		of identification, and those that lift curses, come
-		twice as often.  Its courses
-		are 30F and 50F.
+		come more often and earlier.  The monsters of ranks 3
+		and 4 are 1.1 times as strong (strengths.txt).  The scroll
+		and the pot of identification, and those that lift curses,
+		come twice as often.  Its courses are 30F and 50F.
 	kurayami 暗闇の回廊: 25 floors, based on "far": its first 50
 		floors in 25 (縮尺 2), where no one sees farther than
 		next to it, the player, its allies and the monsters
@@ -1522,8 +1531,8 @@ The built-in dungeons:
 				optional; with its level, or more than one, by
 				a course: |goda-rogue-courses|), how many
 				allies at most (仲間の上限, optional, default
-				3), how rarely a weapon or a shield, a bracelet, food
-				and another item are cursed, one in so many
+				3), how rarely a weapon or a shield, a
+				bracelet, food and another item are cursed, one in so many
 				(武具の呪い, 腕輪の呪い, 食料の呪い and
 				道具の呪い, optional, default 0: never), how
 				rarely such an item is blessed (祝福, the
@@ -2324,8 +2333,8 @@ A monster looked up (|goda-rogue-monsters|) is shown with its picture, in
 braille characters and in the color of its rank, above what is told of it; the
 result of a run a monster ended has its picture beside it, and what to do next
 is asked under it, if there is room.  The ranks 1 to 3 of
-a family (a glyph) have the same, told apart by the color; those of rank 4 wear
-a crown, or have one of their own (九尾, 玄武, 八咫烏, ...).  None is
+a family (a glyph) have the same, told apart by the color; those of rank 4
+wear a crown, or have one of their own (九尾, 玄武, 八咫烏, ...).  None is
 shown where there is no room for it (the result needs a window some 60 cells
 wide), nor without the option "braille" (|goda-rogue-option-braille|).  With
 the option "prompt_func", the plugin shows it in the middle of the map.
@@ -2492,9 +2501,13 @@ guards), 敵対 (an angry shopkeeper).  Of a trap: 見える.
 The states, of a monster or of the player (the line 状態): 混乱=N, 鈍足=N,
 倍速=N, 睡眠=N, 封印, 目つぶし=N, かなしばり=N, 同士討ち=N, 空振り=N, 無敵=N,
 怒り=N, 糸=N (the turns left), 透明, 復活; of the player only: 透明=N
-(unseen), 攻撃ダウン=N, 防御ダウン=N, パワーアップ=N, 予防, 手ぶら, 千里眼, あかり,
-停止 (debug freeze), 不死身 (debug invincible).
+(unseen), 攻撃ダウン=N, 防御ダウン=N, パワーアップ=N, 予防, 手ぶら, 千里眼,
+あかり, 停止 (debug freeze), 不死身 (debug invincible).
 
+A pillar or a sparkling wall is a line 隠し: its tile, 柱 or キラキラ壁,
+and what it hides, 道具=id, 罠=id or 敵=id: >
+	隠し	9,3 柱 道具=yakusou
+<
 The shop is its ID in shops.txt and its area x,y,w,h, and 泥棒 once the
 player stole from it; its shopkeepers are the monsters with 店主.  The
 monster house is a tile of its room, and 見つけた once the player has

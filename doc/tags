@@ -33,6 +33,7 @@ goda-rogue-messages	goda_rogue.txt	/*goda-rogue-messages*
 goda-rogue-mini-map	goda_rogue.txt	/*goda-rogue-mini-map*
 goda-rogue-monsters	goda_rogue.txt	/*goda-rogue-monsters*
 goda-rogue-move	goda_rogue.txt	/*goda-rogue-move*
+goda-rogue-name	goda_rogue.txt	/*goda-rogue-name*
 goda-rogue-option-alert_wait	goda_rogue.txt	/*goda-rogue-option-alert_wait*
 goda-rogue-option-braille	goda_rogue.txt	/*goda-rogue-option-braille*
 goda-rogue-option-data_dir	goda_rogue.txt	/*goda-rogue-option-data_dir*
