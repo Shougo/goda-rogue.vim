@@ -67,11 +67,16 @@ func TestYarikuriTraps(t *testing.T) {
 // and not cursed (Shougo 2026-12-24).
 func TestYarikuriSupplies(t *testing.T) {
 	useless := []string{
-		"seichouken", "seichoutate", "gousei", "hozon", "futsuu", "shukufukutsubo", "innotsubo", "shuuritsubo",
-		"inzoudai", "inkeshi", "tsubozoudai",
+		"seichouken", "seichoutate", "gousei", "hozon", "futsuu", "innotsubo", "shuuritsubo",
+		"inzoudai", "inkeshi",
 	}
+	// (These strengthen the player on the floor itself: given still.)
+	useful := map[string]bool{"shukufukutsubo": false, "tsubozoudai": false}
 	eachSupply(t, 20, func(g *Game) {
 		for _, it := range g.Inventory {
+			if _, ok := useful[it.Def.ID]; ok {
+				useful[it.Def.ID] = true
+			}
 			if slices.Contains(useless, it.Def.ID) {
 				t.Errorf("%s: %s given on %dF", g.Seed, it.Def.ID, g.Depth)
 			}
@@ -97,6 +102,11 @@ func TestYarikuriSupplies(t *testing.T) {
 			}
 		}
 	})
+	for id, given := range useful {
+		if !given {
+			t.Errorf("%s never given", id)
+		}
+	}
 }
 
 // TestCourseLeavesOut: 支給なし and 罠なし leave out what is there, and not
