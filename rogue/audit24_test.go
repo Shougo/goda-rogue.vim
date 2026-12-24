@@ -1221,11 +1221,14 @@ func TestBrokenChallenges(t *testing.T) {
 // TestStateOnCourse: a state file and a course given together: the scene is
 // played on the course.
 func TestStateOnCourse(t *testing.T) {
+	// (The directory first: it is removed after the replay in it is closed,
+	// which Windows asks.)
+	dir := t.TempDir()
 	p := &Plugin{}
 	t.Cleanup(p.stop)
 	start := func(course string) error {
 		_, err := p.handleStart(context.Background(), nil, []any{
-			map[string]any{"dungeon": "gogo", "course": course, "state": "階\t2\nお金\t77", "seed": "x", "replay": filepath.Join(t.TempDir(), "x.replay")},
+			map[string]any{"dungeon": "gogo", "course": course, "state": "階\t2\nお金\t77", "seed": "x", "replay": filepath.Join(dir, "x.replay")},
 			map[string]any{"width": 80, "height": 24}})
 		return err
 	}

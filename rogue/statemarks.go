@@ -67,15 +67,17 @@ func readMark(flags []markFlag, counts []markCount, a string) (bool, error) {
 
 // marks are the marks of a monster.
 func (m *Monster) marks() ([]markFlag, []markCount) {
-	return []markFlag{
+	flags := []markFlag{
 		{"後から", &m.Spawned}, {"呼ばれた", &m.Called}, {"追手", &m.Hunter}, {"追跡", &m.tracking},
 		{"復活済み", &m.Revived}, {"祈られた", &m.Prayed}, {"落とし済み", &m.robbed}, {"剥がれた", &m.stripped},
 		{"呪われた", &m.hexed}, {"さび", &m.rusted}, {"転倒", &m.tripped}, {"待ち", &m.waits},
 		{"化け姿", &m.posing}, {"分身", &m.splitOff},
-	}, []markCount{
+	}
+	counts := []markCount{
 		{"召喚", &m.summons}, {"物忘れ", &m.lost}, {"荒らし", &m.muted}, {"息待ち", &m.breathWait},
 		{"回復の端数", &m.regen},
 	}
+	return flags, counts
 }
 
 // floorMarks are the counts of what m did on the floor.
