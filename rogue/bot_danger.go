@@ -6,6 +6,7 @@ package rogue
 import (
 	"encoding/binary"
 	"iter"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -1342,7 +1343,11 @@ func (b *Bot) trapAnswers(g *Game, ms []*Monster) []botAnswer {
 	// Farther: walked to as to the stairs (fleeDeath), to next to it, then
 	// onto it.
 	var to *Trap
+	at := slices.Collect(maps.Keys(traps))
 	step, n, ok := b.route(g, func(p Point) bool {
+		if !nextToAny(p, at) {
+			return false
+		}
 		for _, d := range around {
 			if t := escape(p.Add(d)); t != nil && g.MonsterAt(p.Add(d)) == nil {
 				to = t
@@ -1355,6 +1360,12 @@ func (b *Bot) trapAnswers(g *Game, ms []*Monster) []botAnswer {
 		return nil
 	}
 	return []botAnswer{{cost(to), fleeDeath(g, ms, g.HP, n+1, step), nil, "move " + directionName(step.Sub(g.Player)), nil, nil, false, ""}}
+}
+
+// nextToAny says whether p is one of ps or next to one: for a few ps, told
+// without a lookup for each of the eight tiles around p.
+func nextToAny(p Point, ps []Point) bool {
+	return slices.ContainsFunc(ps, func(q Point) bool { return chebyshev(p, q) <= 1 })
 }
 
 // trapReach is how far a trap of warp or a pit may be for the bot to walk

@@ -845,10 +845,11 @@ type botWays struct {
 	done    bool
 	// next is the index in order of the next tile to search from; the
 	// search is over when it reaches its end.
-	next  int
-	b     *Bot
-	g     *Game
-	avoid map[Point]bool
+	next int
+	b    *Bot
+	g    *Game
+	// zone is what the search keeps out of by the keepers (keptOut).
+	zone map[Point]bool
 	// steps and offsets are those of the level (Level.steps,
 	// aroundOffsets).
 	steps   []uint8
@@ -881,7 +882,12 @@ func (b *Bot) ways(g *Game, avoid map[Point]bool) *botWays {
 	w.blocked = w.blocked[:len(l.Tiles)]
 	clear(w.blocked)
 	w.order, w.done, w.next = w.order[:0], true, 0
-	w.b, w.g, w.avoid = b, g, avoid
+	w.b, w.g, w.zone = b, g, b.keptOut(g)
+	for p, no := range avoid {
+		if i, ok := g.index(p); ok && no {
+			w.blocked[i] = 2
+		}
+	}
 	w.steps, w.offsets = l.steps(), aroundOffsets(l.W)
 	start, ok := g.index(g.Player)
 	if !ok {
@@ -918,7 +924,7 @@ func (w *botWays) searchFrom(pi int) {
 		if w.blocked[qi] == 0 {
 			w.blocked[qi] = 1
 			q := Point{qi % l.W, qi / l.W}
-			if (len(w.avoid) > 0 && w.avoid[q]) || !w.b.passable(g, q) {
+			if !w.b.passableBut(g, q, w.zone) {
 				w.blocked[qi] = 2
 			}
 		}
@@ -974,6 +980,26 @@ func (b *Bot) routeAvoiding(g *Game, goal func(Point) bool, avoid map[Point]bool
 // calm shopkeeper; over the water with a bracelet for it (Shougo
 // 2026-12-13: to lose enemies, to take a short cut).
 func (b *Bot) passable(g *Game, p Point) bool {
+	return b.passableBut(g, p, b.keptOut(g))
+}
+
+// keptOut is the tiles by the keepers the bot does not walk through
+// (keepersNear), or nil.
+func (b *Bot) keptOut(g *Game) map[Point]bool {
+	if b.passBy == g.Level {
+		return nil
+	}
+	zone := b.keepersNear(g)
+	if zone[g.Player] {
+		// (In it, the way out may be through it.)
+		return nil
+	}
+	return zone
+}
+
+// passableBut is passable, the tiles kept out of (keptOut) worked out: a
+// search asks it of every tile.
+func (b *Bot) passableBut(g *Game, p Point, zone map[Point]bool) bool {
 	if !g.IsSeen(p) {
 		return false
 	}
@@ -983,11 +1009,11 @@ func (b *Bot) passable(g *Game, p Point) bool {
 	if g.foundTrapAt(p) != nil && !g.Dungeon.Rules.FoundTrapsSafe && !g.wears(EffectTrapper) && !g.floats() {
 		return false
 	}
-	if until, ok := b.shut[p]; ok && g.Turn < until {
+	// (The maps are empty but for a few floors: not looked into.)
+	if len(b.shut) > 0 && g.Turn < b.shut[p] {
 		return false
 	}
-	if zone := b.keepersNear(g); b.passBy != g.Level && zone[p] && !zone[g.Player] {
-		// (In it, the way out may be through it.)
+	if len(zone) > 0 && zone[p] {
 		return false
 	}
 	// An enemy is no wall: next to it, the bot fights it (a monster asleep

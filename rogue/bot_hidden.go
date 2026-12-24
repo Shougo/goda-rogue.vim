@@ -14,7 +14,7 @@ func (b *Bot) breakHidden(g *Game) (string, []string) {
 	hit := func(q Point) (string, bool) {
 		for _, name := range []string{"up", "down", "left", "right"} {
 			p := q.Add(Directions[name])
-			if h := g.Level.Hidden[p]; h != nil && g.Level.At(p) == TileRock && g.IsSeen(p) && !g.inShop(p) && !g.inShop(q) {
+			if g.Level.At(p) == TileRock && g.Level.Hidden[p] != nil && g.IsSeen(p) && !g.inShop(p) && !g.inShop(q) {
 				return name, true
 			}
 		}
