@@ -115,6 +115,16 @@ func mazeShop(t *testing.T, g *Game) {
 	if g.debt() == 0 {
 		t.Fatalf("nothing owed: %q", g.Message)
 	}
+	// (A corner may be walled off: out by the way in next to it, then.)
+	leaves := func(p Point) bool {
+		g.Player = p
+		return slices.ContainsFunc(clockwise, func(name string) bool {
+			return !r.Contains(p.Add(Directions[name])) && g.canStep(Directions[name])
+		})
+	}
+	if !leaves(it.Pos) {
+		leaves(Point{r.X + 1, it.Pos.Y})
+	}
 	out := ""
 	for _, name := range clockwise {
 		if p := g.Player.Add(Directions[name]); !r.Contains(p) && g.canStep(Directions[name]) {
@@ -202,12 +212,12 @@ func TestQueueOfAllies(t *testing.T) {
 		a.Ally = true
 		as = append(as, a)
 	}
-	if g.comesAlong(as[2]) {
+	if g.withPlayer(as[2]) {
 		t.Fatal("the last one comes along already")
 	}
 	wait(t, g, 6)
 	for i, a := range as {
-		if !g.comesAlong(a) {
+		if !g.withPlayer(a) {
 			t.Errorf("ally %d is still at %v", i, a.Pos)
 		}
 	}
@@ -323,4 +333,141 @@ func TestStairsAskReplay(t *testing.T) {
 		return
 	}
 	t.Fatal("never asked")
+}
+
+// TestAlliesAFewStepsOff: allies up to alongReach steps off come along,
+// by the way they walk: not one farther, nor one behind a wall. The stairs
+// ask for those alone, and a pit takes the same ones.
+func TestAlliesAFewStepsOff(t *testing.T) {
+	start := func() (g *Game, steps func(int) *Monster, behind *Monster) {
+		g, r := roomGameWhere(t, 8, 4, func(g *Game) bool { return g.Player.X > 8 })
+		y := r.Y + 1
+		// Two corridors side by side, rock between and around them: the
+		// player in the first, which leads into the room.
+		for x := r.X - 8; x < r.X; x++ {
+			for dy := -1; dy <= 3; dy++ {
+				g.Level.set(Point{x, y + dy}, TileRock)
+			}
+		}
+		for x := r.X - 7; x < r.X; x++ {
+			g.Level.set(Point{x, y}, TileCorridor)
+		}
+		g.Player = Point{r.X - 2, y}
+		g.Stairs = g.Player
+		g.Level.set(Point{g.Player.X, y + 2}, TileCorridor)
+		g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.MaxAllies = 4 })
+		ally := func(id string, p Point) *Monster {
+			m := place(g, kind(id), p)
+			m.Ally = true
+			return m
+		}
+		behind = ally("nezumi3", Point{g.Player.X, y + 2})
+		return g, func(n int) *Monster {
+			return ally([]string{"", "", "", "oni1", "nezumi2"}[n], Point{g.Player.X - n, y})
+		}, behind
+	}
+
+	g, steps, behind := start()
+	near, far := steps(3), steps(4)
+	if !g.comesAlong(near) || g.comesAlong(far) || g.comesAlong(behind) {
+		t.Fatalf("3 steps %v, 4 steps %v, behind a wall %v", g.comesAlong(near), g.comesAlong(far), g.comesAlong(behind))
+	}
+	if !g.asksStairs() || strings.Contains(g.Prompt.Title, near.Name) || !strings.Contains(g.Prompt.Title, far.Name) || !strings.Contains(g.Prompt.Title, behind.Name) {
+		t.Errorf("asked: %+v", g.Prompt)
+	}
+
+	// (descend is what a pit calls.)
+	g, steps, behind = start()
+	near = steps(3)
+	g.descend()
+	if as := g.allies(); len(as) != 1 || as[0] != near || !strings.Contains(g.Message, behind.Name+"とはぐれた") {
+		t.Errorf("down: %d allies, %q", len(as), g.Message)
+	}
+
+	g, steps, behind = start()
+	steps(3)
+	g.remove(behind)
+	if g.asksStairs() {
+		t.Errorf("asked with all near: %+v", g.Prompt)
+	}
+}
+
+// TestBraceletsShownByNumbers: a bracelet that changes a number of the
+// screen tells what it is as it is put on, no other does; one of 胃拡張
+// does nothing with one of 胃縮小 on.
+func TestBraceletsShownByNumbers(t *testing.T) {
+	put := func(g *Game, id string) bool {
+		t.Helper()
+		b := carry(g, id, 0)
+		delete(g.identified, id)
+		g.equip(b)
+		return g.identified[id]
+	}
+	for id, want := range map[string]bool{"chikara": true, "ikakuchou": true, "ishukushou": true, "kaifuku": false, "haraheri": false, "wanashi": false} {
+		g, _ := roomGame(t, 6, 3)
+		if got := put(g, id); got != want {
+			t.Errorf("%s: identified %v, want %v", id, got, want)
+		}
+		g.Inventory[0].Equipped = false
+		off := g.Status() + g.fullnessLabel()
+		g.Inventory[0].Equipped = true
+		if shows := g.Status()+g.fullnessLabel() != off; shows != want {
+			t.Errorf("%s: a number changes %v, want %v", id, shows, want)
+		}
+	}
+	g, _ := roomGame(t, 6, 3)
+	if !put(g, "ishukushou") || put(g, "ikakuchou") {
+		t.Error("胃拡張 told with 胃縮小 on")
+	}
+}
+
+// TestSleepRespite: put to sleep every turn, by a fast monster too, the
+// player acts between two sleeps, also after a trap of 睡眠; a grass it
+// drinks itself puts it to sleep all the same, and confusion has no
+// respite.
+func TestSleepRespite(t *testing.T) {
+	const mist = "続けては眠らなかった"
+	sleeper := func(g *Game, r Room, state int) *Monster {
+		m := place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
+		def := *m.Def
+		def.Abilities = []Ability{{Name: AbilityAfflict, Values: []int{100, 0, state, 3}}}
+		def.Speed = SpeedDouble
+		m.Def, m.Speed = &def, SpeedDouble
+		g.HP, g.MaxHP = 9999, 9999
+		return m
+	}
+	g, r := roomGame(t, 6, 3)
+	sleeper(g, r, afflictSleep)
+	for range 5 {
+		turn := g.Turn
+		wait(t, g, 1)
+		// The action, and the sleep of 3 turns it is followed by.
+		if g.Turn != turn+4 || g.Asleep != 0 || !strings.Contains(g.Message, mist) || !strings.Contains(g.Message, "目が覚めた") {
+			t.Fatalf("%d turns, asleep %d, %q", g.Turn-turn, g.Asleep, g.Message)
+		}
+	}
+
+	// The trap: its own turns, and that of the step, bring no sleep more.
+	g, r = roomGame(t, 6, 3)
+	sleeper(g, r, afflictSleep)
+	g.stepOn(&Trap{Def: &TrapDef{Name: "睡眠", Effect: TrapSleep, Strength: 4}, Pos: g.Player})
+	if g.Asleep != 0 || !g.slept {
+		t.Errorf("trap: asleep %d, slept %v", g.Asleep, g.slept)
+	}
+
+	g, _ = roomGame(t, 6, 3)
+	g.slept = true
+	turn := g.Turn
+	use(t, g, "suimin")
+	if g.Turn != turn+1+sleepTurns {
+		t.Errorf("the grass: %d turns", g.Turn-turn)
+	}
+
+	g, r = roomGame(t, 6, 3)
+	sleeper(g, r, afflictConfuse)
+	g.slept = true
+	g.afflict(MagicConfuse)
+	if g.Confused == 0 {
+		t.Error("confusion has a respite")
+	}
 }

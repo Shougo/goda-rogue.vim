@@ -115,6 +115,11 @@ type Game struct {
 	// action of a fast player.
 	States
 	hasteSkip bool
+	// slept says that the player has just slept (or sleeps in a trap) and
+	// has not acted since: nothing puts it to sleep again (afflictAs)
+	// until its next action (Do; Shougo 2026-12-24: put to sleep as it
+	// woke, it died without a turn of its own).
+	slept bool
 	// distCache keeps the distances worked out (distances).
 	distCache distCache
 	// deaths keeps the chances of dying worked out on this turn (deathDP).
@@ -329,8 +334,8 @@ func seedHash(d *Dungeon, seed string) uint64 {
 	return binary.LittleEndian.Uint64(sum[:8])
 }
 
-// descend makes the next floor. The allies next to the player or in its
-// room come along.
+// descend makes the next floor. The allies in the player's room or a few
+// steps off come along (comesAlong).
 func (g *Game) descend() {
 	if g.Retry > 0 && g.Depth >= g.Retry {
 		g.end(true, "%dF をやりなおして突破した", g.Depth)
@@ -729,6 +734,7 @@ func (g *Game) Do(action string, args []string) error {
 		g.say("Bot から交代した。")
 		return nil
 	}
+	g.slept = false
 	// Any other action drops the choice the game was waiting for.
 	var dropped *Prompt
 	switch action {
@@ -1421,6 +1427,7 @@ func (g *Game) endTurn(rest bool) {
 	}
 	for g.Asleep > 0 && g.Over == "" {
 		g.Asleep--
+		g.slept = g.Asleep == 0
 		g.tick(true)
 		if g.Asleep == 0 && g.Over == "" {
 			g.say("目が覚めた。")

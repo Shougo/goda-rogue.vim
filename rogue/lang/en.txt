@@ -1159,3 +1159,4 @@ HP %d/%d	HP %d/%d
 何も選ばず、%sを無駄にした。	You chose nothing: %s is wasted.
 後から湧いた敵なので、経験値も落とし物もない。	It came after the floor began: no EXP, and it drops nothing.
 ここには落とし穴ができない。	No pit can open here.
+続けては眠らなかった。	You did not fall asleep again right away.

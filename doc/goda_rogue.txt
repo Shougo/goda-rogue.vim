@@ -148,10 +148,10 @@ blessing of either item takes the curse of the other.
 Grasses, scrolls, staffs, bracelets and pots are unidentified at first:
 they go by names such as 赤い草 (with a "?" in the inventory), different
 in each run.  Using one tells what its kind is; a bracelet tells it when
-its effect shows while it is worn (at once for one that senses, at the
-first blow for one of strength).  A bracelet of warding (よけ) worn may
-tell it too, one time in ten, when the player falls into a state another
-of them wards off (sleep, confusion, blindness, a sealed mouth,
+its effect shows while it is worn (at once for one that senses, or that
+changes the strength or how full you can be).  A bracelet of warding (よけ)
+worn may tell it too, one time in ten, when the player falls into a state
+another of them wards off (sleep, confusion, blindness, a sealed mouth,
 weakness).  A scroll of identification tells it
 too, and also the upgrade value of a weapon or a shield (shown once it
 is equipped too; until then the weapon or the shield has a "?": 木刀?)
@@ -236,6 +236,10 @@ enters or leaves its room (its doorway is in it: there the room is all
 seen), half of its turns next to the player (as
 monsters.txt says), and always when attacked.  Walking and waiting
 restore HP; at 0 HP the run is over.
+
+Asleep, the player skips its turns.  Waking up, it is sure to get an action
+before anything can put it to sleep again (what it drinks or eats itself
+does).  The other states, such as confusion, have no such respite.
 
 Defeating an enemy gives its EXP to the player and to every ally, whole:
 they level up on the same table.  Allies restore HP as the player does
@@ -710,8 +714,9 @@ wait                                                         *goda-rogue-wait*
 		Let a turn pass (and restore HP).
 
 stairs                                                     *goda-rogue-stairs*
-		Go down the stairs the player stands on.  The allies next to
-		the player, in its room or at an entrance of it come along
+		Go down the stairs the player stands on.  The allies in the
+		player's room, at an entrance of it or 3 steps off at most
+		(walking, not through a wall) come along, and so by a pit
 		(one told to wait follows again).  With an ally that would
 		be left behind, it asks first (降りる, 待つ), at no turn.
 
@@ -1434,7 +1439,8 @@ The built-in dungeons:
 		of its course 50F, where bracelets are many and wear
 		out fast: three times as many on the floors and in the
 		general store, every kind from 1F, a bracelet shop
-		more often and from 2F; they crack twice as fast
+		more often and from 2F, any shop twice as often from
+		2F to 4F; they crack twice as fast
 		(腕輪の傷みやすさ 200), and 砕 and the trap of ひび
 		come more often and earlier.  The scroll and the pot
 		of identification come twice as often.  Its courses

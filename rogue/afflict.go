@@ -40,6 +40,9 @@ func (g *Game) afflictAs(e MagicEffect, own bool) {
 	switch {
 	case g.prevents(e):
 		return
+	case e == MagicSleep && !own && g.slept:
+		g.say("続けては眠らなかった。")
+		return
 	case e == MagicSleep && g.wears(EffectNoSleep):
 		g.use(EffectNoSleep)
 		g.say("睡眠よけの腕輪が眠気を払った。")

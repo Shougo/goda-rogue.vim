@@ -137,10 +137,33 @@ func (g *Game) recruitMonster(m *Monster) {
 	}
 }
 
-// comesAlong says whether the ally m goes down the stairs with the
-// player: next to it, in its room, or at an entrance of its room (on its
-// way in: to the eye, it is there).
+// alongReach is how many steps from the player an ally out of its room
+// comes along at most (Shougo 2026-12-24: most of those left behind were
+// awake and a few steps off, in a corridor).
+const alongReach = 3
+
+// comesAlong says whether the ally m goes to the next floor with the
+// player, by the stairs or a pit: with it (withPlayer), or alongReach
+// steps from it by the way it walks (not one behind a wall, but for one
+// that goes through rock).
 func (g *Game) comesAlong(m *Monster) bool {
+	if g.withPlayer(m) {
+		return true
+	}
+	if m.goesThroughRock() {
+		return chebyshev(m.Pos, g.Player) <= alongReach
+	}
+	i, ok := g.index(m.Pos)
+	if !ok {
+		return false
+	}
+	steps := g.distances(g.Player, m.swims())[i]
+	return steps >= 0 && steps <= alongReach
+}
+
+// withPlayer says whether the ally m is next to the player, in its room,
+// or at an entrance of its room (on its way in: to the eye, it is there).
+func (g *Game) withPlayer(m *Monster) bool {
 	if chebyshev(m.Pos, g.Player) <= 1 {
 		return true
 	}

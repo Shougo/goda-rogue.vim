@@ -939,9 +939,25 @@ func (g *Game) equip(it *Item) {
 		g.sayf("%sは呪われていた！", g.Name(it))
 	}
 	// Wearing a weapon or a shield tells its upgrade value; a bracelet
-	// tells what it is only when its effect shows (use).
-	if it.Def.Category != CategoryBracelet {
+	// tells what it is only when its effect shows (use), for some at once.
+	if it.Def.Category == CategoryBracelet {
+		g.showsWorn()
+	} else {
 		g.learn(it)
+	}
+}
+
+// showsWorn is a bracelet just put on that changes a number of the screen
+// having its effect: the strength (and the attack), or how full the player
+// can be, give it away (Shougo 2026-12-24). Those of 呪い力 and 未知力 do
+// so as the turn passes (they may add nothing yet).
+func (g *Game) showsWorn() {
+	g.use(EffectStrength)
+	if g.wears(EffectSmallStomach) {
+		// (With it, one of 胃拡張 does nothing: fullnessCap.)
+		g.use(EffectSmallStomach)
+	} else {
+		g.use(EffectBigStomach)
 	}
 }
 

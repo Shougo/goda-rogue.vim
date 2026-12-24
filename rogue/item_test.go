@@ -491,9 +491,11 @@ func TestEffectsUsed(t *testing.T) {
 	g, r := roomGame(t, 6, 3)
 	power := carry(g, "chikara", 0)
 	command(t, g, power, commandEquip)
-	if power.used {
-		t.Fatal("used before attacking")
+	if !power.used {
+		t.Fatal("ちから not used as it is put on")
 	}
+	// On the floors after, by the blows.
+	power.used = false
 	m := place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
 	m.HP = 9999
 	g.HP, g.MaxHP = 9999, 9999

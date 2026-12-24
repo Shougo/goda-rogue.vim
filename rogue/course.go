@@ -223,6 +223,9 @@ func (g *Game) wearSupplied(it *Item) {
 		return
 	}
 	it.Equipped, it.CurseTold = true, true
+	if it.Def.Category == CategoryBracelet {
+		g.showsWorn()
+	}
 }
 
 // losesItems says whether the items carried are gone on the floor below:

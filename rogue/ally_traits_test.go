@@ -355,7 +355,7 @@ func TestMakeWay(t *testing.T) {
 	o := place(g, kind("oni1"), behind)
 	a.Ally, o.Ally = true, true
 	a.Order, o.Order = OrderFollow, OrderFollow
-	if g.comesAlong(o) {
+	if g.withPlayer(o) {
 		t.Fatal("the one behind comes along already")
 	}
 	if !g.makeWay(a) || a.Pos == door {

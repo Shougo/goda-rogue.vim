@@ -286,6 +286,7 @@ func (g *Game) spring(t *Trap, force bool) bool {
 			break
 		}
 		g.say("眠ってしまった……。")
+		g.slept = true
 		for range n {
 			g.endTurn(false)
 			if g.Over != "" {

@@ -369,7 +369,7 @@ func (g *Game) holdsUp(m *Monster) bool {
 			if _, ok := g.stepFor(o, g.Player); ok {
 				continue
 			}
-			if !g.comesAlong(o) {
+			if !g.withPlayer(o) {
 				return true
 			}
 			seen[o] = true
