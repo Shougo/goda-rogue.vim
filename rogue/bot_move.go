@@ -888,6 +888,12 @@ func (b *Bot) ways(g *Game, avoid map[Point]bool) *botWays {
 			w.blocked[i] = 2
 		}
 	}
+	// (The few monsters now, not looked for on every tile.)
+	for _, m := range g.Monsters {
+		if i, ok := g.index(m.Pos); ok && !b.stepsBy(g, m.Pos) {
+			w.blocked[i] = 2
+		}
+	}
 	w.steps, w.offsets = l.steps(), aroundOffsets(l.W)
 	start, ok := g.index(g.Player)
 	if !ok {
@@ -924,7 +930,7 @@ func (w *botWays) searchFrom(pi int) {
 		if w.blocked[qi] == 0 {
 			w.blocked[qi] = 1
 			q := Point{qi % l.W, qi / l.W}
-			if !w.b.passableBut(g, q, w.zone) {
+			if !w.b.passableTile(g, q, w.zone) {
 				w.blocked[qi] = 2
 			}
 		}
@@ -980,7 +986,7 @@ func (b *Bot) routeAvoiding(g *Game, goal func(Point) bool, avoid map[Point]bool
 // calm shopkeeper; over the water with a bracelet for it (Shougo
 // 2026-12-13: to lose enemies, to take a short cut).
 func (b *Bot) passable(g *Game, p Point) bool {
-	return b.passableBut(g, p, b.keptOut(g))
+	return b.passableTile(g, p, b.keptOut(g)) && b.stepsBy(g, p)
 }
 
 // keptOut is the tiles by the keepers the bot does not walk through
@@ -997,9 +1003,9 @@ func (b *Bot) keptOut(g *Game) map[Point]bool {
 	return zone
 }
 
-// passableBut is passable, the tiles kept out of (keptOut) worked out: a
-// search asks it of every tile.
-func (b *Bot) passableBut(g *Game, p Point, zone map[Point]bool) bool {
+// passableTile is passable but for who is on p (stepsBy), the tiles kept
+// out of (keptOut) worked out: a search asks it of every tile.
+func (b *Bot) passableTile(g *Game, p Point, zone map[Point]bool) bool {
 	if !g.IsSeen(p) {
 		return false
 	}
@@ -1013,9 +1019,12 @@ func (b *Bot) passableBut(g *Game, p Point, zone map[Point]bool) bool {
 	if len(b.shut) > 0 && g.Turn < b.shut[p] {
 		return false
 	}
-	if len(zone) > 0 && zone[p] {
-		return false
-	}
+	return len(zone) == 0 || !zone[p]
+}
+
+// stepsBy says whether the bot walks through p for all of the monster on
+// it, if any.
+func (b *Bot) stepsBy(g *Game, p Point) bool {
 	// An enemy is no wall: next to it, the bot fights it (a monster asleep
 	// in a corridor would cut the floor off). A calm shopkeeper is one
 	// (walking into it asks to pay).
