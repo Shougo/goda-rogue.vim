@@ -228,16 +228,9 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 func (g *Game) hurt(m *Monster, n int) {
 	n = g.harm(m, g.weakening(n))
 	g.provoke(m)
-	m.HP -= n
-	// (A blow frees it of かなしばり.)
-	m.Bound = 0
+	m.lose(n)
 	g.sayf("%sに%dのダメージ。", m.called(), n)
-	if m.HP > 0 {
-		g.wounded(m)
-	}
-	if m.HP <= 0 {
-		g.kill(m, nil, true, true)
-	}
+	g.stands(m, nil, true, true)
 }
 
 // land puts it on p, or the nearest free tile around (no item, no

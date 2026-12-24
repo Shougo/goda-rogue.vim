@@ -539,15 +539,9 @@ func (g *Game) fling(m *Monster, d Point, byPlayer bool) {
 		}
 		g.showMove(m, from, m.Pos)
 		n := g.harm(m, blowAwayDamage)
-		m.HP -= n
-		// (A blow frees it of かなしばり.)
-		m.Bound = 0
+		m.lose(n)
 		g.sayf("%sはぶつかって%dのダメージ。", m.called(), n)
-		if m.HP > 0 {
-			g.wounded(m)
-			return
-		}
-		g.kill(m, nil, byPlayer, true)
+		g.stands(m, nil, byPlayer, true)
 		return
 	}
 	g.showMove(m, from, m.Pos)

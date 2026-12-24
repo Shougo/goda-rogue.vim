@@ -914,9 +914,7 @@ func (g *Game) hitMonster(a, m *Monster) {
 	base = base * g.packRate(a, m) / 100
 	n, _ := g.critical(a, base, shown)
 	n = g.harm(m, n)
-	m.HP -= n
-	// (A blow frees it of かなしばり.)
-	m.Bound = 0
+	m.lose(n)
 	if shown {
 		g.sayf("%sは%sに%dのダメージ。", a.called(), m.called(), n)
 	}
@@ -943,17 +941,12 @@ func (g *Game) hitMonster(a, m *Monster) {
 func (g *Game) drainMonster(a, m *Monster, n int) {
 	shown := g.sees(g.Player, a.Pos) || g.sees(g.Player, m.Pos)
 	n = min(g.harm(m, n), max(m.HP, 0))
-	m.HP -= n
+	m.lose(n)
 	a.HP = min(a.HP+n, a.MaxHP)
-	m.Bound = 0
 	if shown {
 		g.sayf("%sは%sのHPを%d吸い取った。", a.called(), m.called(), n)
 	}
-	if m.HP > 0 {
-		g.wounded(m)
-	} else {
-		g.kill(m, a, false, shown)
-	}
+	g.stands(m, a, false, shown)
 }
 
 // kill is the monster m defeated: by the player (byPlayer), by the

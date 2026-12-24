@@ -181,19 +181,14 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point, by *Monster) {
 		if f.Unhurt > 0 {
 			n = 0
 		}
-		f.HP -= n
-		f.Bound = 0
+		f.lose(n)
 		if by == nil {
 			g.HP += min(n, g.MaxHP-g.HP)
 		} else {
 			by.HP += min(n, by.MaxHP-by.HP)
 		}
 		say("%sからHPを%d吸い取った。", n)
-		if f.HP <= 0 {
-			g.kill(f, by, by == nil, shown)
-		} else {
-			g.wounded(f)
-		}
+		g.stands(f, by, by == nil, shown)
 	case MagicRage:
 		f.States.take(e, false)
 		say("%sは怒り出した！")
@@ -242,17 +237,12 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point, by *Monster) {
 		}
 	case MagicPoison:
 		n := g.harm(f, poisonDamage)
-		f.HP -= n
-		f.Bound = 0
+		f.lose(n)
 		f.poison()
 		// (Slowed too: Shougo, 2026-11-28.)
 		f.Slowed, f.Hasted = slowTurns, 0
 		say("%sに%dのダメージ。攻撃力が下がり、遅くなった。", n)
-		if f.HP <= 0 {
-			g.kill(f, by, by == nil, shown)
-		} else {
-			g.wounded(f)
-		}
+		g.stands(f, by, by == nil, shown)
 	}
 }
 

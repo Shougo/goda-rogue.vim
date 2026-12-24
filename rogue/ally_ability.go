@@ -829,18 +829,11 @@ func (g *Game) allyHurt(m, f *Monster, n int) bool {
 	shown := g.sees(g.Player, m.Pos) || g.sees(g.Player, f.Pos)
 	f.Dozing = false
 	n = g.harm(f, n)
-	f.HP -= n
-	// (A blow frees it of かなしばり.)
-	f.Bound = 0
+	f.lose(n)
 	if shown {
 		g.sayf("%sに%dのダメージ。", f.called(), n)
 	}
-	if f.HP > 0 {
-		g.wounded(f)
-		return true
-	}
-	g.kill(f, m, false, shown)
-	return false
+	return g.stands(f, m, false, shown)
 }
 
 // allySay says what the ally m does to f, if the player sees either.

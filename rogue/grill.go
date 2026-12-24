@@ -92,15 +92,10 @@ func (g *Game) breatheFire(n int) {
 func (g *Game) burnMonster(m *Monster, n int) {
 	g.provoke(m)
 	n = g.fireHarm(m, n)
-	m.HP -= n
-	m.Bound = 0
+	m.lose(n)
 	m.Dozing = false
 	g.sayf("%sは炎に包まれた。%dのダメージ。", m.called(), n)
-	if m.HP > 0 {
-		g.wounded(m)
-		return
-	}
-	g.kill(m, nil, true, true)
+	g.stands(m, nil, true, true)
 }
 
 // burnPlayer is fire (火炎草 thrown by m) burning the player by n; the

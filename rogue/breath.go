@@ -113,17 +113,10 @@ func (g *Game) breatheOn(m, f *Monster, a Ability, kind AbilityName) {
 		say("%sは炎を吐いた！", g.seenName(m))
 		n = g.fireHarm(f, n)
 	}
-	f.HP -= n
+	f.lose(n)
 	f.Dozing = false
-	// (A blow frees it of かなしばり.)
-	f.Bound = 0
 	say("手前の%sに当たった。%dのダメージ。", g.seenName(f), n)
-	if f.HP <= 0 {
-		g.kill(f, m, false, shown)
-		return
-	}
-	g.wounded(f)
-	if n == 0 {
+	if !g.stands(f, m, false, shown) || n == 0 {
 		return
 	}
 	switch kind {

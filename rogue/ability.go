@@ -474,6 +474,25 @@ func (m *Monster) ability(n AbilityName) (Ability, bool) {
 	return Ability{}, false
 }
 
+// lose takes n HP from m: a blow frees it of かなしばり. What it dies of or
+// does about it is for stands, once the messages told of the blow.
+func (m *Monster) lose(n int) {
+	m.HP -= n
+	m.Bound = 0
+}
+
+// stands is what comes of m having lost HP (lose): with some left, it may
+// get angry (wounded); with none, it is defeated, by whom as kill takes it.
+// It says whether m had some left.
+func (g *Game) stands(m, by *Monster, byPlayer, shown bool) bool {
+	if m.HP <= 0 {
+		g.kill(m, by, byPlayer, shown)
+		return false
+	}
+	g.wounded(m)
+	return true
+}
+
 // wounded is m hurt and still standing: it may get angry, or catch fire
 // (fuse).
 func (g *Game) wounded(m *Monster) {
@@ -642,15 +661,11 @@ func (g *Game) charge(m *Monster, a Ability) bool {
 		}
 		f.Dozing = false
 		n = g.harm(f, n)
-		f.HP -= n
-		// (A blow frees it of かなしばり.)
-		f.Bound = 0
+		f.lose(n)
 		g.sayf("%sに%dのダメージ。", f.called(), n)
-		if f.HP <= 0 {
-			g.kill(f, m, false, true)
+		if !g.stands(f, m, false, true) {
 			return true
 		}
-		g.wounded(f)
 		g.sayf("%sは吹き飛ばされた。", f.called())
 		g.fling(f, d, false)
 		return true
@@ -841,17 +856,11 @@ func (g *Game) arrowAt(ar arrow, f *Monster) bool {
 	}
 	n := damage(g.rng, ar.attack, f.Defense, r)
 	n = g.harm(f, n)
-	f.HP -= n
-	// (A blow frees it of かなしばり.)
-	f.Bound = 0
+	f.lose(n)
 	if shown {
 		g.sayf("%sが%sに当たった。%dのダメージ。", def.Name, f.called(), n)
 	}
-	if f.HP > 0 {
-		g.wounded(f)
-	} else {
-		g.kill(f, ar.from, false, shown)
-	}
+	g.stands(f, ar.from, false, shown)
 	return !ar.pierce
 }
 

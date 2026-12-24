@@ -1295,9 +1295,7 @@ func (g *Game) blow(m *Monster, share float64, ahead bool) {
 		n = int(math.Round(float64(n) * (1 + s)))
 	}
 	n = g.harm(m, g.weakening(n))
-	m.HP -= n
-	// (A blow frees it of かなしばり.)
-	m.Bound = 0
+	m.lose(n)
 	g.sayf("%sに%dのダメージ。", m.called(), n)
 	if m.HP > 0 {
 		g.wounded(m)

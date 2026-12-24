@@ -61,18 +61,12 @@ func (g *Game) explode(m *Monster) {
 		}
 		n := max(f.HP*share/100, 1)
 		n = g.fireHarm(f, n)
-		f.HP -= n
-		// (A blow frees it of かなしばり.)
-		f.Bound = 0
+		f.lose(n)
 		f.Dozing = false
 		if shown {
 			g.sayf("%sに%dのダメージ。", f.called(), n)
 		}
-		if f.HP <= 0 {
-			g.kill(f, nil, false, shown)
-		} else {
-			g.wounded(f)
-		}
+		g.stands(f, nil, false, shown)
 	}
 	if chebyshev(g.Player, m.Pos) <= 1 {
 		g.playerHurt(g.blastDamage(max(g.HP*share/100, 1)), m)

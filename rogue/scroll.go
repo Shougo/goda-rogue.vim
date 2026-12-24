@@ -41,15 +41,9 @@ func (g *Game) slash(n int) {
 		m.Dozing = false
 		g.provoke(m)
 		k := g.harm(m, n)
-		m.HP -= k
-		// (A blow frees it of かなしばり.)
-		m.Bound = 0
+		m.lose(k)
 		g.sayf("%sに%dのダメージ。", m.called(), k)
-		if m.HP > 0 {
-			g.wounded(m)
-			continue
-		}
-		g.kill(m, nil, true, true)
+		g.stands(m, nil, true, true)
 	}
 }
 

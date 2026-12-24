@@ -462,15 +462,9 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		g.wounded(m)
 	case TrapPoison:
 		n = g.harm(m, n)
-		m.HP -= n
-		// (A blow frees it of かなしばり.)
-		m.Bound = 0
+		m.lose(n)
 		say("毒矢が刺さった。%sに%dのダメージ。", m.called(), n)
-		if m.HP <= 0 {
-			g.kill(m, nil, true, shown)
-		} else {
-			g.wounded(m)
-		}
+		g.stands(m, nil, true, shown)
 	case TrapWeb:
 		g.web(m, n)
 	case TrapSnare, TrapSleep:
