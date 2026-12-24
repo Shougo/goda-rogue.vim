@@ -412,6 +412,7 @@ HPが全回復した。	Your HP came all back.
 値段 %dG（店の商品）	Price %dG (for sale)
 売値 %dG（値段 %dG）	Sells for %dG (price %dG)
 値段からの候補：%s	Candidates by price: %s
+値段からの候補が1つに決まった。	The price leaves only one candidate.
 店主を怒らせてしまった！	You angered the shopkeeper!
 %sだ！	It is %s!
 モンスターハウスだ！	It is a monster house!

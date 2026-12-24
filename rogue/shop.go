@@ -528,12 +528,55 @@ func (g *Game) shopOpen() bool {
 // identified yet.
 func (g *Game) priceCandidates(it *Item) []string {
 	var names []string
-	for _, def := range g.Dungeon.Items {
-		if def.Category == it.Def.Category && def.Price == it.Def.Price && !g.identified[def.ID] {
-			names = append(names, def.Name)
-		}
+	for _, def := range g.priceKinds(it.Def) {
+		names = append(names, def.Name)
 	}
 	return names
+}
+
+// priceKinds are the kinds not identified of the category and the price of
+// def.
+func (g *Game) priceKinds(def *ItemDef) []*ItemDef {
+	var kinds []*ItemDef
+	for _, k := range g.Dungeon.Items {
+		if k.Category == def.Category && k.Price == def.Price && !g.identified[k.ID] {
+			kinds = append(kinds, k)
+		}
+	}
+	return kinds
+}
+
+// tellByPrice identifies the kinds whose price leaves one candidate
+// (Shougo 2026-12-24: the player had to read it off the description): of
+// the prices seen in a shop, there or out of it once the other candidates
+// are identified, and of the goods in sight in the shop the player is in.
+func (g *Game) tellByPrice() {
+	var told []*Item
+	tell := func(it *Item) {
+		if def := it.Def; def.Price > 0 && !g.identified[def.ID] && len(g.priceKinds(def)) == 1 {
+			told = append(told, it)
+		}
+	}
+	for id := range g.priced {
+		if def := g.Dungeon.Item(id); def != nil {
+			tell(&Item{Def: def})
+		}
+	}
+	if g.shopOpen() {
+		for _, it := range g.Items {
+			if it.ForSale && it.Mimic == nil && g.inShop(it.Pos) && g.sees(g.Player, it.Pos) {
+				tell(it)
+			}
+		}
+	}
+	slices.SortFunc(told, func(a, b *Item) int { return strings.Compare(a.Def.ID, b.Def.ID) })
+	for _, it := range told {
+		if g.identified[it.Def.ID] {
+			continue
+		}
+		g.say("値段からの候補が1つに決まった。")
+		g.identify(it)
+	}
 }
 
 // shopInfo returns the lines of the description of it about a shop: its

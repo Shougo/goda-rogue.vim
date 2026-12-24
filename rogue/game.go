@@ -1414,6 +1414,7 @@ func (g *Game) endTurn(rest bool) {
 		return
 	}
 	g.meet()
+	g.tellByPrice()
 	if g.Hasted > 0 {
 		g.Hasted--
 		if g.Hasted == 0 {

@@ -166,6 +166,8 @@ func (g *Game) forget(n int, except *ItemDef) bool {
 // fake name it goes by from now on.
 func (g *Game) forgetKind(def *ItemDef) {
 	delete(g.identified, def.ID)
+	// (Its price too: else it could tell the kind at once, tellByPrice.)
+	delete(g.priced, def.ID)
 	g.event("forget %s", def.ID)
 	g.sayf("%sが何だったか忘れてしまった（%s）。", def.Name, g.fakeLabel(def.ID))
 }
