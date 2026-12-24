@@ -952,3 +952,29 @@ func TestCatalogOnce(t *testing.T) {
 		seen[ja] = true
 	}
 }
+
+// TestTrapLeavesHeld: a monster gone by a pit or turned into an onigiri
+// leaves at its feet what it stole and what it swallowed.
+func TestTrapLeavesHeld(t *testing.T) {
+	for _, e := range []TrapEffect{TrapPit, TrapOnigiri} {
+		g, r := trapGame(t)
+		g.Player = Point{r.X, r.Y + 1}
+		p := Point{r.X + 3, r.Y + 1}
+		m := place(g, kind("oni1"), p)
+		staff := g.newItemOf(g.rng, g.Dungeon.Item("nakama"), p)
+		sword := g.newItemOf(g.rng, g.Dungeon.Item("katana"), p)
+		m.stolen, m.belly = []*Item{staff}, []*Item{sword}
+		g.monsterSprings(m, &Trap{Def: trapOf(t, g, e), Pos: p})
+		if slices.Contains(g.Monsters, m) {
+			t.Fatalf("%s: still there", e)
+		}
+		for _, it := range []*Item{staff, sword} {
+			if !slices.Contains(g.Items, it) || chebyshev(it.Pos, p) > 1 {
+				t.Errorf("%s: %s is not at its feet", e, it.Def.Name)
+			}
+		}
+		if n := len(m.stolen) + len(m.belly); n != 0 {
+			t.Errorf("%s: it still holds %d", e, n)
+		}
+	}
+}

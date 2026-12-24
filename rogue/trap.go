@@ -454,6 +454,7 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 	case TrapPit:
 		say("%sは落とし穴に落ちていった。", m.called())
 		g.remove(m)
+		g.dropHeld(m)
 	case TrapMine, TrapBigMine:
 		g.showBlast(m.Pos)
 		m.HP -= min(g.fireHarm(m, m.HP-mineLeft(t.Def.Effect, m.HP)), m.HP-1)
@@ -500,6 +501,7 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 			p := m.Pos
 			g.remove(m)
 			g.land(&Item{Def: o, Glyph: o.Glyph}, p)
+			g.dropHeld(m)
 		}
 		g.mayBreak(t)
 	default:

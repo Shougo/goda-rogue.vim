@@ -103,3 +103,10 @@ func (g *Game) dropBelly(m *Monster) {
 	}
 	m.belly = nil
 }
+
+// dropHeld is m, gone by a trap, leaving at its feet what it stole and
+// swallowed (Shougo 2026-12-24: it was lost without a word).
+func (g *Game) dropHeld(m *Monster) {
+	g.dropStolen(m)
+	g.dropBelly(m)
+}
