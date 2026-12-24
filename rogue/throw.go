@@ -189,12 +189,7 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 				g.kill(m, nil, true, true)
 				break
 			}
-			full := m.Def.Attack
-			if m.copies() {
-				full = m.copied.attack
-			}
-			if m.Attack < full {
-				m.Attack = full
+			if m.cure() {
 				g.sayf("%sの毒が消えた。", m.called())
 			} else {
 				g.say("何も起こらなかった。")

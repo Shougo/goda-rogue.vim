@@ -67,6 +67,26 @@ func (m *Monster) rise() {
 func (m *Monster) scaleAttack(num, den int) {
 	m.Attack = max(m.Attack*num/den, 1)
 	m.risen = m.risen * num / den
+	m.poisoned = m.poisoned * num / den
+}
+
+// poison halves the attack of m, and keeps what it lost.
+func (m *Monster) poison() {
+	was, lost := m.Attack-m.risen, m.poisoned
+	m.scaleAttack(1, 2)
+	m.poisoned = lost + was - (m.Attack - m.risen)
+}
+
+// cure gives m back the attack it lost to poison, and says whether it had
+// lost any.
+func (m *Monster) cure() bool {
+	if m.poisoned <= 0 {
+		return false
+	}
+	m.Attack += m.poisoned
+	m.poisoned = 0
+	m.rise()
+	return true
 }
 
 // suck is m, next to the player, sucking a weapon or a shield the player

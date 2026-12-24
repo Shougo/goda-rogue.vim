@@ -740,7 +740,9 @@ func (g *Game) weakenAttack(f *Monster, n int) {
 	if n <= 0 || f.Attack <= 1 {
 		return
 	}
+	was := f.Attack
 	f.Attack = max(f.Attack-n, 1)
+	f.poisoned += was - f.Attack
 	if g.sees(g.Player, f.Pos) {
 		g.sayf("%sは毒で攻撃力が下がった。", f.called())
 	}

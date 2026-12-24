@@ -1004,3 +1004,94 @@ func TestHouseKindByMonsterFloor(t *testing.T) {
 		t.Errorf("3F has the monsters of %dF, want 6F", f)
 	}
 }
+
+// TestHasteBegunAnew: slowed or not between the two actions of a haste, the
+// next haste begins with an action the monsters wait out.
+func TestHasteBegunAnew(t *testing.T) {
+	g, _ := roomGame(t, 8, 5)
+	acts := func() bool {
+		turn := g.Turn
+		g.endTurn(false)
+		return g.Turn > turn
+	}
+	g.magicOnPlayer(MagicHaste, Point{1, 0}, nil)
+	if acts() {
+		t.Fatal("the monsters acted after the first action")
+	}
+	// Slowed in the second action.
+	g.magicOnPlayer(MagicSlow, Point{1, 0}, nil)
+	acts()
+	for g.Slowed > 0 {
+		acts()
+	}
+	g.magicOnPlayer(MagicHaste, Point{1, 0}, nil)
+	if acts() {
+		t.Error("the next haste began at its second action")
+	}
+	if !acts() {
+		t.Error("the monsters never act")
+	}
+}
+
+// TestZowaSparesKeeper: a monster of 同士討ち looks away with a shopkeeper
+// not angry behind it, and strikes any other.
+func TestZowaSparesKeeper(t *testing.T) {
+	for _, angry := range []bool{false, true} {
+		g, r := roomGame(t, 8, 5)
+		g.Dungeon.Rules.MonsterHitRate = 100
+		g.Player = Point{r.X + 1, r.Y + 1}
+		m := place(g, kind("oni1"), Point{r.X + 2, r.Y + 1})
+		k := place(g, kind("nezumi4"), Point{r.X + 3, r.Y + 1})
+		k.Keeper, k.Angry = true, angry
+		k.HP, k.MaxHP, k.Defense, m.Attack, m.Zowa = 200, 200, 0, 50, 5
+		for range 20 {
+			g.actZowa(m)
+		}
+		if hurt := k.HP < 200; hurt != angry {
+			t.Errorf("angry %v: hurt %v", angry, hurt)
+		}
+	}
+}
+
+// TestAntidoteGivesBackAll: a grass of 解毒 thrown gives a monster back the
+// attack it had before the poison: corrected by the depth, beyond rank 4,
+// enraged after it, fed; and nothing the poison did not take.
+func TestAntidoteGivesBackAll(t *testing.T) {
+	throw := func(g *Game, m *Monster) { g.hitBy(carry(g, "gedoku", 0), m) }
+	for _, c := range []struct {
+		name         string
+		kind         string
+		before       func(m *Monster)
+		after        func(m *Monster)
+		attack, want int
+	}{
+		{"plain", "oni1", nil, nil, 20, 20},
+		{"stronger than its kind", "oni1", nil, nil, 90, 90},
+		{"enraged after", "oni1", nil, func(m *Monster) { m.scaleAttack(150, 100) }, 40, 60},
+		{"fed before", "oni1", func(m *Monster) { m.swallowed = 2; m.rise() }, nil, 40, 60},
+		{"fed after", "oni1", nil, func(m *Monster) { m.swallowed = 2; m.rise() }, 40, 60},
+	} {
+		g, r := roomGame(t, 8, 5)
+		m := place(g, kind(c.kind), Point{r.X + 3, r.Y + 1})
+		m.Attack, m.HP, m.MaxHP = c.attack, 200, 200
+		if c.before != nil {
+			c.before(m)
+		}
+		g.magicOn(m, MagicPoison, Point{1, 0}, nil)
+		if c.after != nil {
+			c.after(m)
+		}
+		throw(g, m)
+		if m.Attack != c.want {
+			t.Errorf("%s: attack %d, want %d", c.name, m.Attack, c.want)
+		}
+	}
+	// Weaker by its armor stripped, not by a poison: the grass does nothing.
+	g, r := roomGame(t, 8, 5)
+	m := place(g, kind("oni1"), Point{r.X + 3, r.Y + 1})
+	m.Attack = 3
+	throw(g, m)
+	if m.Attack != 3 {
+		t.Errorf("not poisoned: attack %d", m.Attack)
+	}
+}

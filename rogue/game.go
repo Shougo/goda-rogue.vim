@@ -1412,11 +1412,16 @@ func (g *Game) endTurn(rest bool) {
 			g.say("体の速さが元に戻った。")
 		}
 		// (Asleep or bound, there is no second action to wait for.)
-		g.hasteSkip = !g.hasteSkip && g.Asleep == 0 && g.Bound == 0
-		if g.hasteSkip {
+		skip := !g.hasteSkip && g.Asleep == 0 && g.Bound == 0
+		g.hasteSkip = skip && g.Hasted > 0
+		if skip {
 			// The monsters wait for the second action.
 			return
 		}
+	} else {
+		// (Slowed between the two actions: the next haste begins anew,
+		// not at its second action.)
+		g.hasteSkip = false
 	}
 	turns := 1
 	if g.Slowed > 0 {

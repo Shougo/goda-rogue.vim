@@ -86,7 +86,7 @@ func (g *Game) overRank(m *Monster) {
 	}
 	m.Over++
 	r := g.Dungeon.Rules
-	m.Attack = g.deeper(overStat(m.Def.Attack, r.OverAttack, m.Over))
+	m.Attack, m.poisoned = g.deeper(overStat(m.Def.Attack, r.OverAttack, m.Over)), 0
 	m.Defense = overStat(m.Def.Defense, r.OverDefense, m.Over)
 	m.Name = overName(m.Def, m.Over)
 	if m.copies() {

@@ -525,14 +525,15 @@ func (g *Game) zowaPasses() {
 
 // actZowa is a turn of the enemy m of 同士討ち: no
 // ability; next to the player, it attacks the tile on its other side
-// (another monster there takes the blow); else it comes on.
+// (another monster there takes the blow, but a shopkeeper not angry); else
+// it comes on.
 func (g *Game) actZowa(m *Monster) bool {
 	for _, d := range around {
 		if m.Pos.Add(d) != g.Player || !g.clearFrom(m.Pos, d) {
 			continue
 		}
 		back := Point{-d.X, -d.Y}
-		if f := g.MonsterAt(m.Pos.Add(back)); f != nil && g.clearFrom(m.Pos, back) {
+		if f := g.MonsterAt(m.Pos.Add(back)); f != nil && (!f.Keeper || f.Angry) && g.clearFrom(m.Pos, back) {
 			g.hitMonster(m, f)
 			return true
 		}

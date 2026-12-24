@@ -168,6 +168,9 @@ type Monster struct {
 	// risen is what its attack rose by the items swallowed
 	// (synthAttackRate).
 	risen int
+	// poisoned is the attack it lost to poison (its rise aside), which a
+	// grass of 解毒 gives back.
+	poisoned int
 	// holder is the monster that holds it (AbilityHold), for heldFor more
 	// of its actions (Game.held).
 	holder  *Monster
@@ -1054,6 +1057,7 @@ func (g *Game) rankUp(m *Monster) {
 	m.Def, m.Name, m.Rank, m.Speed, m.Enraged = next, next.Name, next.Rank, next.Speed, false
 	m.HP = max(m.HP*next.HP/m.MaxHP, 1)
 	m.MaxHP, m.Attack, m.Defense, m.Deep, m.risen = next.HP, next.Attack, next.Defense, 0, 0
+	m.poisoned = 0
 	m.rise()
 	g.deepen(m)
 }

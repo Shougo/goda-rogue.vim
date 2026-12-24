@@ -24,6 +24,7 @@ func (g *Game) copyAnew(m *Monster) {
 		m.copied = stats{g.Attack(), g.Defense()}
 	}
 	m.Attack, m.Defense, m.Deep = m.copied.attack, m.copied.defense, 0
+	m.poisoned = 0
 }
 
 // copyPlayer brings the doubles of the floor to the attack and the defense
@@ -34,12 +35,15 @@ func (g *Game) copyPlayer() {
 		if !m.copies() {
 			continue
 		}
-		was, attack, defense := m.copied, m.Attack, m.Defense
+		was, attack, defense, poisoned := m.copied, m.Attack, m.Defense, m.poisoned
 		if g.copyAnew(m); was == (stats{}) {
 			continue
 		}
 		m.Attack = max(inProportion(attack, was.attack, m.copied.attack), 1)
 		m.Defense = inProportion(defense, was.defense, m.copied.defense)
+		if poisoned > 0 {
+			m.poisoned = max(m.copied.attack-m.Attack, 0)
+		}
 	}
 }
 

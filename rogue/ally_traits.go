@@ -166,7 +166,7 @@ func (g *Game) allySplit(m *Monster) {
 	m.HP /= 2
 	c := newMonster(m.Def)
 	c.Pos, c.HP, c.Spawned, c.Rank, c.Name = p, m.HP, true, m.Rank, m.Name
-	c.MaxHP, c.Attack, c.Defense, c.Deep, c.Level = m.MaxHP, m.Attack, m.Defense, m.Deep, m.Level
+	c.MaxHP, c.Attack, c.Defense, c.Deep, c.Level, c.poisoned = m.MaxHP, m.Attack, m.Defense, m.Deep, m.Level, m.poisoned
 	c.Ally, c.Order, c.splitOff = true, OrderFree, true
 	g.Monsters = append(g.Monsters, c)
 	if g.sees(g.Player, m.Pos) {
