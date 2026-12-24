@@ -60,6 +60,7 @@ func (g *Game) magicOnPlayer(e MagicEffect, d Point, m *Monster) {
 		}
 		g.say("引き寄せられた。")
 		if p != g.Player {
+			g.showMove(nil, g.Player, p)
 			g.shove(p)
 		}
 	case MagicHeal:
@@ -142,6 +143,7 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 		g.fling(f, d, false)
 	case MagicPull:
 		// It flies back along the bolt, to the one who sent it.
+		from := f.Pos
 		for {
 			next := f.Pos.Sub(d)
 			if !g.clearFrom(f.Pos, Point{-d.X, -d.Y}) || !g.Level.At(next).Open() || g.occupied(next) || next == g.Player {
@@ -150,6 +152,7 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 			f.Pos = next
 		}
 		say("%sは引き寄せられた。")
+		g.showMove(f, from, f.Pos)
 	case MagicHeal:
 		healed := min(healBolt, f.MaxHP-f.HP)
 		f.HP += healed

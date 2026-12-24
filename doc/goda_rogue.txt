@@ -2277,7 +2277,9 @@ EFFECTS                                                   *goda-rogue-effects*
 
 What the player and the monsters shoot and throw, the magic bolts, the
 breaths and the explosions leave a trace on the map for a moment, in braille
-characters: where they come from, and where they stop.  Only what the player
+characters: where they come from, and where they stop.  Who rushes up (突進),
+is pulled (引き寄せ) or blown away (吹き飛ばし) at once, a monster, an ally or
+the player, is seen on its way, with a wake behind it.  Only what the player
 sees shows; nothing blind, and nothing of a monster unseen.  It takes about a
 tenth of a second; a key typed meanwhile skips it.  A replay, and a run played
 by a bot, show none.  The option "effects" turns them off

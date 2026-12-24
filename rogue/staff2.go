@@ -70,6 +70,7 @@ func (g *Game) leapTo() {
 		return
 	}
 	g.say("飛びついた！")
+	g.showMove(nil, g.Player, to)
 	g.shove(to)
 }
 

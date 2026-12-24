@@ -858,7 +858,8 @@ endfunction
 let s:frame_wait = 30
 
 " Show the frames of {screen}, one after the other, before the screen: the
-" traces of the arrows, the bolts, the fire of the action.  A key typed
+" traces of the arrows, the bolts, the fire of the action, and who rushes or
+" is blown away on its way (the player too: the cursor goes along).  A key typed
 " meanwhile skips the rest.
 function! s:play_frames(screen) abort
   for frame in get(a:screen, 'frames', [])
@@ -867,6 +868,9 @@ function! s:play_frames(screen) abort
     endif
     call s:set_lines(frame.lines)
     call s:highlight_buffer(bufnr('%'), frame.highlights)
+    if has_key(frame, 'cursor')
+      call cursor(frame.cursor[0], frame.cursor[1])
+    endif
     redraw
     execute 'sleep' s:frame_wait . 'm'
   endfor

@@ -627,10 +627,12 @@ func (g *Game) charge(m *Monster, a Ability) bool {
 			return false
 		}
 	}
+	from := m.Pos
 	for next := m.Pos.Add(d); next != g.Player && g.MonsterAt(next) == nil; next = m.Pos.Add(d) {
 		m.Pos = next
 	}
 	g.sayf("%sが突進してきた！", m.Name)
+	g.showMove(m, from, m.Pos)
 	n := a.Values[1]
 	if f := g.MonsterAt(m.Pos.Add(d)); f != nil {
 		if f.Keeper && !f.Angry {
@@ -704,6 +706,7 @@ func (g *Game) pull(m *Monster, a Ability) bool {
 		return false
 	}
 	g.sayf("%sに引き寄せられた！", m.Name)
+	g.showMove(nil, g.Player, to)
 	g.shove(to)
 	// Pulled over the water onto it, the player falls in (as blown).
 	g.overboard()
@@ -735,18 +738,19 @@ func (g *Game) playerHurt(n int, m *Monster) bool {
 // landing in water, without a bracelet of 水渡り, it is washed away
 // (overboard).
 func (g *Game) flingPlayer(d Point, m *Monster) {
-	p := g.Player
-	for range blowAwayTiles {
+	p, hit := g.Player, false
+	for n := 0; n < blowAwayTiles && !hit; n++ {
 		next := p.Add(d)
-		if g.clearFrom(p, d) && g.Level.At(next).Open() && !g.occupied(next) {
+		if hit = !g.clearFrom(p, d) || !g.Level.At(next).Open() || g.occupied(next); !hit {
 			p = next
-			continue
 		}
+	}
+	g.showMove(nil, g.Player, p)
+	if hit {
 		g.say("ぶつかった。")
 		if g.playerHurt(blowAwayDamage, m) {
 			return
 		}
-		break
 	}
 	if p != g.Player {
 		g.shove(p)

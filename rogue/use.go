@@ -507,12 +507,14 @@ func (g *Game) fling(m *Monster, d Point, byPlayer bool) {
 			}
 		}
 	}()
+	from := m.Pos
 	for range blowAwayTiles {
 		next := m.Pos.Add(d)
 		if g.clearFrom(m.Pos, d) && g.Level.At(next).Open() && !g.occupied(next) {
 			m.Pos = next
 			continue
 		}
+		g.showMove(m, from, m.Pos)
 		n := g.harm(m, blowAwayDamage)
 		m.HP -= n
 		// (A blow frees it of かなしばり.)
@@ -525,6 +527,7 @@ func (g *Game) fling(m *Monster, d Point, byPlayer bool) {
 		g.kill(m, nil, byPlayer, true)
 		return
 	}
+	g.showMove(m, from, m.Pos)
 }
 
 // starveWarning is every how many turns the starving player is told.

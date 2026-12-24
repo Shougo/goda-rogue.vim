@@ -337,10 +337,12 @@ func (g *Game) allyCharge(m *Monster, a Ability, foes []*Monster) bool {
 		if !clear {
 			continue
 		}
+		from := m.Pos
 		for next := m.Pos.Add(d); next != f.Pos; next = m.Pos.Add(d) {
 			m.Pos = next
 		}
 		g.allySay(m, f, "%sが%sに突進した！", m.Name, f.Name)
+		g.showMove(m, from, m.Pos)
 		if g.allyHurt(m, f, a.Values[1]) {
 			g.allySay(m, f, "%sは吹き飛ばされた。", f.Name)
 			g.fling(f, d, false)
@@ -388,6 +390,7 @@ func (g *Game) allyPull(m *Monster, a Ability, foes []*Monster) bool {
 			return false
 		}
 		g.allySay(m, f, "%sは%sを引き寄せた！", m.Name, f.Name)
+		g.showMove(f, f.Pos, to)
 		f.Pos = to
 		if hit && chebyshev(m.Pos, f.Pos) == 1 {
 			g.hitMonster(m, f)

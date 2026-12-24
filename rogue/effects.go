@@ -2,7 +2,8 @@ package rogue
 
 import "math"
 
-// The traces of what flies and burns (Shougo 2026-12-23): frames of the
+// The traces of what flies and burns (Shougo 2026-12-23), and who rushes,
+// is pulled or blown away on its way (Shougo 2026-12-24): frames of the
 // map with braille over it, shown before the screen of the action. A tile
 // is two braille characters, 4 x 4 square dots. They are for the player's
 // eyes only: nothing of the game depends on them, and none is made for the
@@ -20,6 +21,7 @@ const (
 	fxFire                 // Fire breathed.
 	fxCold                 // The breath of cold.
 	fxVenom                // The breath of venom.
+	fxRush                 // The wake of who rushes or flies (showMove).
 	fxKindsN               // (How many there are.)
 )
 
@@ -41,14 +43,17 @@ var fxGroups = [fxKindsN][2]string{
 	fxFire:  {hlFxFire, hlFxFlame},
 	fxCold:  {hlFxCold, hlFxCold},
 	fxVenom: {hlFxVenom, hlFxVenom},
+	fxRush:  {hlFxArrow, hlFxArrow},
 }
 
 // breathFx are the traces of the breaths.
 var breathFx = map[AbilityName]fxKind{AbilityBreath: fxFire, AbilityFrost: fxCold, AbilityVenom: fxVenom}
 
-// Frame is the screen for a moment: its lines and highlights.
+// Frame is the screen for a moment: its lines and highlights, and where the
+// cursor is on it (Screen.Cursor).
 type Frame struct {
 	Lines      []string          `json:"lines"`
+	Cursor     [2]int            `json:"cursor"`
 	Highlights map[string][]Span `json:"highlights"`
 }
 
@@ -114,6 +119,10 @@ func traceDot(kind fxKind, t, off, noise float64, fading bool) bool {
 	case fxMagic:
 		return math.Abs(off-1.4*math.Sin(t*0.8)) < 0.8 && (!fading || noise < 0.4)
 	}
+	if kind == fxRush {
+		// Two lines, thinned.
+		return math.Abs(math.Abs(off)-1.4) < 0.7 && noise < 0.75
+	}
 	dense := 0.85
 	if fading {
 		dense = 0.3
@@ -165,13 +174,68 @@ func (g *Game) addFrame(tiles map[Point]fxTile, cover, own bool) {
 			delete(tiles, p)
 		}
 	}
-	if len(tiles) == 0 {
-		return
+	if len(tiles) > 0 {
+		g.takeFrame(tiles)
 	}
+}
+
+// takeFrame adds the frame of the map now, with tiles over it.
+func (g *Game) takeFrame(tiles map[Point]fxTile) {
 	g.overlay = tiles
 	s := g.Render(g.stage.size)
 	g.overlay = nil
-	g.stage.frames = append(g.stage.frames, Frame{s.Lines, s.Highlights})
+	g.stage.frames = append(g.stage.frames, Frame{s.Lines, s.Cursor, s.Highlights})
+}
+
+// moveSteps is in how many frames one who rushes or flies gets where it
+// goes, at most (a frame a tile when it is nearer), and wakeTiles how long
+// its wake is.
+const (
+	moveSteps = 4
+	wakeTiles = 3
+)
+
+// showMove adds the frames of m (nil: the player) going straight from a
+// tile to another at once, by a rush, a pull or a blow, with a wake behind
+// it. Where it is in the game stays as it was.
+func (g *Game) showMove(m *Monster, from, to Point) {
+	if g.stage == nil || from == to || g.Blind > 0 || m != nil && g.hidden(m) {
+		return
+	}
+	at := &g.Player
+	if m != nil {
+		at = &m.Pos
+	}
+	defer func(p Point) { *at = p }(*at)
+	v := to.Sub(from)
+	dist := math.Hypot(float64(v.X), float64(v.Y))
+	ux, uy := float64(v.X)/dist, float64(v.Y)/dist
+	steps := min(chebyshev(from, to), moveSteps)
+	for f := 1; f <= steps && len(g.stage.frames) < maxFrames; f++ {
+		share := float64(f) / float64(steps)
+		*at = from.Add(Point{int(math.Round(float64(v.X) * share)), int(math.Round(float64(v.Y) * share))})
+		head := 4 * dist * share
+		tiles := map[Point]fxTile{}
+		for y := min(from.Y, at.Y); y <= max(from.Y, at.Y); y++ {
+			for x := min(from.X, at.X); x <= max(from.X, at.X); x++ {
+				p := Point{x, y}
+				if p == *at || p == g.Player || !g.Level.At(p).Open() || !g.IsSeen(p) || m != nil && !g.Visible(p) || g.showsMonster(p) {
+					continue
+				}
+				text := dotTile(func(dx, dy int) bool {
+					ex, ey := float64(4*(x-from.X)+dx)-1.5, float64(4*(y-from.Y)+dy)-1.5
+					t, off := ex*ux+ey*uy, ex*uy-ey*ux
+					return t > max(head-4*wakeTiles, -2) && t < head-1 && traceDot(fxRush, t, off, dotNoise(4*x+dx, 4*y+dy, f), false)
+				})
+				if text != "" {
+					tiles[p] = fxTile{text, fxGroups[fxRush][0]}
+				}
+			}
+		}
+		if len(tiles) > 0 || m == nil || g.showsMonster(*at) {
+			g.takeFrame(tiles)
+		}
+	}
 }
 
 // showsMonster says whether the map shows a monster at p.

@@ -62,7 +62,7 @@ func TestTrace(t *testing.T) {
 		t.Error("the overlay stays")
 	}
 	// The screen after it has none.
-	if s := g.Render(Size{80, 24}); traced(Frame{s.Lines, s.Highlights}) != "" {
+	if s := g.Render(Size{80, 24}); traced(Frame{Lines: s.Lines, Highlights: s.Highlights}) != "" {
 		t.Error("a trace on the screen")
 	}
 }
@@ -186,5 +186,75 @@ func TestTracesChangeNothing(t *testing.T) {
 	}
 	if made == 0 {
 		t.Error("no traces were made")
+	}
+}
+
+// TestMoves: who rushes, is pulled or blown away is seen on its way, a
+// frame a tile up to moveSteps, and is in the end where the game put it,
+// with and without a stage alike.
+func TestMoves(t *testing.T) {
+	where := func(f Frame, glyph string) string {
+		for i, l := range f.Lines {
+			if at := strings.Index(l, glyph); at >= 0 {
+				return fmt.Sprint(i, " ", at)
+			}
+		}
+		return ""
+	}
+	for name, c := range map[string]struct {
+		id    string
+		at    Point
+		glyph string
+		frame int
+		do    func(g *Game, m *Monster)
+	}{
+		"rush, then the player flies": {"inoshishi1", Point{8, 4}, "", 5, func(g *Game, m *Monster) {
+			a, _ := m.ability(AbilityCharge)
+			g.Player = Point{5, 4}
+			g.charge(m, a)
+		}},
+		"the player is pulled": {"kani1", Point{9, 4}, glyphPlayer, moveSteps, func(g *Game, m *Monster) {
+			g.magicOnPlayer(MagicPull, Point{-1, 0}, m)
+		}},
+		"a monster is pulled": {"kani1", Point{6, 4}, "", 3, func(g *Game, m *Monster) {
+			g.magicOn(m, MagicPull, Point{1, 0})
+		}},
+		"a monster is blown away": {"kani1", Point{3, 4}, "", moveSteps, func(g *Game, m *Monster) {
+			g.fling(m, Point{1, 0}, true)
+		}},
+		"the player leaps": {"kani1", Point{9, 4}, glyphPlayer, moveSteps, func(g *Game, _ *Monster) {
+			g.Facing = "right"
+			g.leapTo()
+		}},
+	} {
+		g, m := fxGame(t, c.id, c.at)
+		g.HP, g.MaxHP = 500, 500
+		c.do(g, m)
+		frames := g.stage.frames
+		if len(frames) != c.frame {
+			t.Errorf("%s: %d frames, want %d", name, len(frames), c.frame)
+			continue
+		}
+		glyph := c.glyph
+		if glyph == "" {
+			glyph = m.Glyph
+		}
+		if where(frames[0], glyph) == where(frames[1], glyph) || traced(frames[len(frames)-1]) == "" {
+			t.Errorf("%s: it does not move, or has no wake", name)
+		}
+		bare, n := fxGame(t, c.id, c.at)
+		bare.HP, bare.MaxHP = 500, 500
+		bare.stage = nil
+		c.do(bare, n)
+		if bare.Player != g.Player || n.Pos != m.Pos || bare.HP != g.HP || n.HP != m.HP {
+			t.Errorf("%s: the frames changed the game", name)
+		}
+	}
+	// One unseen is not seen on its way.
+	g, m := fxGame(t, "kani1", Point{3, 4})
+	m.Invisible = true
+	g.fling(m, Point{1, 0}, true)
+	if len(g.stage.frames) != 0 {
+		t.Errorf("unseen: %d frames", len(g.stage.frames))
 	}
 }
