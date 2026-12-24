@@ -157,10 +157,10 @@ Grasses, scrolls, staffs, bracelets and pots are unidentified at first:
 they go by names such as 赤い草 (with a "?" in the inventory), different
 in each run.  Using one tells what its kind is; a bracelet tells it when
 its effect shows while it is worn (at once for one that senses, or that
-changes the strength or how full you can be).  A bracelet of warding (よけ)
-worn may tell it too, one time in ten, when the player falls into a state
-another of them wards off (sleep, confusion, blindness, a sealed mouth,
-weakness).  A scroll of identification tells it
+changes the strength or how full you can be; one of 値切り, once you see
+the goods of a shop with it).  A bracelet of warding (よけ) worn may tell it
+too, one time in ten, when the player falls into a state another of them
+wards off (sleep, confusion, blindness, a sealed mouth, weakness).  A scroll of identification tells it
 too, and also the upgrade value of a weapon or a shield (shown once it
 is equipped too; until then the weapon or the shield has a "?": 木刀?)
 and the charges of a staff (until then they show as [?], or as how many
@@ -307,7 +307,8 @@ sight, and it gives nothing for defeating it.  Then the wind blows:
 the first time as a warning (the status line shows the turns until the
 next one), the second time a strong monster comes for the player and
 every enemy grows one rank stronger (one of rank 4 goes beyond: 熊王2,
-stronger, in red reversed), the third time the run is over.
+stronger, in red reversed), and it says that the next one ends the run: the
+third time the run is over.
 
 ==============================================================================
 INSTALL                                                   *goda-rogue-install*
@@ -849,7 +850,9 @@ sights                                                     *goda-rogue-sights*
 		|goda-rogue-look| lists it, the nearest first: of an enemy,
 		its HP and the damage of a blow either way with the blows
 		to 0 HP (＋吸収: the HP it may drain at a blow; ＋痛恨: the
-		most of its critical blow; ＋特殊: it hurts otherwise too),
+		most of its critical blow; ＋射撃: the most of its shot;
+		＋舞い降り: its swoop from a knight's move; ＋特殊: it hurts
+		otherwise too),
 		and its states with the turns left.  Watching a bot, or
 		with one playing the run, the window tells the rule the
 		bot last acted by, and of each item what the bot makes of
@@ -2578,9 +2581,10 @@ ally).  Where it is from: 後から (it came after the floor began: no reward),
 呼ばれた (by a bracelet of 魔物呼び), 分身 (of an ally that split).  What it
 is about: 追手 (it always knows where the player is), 追跡 (it follows the
 footprints), 目的=x,y (where it heads), 転倒 and 待ち (it loses its next
-action), 化け姿 (an ally not found out yet), 命令=ついてきて, 自由に or 待って
-(the order of an ally), 捕まり=N with 捕まえ手=x,y (held N turns more by the
-monster there), 物忘れ=N, 荒らし=N, 息待ち=N, 写し=a,d (the attack and the
+action), トラばさみ (a trap holds it for the turns of 睡眠), 化け姿 (an ally
+not found out yet), 命令=ついてきて, 自由に or 待って (the order of an ally),
+捕まり=N with 捕まえ手=x,y (held N turns more by the monster there),
+物忘れ=N, 荒らし=N, 息待ち=N, 写し=a,d (the attack and the
 defense a double copied), 回復の端数=N, 組=N (the set of enemies it came
 with: they wake and go together).  How many times it did a thing:
 召喚=N, and on this floor 祈り=N, 振った無敵=N, 振ったレベル=N, 振った透明=N,

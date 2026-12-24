@@ -189,10 +189,10 @@ func TestGlanceUnhurt(t *testing.T) {
 		t.Errorf("whiffing: %q", got)
 	}
 	d := *m.Def
-	d.Abilities = []Ability{{Name: AbilityKnight, Values: []int{7}}}
+	d.Abilities = []Ability{{Name: AbilityExplode, Values: []int{20, 50}}}
 	m.Def = &d
 	if got := g.monsterGlance(m); !strings.Contains(got, "特殊") {
-		t.Errorf("knight: %q", got)
+		t.Errorf("exploding: %q", got)
 	}
 }
 

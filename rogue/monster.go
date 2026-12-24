@@ -139,6 +139,9 @@ type Monster struct {
 	lost, muted int
 	// tripped says that it lost its next action, tripped (転び, trip).
 	tripped bool
+	// snared says that it is held in a trap of トラばさみ (Asleep: the turns
+	// left), not asleep.
+	snared bool
 	// regen counts the turns toward the next HP of an ally (alliesRegen).
 	regen int
 	// breathWait is the actions it waits before it breathes again
@@ -297,6 +300,8 @@ func (g *Game) monstersAct() {
 				break
 			}
 		}
+		// (Out of the トラばさみ: a sleep to come is a sleep.)
+		m.snared = m.snared && m.Asleep > 0
 	}
 }
 

@@ -62,17 +62,27 @@ func (g *Game) monsterGlance(m *Monster) string {
 		s += trf("＋痛恨 %d", n)
 		harms--
 	}
+	// (An archer hits harder from afar than told, a bird from a knight's
+	// move whatever the defense: Claude's playtest, 2026-12-24.)
+	if n := g.shotMost(m); n > 0 {
+		s += trf("＋射撃 %d", n)
+		harms--
+	}
+	if a, ok := m.ability(AbilityKnight); ok {
+		s += trf("＋舞い降り %d", g.weakened(a.Values[0]))
+		harms--
+	}
 	if harms > 0 {
 		// (Of the plain blows: more by its abilities.)
 		s += tr("＋特殊")
 	}
-	if m.Dozing || m.Asleep > 0 {
-		s += "  " + tr("眠っている")
-	}
 	// (Its other states: whether to wave a staff at it again.)
-	states := m.States
-	states.Asleep = 0
-	if names := states.names(phrase("封印"), false); len(names) > 0 {
+	awake := *m
+	if m.Dozing || m.Asleep > 0 && !m.snared {
+		s += "  " + tr("眠っている")
+		awake.Asleep = 0
+	}
+	if names := awake.stateNames(); len(names) > 0 {
 		s += "  " + strings.Join(names, " ")
 	}
 	return s

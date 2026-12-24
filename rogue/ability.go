@@ -785,6 +785,9 @@ func (g *Game) flingPlayer(d Point, m *Monster) {
 	}
 }
 
+// shotAttack is the attack of a shot of m with def.
+func (m *Monster) shotAttack(def *ItemDef) int { return m.Attack/2 + def.Strength }
+
 // shootAt is m shooting its arrow along its line to the player, which it
 // sees.
 func (g *Game) shootAt(m *Monster, a Ability) bool {
@@ -793,7 +796,7 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 		return false
 	}
 	def := g.Dungeon.Item(a.Item)
-	ar := arrow{from: m, def: def, attack: m.Attack/2 + def.Strength, pierce: a.Values[3] == 1}
+	ar := arrow{from: m, def: def, attack: m.shotAttack(def), pierce: a.Values[3] == 1}
 	g.sayf("%sは%sを撃った！", m.called(), def.Name)
 	p, last := m.Pos, m.Pos
 	for range throwRange {
@@ -836,7 +839,8 @@ type arrow struct {
 func (g *Game) arrowAtPlayer(ar arrow) bool {
 	r := g.Dungeon.Rules
 	if !hits(g.rng, r.MonsterThrowRate) || g.scented(EffectIncenseDodge) {
-		g.say("矢は当たらなかった。")
+		// (A stone or an iron ball too: Claude's playtest, 2026-12-24.)
+		g.sayf("%sは当たらなかった。", ar.def.Name)
 		return false
 	}
 	if !ar.pierce && g.dodgeThrown(&Item{Def: ar.def, Glyph: ar.def.Glyph, Count: 1}) {

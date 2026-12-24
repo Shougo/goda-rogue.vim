@@ -1416,6 +1416,7 @@ func (g *Game) endTurn(rest bool) {
 	}
 	g.meet()
 	g.tellByPrice()
+	g.showsBargain()
 	if g.Hasted > 0 {
 		g.Hasted--
 		if g.Hasted == 0 {
@@ -1629,6 +1630,10 @@ func (g *Game) linger() {
 		g.say("風が吹いてきた……。")
 	case 2:
 		g.say("強い風が吹いてきた！　フロアの敵が強くなり、何かが近づいてくる。")
+		if len(r.WindTurns) > g.Wind {
+			// (Claude's playtest, 2026-12-24: nothing told it.)
+			g.say("次に風が吹くと、吹き飛ばされて冒険が終わる。")
+		}
 		for _, m := range g.Monsters {
 			if !m.Ally && m.Def.Kind == "" {
 				g.rankUp(m)

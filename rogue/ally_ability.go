@@ -475,7 +475,7 @@ func (g *Game) allyShoot(m *Monster, a Ability, foes []*Monster) bool {
 			return false
 		}
 		def := g.Dungeon.Item(a.Item)
-		ar := arrow{from: m, def: def, attack: m.Attack/2 + def.Strength, pierce: a.Values[3] == 1}
+		ar := arrow{from: m, def: def, attack: m.shotAttack(def), pierce: a.Values[3] == 1}
 		if g.sees(g.Player, m.Pos) && !g.sees(g.Player, f.Pos) {
 			// (No word of how it went: the player does not see.)
 			g.sayf("%sは見えない所の敵へ%sを撃った！", m.called(), def.Name)

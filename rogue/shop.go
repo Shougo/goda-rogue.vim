@@ -579,6 +579,22 @@ func (g *Game) tellByPrice() {
 	}
 }
 
+// showsBargain identifies a bracelet of 値切り the player wears in a shop
+// whose goods it sees: their prices fell (Shougo 2026-12-24: a bracelet
+// that changes a number of the screen is known by it). It wears only by
+// paying less (pay).
+func (g *Game) showsBargain() {
+	b := g.bracelet(EffectBargain)
+	if b == nil || g.identified[b.Def.ID] || !g.shopOpen() {
+		return
+	}
+	if slices.ContainsFunc(g.Items, func(it *Item) bool {
+		return it.ForSale && it.Mimic == nil && g.sees(g.Player, it.Pos)
+	}) {
+		g.identify(b)
+	}
+}
+
 // shopInfo returns the lines of the description of it about a shop: its
 // price for sale, or what the shop the player is in pays for it; and, not
 // identified, the kinds it may be by that price.

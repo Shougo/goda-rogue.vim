@@ -201,6 +201,17 @@ var trapTexts = map[TrapEffect]string{
 // commandStep steps on the trap under the player on purpose.
 const commandStep = "踏む"
 
+// sayTrap tells of the trap t the player walked onto, that did not go off;
+// of a pit, how to go down by it (Claude's playtest, 2026-12-24: it stood
+// on one to flee, and was killed there).
+func (g *Game) sayTrap(t *Trap) {
+	if t.Def.Effect == TrapPit {
+		g.sayf("%sがある（足元の「踏む」で、下の階へ落ちる）。", t.Def.Name)
+		return
+	}
+	g.sayf("%sがある。", t.Def.Name)
+}
+
 // stepOn is the player stepping on the trap t; it says whether the trap
 // went off.
 func (g *Game) stepOn(t *Trap) bool { return g.spring(t, false) }
@@ -224,7 +235,7 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		// by walking.
 		t.Found = true
 		g.use(EffectTrapper)
-		g.sayf("%sがある。", t.Def.Name)
+		g.sayTrap(t)
 		return false
 	}
 	if !force && g.sealChance(SealNoTrap) {
@@ -234,7 +245,7 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		return false
 	}
 	if t.Found && g.Dungeon.Rules.FoundTrapsSafe && !force {
-		g.sayf("%sがある。", t.Def.Name)
+		g.sayTrap(t)
 		return false
 	}
 	if !force && g.idles(t) {
@@ -472,7 +483,7 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		g.web(m, n)
 	case TrapSnare, TrapSleep:
 		if m.Asleep == 0 {
-			m.Asleep = n
+			m.Asleep, m.snared = n, t.Def.Effect == TrapSnare
 		}
 		say("%sは動けなくなった。", m.called())
 	case TrapWhiff:

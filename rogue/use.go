@@ -305,8 +305,9 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 	case EffectMute:
 		g.afflict(MagicSeal)
 	case EffectSanctuary:
-		// (Read, it does nothing: it works put down.)
-		g.say("何も起こらなかった。")
+		// (Read, it does nothing: it works put down. Told:
+		// Claude's playtest, 2026-12-24.)
+		g.say("何も起こらなかった。読まずに床に置くと効く巻物だ。")
 	case EffectOnigiri, EffectPotUp, EffectSuck, EffectBless, EffectPlate:
 		kinds := map[Effect]string{EffectOnigiri: promptOnigiri, EffectPotUp: promptPotUp, EffectSuck: promptSuck, EffectBless: promptBless, EffectPlate: promptPlate}
 		if !g.asks(it, g.ask(it, kinds[it.Def.Effect])) {

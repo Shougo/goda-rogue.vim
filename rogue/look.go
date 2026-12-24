@@ -245,7 +245,7 @@ func (g *Game) monsterLines(m *Monster) []string {
 	if m.swallowed > 0 {
 		msg += trf("（飲み込んだ %d 個 攻撃 +%d）", m.swallowed, m.risen)
 	}
-	if names := m.States.names(phrase("封印"), m.Ally); len(names) > 0 {
+	if names := m.stateNames(); len(names) > 0 {
 		msg += tr("  状態：") + strings.Join(names, " ")
 	}
 	if len(m.Def.Attrs) > 0 {
@@ -274,6 +274,17 @@ func (g *Game) monsterLines(m *Monster) []string {
 		lines = append(lines, m.Def.Description)
 	}
 	return lines
+}
+
+// stateNames are the names of the states m is in (States.names); held in a
+// trap of トラばさみ, that, not asleep.
+func (m *Monster) stateNames() []string {
+	states := m.States
+	var names []string
+	if m.snared && m.Asleep > 0 {
+		names, states.Asleep = append(names, trf("トラばさみ(%d)", m.Asleep)), 0
+	}
+	return append(names, states.names(phrase("封印"), m.Ally)...)
 }
 
 // abilityText tells what the ability a does, from its numbers.
@@ -391,7 +402,7 @@ func (g *Game) abilityText(a Ability) string {
 	case AbilityInvisible:
 		return tr("姿が見えない。目薬草を飲むと、その階では見える")
 	case AbilityWalls:
-		return tr("壁の中を通り抜けて動き、壁の中からも攻撃してくる")
+		return tr("壁の中を通り抜けて動き、壁の中からも、壁の角ごしにも攻撃してくる")
 	case AbilitySense:
 		return tr("どこにいても主人公の居場所を知っていて、まっすぐ向かってくる")
 	case AbilityRevive:
@@ -547,6 +558,20 @@ func span(lo, hi int) string {
 		return fmt.Sprint(lo)
 	}
 	return fmt.Sprintf("%d〜%d", lo, hi)
+}
+
+// shotMost is the most damage a shot of m does the player that hits (0:
+// it does not shoot). It stands apart from its blow: the shot hurts by
+// half the attack and the arrow.
+func (g *Game) shotMost(m *Monster) int {
+	a, ok := m.ability(AbilityShoot)
+	if !ok {
+		return 0
+	}
+	shares := g.randomShares()
+	r := g.Dungeon.Rules
+	attack := float64(m.shotAttack(g.Dungeon.Item(a.Item))) * shares[len(shares)-1]
+	return g.weakened(max(int(attack*float64(r.DefenseK)/float64(r.DefenseK+g.Defense())+0.5), 1))
 }
 
 // randomShares are the least and the most of the randomness of a damage
