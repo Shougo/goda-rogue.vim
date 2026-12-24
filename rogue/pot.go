@@ -368,7 +368,7 @@ func (g *Game) potCloud(p Point, e MagicEffect) {
 	}
 	for _, m := range slices.Clone(g.Monsters) {
 		if near(m.Pos) && m.HP > 0 {
-			g.magicOn(m, e, Point{})
+			g.magicOn(m, e, Point{}, nil)
 		}
 	}
 }

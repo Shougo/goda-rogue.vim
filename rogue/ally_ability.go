@@ -214,7 +214,7 @@ func (g *Game) allyHelp(m *Monster) bool {
 		if fr.f == nil {
 			g.magicOnPlayer(e, d, m)
 		} else {
-			g.magicOn(fr.f, e, d)
+			g.magicOn(fr.f, e, d, m)
 		}
 		return true
 	}
@@ -292,7 +292,7 @@ func (g *Game) allySwoop(m, f *Monster) bool {
 // nearest enemy it sees, by its chance; not one told to wait.
 func (g *Game) allyBlink(m *Monster, foes []*Monster) bool {
 	a, ok := m.ability(AbilityBlink)
-	if !ok || m.order() == OrderWait {
+	if !ok || g.scented(EffectIncenseGravity) || m.order() == OrderWait {
 		return false
 	}
 	for _, f := range foes {
@@ -392,6 +392,7 @@ func (g *Game) allyPull(m *Monster, a Ability, foes []*Monster) bool {
 		g.allySay(m, f, "%sは%sを引き寄せた！", m.called(), f.called())
 		g.showMove(f, f.Pos, to)
 		f.Pos = to
+		g.washedAway(f)
 		if hit && chebyshev(m.Pos, f.Pos) == 1 {
 			g.hitMonster(m, f)
 		}
@@ -598,7 +599,7 @@ func (g *Game) allyCast(m *Monster, a Ability, foes []*Monster) bool {
 		}
 		g.allySay(m, f, "%sは杖を振った！", m.called())
 		g.showTrace(fxMagic, m, m.Pos, f.Pos)
-		g.magicOn(f, es[g.rng.IntN(len(es))], d)
+		g.magicOn(f, es[g.rng.IntN(len(es))], d, m)
 		return true
 	}
 	return false

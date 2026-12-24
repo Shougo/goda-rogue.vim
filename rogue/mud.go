@@ -115,7 +115,7 @@ func (g *Game) eatRotten(n int) {
 	g.fill(n)
 	g.say("お腹がふくれたが、腐っていた……。")
 	e := rottenStates[g.rng.IntN(len(rottenStates))]
-	if g.prevents(e) {
+	if g.wards(e) {
 		return
 	}
 	// (Eaten: its own doing.)

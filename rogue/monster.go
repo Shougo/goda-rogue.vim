@@ -230,6 +230,12 @@ func (g *Game) passable(m *Monster, p Point) bool {
 	return t.Walkable() || t == TileWater && m.swims() && !(g.scented(EffectIncenseGravity) && !m.aquatic())
 }
 
+// bears says whether m can stand on p, the player's tile it takes: the
+// player may be over water or in the rock, by a bracelet.
+func (g *Game) bears(m *Monster, p Point) bool {
+	return g.passable(m, p) || g.Level.At(p) == TileRock && m.goesThroughRock()
+}
+
 // aquatic says whether m is of the water (水棲).
 func (m *Monster) aquatic() bool { return slices.Contains(m.Def.Attrs, AttrAquatic) }
 
@@ -319,7 +325,7 @@ func (g *Game) actState(m *Monster) (acted, hit bool) {
 	case m.Keeper && !m.Angry:
 		g.actKeeper(m)
 		return true, false
-	case m.Fused:
+	case m.Fused && g.explodes(m):
 		g.explode(m)
 		return true, true
 	case m.tripped:

@@ -710,7 +710,8 @@ func (g *Game) pull(m *Monster, a Ability) bool {
 	g.shove(to)
 	// Pulled over the water onto it, the player falls in (as blown).
 	g.overboard()
-	if hit && g.Over == "" && chebyshev(m.Pos, g.Player) == 1 {
+	// (A pit under where it was pulled took it to the next floor.)
+	if hit && g.Over == "" && chebyshev(m.Pos, g.Player) == 1 && slices.Contains(g.Monsters, m) {
 		g.hitPlayer(m)
 	}
 	return true

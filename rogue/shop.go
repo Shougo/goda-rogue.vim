@@ -358,7 +358,7 @@ func (g *Game) keeperSwap(m *Monster, to Point) {
 // door, and the shopkeeper stood in the door for good, the player in its
 // way).
 func (g *Game) keeperGoesBy(k *Monster) bool {
-	if g.debt() > 0 || k.Pos == k.home {
+	if g.debt() > 0 || k.Pos == k.home || !g.bears(k, g.Player) {
 		return false
 	}
 	dist := g.distances(k.home, false)

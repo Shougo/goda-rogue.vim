@@ -349,7 +349,7 @@ func (g *Game) cast(c Category, e MagicEffect) {
 				return
 			}
 			g.provoke(m)
-			g.magicOn(m, e, d)
+			g.magicOn(m, e, d, nil)
 		}
 	case CategoryScroll:
 		ms := g.enemiesAround()
@@ -357,7 +357,7 @@ func (g *Game) cast(c Category, e MagicEffect) {
 			g.say("何も起こらなかった。")
 		}
 		for _, m := range ms {
-			g.magicOn(m, e, d)
+			g.magicOn(m, e, d, nil)
 		}
 	}
 }
@@ -412,7 +412,7 @@ func (g *Game) swapPlaces() {
 func (g *Game) swapWith(m *Monster) {
 	m.Dozing = false
 	g.provoke(m)
-	if t := g.Level.At(g.Player); !t.Walkable() && !(t == TileWater && m.swims()) {
+	if !g.bears(m, g.Player) {
 		// (The player in the rock, with a bracelet of 壁抜け: the
 		// monster would be put there.)
 		g.sayf("%sとは入れ替われなかった。", m.called())
@@ -483,7 +483,7 @@ func (g *Game) pullStaff() {
 				g.magicOnPlayer(MagicPull, back(d), m)
 			default:
 				g.provoke(m)
-				g.magicOn(m, MagicPull, d)
+				g.magicOn(m, MagicPull, d, nil)
 			}
 			return
 		}
@@ -529,14 +529,7 @@ func (g *Game) blowAway() {
 // sent it, who then defeats it. It flies over water; one that does not
 // swim, landing in it, is washed away somewhere on the floor.
 func (g *Game) fling(m *Monster, d Point, byPlayer bool) {
-	defer func() {
-		if g.Level.At(m.Pos) == TileWater && !m.swims() && slices.Contains(g.Monsters, m) {
-			if p, ok := g.freeTile(); ok {
-				m.Pos = p
-				g.sayf("%sは水路に落ちて、どこかへ流された。", m.called())
-			}
-		}
-	}()
+	defer g.washedAway(m)
 	from := m.Pos
 	for range blowAwayTiles {
 		next := m.Pos.Add(d)
@@ -558,6 +551,18 @@ func (g *Game) fling(m *Monster, d Point, byPlayer bool) {
 		return
 	}
 	g.showMove(m, from, m.Pos)
+}
+
+// washedAway is m having landed (blown away, pulled) on water: one that
+// does not swim is washed away somewhere on the floor.
+func (g *Game) washedAway(m *Monster) {
+	if g.Level.At(m.Pos) != TileWater || g.passable(m, m.Pos) || !slices.Contains(g.Monsters, m) {
+		return
+	}
+	if p, ok := g.freeTile(); ok {
+		m.Pos = p
+		g.sayf("%sは水路に落ちて、どこかへ流された。", m.called())
+	}
 }
 
 // starveWarning is every how many turns the starving player is told.

@@ -652,6 +652,7 @@ func (g *Game) swap(it *Item) bool {
 	g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == it })
 	g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == foot })
 	it.Pos = g.Player
+	it.stick()
 	g.Items = append(g.Items, it)
 	g.Inventory = append(g.Inventory, foot)
 	g.sortInventory()
@@ -901,14 +902,19 @@ func (g *Game) drop(i int) bool {
 	it.Pos = g.Player
 	g.Items = append(g.Items, it)
 	g.sayf("%sを置いた。", g.Name(it))
-	if it.Def.Effect == EffectSanctuary {
-		// (As in Shiren: put down, it sticks.)
-		it.Stuck = true
-	}
+	it.stick()
 	if g.inShop(g.Player) {
 		g.offer(it)
 	}
 	return true
+}
+
+// stick is it put down by the player: a scroll of 聖域 sticks to the floor
+// (as in Shiren).
+func (it *Item) stick() {
+	if it.Def.Effect == EffectSanctuary {
+		it.Stuck = true
+	}
 }
 
 // equipped returns the equipped item of the category c, or nil.

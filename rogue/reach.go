@@ -22,7 +22,7 @@ func (g *Game) longHit(m *Monster) bool {
 // whether it did.
 func (g *Game) blink(m *Monster) bool {
 	a, ok := m.ability(AbilityBlink)
-	if !ok || !g.sees(m.Pos, g.Player) || chebyshev(m.Pos, g.Player) <= 1 || g.rng.IntN(100) >= a.Values[0] {
+	if !ok || g.scented(EffectIncenseGravity) || !g.sees(m.Pos, g.Player) || chebyshev(m.Pos, g.Player) <= 1 || g.rng.IntN(100) >= a.Values[0] {
 		return false
 	}
 	var free []Point

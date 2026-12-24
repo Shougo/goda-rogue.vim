@@ -592,8 +592,9 @@ func (g *Game) keepersToStairs() {
 			to = p
 		}
 		if to == g.Player {
-			if p, ok := g.freeFloor(g.Player); ok && p != g.Player {
+			if p, ok := g.stepAside(); ok {
 				g.Player = p
+				g.loosened()
 				g.leaveFootprint(p)
 			}
 		}
@@ -617,6 +618,25 @@ func (g *Game) keepersToStairs() {
 			k.home = p
 		}
 	}
+}
+
+// stepAside is the nearest tile the player may be moved to: a floor with
+// no creature, no item, no trap and no stairs.
+func (g *Game) stepAside() (Point, bool) {
+	for r := 1; r < max(g.Level.W, g.Level.H); r++ {
+		for y := -r; y <= r; y++ {
+			for x := -r; x <= r; x++ {
+				q := g.Player.Add(Point{x, y})
+				if chebyshev(g.Player, q) != r || !g.Level.At(q).Walkable() || g.stairsAt(q) || g.occupied(q) || g.TrapAt(q) != nil {
+					continue
+				}
+				if _, ok := g.ItemAt(q); !ok {
+					return q, true
+				}
+			}
+		}
+	}
+	return Point{}, false
 }
 
 // monsterRoom is the scroll of 魔物部屋 (Shougo, 2026-11-27: for EXP and

@@ -523,16 +523,16 @@ func TestNewStaffs(t *testing.T) {
 	g.Player, g.Facing = Point{r.X, r.Y + 2}, "right"
 	m := place(g, kind("nezumi4"), Point{r.X + 5, r.Y + 2})
 	m.HP, m.MaxHP = 200, 200
-	g.magicOn(m, MagicPull, Directions[g.Facing])
+	g.magicOn(m, MagicPull, Directions[g.Facing], nil)
 	if m.Pos != g.Player.Add(Point{1, 0}) {
 		t.Errorf("pulled to %v", m.Pos)
 	}
 	g.HP, g.MaxHP = 10, 100
-	g.magicOn(m, MagicDrain, Directions[g.Facing])
+	g.magicOn(m, MagicDrain, Directions[g.Facing], nil)
 	if m.HP != 150 || g.HP != 10+drainHP {
 		t.Errorf("drain: monster %d, player %d", m.HP, g.HP)
 	}
-	g.magicOn(m, MagicRage, Directions[g.Facing])
+	g.magicOn(m, MagicRage, Directions[g.Facing], nil)
 	if m.Rage != rageTurns {
 		t.Errorf("rage %d", m.Rage)
 	}

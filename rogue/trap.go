@@ -264,7 +264,8 @@ func (g *Game) spring(t *Trap, force bool) bool {
 	case TrapMine, TrapBigMine:
 		g.say("爆発に巻き込まれた！")
 		g.showBlast(g.Player)
-		lost := g.blastDamage(g.HP - mineLeft(t.Def.Effect, g.HP))
+		// (1 left at least, under 攻めの香 too: twice the half was all.)
+		lost := min(g.blastDamage(g.HP-mineLeft(t.Def.Effect, g.HP)), g.HP-1)
 		g.HP -= lost
 		g.sayf("%dのダメージを受けた。", lost)
 		g.grillCarried()
@@ -282,7 +283,7 @@ func (g *Game) spring(t *Trap, force bool) bool {
 			g.loseStrength(1)
 		}
 	case TrapSleep:
-		if g.prevents(MagicSleep) {
+		if g.wards(MagicSleep) {
 			break
 		}
 		g.say("眠ってしまった……。")
@@ -454,9 +455,7 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		g.remove(m)
 	case TrapMine, TrapBigMine:
 		g.showBlast(m.Pos)
-		if m.Unhurt == 0 {
-			m.HP = mineLeft(t.Def.Effect, m.HP)
-		}
+		m.HP -= min(g.fireHarm(m, m.HP-mineLeft(t.Def.Effect, m.HP)), m.HP-1)
 		say("%sは爆発に巻き込まれた。", m.called())
 	case TrapPoison:
 		n = g.harm(m, n)
@@ -480,8 +479,12 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		}
 		say(stateTexts[MagicWhiff].monster, m.called())
 	case TrapForget:
-		g.magicOn(m, MagicSeal, Point{})
+		g.magicOn(m, MagicSeal, Point{}, nil)
 	case TrapWarp:
+		if g.scented(EffectIncenseGravity) {
+			say("しかし何も起こらなかった。")
+			break
+		}
 		if p, ok := g.freeTile(); ok {
 			m.Pos = p
 			say("%sはどこかへ飛ばされた。", m.called())
@@ -562,6 +565,7 @@ func (g *Game) warp() {
 	from := g.Level.RoomAt(g.Player)
 	wasInShop := g.inShop(g.Player)
 	g.Player = p
+	g.loosened()
 	g.leaveFootprint(p)
 	if room := g.Level.RoomAt(p); room != from {
 		g.wake(from)

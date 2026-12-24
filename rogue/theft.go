@@ -60,6 +60,9 @@ func (g *Game) thieve(m *Monster, a Ability) bool {
 	}
 	g.event("stolen %s", m.Def.ID)
 	m.Fled, m.hasTarget = true, false
+	if g.grounded() {
+		return true
+	}
 	if p, ok := g.freeTile(); ok {
 		m.Pos = p
 		g.sayf("%sは消えた。", m.called())

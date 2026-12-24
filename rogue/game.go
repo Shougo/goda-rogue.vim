@@ -1032,6 +1032,10 @@ func (g *Game) doDash(action string, args []string) error {
 	if g.Confused > 0 {
 		name, d = g.confusedDirection()
 		g.Facing = name
+		if g.Stuck > 0 && g.canStep(d) && g.stillHeld() {
+			g.struggle()
+			return nil
+		}
 		g.step(d, true)
 		g.endTurn(true)
 		return nil
@@ -1318,7 +1322,7 @@ func (g *Game) sealBlow(m *Monster) {
 			return
 		}
 		if g.sealChance(sb.seal) {
-			g.magicOn(m, sb.bolt, d)
+			g.magicOn(m, sb.bolt, d, nil)
 		}
 	}
 }
@@ -1753,6 +1757,9 @@ func (g *Game) step(d Point, pick bool) bool {
 		} else if !m.Ally {
 			g.sayf("%sがいる。", m.called())
 			return false
+		} else if !g.bears(m, g.Player) {
+			g.sayf("%sとは入れ替われなかった。", m.called())
+			return false
 		} else {
 			// Change places with an ally.
 			m.Pos = g.Player
@@ -1811,6 +1818,7 @@ func (g *Game) shove(to Point) {
 	wasInShop := g.inShop(g.Player)
 	g.footprintsTo(to)
 	g.Player = to
+	g.loosened()
 	if room := g.Level.EnteredRoom(to); room != from {
 		g.wake(from)
 		g.wake(room)

@@ -33,6 +33,14 @@ func (g *Game) fuse(m *Monster) {
 	}
 }
 
+// explodes says whether m, about to explode, still does: not once its
+// ability is gone (sealed, muted, of another rank or kind).
+func (g *Game) explodes(m *Monster) bool {
+	_, ok := m.ability(AbilityExplode)
+	m.Fused = ok
+	return ok
+}
+
 // explode is m exploding: every creature next to it loses its share of
 // HP (at least 1, and a monster may die of it), the items next to it and
 // under it burn, and it is gone, giving nothing.

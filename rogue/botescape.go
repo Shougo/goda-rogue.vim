@@ -12,7 +12,7 @@ import "slices"
 // blown off (escapeDeath). Not with a slot short (a swap costs another
 // turn), nor 爆発 next to a calm shopkeeper (an attack on it).
 func (b *Bot) leapAnswers(g *Game, ms []*Monster, it *Item, def *ItemDef) []botAnswer {
-	if it.Equipped || it.Cursed || len(g.bracelets()) >= maxBracelets || g.grounded() && def.Effect == EffectLeap {
+	if it.Equipped || it.Cursed || len(g.bracelets()) >= maxBracelets || g.scented(EffectIncenseGravity) && def.Effect == EffectLeap {
 		return nil
 	}
 	if def.Effect == EffectBlast && len(keeperZone(g)) > 0 && keeperZone(g)[g.Player] {

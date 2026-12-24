@@ -24,6 +24,17 @@ func (g *Game) holdBy(m *Monster) {
 	g.sayf("%sに捕まった！", m.called())
 }
 
+// loosened is the player taken elsewhere at once (sent away, pulled, blown
+// away): a snare stays where it was, and what holds the player lets go of
+// it, unless it is still next to it.
+func (g *Game) loosened() {
+	if g.heldBy == nil {
+		g.Stuck = 0
+		return
+	}
+	g.stillHeld()
+}
+
 // stillHeld says whether the player is still held, Stuck: by a snare, or
 // by a monster there and next to it. A monster gone,
 // or made an ally, lets it go.

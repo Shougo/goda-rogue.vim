@@ -170,16 +170,16 @@ func TestMonsterStates(t *testing.T) {
 
 	g, r = roomGame(t, 10, 1)
 	m = place(g, kind("nezumi1"), Point{r.X + 5, r.Y})
-	g.magicOn(m, MagicHaste, Point{-1, 0})
+	g.magicOn(m, MagicHaste, Point{-1, 0}, nil)
 	if m.Speed != SpeedDouble {
 		t.Errorf("speed %v, want double", m.Speed)
 	}
 	m = place(g, kind("nezumi4"), Point{r.X + 7, r.Y})
-	g.magicOn(m, MagicLevel3, Point{-1, 0})
+	g.magicOn(m, MagicLevel3, Point{-1, 0}, nil)
 	if m.Def.ID != "nezumi1" {
 		t.Errorf("%s, want nezumi1", m.Def.ID)
 	}
-	g.magicOn(m, MagicLevel1, Point{-1, 0})
+	g.magicOn(m, MagicLevel1, Point{-1, 0}, nil)
 	if m.Def.ID != "nezumi1" {
 		t.Errorf("%s, want nezumi1 (no rank below)", m.Def.ID)
 	}
@@ -203,13 +203,13 @@ func TestMagicOnShopkeeper(t *testing.T) {
 	m.Keeper = true
 	at := m.Pos
 	for _, e := range []MagicEffect{MagicWarp, MagicBlow} {
-		g.magicOn(m, e, Point{1, 0})
+		g.magicOn(m, e, Point{1, 0}, nil)
 		if m.Pos != at {
 			t.Fatalf("%s moved it to %v", e, m.Pos)
 		}
 	}
 	m.Angry = true
-	g.magicOn(m, MagicBlow, Point{1, 0})
+	g.magicOn(m, MagicBlow, Point{1, 0}, nil)
 	if m.Pos == at {
 		t.Error("an angry one is not blown away")
 	}

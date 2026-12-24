@@ -62,26 +62,36 @@ func (g *Game) blast() bool {
 	g.use(EffectBlast)
 	g.say("腕輪が爆発した！")
 	g.showBlast(g.Player)
-	g.HP = max((g.HP+1)/2, 1)
-	g.say("HPが半分になった。")
+	if g.Unhurt == 0 && !g.scented(EffectIncenseFire) {
+		g.HP = max((g.HP+1)/2, 1)
+		g.say("HPが半分になった。")
+	}
 	g.grillCarried()
 	g.event("blast")
+	var gone []*Monster
 	for _, m := range slices.Clone(g.Monsters) {
 		if chebyshev(m.Pos, g.Player) != 1 {
 			continue
 		}
 		switch {
 		case m.Ally, m.Keeper:
-			m.HP = max((m.HP+1)/2, 1)
-			g.sayf("%sのHPが半分になった。", m.called())
+			if m.Unhurt == 0 && !g.scented(EffectIncenseFire) {
+				m.HP = max((m.HP+1)/2, 1)
+				g.sayf("%sのHPが半分になった。", m.called())
+			}
 			g.provoke(m)
 		default:
 			g.sayf("%sは消し飛んだ。", m.called())
 			g.remove(m)
-			g.dropStolen(m)
+			gone = append(gone, m)
 		}
 	}
 	g.Items = slices.DeleteFunc(g.Items, func(it *Item) bool { return chebyshev(it.Pos, g.Player) <= 1 })
+	// (After the items burned: what they had falls, and stays.)
+	for _, m := range gone {
+		g.dropStolen(m)
+		g.dropBelly(m)
+	}
 	for _, d := range around {
 		p := g.Player.Add(d)
 		if g.Level.At(p) == TileRock && p.X > 0 && p.Y > 0 && p.X < g.Level.W-1 && p.Y < g.Level.H-1 {

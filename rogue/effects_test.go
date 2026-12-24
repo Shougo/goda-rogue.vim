@@ -217,7 +217,7 @@ func TestMoves(t *testing.T) {
 			g.magicOnPlayer(MagicPull, Point{-1, 0}, m)
 		}},
 		"a monster is pulled": {"kani1", Point{6, 4}, "", 3, func(g *Game, m *Monster) {
-			g.magicOn(m, MagicPull, Point{1, 0})
+			g.magicOn(m, MagicPull, Point{1, 0}, nil)
 		}},
 		"a monster is blown away": {"kani1", Point{3, 4}, "", moveSteps, func(g *Game, m *Monster) {
 			g.fling(m, Point{1, 0}, true)

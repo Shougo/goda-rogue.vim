@@ -17,19 +17,19 @@ func (g *Game) castAt(m *Monster, a Ability) bool {
 		if p == g.Player {
 			if g.scented(EffectIncenseEcho) {
 				g.say("魔法弾がはね返った！")
-				g.magicOn(m, e, Point{-d.X, -d.Y})
+				g.magicOn(m, e, Point{-d.X, -d.Y}, nil)
 				return true
 			}
 			if g.sealChance(SealReflect) {
 				g.say("盾が魔法弾をはね返した！")
-				g.magicOn(m, e, Point{-d.X, -d.Y})
+				g.magicOn(m, e, Point{-d.X, -d.Y}, nil)
 				return true
 			}
 			g.magicOnPlayer(e, d, m)
 			return true
 		}
 		if f := g.MonsterAt(p); f != nil {
-			g.magicOn(f, e, d)
+			g.magicOn(f, e, d, m)
 			return true
 		}
 	}
@@ -74,7 +74,9 @@ func (g *Game) magicOnPlayer(e MagicEffect, d Point, m *Monster) {
 	case MagicDrain:
 		g.say("HPを吸い取られた。")
 		if m != nil {
-			m.HP = min(m.HP+drainHP, m.MaxHP)
+			if g.Unhurt == 0 {
+				m.HP = min(m.HP+drainHP, m.MaxHP)
+			}
 			g.playerHurt(drainHP, m)
 		} else {
 			g.trapDamage(drainHP, "吸収")
@@ -102,15 +104,18 @@ func (g *Game) magicOnPlayer(e MagicEffect, d Point, m *Monster) {
 	case MagicPoison:
 		g.poisoned(m)
 	case MagicHalf, MagicQuarter:
-		g.HP = max(g.HP/fraction(e), 1)
+		if g.Unhurt == 0 {
+			g.HP = max(g.HP/fraction(e), 1)
+		}
 		g.sayf("HPが%dになった。", g.HP)
 	case MagicLevel1, MagicLevel3:
 		g.levelDown(levels(e))
 	}
 }
 
-// magicOn is the bolt e, flying by d, taking the monster f.
-func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
+// magicOn is the bolt e of by (nil: the player's), flying by d, taking the
+// monster f.
+func (g *Game) magicOn(f *Monster, e MagicEffect, d Point, by *Monster) {
 	f.Dozing = false
 	shown := g.sees(g.Player, f.Pos)
 	// (format: of the name of the monster.)
@@ -149,7 +154,7 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 		say("%sは速くなった！")
 	case MagicBlow:
 		say("%sは吹き飛ばされた。")
-		g.fling(f, d, false)
+		g.fling(f, d, by == nil)
 	case MagicPull:
 		// It flies back along the bolt, to the one who sent it.
 		from := f.Pos
@@ -162,6 +167,7 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 		}
 		say("%sは引き寄せられた。")
 		g.showMove(f, from, f.Pos)
+		g.washedAway(f)
 	case MagicHeal:
 		healed := min(healBolt, f.MaxHP-f.HP)
 		if healed == 0 {
@@ -172,13 +178,19 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 		say("%sのHPが%d回復した。", healed)
 	case MagicDrain:
 		n := min(drainHP, f.HP)
+		if f.Unhurt > 0 {
+			n = 0
+		}
 		f.HP -= n
 		f.Bound = 0
-		up := min(n, g.MaxHP-g.HP)
-		g.HP += up
+		if by == nil {
+			g.HP += min(n, g.MaxHP-g.HP)
+		} else {
+			by.HP += min(n, by.MaxHP-by.HP)
+		}
 		say("%sからHPを%d吸い取った。", n)
 		if f.HP <= 0 {
-			g.kill(f, nil, true, shown)
+			g.kill(f, by, by == nil, shown)
 		} else {
 			g.wounded(f)
 		}
@@ -202,7 +214,9 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 		}
 		say(stateTexts[e].monster)
 	case MagicHalf, MagicQuarter:
-		f.HP = max(f.HP/fraction(e), 1)
+		if f.Unhurt == 0 {
+			f.HP = max(f.HP/fraction(e), 1)
+		}
 		f.Bound = 0
 		say("%sのHPが%dになった。", f.HP)
 	case MagicLevel1, MagicLevel3:
@@ -234,7 +248,7 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point) {
 		f.Slowed, f.Hasted = slowTurns, 0
 		say("%sに%dのダメージ。攻撃力が下がり、遅くなった。", n)
 		if f.HP <= 0 {
-			g.kill(f, nil, true, shown)
+			g.kill(f, by, by == nil, shown)
 		} else {
 			g.wounded(f)
 		}

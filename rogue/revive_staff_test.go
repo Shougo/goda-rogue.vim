@@ -14,7 +14,7 @@ func TestReviveBolt(t *testing.T) {
 	a.Ally = true
 	it := g.newItemOf(g.rng, g.Dungeon.Item("bokutou"), a.Pos)
 	a.belly = []*Item{it}
-	g.magicOn(a, MagicRevive, Point{1, 0})
+	g.magicOn(a, MagicRevive, Point{1, 0}, nil)
 	if !a.Revival {
 		t.Fatal("no revival after the bolt")
 	}

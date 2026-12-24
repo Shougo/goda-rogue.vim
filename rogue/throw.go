@@ -179,7 +179,7 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 		case EffectForget:
 			g.identify(it)
 			g.provoke(m)
-			g.magicOn(m, MagicSeal, Directions[g.Facing])
+			g.magicOn(m, MagicSeal, Directions[g.Facing], nil)
 		case EffectAntidote:
 			g.identify(it)
 			g.provoke(m)
@@ -206,7 +206,7 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 				break
 			}
 			g.provoke(m)
-			g.magicOn(m, e, Directions[g.Facing])
+			g.magicOn(m, e, Directions[g.Facing], nil)
 			g.identify(it)
 		}
 		// A blessed grass is not used up: it falls by the monster.
@@ -310,7 +310,7 @@ func (g *Game) staffHits(it *Item, m *Monster) bool {
 		g.recruitMonster(m)
 	default:
 		g.provoke(m)
-		g.magicOn(m, MagicEffect(e), Directions[g.Facing])
+		g.magicOn(m, MagicEffect(e), Directions[g.Facing], nil)
 	}
 	return true
 }

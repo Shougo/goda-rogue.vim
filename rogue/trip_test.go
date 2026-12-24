@@ -12,7 +12,7 @@ import (
 func TestTripBolt(t *testing.T) {
 	g, r := roomGame(t, 8, 3)
 	e := place(g, kind("touzoku1"), Point{r.X + 3, r.Y})
-	g.magicOn(e, MagicTrip, Point{1, 0})
+	g.magicOn(e, MagicTrip, Point{1, 0}, nil)
 	if !e.tripped || !e.robbed || len(g.Items) != 1 || g.Items[0].Def.Category != CategoryMoney {
 		t.Fatalf("tripped %v robbed %v, items %d: want its money dropped", e.tripped, e.robbed, len(g.Items))
 	}
@@ -20,7 +20,7 @@ func TestTripBolt(t *testing.T) {
 	if acted, _ := g.actState(e); !acted || e.Pos != at || e.tripped {
 		t.Errorf("the tripped one: acted %v, at %v (was %v), still tripped %v", acted, e.Pos, at, e.tripped)
 	}
-	g.magicOn(e, MagicTrip, Point{1, 0})
+	g.magicOn(e, MagicTrip, Point{1, 0}, nil)
 	if len(g.Items) != 1 {
 		t.Errorf("dropped again: %d items", len(g.Items))
 	}
@@ -29,7 +29,7 @@ func TestTripBolt(t *testing.T) {
 	a.Ally = true
 	it := g.newItemOf(g.rng, g.Dungeon.Item("bokutou"), a.Pos)
 	a.belly = []*Item{it}
-	g.magicOn(a, MagicTrip, Point{1, 0})
+	g.magicOn(a, MagicTrip, Point{1, 0}, nil)
 	if !slices.Contains(g.Items, it) || len(a.belly) != 0 || !slices.Contains(g.Monsters, a) {
 		t.Errorf("the ally of synthesis: merged dropped %v, belly %d, on the floor %v", slices.Contains(g.Items, it), len(a.belly), slices.Contains(g.Monsters, a))
 	}

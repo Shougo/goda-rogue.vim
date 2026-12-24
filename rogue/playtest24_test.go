@@ -229,12 +229,12 @@ func TestHasteTwice(t *testing.T) {
 	g, r := roomGame(t, 8, 3)
 	m := place(g, kind("oni1"), Point{r.X + 3, r.Y})
 	m.Speed = SpeedDouble
-	g.magicOn(m, MagicHaste, Point{1, 0})
+	g.magicOn(m, MagicHaste, Point{1, 0}, nil)
 	if strings.Contains(g.Message, "速くなった") || !strings.Contains(g.Message, "これ以上速くならない") {
 		t.Errorf("%q", g.Message)
 	}
 	m.Slowed = 5
-	g.magicOn(m, MagicHaste, Point{1, 0})
+	g.magicOn(m, MagicHaste, Point{1, 0}, nil)
 	if m.Slowed != 0 || !strings.Contains(g.Message, "速くなった！") {
 		t.Errorf("slowed %d, %q", m.Slowed, g.Message)
 	}

@@ -30,6 +30,36 @@ const (
 // the monster's, of its ability.)
 const weakShare = 0.3
 
+// wards says whether the player is kept from the state e, and says so: by
+// the ward of 予防, a bracelet or the shield.
+func (g *Game) wards(e MagicEffect) bool {
+	switch {
+	case g.prevents(e):
+		return true
+	case e == MagicSleep && g.wears(EffectNoSleep):
+		g.use(EffectNoSleep)
+		g.say("睡眠よけの腕輪が眠気を払った。")
+		return true
+	case e == MagicConfuse && g.wears(EffectNoConfuse):
+		g.use(EffectNoConfuse)
+		g.say("混乱よけの腕輪が守った。")
+		return true
+	case e == MagicBlind && g.wears(EffectNoBlind):
+		g.use(EffectNoBlind)
+		g.say("目つぶしよけの腕輪が守った。")
+		return true
+	case e == MagicSeal && g.wears(EffectNoSeal):
+		g.use(EffectNoSeal)
+		g.say("口封じよけの腕輪が守った。")
+		return true
+	case e == MagicSleep && g.sealChance(SealNoSleep), e == MagicConfuse && g.sealChance(SealNoConfuse),
+		e == MagicBlind && g.sealChance(SealNoBlind), e == MagicSeal && g.sealChance(SealNoSealing):
+		g.say("盾が守った。")
+		return true
+	}
+	return false
+}
+
 // afflict brings the state e to the player, unless a bracelet wards it
 // off; not its own doing (States.take).
 func (g *Game) afflict(e MagicEffect) { g.afflictAs(e, false) }
@@ -37,31 +67,11 @@ func (g *Game) afflict(e MagicEffect) { g.afflictAs(e, false) }
 // afflictAs is afflict, own saying whether the player brings it on
 // itself (a grass it drinks, an onigiri it eats).
 func (g *Game) afflictAs(e MagicEffect, own bool) {
-	switch {
-	case g.prevents(e):
-		return
-	case e == MagicSleep && !own && g.slept:
+	if e == MagicSleep && !own && g.slept {
 		g.say("続けては眠らなかった。")
 		return
-	case e == MagicSleep && g.wears(EffectNoSleep):
-		g.use(EffectNoSleep)
-		g.say("睡眠よけの腕輪が眠気を払った。")
-		return
-	case e == MagicConfuse && g.wears(EffectNoConfuse):
-		g.use(EffectNoConfuse)
-		g.say("混乱よけの腕輪が守った。")
-		return
-	case e == MagicBlind && g.wears(EffectNoBlind):
-		g.use(EffectNoBlind)
-		g.say("目つぶしよけの腕輪が守った。")
-		return
-	case e == MagicSeal && g.wears(EffectNoSeal):
-		g.use(EffectNoSeal)
-		g.say("口封じよけの腕輪が守った。")
-		return
-	case e == MagicSleep && g.sealChance(SealNoSleep), e == MagicConfuse && g.sealChance(SealNoConfuse),
-		e == MagicBlind && g.sealChance(SealNoBlind), e == MagicSeal && g.sealChance(SealNoSealing):
-		g.say("盾が守った。")
+	}
+	if g.wards(e) {
 		return
 	}
 	g.States.take(e, own)

@@ -421,12 +421,12 @@ func TestAllyHappyGrass(t *testing.T) {
 	a := place(g, kind("oni1"), Point{r.X + 3, r.Y})
 	a.Ally = true
 	hp := a.MaxHP
-	g.magicOn(a, MagicLevelUp, Point{1, 0})
+	g.magicOn(a, MagicLevelUp, Point{1, 0}, nil)
 	if a.Def.ID != "oni1" || a.Level != 2 || a.MaxHP <= hp {
 		t.Errorf("ally %s level %d max HP %d: want oni1 at level 2", a.Def.ID, a.Level, a.MaxHP)
 	}
 	e := place(g, kind("oni1"), Point{r.X + 5, r.Y})
-	g.magicOn(e, MagicLevelUp, Point{1, 0})
+	g.magicOn(e, MagicLevelUp, Point{1, 0}, nil)
 	if e.Def.ID != "oni2" {
 		t.Errorf("enemy %s, want oni2", e.Def.ID)
 	}

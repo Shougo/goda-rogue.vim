@@ -16,7 +16,7 @@ func TestWhiff(t *testing.T) {
 	g.Player = Point{r.X, r.Y + 1}
 	m := place(g, kind("kuma2"), Point{r.X + 1, r.Y + 1})
 
-	g.magicOn(m, MagicWhiff, Directions["right"])
+	g.magicOn(m, MagicWhiff, Directions["right"], nil)
 	if m.Whiff != whiffTurns {
 		t.Fatalf("whiff %d", m.Whiff)
 	}
