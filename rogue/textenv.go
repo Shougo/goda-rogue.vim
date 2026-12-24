@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -24,6 +25,7 @@ type TextEnv struct {
 	Steps int
 
 	deepest int
+	// logSeen is how many messages of the run (Game.logged) were shown.
 	logSeen int
 	replay  strings.Builder
 	// rested counts the turns waited on the floor restDepth (the memo
@@ -47,6 +49,10 @@ type TextResult struct {
 
 // textTravelMax is the most steps of a travel.
 const textTravelMax = 80
+
+// textTravelDetour is how many steps longer a travel may be to keep off
+// the items on its way.
+const textTravelDetour = 6
 
 // NewTextEnv starts the run of seed in d.
 func NewTextEnv(d *Dungeon, seed string) *TextEnv {
@@ -83,7 +89,7 @@ func ResumeTextEnv(text string) (*TextEnv, error) {
 	g.ShowItems, g.ShowSights, g.ShowMessages = true, true, true
 	e := &TextEnv{Dungeon: g.Dungeon, Game: g, Steps: len(rp.Actions), deepest: g.Depth}
 	// (The last messages, to see where the run is.)
-	e.logSeen = max(len(g.Log)-5, 0)
+	e.logSeen = max(g.logged-5, 0)
 	e.replay.WriteString(text)
 	if !strings.HasSuffix(text, "\n") {
 		e.replay.WriteString("\n")
@@ -165,10 +171,14 @@ func (e *TextEnv) Act(actions []TextAction) TextResult {
 			break
 		}
 		seen, hp, depth := g.visibleEnemies(), g.HP, g.Depth
-		turn, at, said := g.Turn, g.Player, len(g.Log)
+		turn, at, said := g.Turn, g.Player, g.logged
 		var err error
 		if a.Action == "travel" {
 			err = e.travel(a.Args)
+		} else if (a.Action == "attack" || a.Action == "shoot") && len(a.Args) > 0 {
+			// (The direction was dropped without a word, and the blow
+			// went where the player faced.)
+			err = errors.New("no direction taken: turn first")
 		} else {
 			err = e.do(a.Action, a.Args)
 		}
@@ -177,7 +187,7 @@ func (e *TextEnv) Act(actions []TextAction) TextResult {
 			break
 		}
 		r.Done++
-		if (a.Action == "move" || a.Action == "dash") && g.Turn == turn && g.Player == at && len(g.Log) == said {
+		if (a.Action == "move" || a.Action == "dash") && g.Turn == turn && g.Player == at && g.logged == said {
 			// (Into a wall: no turn, no message; the model did not see
 			// it, and walked into it again and again.)
 			r.Stopped = fmt.Sprintf("action %d (%s %s) did nothing: no step that way", i, a.Action, strings.Join(a.Args, " "))
@@ -218,9 +228,10 @@ func (e *TextEnv) interrupted(seen []*Monster, hp, depth int) string {
 }
 
 // travel walks to the tile of args ("stairs", or "x,y" of the mini-map)
-// by the tiles seen, a move at a time, around the traps found and the
-// monsters; it stops when an enemy comes in sight or next to the player,
-// the HP goes down, an item is picked up, or a prompt opens.
+// by the tiles seen, a move at a time, around the monsters (and the traps
+// found, where the rules have them go off); it stops when an enemy comes
+// in sight or next to the player, the HP goes down, an item is picked up,
+// or a prompt opens.
 func (e *TextEnv) travel(args []string) error {
 	g := e.Game
 	if len(args) != 1 {
@@ -234,9 +245,16 @@ func (e *TextEnv) travel(args []string) error {
 		return fmt.Errorf("travel: already there")
 	}
 	for range textTravelMax {
-		d := e.stepTo(e.walkDistances(to, true))
+		// Around the items, unless that is a long way about (an item in a
+		// corridor sent it around the whole floor).
+		around, straight := e.walkDistances(to, true), e.walkDistances(to, false)
+		here, _ := g.index(g.Player)
+		if around[here] > straight[here]+textTravelDetour {
+			around = straight
+		}
+		d := e.stepTo(around)
 		if d == (Point{}) {
-			d = e.stepTo(e.walkDistances(to, false))
+			d = e.stepTo(straight)
 		}
 		if d == (Point{}) {
 			if g.Player == to {
@@ -286,10 +304,10 @@ func (e *TextEnv) travelTarget(s string) (Point, error) {
 }
 
 // walkDistances are the steps from every tile to to, by the walkable
-// tiles the player has seen, but the traps found, and with aside the
-// items seen (walking onto one picks it up; to and the player's tile may
-// be either);
-// -1 where it cannot be reached.
+// tiles the player has seen, but the traps found (where they go off:
+// 見つけた罠 of rules.txt), and with aside the items seen (walking onto
+// one picks it up; to and the player's tile may be either); -1 where it
+// cannot be reached.
 func (e *TextEnv) walkDistances(to Point, aside bool) []int {
 	g := e.Game
 	l := g.Level
@@ -308,7 +326,9 @@ func (e *TextEnv) walkDistances(to Point, aside bool) []int {
 		if _, item := g.ItemAt(p); item && aside && g.itemShown(p) {
 			return false
 		}
-		return g.foundTrapAt(p) == nil
+		// (One found does not go off by itself: a corridor with one in it was
+		// no way to travel, and the floor beyond it out of reach.)
+		return g.Dungeon.Rules.FoundTrapsSafe || g.foundTrapAt(p) == nil
 	}
 	start, _ := g.index(to)
 	dist[start] = 0
@@ -373,7 +393,9 @@ func (e *TextEnv) Observe() string {
 		fmt.Fprintf(&b, "== the run is over: %s\n", g.Over)
 	}
 	b.WriteString("== messages since your last look\n")
-	news := g.Log[min(e.logSeen, len(g.Log)):]
+	// (By the count of all the messages: the log keeps the last 1000, and
+	// past them no message was news.)
+	news := g.Log[max(len(g.Log)-(g.logged-e.logSeen), 0):]
 	if len(news) > 30 {
 		news = news[len(news)-30:]
 	}
@@ -383,7 +405,7 @@ func (e *TextEnv) Observe() string {
 	for _, m := range news {
 		b.WriteString(m + "\n")
 	}
-	e.logSeen = len(g.Log)
+	e.logSeen = g.logged
 	b.WriteString("== mini-map of the floor seen (x across, y down; @ you, o monster, * item, > stairs, ^ trap found, ~ water, . floor; walls and unknown are blank)\n")
 	e.miniMap(&b)
 	if s.Items != nil {

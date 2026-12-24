@@ -96,6 +96,92 @@ func TestTextEnvTravel(t *testing.T) {
 	}
 }
 
+// textCorridor is a run in a floor of one corridor all seen, from (2,y)
+// to (12,y) of the row y, and a way around it of 2*down more steps; the
+// player stands at its left end.
+func textCorridor(t *testing.T, down int) (*TextEnv, int) {
+	t.Helper()
+	e := NewTextEnv(rlCourse(t), "corridor")
+	g := e.Game
+	g.Monsters, g.Traps, g.Items = nil, nil, nil
+	g.Level.Rooms = nil
+	y := 5
+	for i := range g.Level.Tiles {
+		g.Level.Tiles[i] = TileRock
+	}
+	dig := func(p Point) { g.Level.set(p, TileCorridor) }
+	for x := 2; x <= 12; x++ {
+		dig(Point{x, y})
+		dig(Point{x, y + down})
+	}
+	for dy := range down {
+		dig(Point{2, y + dy})
+		dig(Point{12, y + dy})
+	}
+	g.Player = Point{2, y}
+	for i := range g.Seen {
+		g.Seen[i] = true
+	}
+	return e, y
+}
+
+// A trap found that never goes off does not close a corridor to travel.
+func TestTextEnvTravelTrap(t *testing.T) {
+	e, y := textCorridor(t, 0)
+	g := e.Game
+	g.Traps = []*Trap{{Def: g.Dungeon.Trap("warp"), Pos: Point{6, y}, Found: true}}
+	go12 := []TextAction{{Action: "travel", Args: []string{fmt.Sprintf("12,%d", y)}}}
+	if r := e.Act(go12); g.Player != (Point{12, y}) {
+		t.Errorf("over a trap found: at %v, %+v", g.Player, r)
+	}
+	g.Player = Point{2, y}
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.FoundTrapsSafe = false })
+	if r := e.Act(go12); g.Player != (Point{2, y}) || !strings.Contains(r.Stopped, "no known way") {
+		t.Errorf("a trap found that goes off: at %v, %+v", g.Player, r)
+	}
+}
+
+// Travel goes around an item by a short way, over it if the way around is
+// long.
+func TestTextEnvTravelItem(t *testing.T) {
+	for _, c := range []struct {
+		down int
+		over bool
+	}{{2, false}, {10, true}} {
+		e, y := textCorridor(t, c.down)
+		g := e.Game
+		g.Inventory = nil
+		g.Items = []*Item{{Def: g.Dungeon.Item("onigiri"), Pos: Point{6, y}}}
+		e.Act([]TextAction{{Action: "travel", Args: []string{fmt.Sprintf("12,%d", y)}}})
+		if got := len(g.Inventory) == 1; got != c.over {
+			t.Errorf("%d down: picked up %v, want %v (at %v)", c.down, got, c.over, g.Player)
+		}
+	}
+}
+
+// An attack with a direction is refused: it would go where the player
+// faces.
+func TestTextEnvAttackDirection(t *testing.T) {
+	e := NewTextEnv(rlCourse(t), "direction")
+	r := e.Act([]TextAction{{Action: "attack", Args: []string{"down"}}})
+	if r.Done != 0 || !strings.Contains(r.Stopped, "turn first") || e.Game.Turn != 0 {
+		t.Errorf("attack down: %+v, turn %d", r, e.Game.Turn)
+	}
+}
+
+// The messages are news past the last the log keeps too.
+func TestTextEnvLogFull(t *testing.T) {
+	e := NewTextEnv(rlCourse(t), "log")
+	for i := range maxLog + 10 {
+		e.Game.say(fmt.Sprint("m", i))
+	}
+	e.Observe()
+	e.Game.say("news")
+	if obs := e.Observe(); !strings.Contains(obs, "\nnews\n") || strings.Contains(obs, fmt.Sprint("m", maxLog+9)) {
+		t.Errorf("the messages after a full log:\n%s", obs)
+	}
+}
+
 // The observation numbers the choices of a prompt, and tells the
 // messages once.
 func TestTextEnvObserve(t *testing.T) {

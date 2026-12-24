@@ -44,6 +44,8 @@ type Game struct {
 	Message     string
 	Log         []string
 	actionStart int
+	// logged counts all the messages of the run (Log keeps the last).
+	logged int
 	// ShowMap says whether the mini-map is shown; ShowItems the list of
 	// the items carried; ShowMessages the last messages (Shougo
 	// 2026-12-06: the three under the map told too little).
@@ -1611,6 +1613,7 @@ func (g *Game) say(msg string) {
 	msg = tr(msg)
 	g.Message += msg
 	g.Log = append(g.Log, msg)
+	g.logged++
 	if n := len(g.Log) - maxLog; n > 0 {
 		// (Resliced, not moved: the next growth copies only what is
 		// kept.)
