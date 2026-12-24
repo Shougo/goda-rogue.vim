@@ -166,6 +166,17 @@ func TestBotSanctuary(t *testing.T) {
 		t.Error("put down on an item")
 	}
 
+	// Nor out of a pot, which has no such command.
+	g, b, s, _ = setup()
+	g.Sealed = true
+	pot := carry(g, "hozon", 0)
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it == s })
+	pot.Contents = []*Item{s}
+	b.danger(g)
+	if slices.ContainsFunc(b.plan, func(st botStep) bool { return st.item == s }) && b.plan[len(b.plan)-1].label == commandDrop {
+		t.Errorf("put down from a pot: %+v", b.plan)
+	}
+
 	// On it.
 	g, b, s, ms = setup()
 	g.Inventory = slices.DeleteFunc(g.Inventory, func(it *Item) bool { return it == s })

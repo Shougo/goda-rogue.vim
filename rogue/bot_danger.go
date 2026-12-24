@@ -1132,8 +1132,10 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 			answers = append(answers, botAnswer{cost, chance, it, commandRead, nil, nil, false, ""})
 		}
 		// A scroll of 聖域 put down: no enemy attacks the player on it
-		// (but one about to explode).
-		if len(kinds) == 1 && kinds[0].Effect == EffectSanctuary && canSettle(g) && !slices.ContainsFunc(ms, func(m *Monster) bool { return m.Fused }) {
+		// (but one about to explode). Not one in a pot, which has to be
+		// taken out first: a careful bot, its mouth sealed, went for it
+		// till the actions ran out (修羅の洞窟 80F, 2026-12-24).
+		if len(kinds) == 1 && kinds[0].Effect == EffectSanctuary && canSettle(g) && slices.Contains(g.Inventory, it) && !slices.ContainsFunc(ms, func(m *Monster) bool { return m.Fused }) {
 			answers = append(answers, botAnswer{cost, 0, it, commandDrop, nil, nil, false, ""})
 		}
 		return answers
