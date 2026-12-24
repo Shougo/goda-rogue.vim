@@ -382,7 +382,7 @@ func (g *Game) stateTrap(l stateLine, _ *stateLoad) error {
 		t.Found = true
 	}
 	g.Traps = slices.DeleteFunc(g.Traps, func(x *Trap) bool { return x.Pos == p })
-	g.Traps = append(g.Traps, t)
+	g.layTrap(t)
 	return nil
 }
 

@@ -666,9 +666,8 @@ func (g *Game) IsSeen(p Point) bool {
 	return ok && g.Seen[i]
 }
 
-// IsSafe says whether p is known to have no trap. The prototype has no
-// traps yet; checking for traps will mark tiles safe too, and a trap set
-// later on a tile will unmark it.
+// IsSafe says whether p is known to have no trap: walked on or checked,
+// and no trap laid on it since (layTrap).
 func (g *Game) IsSafe(p Point) bool {
 	i, ok := g.index(p)
 	return ok && g.Safe[i]

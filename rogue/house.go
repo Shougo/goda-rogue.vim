@@ -134,7 +134,7 @@ func (g *Game) stockHouse(rng *rand.Rand, i int, traps bool) {
 		if !g.trapSpot(p, def) {
 			continue
 		}
-		g.Traps = append(g.Traps, &Trap{Def: def, Pos: p})
+		g.layTrap(&Trap{Def: def, Pos: p})
 		n--
 	}
 }

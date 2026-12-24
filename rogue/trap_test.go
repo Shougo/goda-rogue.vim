@@ -474,3 +474,36 @@ func TestTrapOwnVanish(t *testing.T) {
 		t.Errorf("onigiriwana 消える率 %d, want 0", n)
 	}
 }
+
+// TestLaidTrapUnmarksSafe: a trap laid on a tile walked on before, by an
+// enemy of 罠 or a scroll, takes away its color of the safe floor.
+func TestLaidTrapUnmarksSafe(t *testing.T) {
+	g, r := trapGame(t)
+	g.Depth = 10
+	g.Traps = nil
+	for y := range r.H {
+		for x := range r.W {
+			g.markSafe(Point{r.X + x, r.Y + y})
+		}
+	}
+	m := place(g, kind("karakuri1"), Point{r.X + 4, r.Y + 1})
+	if !g.setTrap(m) {
+		t.Fatal("no trap set")
+	}
+	if g.IsSafe(m.Pos) || g.Traps[0].Found {
+		t.Error("the tile of the hidden trap is still safe")
+	}
+	if !g.IsSafe(Point{r.X + 5, r.Y + 1}) {
+		t.Error("the tile next to it is not safe any more")
+	}
+	g.Player = Point{r.X + 1, r.Y + 1}
+	g.trapsAround()
+	if len(g.Traps) < 2 {
+		t.Fatal("no traps around the player")
+	}
+	for _, tr := range g.Traps {
+		if g.IsSafe(tr.Pos) {
+			t.Errorf("a trap on the safe tile %v", tr.Pos)
+		}
+	}
+}

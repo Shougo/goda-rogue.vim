@@ -293,7 +293,7 @@ func (g *Game) allySetTrap(m *Monster) bool {
 		return false
 	}
 	m.trapsSet.add(g.Depth)
-	g.Traps = append(g.Traps, &Trap{Def: def, Pos: best, Found: true, ForEnemies: true})
+	g.layTrap(&Trap{Def: def, Pos: best, Found: true, ForEnemies: true})
 	g.allySay(m, m, "%sは%sを仕掛けた。", m.Name, def.Name)
 	return true
 }

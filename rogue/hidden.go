@@ -156,7 +156,7 @@ func (g *Game) breakHidden(p Point) bool {
 		g.Items = append(g.Items, h.Item)
 		g.sayf("%sが出てきた。", g.Name(h.Item))
 	case h.Trap != nil:
-		g.Traps = append(g.Traps, &Trap{Def: h.Trap, Pos: p, Found: true})
+		g.layTrap(&Trap{Def: h.Trap, Pos: p, Found: true})
 		g.sayf("%sが出てきた。", h.Trap.Name)
 	case h.Monster != nil:
 		m := g.deepen(newMonster(h.Monster))

@@ -47,7 +47,7 @@ func (g *Game) setTrap(m *Monster) bool {
 	if def == nil || g.TrapAt(m.Pos) != nil || !g.trapSpot(m.Pos, def) || g.inShop(m.Pos) || g.stairsAt(m.Pos) {
 		return false
 	}
-	g.Traps = append(g.Traps, &Trap{Def: def, Pos: m.Pos})
+	g.layTrap(&Trap{Def: def, Pos: m.Pos})
 	if g.sees(g.Player, m.Pos) {
 		g.sayf("%sは何かを仕掛けた。", m.Name)
 	}

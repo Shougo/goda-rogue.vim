@@ -383,7 +383,7 @@ func (g *Game) pitAt(p Point) {
 		return
 	}
 	t := &Trap{Def: def, Pos: p, Found: true}
-	g.Traps = append(g.Traps, t)
+	g.layTrap(t)
 	g.say("落とし穴ができた。")
 	switch m := g.MonsterAt(p); {
 	case p == g.Player:

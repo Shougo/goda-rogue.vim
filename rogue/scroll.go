@@ -656,7 +656,7 @@ func (g *Game) trapsAround() {
 		if def == nil || !g.Level.At(p).Walkable() || !g.trapSpot(p, def) || g.inShop(p) {
 			continue
 		}
-		g.Traps = append(g.Traps, &Trap{Def: def, Pos: p, Found: true})
+		g.layTrap(&Trap{Def: def, Pos: p, Found: true})
 		n++
 	}
 	if n == 0 {

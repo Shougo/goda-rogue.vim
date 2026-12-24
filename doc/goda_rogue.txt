@@ -1030,7 +1030,7 @@ GodaRoguePlayer		The player.
 GodaRogueWall		Walls.
 GodaRogueFloor		The floor of rooms and corridors.
 GodaRogueFloorSafe	The floor known to have no trap: where the player
-			has walked.
+			has walked, and no trap was laid since.
 GodaRogueStairs		The stairs.
 GodaRogueTrap		A trap the player has found.
 GodaRogueWater		The waterways.
@@ -1097,7 +1097,8 @@ characters for a wall:
 		without the option "braille" (|goda-rogue-option-braille|)
 	．	the floor of a room or a corridor; in another color
 		("GodaRogueFloorSafe") where the player has walked, which
-		is known to have no trap
+		is known to have no trap; a trap laid there later (by an
+		enemy of 罠, say) takes the color away
 	段	the stairs
 	罠	a trap the player has found ("GodaRogueTrap")
 	～	a waterway ("GodaRogueWater"): only those that swim or

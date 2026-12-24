@@ -86,6 +86,16 @@ func (g *Game) TrapAt(p Point) *Trap {
 	return nil
 }
 
+// layTrap puts t on the floor. A tile walked on before is known to have no
+// trap no more (Shougo 2026-12-24: the color of the floor told it was safe,
+// and the player stepped on the trap hidden there since).
+func (g *Game) layTrap(t *Trap) {
+	g.Traps = append(g.Traps, t)
+	if i, ok := g.index(t.Pos); ok {
+		g.Safe[i] = false
+	}
+}
+
 // foundTrapAt returns the trap the player knows on p, or nil.
 func (g *Game) foundTrapAt(p Point) *Trap {
 	if t := g.TrapAt(p); t != nil && t.Found {
@@ -107,7 +117,7 @@ func (g *Game) islandWarp(free []Point) {
 	if i < 0 {
 		return
 	}
-	g.Traps = append(g.Traps, &Trap{Def: g.Dungeon.Traps[i], Pos: free[0], Found: true})
+	g.layTrap(&Trap{Def: g.Dungeon.Traps[i], Pos: free[0], Found: true})
 }
 
 // placeTraps hides the traps of a new floor in its rooms (trapSpot), not
@@ -121,7 +131,7 @@ func (g *Game) placeTraps(rng *rand.Rand, rooms []int) {
 		if !g.trapSpot(p, def) || g.inShop(p) {
 			continue
 		}
-		g.Traps = append(g.Traps, &Trap{Def: def, Pos: p})
+		g.layTrap(&Trap{Def: def, Pos: p})
 	}
 }
 
