@@ -150,8 +150,8 @@ func TestStatePlayerMarks(t *testing.T) {
 	d.Houses = []HouseDef{{ID: "dragons", Name: "竜の巣"}}
 	g.Dungeon = &d
 	g.House, g.houseFound, g.houseKind = 0, true, &g.Dungeon.Houses[0]
-	g.Shop = &Shop{Def: g.Dungeon.Shops[0], Area: Room{X: r.X, Y: r.Y, W: 3, H: 3}, warned: true}
-	if h := reread(t, g); h.houseKind != g.houseKind || !h.Shop.warned {
+	g.Shop = &Shop{Def: g.Dungeon.Shops[0], Area: Room{X: r.X, Y: r.Y, W: 3, H: 3}}
+	if h := reread(t, g); h.houseKind != g.houseKind || h.Shop == nil {
 		t.Errorf("the house %+v, the shop %+v", h.houseKind, h.Shop)
 	}
 	g.House, g.Shop = -1, nil

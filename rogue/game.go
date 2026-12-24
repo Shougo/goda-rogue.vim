@@ -536,7 +536,9 @@ func (g *Game) populate(rng *rand.Rand, rooms []int, start int) {
 	if house > 0 && rng.IntN(100) < house {
 		g.fillHouse(rng, rooms, start)
 	}
-	if c.Shop > 0 && rng.IntN(100) < c.Shop {
+	// (None in a maze, Shougo 2026-12-24: its rooms are open all around, so
+	// the shopkeepers can neither hold a thief back nor be paid from inside.)
+	if c.Shop > 0 && !g.Level.Maze && rng.IntN(100) < c.Shop {
 		g.openShop(rng, rooms, start)
 	}
 	// The guaranteed items: free, so not in the shop. None where a
@@ -1755,9 +1757,6 @@ func (g *Game) step(d Point, pick bool) bool {
 		return false
 	}
 	to := g.Player.Add(d)
-	if g.warnsDebt(to) {
-		return false
-	}
 	if m := g.MonsterAt(to); m != nil {
 		if m.Keeper && !m.Angry && g.keeperGoesBy(m) {
 			m.Pos = g.Player

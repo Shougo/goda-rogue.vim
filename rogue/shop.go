@@ -35,9 +35,6 @@ type Shop struct {
 	Keepers []*Monster
 	// Robbed says whether the player stole from it (steal).
 	Robbed bool
-	// warned says whether the player was told of what it owes at the
-	// edge of the shop (warnsDebt).
-	warned bool
 }
 
 // The prompts of a shop: paying, selling.
@@ -152,18 +149,6 @@ func (g *Game) openShop(rng *rand.Rand, rooms []int, start int) {
 			}
 		}
 	}
-	if g.Level.Maze {
-		// A small room of a maze is open all around: every tile of it
-		// is next to a door, and its shop had no goods at all (Claude's
-		// playtest, 2026-12-24: 118 of 118). Its corners have them, the
-		// shopkeeper stands in the middle, and the ways in by the sides
-		// stay clear.
-		for _, p := range []Point{{r.X, r.Y}, {r.X + r.W - 1, r.Y}, {r.X, r.Y + r.H - 1}, {r.X + r.W - 1, r.Y + r.H - 1}} {
-			if g.free(p) && !slices.Contains(tiles, p) {
-				tiles = append(tiles, p)
-			}
-		}
-	}
 	if def.Goods[1] > 0 {
 		slices.SortStableFunc(tiles, func(a, b Point) int { return shopFar(r, a) - shopFar(r, b) })
 		tiles = tiles[:min(between(rng, def.Goods[0], def.Goods[1]), len(tiles))]
@@ -274,31 +259,6 @@ func (g *Game) inShop(p Point) bool {
 	return g.Shop != nil && g.Shop.Area.Contains(p)
 }
 
-// warnsDebt says whether a step to to is held back, once, for what the
-// player owes: in a maze the shop is open all around, and its shopkeeper
-// cannot stand in every way out, so a step would make a thief of one who
-// only picked goods up to look at them. The next step goes,
-// if it is the next.
-func (g *Game) warnsDebt(to Point) bool {
-	if !g.Level.Maze || !g.shopOpen() || g.debt() == 0 {
-		if g.Shop != nil {
-			g.Shop.warned = false
-		}
-		return false
-	}
-	if g.inShop(to) && g.MonsterAt(to) == nil {
-		// (Back inside, it is warned again: Claude's playtest, 2026-12-24,
-		// stole by one step, eight turns after the warning.)
-		g.Shop.warned = false
-	}
-	if g.Shop.warned || g.inShop(to) || g.MonsterAt(to) != nil || g.Confused > 0 {
-		return false
-	}
-	g.Shop.warned = true
-	g.say("まだお金を払っていない。このまま出ると泥棒になる。")
-	return true
-}
-
 // debt is what the player owes the shop: the items for sale it carries.
 func (g *Game) debt() int {
 	n := 0
@@ -314,14 +274,10 @@ func (g *Game) debt() int {
 const sayBlocks = "店主が入り口に立ちふさがった。"
 
 // actKeeper is a turn of a shopkeeper not angry: it stands at its place
-// inside, or in its door while the player owes the shop. Not in a maze,
-// where the shop is open all around: one door closed keeps no one in, and
-// the one it went to was mostly aslant past a corner of rock, where the
-// player inside could not talk to it to pay (8 of 12 shops, 2026-12-24).
-// It stays in the middle, next to every tile of the shop.
+// inside, or in its door while the player owes the shop.
 func (g *Game) actKeeper(m *Monster) {
 	to := m.home
-	if g.debt() > 0 && g.inShop(g.Player) && !g.Level.Maze {
+	if g.debt() > 0 && g.inShop(g.Player) {
 		to = m.door
 		// At once, as in Shiren: the player owing cannot slip out
 		// before it gets there, only talk to it (talkTo).

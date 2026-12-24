@@ -1144,7 +1144,6 @@ HPは減っていない。	Your HP is full.
 　仲間 %s Lv%d  HP %d  攻撃 %d  防御 %d  %s	  Ally %s Lv%d  HP %d  Atk %d  Def %d  %s
 仲間の%s	your ally %s
 後から湧いた敵なので、経験値はない。	It came after the floor began: no EXP.
-まだお金を払っていない。このまま出ると泥棒になる。	You have not paid yet. Step out, and you are a thief.
 店で見た値段 %dG	Price seen in a shop: %dG
 HP %d/%d	HP %d/%d
 ＋吸収 %d	 + drain %d

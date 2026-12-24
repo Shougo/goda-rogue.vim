@@ -467,31 +467,6 @@ func TestWakeOrder(t *testing.T) {
 	check("the trap", g.Message)
 }
 
-// TestDebtWarnedAgain: in a maze, the player owing is warned again at the
-// way out, once it went back inside the shop.
-func TestDebtWarnedAgain(t *testing.T) {
-	g, r := roomGame(t, 6, 4)
-	g.Level.Maze = true
-	g.Shop = &Shop{Room: g.Level.RoomAt(g.Player), Area: Room{X: r.X, Y: r.Y, W: 3, H: 3}}
-	k := place(g, kind("nezumi1"), Point{r.X, r.Y + 2})
-	k.Keeper = true
-	g.Shop.Keepers = []*Monster{k}
-	carry(g, "chikara", 0).ForSale = true
-	g.Player = Point{r.X + 2, r.Y}
-	out, in := Point{r.X + 3, r.Y}, Point{r.X + 1, r.Y}
-	if !g.warnsDebt(out) {
-		t.Fatal("not warned")
-	}
-	if g.warnsDebt(out) {
-		t.Error("the next step is held back too")
-	}
-	g.Shop.warned = true
-	g.warnsDebt(in)
-	if !g.warnsDebt(out) {
-		t.Error("not warned again, back from inside")
-	}
-}
-
 // TestTextEnvTravelHidden: travel does not tell of a monster the player
 // does not see, but walks into it.
 func TestTextEnvTravelHidden(t *testing.T) {

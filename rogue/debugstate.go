@@ -313,7 +313,7 @@ func (g *Game) stateShop(l stateLine, _ *stateLoad) error {
 		return fmt.Errorf("x,y,w,h expected: %q", l.fields[1])
 	}
 	g.Shop = &Shop{Def: g.Dungeon.Shop(l.fields[0]), Room: g.Level.RoomAt(Point{r.X, r.Y}), Area: r,
-		Robbed: slices.Contains(l.fields[2:], "泥棒"), warned: slices.Contains(l.fields[2:], "注意済み")}
+		Robbed: slices.Contains(l.fields[2:], "泥棒")}
 	return nil
 }
 
@@ -863,9 +863,6 @@ func (g *Game) DumpState() string {
 		robbed := ""
 		if g.Shop.Robbed {
 			robbed = " 泥棒"
-		}
-		if g.Shop.warned {
-			robbed += " 注意済み"
 		}
 		fmt.Fprintf(&b, "店\t%s %d,%d,%d,%d%s\n", g.Shop.Def.ID, a.X, a.Y, a.W, a.H, robbed)
 	}

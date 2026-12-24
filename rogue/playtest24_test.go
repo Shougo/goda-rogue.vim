@@ -62,84 +62,29 @@ func TestChangePotEverywhere(t *testing.T) {
 	}
 }
 
-// TestMazeShop: a shop on a floor of a maze has goods, its keeper, and
-// the ways in clear; the player who steps out owing is warned once.
-func TestMazeShop(t *testing.T) {
-	d, err := LoadBuiltin("udewa")
-	if err != nil {
-		t.Fatal(err)
+// TestNoMazeShop: no shop on a floor of a maze (Shougo 2026-12-24).
+func TestNoMazeShop(t *testing.T) {
+	d := *cave()
+	d.FloorRows = slices.Clone(d.FloorRows)
+	for i := range d.FloorRows {
+		c := &d.FloorRows[i]
+		c.BigRoom, c.Maze, c.Shop = 0, 50, 100
 	}
-	shops := 0
-	for i := 0; shops < 5 && i < 60; i++ {
-		g := NewGame(d, fmt.Sprint("maze", i))
-		for g.Depth < g.Dungeon.Floors && g.Over == "" {
-			if g.Level.Maze && g.Shop != nil {
-				shops++
-				mazeShop(t, g)
-				break
+	mazes, shops := 0, 0
+	for seed := range 60 {
+		g := NewGame(&d, "nomazeshop"+itoa(seed))
+		switch {
+		case g.Level.Maze:
+			mazes++
+			if g.Shop != nil || slices.ContainsFunc(g.Monsters, func(m *Monster) bool { return m.Keeper }) {
+				t.Errorf("seed %d: a shop in a maze", seed)
 			}
-			g.Shop = nil
-			g.descend()
+		case g.Shop != nil:
+			shops++
 		}
 	}
-	if shops < 5 {
-		t.Fatalf("%d shops on floors of a maze", shops)
-	}
-}
-
-func mazeShop(t *testing.T, g *Game) {
-	t.Helper()
-	r := g.Level.Rooms[g.Shop.Room]
-	var goods []*Item
-	for _, it := range g.Items {
-		if it.ForSale {
-			goods = append(goods, it)
-		}
-	}
-	if len(goods) < 3 || len(g.Shop.Keepers) == 0 {
-		t.Fatalf("%s %dF: %d goods, %d keepers", g.Seed, g.Depth, len(goods), len(g.Shop.Keepers))
-	}
-	for _, p := range []Point{{r.X + 1, r.Y}, {r.X, r.Y + 1}, {r.X + 2, r.Y + 1}, {r.X + 1, r.Y + 2}} {
-		if !g.free(p) {
-			t.Errorf("%s: the way in at %v is taken", g.Seed, p)
-		}
-	}
-	// Owing, out by the corner the goods lay on.
-	it := goods[0]
-	it.Mimic = nil
-	g.Monsters = slices.DeleteFunc(g.Monsters, func(m *Monster) bool { return !m.Keeper })
-	g.Traps = nil
-	g.Player = it.Pos
-	g.Inventory = nil
-	g.pickUp(true)
-	if g.debt() == 0 {
-		t.Fatalf("nothing owed: %q", g.Message)
-	}
-	// (A corner may be walled off: out by the way in next to it, then.)
-	leaves := func(p Point) bool {
-		g.Player = p
-		return slices.ContainsFunc(clockwise, func(name string) bool {
-			return !r.Contains(p.Add(Directions[name])) && g.canStep(Directions[name])
-		})
-	}
-	if !leaves(it.Pos) {
-		leaves(Point{r.X + 1, it.Pos.Y})
-	}
-	out := ""
-	for _, name := range clockwise {
-		if p := g.Player.Add(Directions[name]); !r.Contains(p) && g.canStep(Directions[name]) {
-			out = name
-			break
-		}
-	}
-	if out == "" {
-		t.Fatal("no way out of the corner")
-	}
-	if g.step(Directions[out], true) || !strings.Contains(g.Message, "まだお金を払っていない") || g.Shop.Robbed {
-		t.Fatalf("no warning: %q", g.Message)
-	}
-	if !g.step(Directions[out], true) || !g.Shop.Robbed {
-		t.Errorf("the second step out: robbed %v, %q", g.Shop.Robbed, g.Message)
+	if mazes < 10 || shops < 10 {
+		t.Errorf("%d mazes, %d shops elsewhere", mazes, shops)
 	}
 }
 
