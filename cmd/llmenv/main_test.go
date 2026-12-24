@@ -23,12 +23,13 @@ func jsonString(t *testing.T, s string) string {
 }
 
 // A reset, an act and a replay over the pipe: the observation, the state
-// and the replay file.
+// and the replay file. (A start with no enemy next to the player: an act
+// goes a turn at a time beside one.)
 func TestServe(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "run.replay")
 	in := strings.Join([]string{
 		`{"cmd":"act","actions":[{"action":"wait"}]}`,
-		`{"cmd":"reset","dungeon":"gogo","course":"5f","seed":"llm","index":4}`,
+		`{"cmd":"reset","dungeon":"gogo","course":"5f","seed":"llm","index":5}`,
 		`{"cmd":"act","actions":[{"action":"wait"},{"action":"inventory"},{"action":"cancel"}]}`,
 		`{"cmd":"act","actions":[{"action":"fly"}]}`,
 		`{"cmd":"replay","path":` + jsonString(t, path) + `}`,
@@ -53,7 +54,7 @@ func TestServe(t *testing.T) {
 	if as[0].Error == "" {
 		t.Error("an act before a reset")
 	}
-	if s := as[1].State; s == nil || s.Seed != rogue.RunSeed("llm", 4) || s.Depth != 1 || s.Floors != 5 || !strings.Contains(as[1].Obs, "== mini-map") {
+	if s := as[1].State; s == nil || s.Seed != rogue.RunSeed("llm", 5) || s.Depth != 1 || s.Floors != 5 || !strings.Contains(as[1].Obs, "== mini-map") {
 		t.Errorf("reset: %+v", as[1])
 	}
 	if as[2].Done != 3 || as[2].State.Turn != 1 {
@@ -71,7 +72,7 @@ func TestServe(t *testing.T) {
 func TestServeResume(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "run.replay")
 	in := strings.Join([]string{
-		`{"cmd":"reset","dungeon":"gogo","course":"5f","seed":"llm","index":4}`,
+		`{"cmd":"reset","dungeon":"gogo","course":"5f","seed":"llm","index":5}`,
 		`{"cmd":"act","actions":[{"action":"wait"},{"action":"wait"}]}`,
 		`{"cmd":"replay","path":` + jsonString(t, path) + `}`,
 		`{"cmd":"resume","path":` + jsonString(t, path) + `}`,
@@ -92,7 +93,7 @@ func TestServeResume(t *testing.T) {
 		}
 		as = append(as, a)
 	}
-	if s := as[3].State; as[3].Error != "" || s == nil || s.Turn != as[1].State.Turn || s.Seed != rogue.RunSeed("llm", 4) {
+	if s := as[3].State; as[3].Error != "" || s == nil || s.Turn != as[1].State.Turn || s.Seed != rogue.RunSeed("llm", 5) {
 		t.Errorf("resume: %+v", as[3])
 	}
 	if as[4].Error == "" {
