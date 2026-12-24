@@ -628,6 +628,20 @@ type deathCache struct {
 	turn    int
 	chances map[string]float64
 	buf     []byte
+	// The room workOut works in, kept from fight to fight.
+	alive, next []float64
+	blows       []blowChance
+	body, tail  [][]blowChance
+}
+
+// room is s with n elements, all zero, in its own memory if it is enough.
+func room[T any](s []T, n int) []T {
+	if cap(s) < n {
+		return make([]T, n)
+	}
+	s = s[:n]
+	clear(s)
+	return s
 }
 
 // key is the key of the chance of dying with hp to foes on the turn,
@@ -663,16 +677,17 @@ func workOutDeath(g *Game, hp int, foes []foe) float64 {
 // from hp (index 0 unused): workOutDeath, but the living.
 func workOutAlive(g *Game, hp int, foes []foe) []float64 {
 	_, alive := workOut(g, hp, foes)
-	return alive
+	return slices.Clone(alive)
 }
 
 // workOut is the chance of dying of the fight with foes from hp, and the
-// chances of the HP left alive (workOutDeath).
+// chances of the HP left alive (workOutDeath), good until the next call.
 func workOut(g *Game, hp int, foes []foe) (float64, []float64) {
 	// alive[h] is the chance of having h HP left (and being alive).
-	alive := make([]float64, hp+1)
+	c := &g.deaths
+	c.alive, c.next = room(c.alive, hp+1), room(c.next, hp+1)
+	alive, next := c.alive, c.next
 	alive[hp] = 1
-	next := make([]float64, hp+1)
 	dead := 0.0
 	// The HP left by some chance lie in lo..hi (alive is 0 out of it):
 	// the blows go through those only, the fight of a big monster house
@@ -680,17 +695,17 @@ func workOut(g *Game, hp int, foes []foe) (float64, []float64) {
 	lo, hi := hp, hp
 	// The blows of each foe, as it attacks up to its last turn and on the
 	// turn after (the tail), only the damages that may be dealt.
-	body := make([][]blowChance, len(foes))
-	tail := make([][]blowChance, len(foes))
+	c.body, c.tail, c.blows = room(c.body, len(foes)), room(c.tail, len(foes)), c.blows[:0]
+	body, tail := c.body, c.tail
 	for i, f := range foes {
-		body[i] = blowChances(f.hits)
+		c.blows, body[i] = blowChances(c.blows, f.hits)
 		if f.tail > 0 {
-			tail[i] = blowChances(f.tailHits(foeAttacks(g, f.m, f.last+1)))
+			c.blows, tail[i] = blowChances(c.blows, f.tailHits(foeAttacks(g, f.m, f.last+1)))
 		}
 	}
 	for t, end := 1, fightEnd(foes); t <= end; t++ {
 		for i, f := range foes {
-			if _, ok := f.hitsAt(t); !ok {
+			if !f.attacksOn(t) {
 				continue
 			}
 			if t == f.last+1 {
@@ -728,15 +743,15 @@ type blowChance struct {
 }
 
 // blowChances is hits (the chance of each damage) without the damages
-// that are never dealt, in order.
-func blowChances(hits []float64) []blowChance {
-	var bs []blowChance
+// that are never dealt, in order: after what bs holds, and bs with them.
+func blowChances(bs []blowChance, hits []float64) (all, blows []blowChance) {
+	n := len(bs)
 	for d, q := range hits {
 		if q != 0 {
 			bs = append(bs, blowChance{d, q})
 		}
 	}
-	return bs
+	return bs, bs[n:len(bs):len(bs)]
 }
 
 // fightEnd is the last turn any of foes may attack.
@@ -776,22 +791,10 @@ func (f foe) tailHits(n int) []float64 {
 	return sum
 }
 
-// hitsAt is the damage f deals by a blow on the turn t, by its chance,
-// if it attacks then: on the turn after its last, it is alive to attack
-// by the chance tail.
-func (f foe) hitsAt(t int) ([]float64, bool) {
-	switch {
-	case t < f.first || t > f.last+1 || t == f.last+1 && f.tail == 0:
-		return nil, false
-	case t == f.last+1:
-		hits := make([]float64, len(f.hits))
-		for d, q := range f.hits {
-			hits[d] = f.tail * q
-		}
-		hits[0] += 1 - f.tail
-		return hits, true
-	}
-	return f.hits, true
+// attacksOn says whether f may attack on the turn t: from its first to its
+// last, and on the turn after its last alive by the chance tail (tailHits).
+func (f foe) attacksOn(t int) bool {
+	return t >= f.first && (t <= f.last || t == f.last+1 && f.tail != 0)
 }
 
 // strike is the chances of the HP left after a blow of the damages bs

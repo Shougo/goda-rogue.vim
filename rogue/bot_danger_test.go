@@ -229,7 +229,7 @@ func TestStrikeExact(t *testing.T) {
 				hits[d] /= sum
 			}
 		}
-		bs := blowChances(hits)
+		_, bs := blowChances(nil, hits)
 		a, an := make([]float64, hp+1), make([]float64, hp+1)
 		b, bn := make([]float64, hp+1), make([]float64, hp+1)
 		a[hp], b[hp] = 1, 1

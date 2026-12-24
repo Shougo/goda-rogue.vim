@@ -239,16 +239,19 @@ func (p *DeckPool) near(depth, against int) []deckFight {
 // carried (DeckHand.HP), the fights in a row it lives through, a fight
 // no card answers taken on the HP.
 func (p *DeckPool) Score(hand DeckHand, n int, rng *rand.Rand) float64 {
-	if len(p.fights) == 0 || n == 0 {
-		return 0
-	}
-	fights := p.near(hand.Depth, hand.Against)
-	if len(fights) == 0 {
+	return p.scoreOn(p.near(hand.Depth, hand.Against), hand, n, rng)
+}
+
+// scoreOn is Score on the fights given (near): for hand after hand of the
+// same floor, picked out once.
+func (p *DeckPool) scoreOn(fights []deckFight, hand DeckHand, n int, rng *rand.Rand) float64 {
+	if len(fights) == 0 || n == 0 {
 		return 0
 	}
 	total := 0
+	cards := make([]playedCard, len(hand.Cards))
 	for range n {
-		total += p.play(hand, fights, rng)
+		total += p.play(hand, fights, cards, rng)
 	}
 	return float64(total) / float64(n)
 }
@@ -265,17 +268,19 @@ func (hand DeckHand) byGear(f deckFight) bool {
 		f.needDefense > 0 && hand.Defense >= f.defense+f.needDefense)
 }
 
-// play is one draw of Score.
-func (p *DeckPool) play(hand DeckHand, fights []deckFight, rng *rand.Rand) int {
-	type card struct {
-		kind  string // "" while not known
-		kinds []string
-		uses  int
-		of    DeckCard
-	}
-	cards := make([]card, len(hand.Cards))
-	for i, c := range hand.Cards {
-		cards[i] = card{kinds: c.Kinds, uses: c.Uses, of: c}
+// playedCard is a card of a hand as a draw goes on: the kind it is (""
+// while not known) and the uses left.
+type playedCard struct {
+	kind string
+	uses int
+	of   *DeckCard
+}
+
+// play is one draw of Score (cards: room for those of the hand).
+func (p *DeckPool) play(hand DeckHand, fights []deckFight, cards []playedCard, rng *rand.Rand) int {
+	for i := range hand.Cards {
+		c := &hand.Cards[i]
+		cards[i] = playedCard{uses: c.Uses, of: c}
 		if len(c.Kinds) == 1 {
 			cards[i].kind = c.Kinds[0]
 		}
@@ -294,7 +299,8 @@ func (p *DeckPool) play(hand DeckHand, fights []deckFight, rng *rand.Rand) int {
 			// healing, the least first, till there.
 			for hp < float64(f.hp) {
 				best, most := -1, 0
-				for i, c := range cards {
+				for i := range cards {
+					c := &cards[i]
 					if h := c.of.heal(c.kind); c.uses > 0 && c.kind != "" && h > 0 && (best < 0 || h < most) {
 						best, most = i, h
 					}
@@ -321,7 +327,8 @@ func (p *DeckPool) play(hand DeckHand, fights []deckFight, rng *rand.Rand) int {
 		fight := f.ok
 		// The cheapest known card that answers it.
 		best := -1
-		for i, c := range cards {
+		for i := range cards {
+			c := &cards[i]
 			if c.uses > 0 && c.kind != "" && fight[c.kind] && (best < 0 || p.answers[c.kind] < p.answers[cards[best].kind]) {
 				best = i
 			}
@@ -335,7 +342,7 @@ func (p *DeckPool) play(hand DeckHand, fights []deckFight, rng *rand.Rand) int {
 		answered := false
 		for i := range cards {
 			c := &cards[i]
-			if c.uses == 0 || c.kind != "" || !slices.ContainsFunc(c.kinds, func(id string) bool { return fight[id] }) {
+			if c.uses == 0 || c.kind != "" || !slices.ContainsFunc(c.of.Kinds, func(id string) bool { return fight[id] }) {
 				continue
 			}
 			c.kind = c.of.draw(rng)

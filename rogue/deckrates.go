@@ -245,20 +245,20 @@ func (r *DeckRates) HandScores(hand DeckHand) (one, many float64) {
 
 // scores is HandScores, the draws seeded by the floor depth.
 func (r *DeckRates) scores(hand DeckHand, depth int) (one, many float64) {
-	score := func(against int) float64 {
-		hand.Against = against
+	score := func(fights []deckFight) float64 {
 		t := 0.0
 		for k := range deckRows {
-			t += r.Pool.Score(hand, deckDraws, rand.New(rand.NewPCG(uint64(depth), uint64(7+k))))
+			t += r.Pool.scoreOn(fights, hand, deckDraws, rand.New(rand.NewPCG(uint64(depth), uint64(7+k))))
 		}
 		return t / deckRows
 	}
 	// The lesser of the scores against one enemy and against many
 	// (Shougo 2026-12-08, b: a deck needs cards for both; the weaker side
 	// is what it lacks). With no fights of one, against all.
-	if len(r.Pool.near(depth, AgainstOne)) == 0 || len(r.Pool.near(depth, AgainstMany)) == 0 {
-		all := score(AgainstAll)
+	ones, manies := r.Pool.near(depth, AgainstOne), r.Pool.near(depth, AgainstMany)
+	if len(ones) == 0 || len(manies) == 0 {
+		all := score(r.Pool.near(depth, AgainstAll))
 		return all, all
 	}
-	return score(AgainstOne), score(AgainstMany)
+	return score(ones), score(manies)
 }
