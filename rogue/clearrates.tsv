@@ -4,24 +4,25 @@
 # again and write the new numbers:
 #	go run ./cmd/analyze -stars -dungeon far -course 50f -runs 400
 # (its first four columns are these).
-# Measured 2026-12-24, all of them on a0a6f15: seeds wf1 to wf8, 50 runs each.
+# Measured 2026-12-24, after the fixes of the playtests and the audit, no shops in
+# mazes: seeds wf1 to wf8, 50 runs each.
 #dungeon	course	cleared	runs
-cave	-	308	400
-far	50f	154	400
-far	99f	90	400
-far	from31	24	400
-far	to30	342	400
-far	yarikuri	232	400
-forget	-	180	400
-gogo	10f	254	400
-gogo	5f	253	400
-gogofar	10f	148	400
-gogofar	20f	161	400
-gogofar5	20f	108	400
-kurayami	-	146	400
-nakama	30f	344	400
-nakama	50f	283	400
-nakama	99f	188	400
-udewa	30f	320	400
-udewa	50f	231	400
-shura	-	38	400
+cave	-	334	400
+far	50f	155	400
+far	99f	109	400
+far	from31	27	400
+far	to30	356	400
+far	yarikuri	277	400
+forget	-	196	400
+gogo	10f	251	400
+gogo	5f	254	400
+gogofar	10f	145	400
+gogofar	20f	157	400
+gogofar5	20f	109	400
+kurayami	-	143	400
+nakama	30f	366	400
+nakama	50f	291	400
+nakama	99f	213	400
+udewa	30f	347	400
+udewa	50f	239	400
+shura	-	43	400
