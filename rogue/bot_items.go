@@ -201,11 +201,10 @@ func (b *Bot) light(g *Game) (string, []string) {
 
 // tidy drops an item it has no use for, when the inventory is full and
 // something to pick up is in sight: a weapon or a shield not stronger
-// than the one equipped, a bracelet not worn, a pot (the bots do not use
-// pots). Not in a shop (putting down is selling), nor on an item or the
+// than the one equipped, a bracelet not worn, an empty pot of no use. Not in a shop (putting down is selling), nor on an item or the
 // stairs.
 func (b *Bot) tidy(g *Game) (string, []string) {
-	if len(g.Inventory) < g.Dungeon.Rules.Capacity || g.inShop(g.Player) || g.Player == g.Stairs {
+	if len(g.Inventory) < g.Dungeon.Rules.Capacity || g.inShop(g.Player) || g.stairsAt(g.Player) {
 		return "", nil
 	}
 	if _, ok := g.ItemAt(g.Player); ok {
@@ -641,7 +640,7 @@ func (b *Bot) trade(g *Game) (string, []string) {
 
 // useless says whether the bots have no use for it (not equipped): a
 // weapon or a shield not stronger than the one equipped, a bracelet when
-// one is worn, an empty pot (they do not use pots), a staff with no
+// one is worn, an empty pot of no use, a staff with no
 // charge left.
 func useless(g *Game, it *Item) bool {
 	if spoiled(it) {

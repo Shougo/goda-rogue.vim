@@ -43,7 +43,7 @@ func (b *Bot) heal(g *Game) (string, []string) {
 // can do to the player in a turn, its speed counted: what a player who
 // knows the table fears.
 func (b *Bot) worstTurn(g *Game) int {
-	key := worstKey{g.Depth, g.Defense(), g.armored()}
+	key := worstKey{g.Depth, g.Defense(), g.armored(), scentShare(g)}
 	if w, ok := b.worst[key]; ok {
 		return w
 	}
@@ -62,7 +62,7 @@ func (b *Bot) worstTurn(g *Game) int {
 // worstKey is what worstTurn depends on.
 type worstKey struct {
 	depth, defense int
-	armored        float64
+	armored, scent float64
 }
 
 // Death chances. A bot judges a fight as the article "シレン5で上達する
@@ -875,7 +875,9 @@ func (b *Bot) dangerous(g *Game, ms []*Monster) bool {
 // are worked out once). One on one is asked of every monster in sight and
 // of the monster table: remembered.
 func (b *Bot) dangerousOne(g *Game, m *Monster, attack, defense int) bool {
-	key := riskKey{m.Def, m.MaxHP, m.HP, m.Attack, m.Defense, g.HP, attack, defense, g.Turn % 2, outOfReach(g, m), g.armored()}
+	_, able := m.ability(anyAbility(m))
+	key := riskKey{m.Def, m.MaxHP, m.HP, m.Attack, m.Defense, m.Slowed, m.Speed, able, m.Enraged, m.Whiff > 0, g.holds(m),
+		g.HP, attack, defense, g.Turn % 2, g.Whiff, outOfReach(g, m), g.armored(), scentShare(g), boostShare(g), heldShare(g, []*Monster{m})}
 	if d, ok := b.risks[key]; ok {
 		return d
 	}
@@ -926,12 +928,23 @@ func angerFoes(g *Game, m *Monster, f foe, start, end float64) (foe, []foe) {
 
 // riskKey is what the chance of dying one on one depends on.
 type riskKey struct {
-	def                         *MonsterDef
-	maxHP, mhp, attack, defense int
-	hp, pattack, pdefense       int
-	parity                      int
-	outOfReach                  bool
-	armored                     float64
+	def                                 *MonsterDef
+	maxHP, mhp, attack, defense, slowed int
+	speed                               Speed
+	// able says whether its abilities work (it is not sealed).
+	able, enraged, whiffs, holds  bool
+	hp, pattack, pdefense         int
+	parity, whiff                 int
+	outOfReach                    bool
+	armored, scent, boost, states float64
+}
+
+// anyAbility is the name of an ability of the kind of m ("" for none).
+func anyAbility(m *Monster) AbilityName {
+	if len(m.Def.Abilities) == 0 {
+		return ""
+	}
+	return m.Def.Abilities[0].Name
 }
 
 // danger answers enemies next to the player that would kill it at the
@@ -1282,7 +1295,7 @@ func (b *Bot) trapAnswers(g *Game, ms []*Monster) []botAnswer {
 		if !t.Found || t.Def.Effect != TrapWarp && (t.Def.Effect != TrapPit || g.Depth >= g.Dungeon.Floors) {
 			continue
 		}
-		if g.TrapAt(t.Pos) != t {
+		if g.TrapAt(t.Pos) != t || t.Def.Effect == TrapWarp && g.scented(EffectIncenseGravity) {
 			continue
 		}
 		if _, item := g.ItemAt(t.Pos); item {

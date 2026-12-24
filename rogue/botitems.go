@@ -43,6 +43,10 @@ func affected(g *Game, ms []*Monster, m *Monster, e MagicEffect) []*Monster {
 	c := *m
 	switch e {
 	case MagicWarp:
+		if g.scented(EffectIncenseGravity) {
+			// (重力: no one warps.)
+			return ms
+		}
 		return slices.DeleteFunc(slices.Clone(ms), func(o *Monster) bool { return o == m })
 	case MagicConfuse, MagicSleep, MagicSeal:
 		c.States.take(e, false)
@@ -144,6 +148,10 @@ func drinkDeath(g *Game, ms []*Monster, def *ItemDef) float64 {
 // warpDeath is the chance of dying of a warp away from ms: the turn of
 // it, the hits of those next to the player only.
 func warpDeath(g *Game, ms []*Monster) float64 {
+	if g.scented(EffectIncenseGravity) {
+		// (重力: no one warps.)
+		return fightDeath(g, ms, g.HP, 1)
+	}
 	var foes []foe
 	for _, m := range ms {
 		if arrival(g, m) == 0 {

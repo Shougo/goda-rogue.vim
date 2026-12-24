@@ -389,7 +389,11 @@ func (g *Game) pitAt(p Point) {
 		g.say("ここには落とし穴ができない。")
 		return
 	}
-	if def == nil || !g.Level.At(p).Walkable() || g.stairsAt(p) || g.TrapAt(p) != nil {
+	if def == nil || !g.Level.At(p).Walkable() {
+		return
+	}
+	if g.stairsAt(p) || g.TrapAt(p) != nil {
+		g.say("ここには落とし穴ができない。")
 		return
 	}
 	t := &Trap{Def: def, Pos: p, Found: true}

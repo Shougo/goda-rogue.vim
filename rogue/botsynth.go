@@ -427,21 +427,44 @@ const probeWorth = 150
 // the bot from before its merge on 9F: cleared 67 of 200, noting it 151;
 // in runs of its own, 35 merges of 2096 went so, noting it 8 of 2136).
 func (b *Bot) breakPot(g *Game, pot *Item) (string, []string) {
+	if g.Level.At(g.Player) == TileWater {
+		// (Broken at its feet, all in it would sink.)
+		return "", nil
+	}
 	for _, it := range pot.Contents {
 		if c := it.Def.Category; c == CategoryWeapon || c == CategoryShield {
 			b.fed(g, it)
 		}
 	}
-	wall := func(name string) bool { return !g.Level.At(g.Player.Add(Directions[name])).Walkable() }
-	if wall(g.Facing) {
-		return b.use(pot, commandThrow)
-	}
-	for _, name := range []string{"up", "right", "down", "left"} {
-		if wall(name) {
-			return "turn", []string{name}
+	wall := func(name string) bool { return !g.Level.At(g.Player.Add(Directions[name])).Open() }
+	// (Nor over water, where it may break: a pot flies over it.)
+	dry := func(name string) bool { return !overWater(g, Directions[name]) }
+	for _, ok := range []func(string) bool{wall, dry} {
+		if ok(g.Facing) {
+			return b.use(pot, commandThrow)
+		}
+		for _, name := range []string{"up", "right", "down", "left"} {
+			if ok(name) {
+				return "turn", []string{name}
+			}
 		}
 	}
-	return b.use(pot, commandThrow)
+	return "", nil
+}
+
+// overWater says whether what the player throws that way (d) flies over
+// water.
+func overWater(g *Game, d Point) bool {
+	p := g.Player
+	for range throwRange {
+		if !g.clearFrom(p, d) || !g.Level.At(p.Add(d)).Open() {
+			break
+		}
+		if p = p.Add(d); g.Level.At(p) == TileWater {
+			return true
+		}
+	}
+	return false
 }
 
 // feedSynth throws materials at a monster of synthesis in sight on one of

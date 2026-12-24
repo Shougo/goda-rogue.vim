@@ -49,7 +49,7 @@ func (b *Bot) afflicted(g *Game) (string, []string) {
 			// Hit from out of sight: away, by a warp, or to the stairs
 			// it remembers (Shougo: hard to answer, flee first).
 			if it := carried(g, func(it *Item) bool {
-				return it.Def.Category == CategoryGrass && it.Def.Effect == Effect(MagicWarp) && !b.unsure(g, it)
+				return !g.scented(EffectIncenseGravity) && it.Def.Category == CategoryGrass && it.Def.Effect == Effect(MagicWarp) && !b.unsure(g, it)
 			}); it != nil {
 				return b.use(it, commandDrink)
 			}
@@ -121,7 +121,7 @@ func (b *Bot) stopper(g *Game, m *Monster) (botAnswer, bool) {
 		if it.Def.Effect == EffectBlowAway {
 			e = MagicBlow
 		}
-		if !slices.Contains(neutralizers, e) {
+		if !slices.Contains(neutralizers, e) || e == MagicWarp && g.scented(EffectIncenseGravity) {
 			continue
 		}
 		cost := b.worth(g, it, false)

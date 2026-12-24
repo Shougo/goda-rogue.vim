@@ -71,13 +71,13 @@ func pitDeath(g *Game, ms []*Monster, m *Monster) float64 {
 	if m.room() > 0 || m.Keeper || !pitOpens(g, m.Pos) {
 		return 1
 	}
-	return fightDeath(g, affected(g, ms, m, MagicWarp), g.HP, 1)
+	return fightDeath(g, slices.DeleteFunc(slices.Clone(ms), func(o *Monster) bool { return o == m }), g.HP, 1)
 }
 
 // pitOpens says whether a pot of 底抜け broken on p opens a pit there
-// (pitAt).
+// (pitAt), as far as the player knows.
 func pitOpens(g *Game, p Point) bool {
-	return g.Level.At(p).Walkable() && !g.stairsAt(p) && g.TrapAt(p) == nil && !g.inShop(p) && g.Depth < g.Dungeon.Floors
+	return g.Level.At(p).Walkable() && !g.stairsAt(p) && g.foundTrapAt(p) == nil && !g.inShop(p) && g.Depth < g.Dungeon.Floors
 }
 
 // pitFall is the answer of falling through a pot of 底抜け broken at the

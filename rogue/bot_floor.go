@@ -22,7 +22,7 @@ func (b *Bot) floorDanger(g *Game) float64 {
 	// (It depends on what dangerous asks of the player: remembered, as
 	// it is asked at every choice.)
 	attack, defense := g.Attack(), g.Defense()
-	key := floorDangerKey{g.Depth, g.HP, attack, defense, g.Turn % 2}
+	key := floorDangerKey{g.Depth, g.HP, attack, defense, g.Turn % 2, g.Whiff, g.armored(), scentShare(g), boostShare(g)}
 	if d, ok := b.floorDangers[key]; ok {
 		return d
 	}
@@ -43,7 +43,10 @@ func (b *Bot) floorDanger(g *Game) float64 {
 
 // floorDangerKey is what floorDanger depends on: the floor, and the
 // player as dangerous sees it.
-type floorDangerKey struct{ depth, hp, attack, defense, parity int }
+type floorDangerKey struct {
+	depth, hp, attack, defense, parity, whiff int
+	armored, scent, boost                     float64
+}
 
 // threatened says whether an enemy in sight would likely beat the player
 // one on one.

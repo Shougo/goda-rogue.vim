@@ -246,7 +246,7 @@ func heldShare(g *Game, ms []*Monster) float64 {
 			case afflictWeaken:
 				lost = 0.25
 			}
-			if g.Prevent {
+			if ward, ok := afflictWards[a.Values[2]]; g.Prevent || ok && g.wears(ward) {
 				lost = 0
 			}
 			rate += float64(a.Values[0]) / 100 * float64(a.Values[3]) * lost * float64(m.Speed.attacks(g.Turn))

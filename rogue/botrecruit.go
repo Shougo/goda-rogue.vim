@@ -25,7 +25,7 @@ func (b *Bot) recruit(g *Game) (string, []string) {
 	var best *Monster
 	var way Point
 	for _, m := range g.Monsters {
-		if !recruitable(m) || g.hidden(m) || !g.sees(g.Player, m.Pos) {
+		if !recruitable(m) || g.hidden(m) || !g.Visible(m.Pos) || magicProof(m) || sendsBack(g, m, reflectStaffs) {
 			continue
 		}
 		d, ok := Point{}, false

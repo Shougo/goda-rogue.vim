@@ -676,3 +676,258 @@ func TestThrownRefreshWeb(t *testing.T) {
 		t.Errorf("in the web: %q", g.Message)
 	}
 }
+
+// TestBotReckonsAfresh: what the bot remembers of a fight one on one, and of
+// the worst blow of the floor, goes with the states of both sides.
+func TestBotReckonsAfresh(t *testing.T) {
+	g, r := trapGame(t)
+	g.HP, g.MaxHP = 40, 40
+	m := place(g, kind("oni1"), Point{r.X + 1, r.Y})
+	ms := []*Monster{m}
+	b := NewBot(BotCareful, 1)
+	reckon := func(what string, set, unset func()) {
+		t.Helper()
+		// (At an HP where the state decides.)
+		for hp := 1; hp <= 200; hp++ {
+			g.HP = hp
+			calm := deathChance(g, ms) >= b.risk()
+			set()
+			changed := deathChance(g, ms) >= b.risk()
+			b.dangerous(g, ms)
+			if got := NewBot(BotCareful, 1).dangerous(g, ms); got != b.dangerous(g, ms) {
+				t.Errorf("%s, HP %d: %v as remembered, %v afresh", what, hp, !got, got)
+			}
+			unset()
+			if got := NewBot(BotCareful, 1).dangerous(g, ms); got != b.dangerous(g, ms) {
+				t.Errorf("after %s, HP %d: %v as remembered, %v afresh", what, hp, !got, got)
+			}
+			if calm != changed {
+				return
+			}
+		}
+		t.Errorf("%s changes nothing", what)
+	}
+	reckon("whiffing", func() { g.Whiff = 15 }, func() { g.Whiff = 0 })
+	reckon("powered up", func() { g.PowerUp = 15 }, func() { g.PowerUp = 0 })
+	reckon("slowed", func() { m.Slowed = 10 }, func() { m.Slowed = 0 })
+	reckon("twice as fast", func() { m.Speed = SpeedDouble }, func() { m.Speed = SpeedNormal })
+
+	g.HP = 40
+	worst, scent := b.worstTurn(g), func() { g.Incense, g.IncenseTurns = EffectIncenseAttack, 100 }
+	scent()
+	if got := b.worstTurn(g); got <= worst {
+		t.Errorf("the worst blow %d under 攻め, %d before", got, worst)
+	}
+	g.IncenseTurns = 0
+	b.floorDanger(g)
+	g.Whiff = 50
+	if got, want := b.floorDanger(g), NewBot(BotCareful, 1).floorDanger(g); got != want {
+		t.Errorf("the danger of the floor %v as remembered, %v afresh", got, want)
+	}
+}
+
+// TestBotNoWarpUnderGravity: under 重力, no warp is an answer of the bot to a
+// danger.
+func TestBotNoWarpUnderGravity(t *testing.T) {
+	g, r := trapGame(t)
+	g.HP, g.MaxHP = 8, 40
+	g.Player = Point{r.X + 1, r.Y + 1}
+	m := place(g, kind("oni1"), Point{r.X, r.Y + 1})
+	ms := []*Monster{m}
+	fight := fightDeath(g, ms, g.HP, 1)
+	b := NewBot(BotCareful, 1)
+	g.Traps = append(g.Traps, &Trap{Def: trapOf(t, g, TrapWarp), Pos: Point{r.X + 2, r.Y + 1}, Found: true})
+	lost := g.Dungeon.Items[slices.IndexFunc(g.Dungeon.Items, func(d *ItemDef) bool { return d.Effect == EffectLost })]
+	warp := g.Dungeon.Items[slices.IndexFunc(g.Dungeon.Items, func(d *ItemDef) bool {
+		return d.Category == CategoryGrass && d.Effect == Effect(MagicWarp)
+	})]
+	if readDeath(g, ms, lost) >= fight || drinkDeath(g, ms, warp) >= fight || len(affected(g, ms, m, MagicWarp)) != 0 || len(b.trapAnswers(g, ms)) == 0 {
+		t.Fatal("a warp is no answer with no incense")
+	}
+	g.Incense, g.IncenseTurns = EffectIncenseGravity, 100
+	if n := readDeath(g, ms, lost); n < fight {
+		t.Errorf("reading %s: %v, fighting %v", lost.Name, n, fight)
+	}
+	if n := drinkDeath(g, ms, warp); n < fight {
+		t.Errorf("drinking %s: %v, fighting %v", warp.Name, n, fight)
+	}
+	if len(affected(g, ms, m, MagicWarp)) != 1 {
+		t.Error("a bolt of warp takes the enemy away")
+	}
+	if a := b.trapAnswers(g, ms); len(a) != 0 {
+		t.Errorf("a trap of warp answers: %+v", a)
+	}
+	if a, _ := b.warpOff(g); a != "" {
+		t.Errorf("onto the trap of warp: %s", a)
+	}
+	// (A pit still takes it.)
+	g.Depth = 1
+	if n := pitDeath(g, ms, m); n >= fight {
+		t.Errorf("a pit under it: %v, fighting %v", n, fight)
+	}
+}
+
+// trapOf is the trap of the dungeon with the effect e.
+func trapOf(t *testing.T, g *Game, e TrapEffect) *TrapDef {
+	t.Helper()
+	for _, d := range g.Dungeon.Traps {
+		if d.Effect == e {
+			return d
+		}
+	}
+	t.Fatalf("no trap of %s", e)
+	return nil
+}
+
+// TestBotBreaksPotOffWater: a pot with the gear merged in it is not thrown
+// over water, where all would sink.
+func TestBotBreaksPotOffWater(t *testing.T) {
+	g, r := roomGame(t, 7, 5)
+	g.Player, g.Facing = Point{r.X + 2, r.Y + 2}, "right"
+	for x := g.Player.X + 1; x < r.X+r.W; x++ {
+		for y := r.Y; y < r.Y+r.H; y++ {
+			g.Level.set(Point{x, y}, TileWater)
+		}
+	}
+	b := NewBot(BotCareful, 1)
+	p := pot(g, "gousei", 3)
+	p.Contents = append(p.Contents, g.newItemOf(g.rng, g.Dungeon.Item("katana"), Point{}))
+	merged := p.Contents[0]
+	for range 8 {
+		action, args := b.breakPot(g, p)
+		for len(b.plan) > 0 || action != "" {
+			if err := g.Do(action, args); err != nil {
+				t.Fatal(err)
+			}
+			if action = ""; len(b.plan) > 0 && g.Prompt != nil {
+				action, args = b.Next(g)
+			}
+		}
+		if !slices.Contains(g.Inventory, p) {
+			break
+		}
+	}
+	if !slices.Contains(g.Items, merged) {
+		t.Errorf("the merged weapon is not on the floor: %q", g.Message)
+	}
+	g.Player = Point{r.X + r.W - 1, r.Y}
+	if a, _ := b.breakPot(g, pot(g, "gousei", 3)); a != "" {
+		t.Errorf("a pot broken in the water: %s", a)
+	}
+}
+
+// TestPitPotOnTrap: a pot of 底抜け broken on a trap says that no pit
+// opens; the bot reckons with the traps found only.
+func TestPitPotOnTrap(t *testing.T) {
+	g, r := trapGame(t)
+	g.Depth = 1
+	p := Point{r.X + 3, r.Y + 1}
+	hidden := &Trap{Def: trapOf(t, g, TrapSleep), Pos: p}
+	g.Traps = append(g.Traps, hidden)
+	if !pitOpens(g, p) {
+		t.Error("the bot knows of the trap not found")
+	}
+	hidden.Found = true
+	if pitOpens(g, p) {
+		t.Error("a pit on a trap found")
+	}
+	g.Message = ""
+	g.pitAt(p)
+	if g.Message == "" {
+		t.Error("nothing told")
+	}
+}
+
+// TestBotTrustsWards: a bracelet that wards off a state takes the turns
+// lost to it out of the reckoning.
+func TestBotTrustsWards(t *testing.T) {
+	g, r := trapGame(t)
+	m := place(g, kind("oni1"), Point{r.X + 1, r.Y})
+	def := *m.Def
+	def.Abilities = []Ability{{Name: AbilityAfflict, Values: []int{50, 0, afflictSleep, 5}}}
+	m.Def = &def
+	ms := []*Monster{m}
+	if heldShare(g, ms) <= 1 {
+		t.Fatal("no turn lost to sleep")
+	}
+	ward := g.Dungeon.Items[slices.IndexFunc(g.Dungeon.Items, func(d *ItemDef) bool { return d.Effect == EffectNoSleep })]
+	carry(g, ward.ID, 0).Equipped = true
+	if n := heldShare(g, ms); n != 1 {
+		t.Errorf("warded, the fight takes %v times", n)
+	}
+}
+
+// TestBotRecruitsNoMirror: the staff of 仲間 is not waved at one that sends
+// its bolt back or that magic does not touch, nor at one not in sight.
+func TestBotRecruitsNoMirror(t *testing.T) {
+	g, r := trapGame(t)
+	g.Player, g.Facing = Point{r.X + 1, r.Y + 1}, "right"
+	staff := carry(g, "nakama", 0)
+	staff.Charges = 6
+	m := place(g, kind("oni1"), Point{r.X + 3, r.Y + 1})
+	b := NewBot(BotCareful, 1)
+	if a, _ := b.recruit(g); a == "" {
+		t.Fatal("not waved at an oni")
+	}
+	b.plan = nil
+	for _, a := range []Ability{{Name: AbilityReflect, Values: []int{100, reflectAll}}, {Name: AbilityNoMagic}} {
+		def := *kind("oni1")
+		def.Abilities = []Ability{a}
+		m.Def = &def
+		if act, _ := b.recruit(g); act != "" {
+			t.Errorf("waved at one of %s", a.Name)
+		}
+		b.plan = nil
+	}
+	m.Def = kind("oni1")
+	g.Blind = 5
+	if act, _ := b.recruit(g); act != "" {
+		t.Error("waved, blind, at one not seen")
+	}
+}
+
+// TestBotGoesByStairsSeen: with only a mimic that looks like stairs seen,
+// and no way to it known, the bot makes for it, not for the real stairs it
+// has not seen; and it does not try to drop an item on it.
+func TestBotGoesByStairsSeen(t *testing.T) {
+	for _, real := range []int{2, 29} {
+		g, _ := trapGame(t)
+		l := g.Level
+		for y := range l.H {
+			for x := range l.W {
+				l.set(Point{x, y}, TileRock)
+			}
+		}
+		clear(g.Seen)
+		g.Monsters, g.Items, g.Traps = nil, nil, nil
+		for x := 5; x <= 25; x++ {
+			l.set(Point{x, 8}, TileCorridor)
+			if x >= 9 && x <= 21 {
+				for y := 7; y <= 9; y++ {
+					g.markSeen(Point{x, y})
+				}
+			}
+		}
+		g.Player = Point{15, 8}
+		l.set(Point{30, 8}, TileRoom)
+		g.Stairs = Point{real, 8}
+		g.Decoys = []Decoy{{Pos: Point{30, 8}, Def: kind("oni1")}}
+		g.markSeen(Point{30, 8})
+		b := NewBot(BotReckless, 1)
+		if action, args := b.towardStairs(g); action != "move" || !slices.Equal(args, []string{"right"}) {
+			t.Errorf("the stairs unseen at x %d: %s %v", real, action, args)
+		}
+
+		// Gear with a spare weaker than it: junk.
+		g.Player, g.Inventory = Point{30, 8}, nil
+		carry(g, "katana", 3).Equipped = true
+		for len(g.Inventory) < g.Dungeon.Rules.Capacity {
+			carry(g, "bokutou", 0)
+		}
+		it := g.newItemOf(g.rng, g.Dungeon.Item("yakusou"), Point{21, 8})
+		g.Items = append(g.Items, it)
+		if action, args := b.tidy(g); action != "" {
+			t.Errorf("tidies on the mimic: %s %v", action, args)
+		}
+	}
+}

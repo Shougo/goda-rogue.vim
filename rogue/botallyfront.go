@@ -79,7 +79,7 @@ func foeNext(g *Game, p Point, but *Monster) bool {
 // nearer stands next to no ally (one coming round to the player).
 func foesAwakeNear(g *Game) bool {
 	for _, f := range g.Monsters {
-		if f.hostile() && !f.Dozing && chebyshev(f.Pos, g.Player) <= 2 && !allyNext(g, f) {
+		if f.hostile() && !f.Dozing && g.Visible(f.Pos) && chebyshev(f.Pos, g.Player) <= 2 && !allyNext(g, f) {
 			return true
 		}
 	}

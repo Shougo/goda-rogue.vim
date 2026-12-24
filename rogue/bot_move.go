@@ -353,10 +353,11 @@ func (b *Bot) leaveBigHouse(g *Game) (string, []string) {
 	if m == nil || m.Ally {
 		return action, args
 	}
-	best, far := "", chebyshev(g.Player, g.Stairs)
+	stairs := b.stairsSeen(g)
+	best, far := "", chebyshev(g.Player, stairs)
 	for _, name := range clockwise {
 		q := g.Player.Add(Directions[name])
-		if d := chebyshev(q, g.Stairs); d <= far && g.Level.At(q).Walkable() && !g.occupied(q) && g.clearFrom(g.Player, Directions[name]) && g.foundTrapAt(q) == nil {
+		if d := chebyshev(q, stairs); d <= far && g.Level.At(q).Walkable() && !g.occupied(q) && g.clearFrom(g.Player, Directions[name]) && g.foundTrapAt(q) == nil {
 			best, far = name, d
 		}
 	}
@@ -410,6 +411,19 @@ func (b *Bot) seesStairs(g *Game) bool {
 		return true
 	}
 	return slices.ContainsFunc(g.Decoys, func(d Decoy) bool { return g.IsSeen(d.Pos) })
+}
+
+// stairsSeen is the nearest tile of what seesStairs has seen. (Not
+// g.Stairs: with only a mimic seen, the bot would know where the real ones
+// are.)
+func (b *Bot) stairsSeen(g *Game) Point {
+	best, found := g.Stairs, g.IsSeen(g.Stairs)
+	for _, d := range g.Decoys {
+		if g.IsSeen(d.Pos) && (!found || chebyshev(d.Pos, g.Player) < chebyshev(best, g.Player)) {
+			best, found = d.Pos, true
+		}
+	}
+	return best
 }
 
 // pick walks to the nearest item seen that it can take: not for sale, and
@@ -1142,6 +1156,9 @@ func (b *Bot) throughWalls(g *Game) (string, []string) {
 // one has a trap of warp, islandWarp) stepping on a trap of warp it has
 // found (stepOnTrap).
 func (b *Bot) warpOff(g *Game) (string, []string) {
+	if g.scented(EffectIncenseGravity) {
+		return "", nil
+	}
 	return b.stepOnTrap(g, TrapWarp)
 }
 
@@ -1216,22 +1233,23 @@ func (b *Bot) towardStairs(g *Game) (string, []string) {
 	if _, _, ok := b.route(g, func(p Point) bool { return b.stairs(g, p) }); ok {
 		return "", nil
 	}
-	l := g.Level
+	stairs := b.stairsSeen(g)
 	best := -1
-	for y := 0; y < l.H; y++ {
-		for x := 0; x < l.W; x++ {
-			p := Point{x, y}
-			if frontier(g, p) {
-				if d := chebyshev(p, g.Stairs); best < 0 || d < best {
-					best = d
-				}
+	// (Of the tiles it can reach: counting every tile, those by the stairs
+	// themselves were the nearest, and the bot explored toward the stairs
+	// only when already a few steps from them.)
+	b.routeAvoiding(g, func(p Point) bool {
+		if frontier(g, p) {
+			if d := chebyshev(p, stairs); best < 0 || d < best {
+				best = d
 			}
 		}
-	}
+		return false
+	}, nil)
 	if best < 0 {
 		return "", nil
 	}
-	return b.approach(g, func(p Point) bool { return frontier(g, p) && chebyshev(p, g.Stairs) <= best+stairsSlack })
+	return b.approach(g, func(p Point) bool { return frontier(g, p) && chebyshev(p, stairs) <= best+stairsSlack })
 }
 
 // stairsSlack is how much farther from the stairs than the nearest a tile
