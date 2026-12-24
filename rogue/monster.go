@@ -78,6 +78,9 @@ type Monster struct {
 	Called bool
 	// House says whether it was put in a monster house.
 	House bool
+	// Set is the set of enemies of the floor it came with (enemyset.go), 0
+	// for none.
+	Set int
 	// Keeper says whether it is a shopkeeper, Angry whether it fights the
 	// player (a thief); home is its place in the shop, door the door it
 	// guards.
@@ -274,6 +277,7 @@ func (g *Game) sees(a, b Point) bool {
 
 // monstersAct lets every monster act, as many times as its speed allows.
 func (g *Game) monstersAct() {
+	g.wakeSets()
 	// A copy: monsters may die while others act.
 	for _, m := range slices.Clone(g.Monsters) {
 		if m.waits {
@@ -474,6 +478,9 @@ func (g *Game) head(m *Monster) {
 		m.tracking = true
 	} else if p, ok := g.followFootprints(m); ok {
 		m.target, m.hasTarget = p, true
+	} else if f := g.setLead(m); f != nil && (chebyshev(m.Pos, f.Pos) > 2 || f.tracking) {
+		// Keep to its set.
+		m.target, m.hasTarget = f.Pos, true
 	} else if !m.hasTarget || m.Pos == m.target {
 		// Wander: head to a tile of a random room.
 		m.target, m.hasTarget = g.wanderTarget(), true
@@ -1089,6 +1096,7 @@ func (g *Game) wake(i int) {
 			m.Dozing = false
 		}
 	}
+	g.wakeSets()
 }
 
 func (g *Game) remove(m *Monster) {

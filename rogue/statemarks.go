@@ -75,7 +75,7 @@ func (m *Monster) marks() ([]markFlag, []markCount) {
 	}
 	counts := []markCount{
 		{"召喚", &m.summons}, {"物忘れ", &m.lost}, {"荒らし", &m.muted}, {"息待ち", &m.breathWait},
-		{"回復の端数", &m.regen},
+		{"回復の端数", &m.regen}, {"組", &m.Set},
 	}
 	return flags, counts
 }

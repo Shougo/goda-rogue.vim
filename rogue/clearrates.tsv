@@ -6,9 +6,10 @@
 # (its first four columns are these).
 # Measured 2026-12-24, with a turn before a bomb explodes and kinds told by
 # their price in a shop: seeds wf1 to wf8, 50 runs each.
+# far 50f measured again the same day, with its sets of enemies (組).
 #dungeon	course	cleared	runs
 cave	-	321	400
-far	50f	190	400
+far	50f	112	400
 far	99f	106	400
 far	from31	29	400
 far	to30	345	400

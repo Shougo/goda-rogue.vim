@@ -111,6 +111,10 @@ type Course struct {
 	// Allies are the companions the run starts with (仲間:
 	// courseally.go).
 	Allies []CourseAlly
+	// Sets are the enemies that come as a set (組), setCounts how many
+	// sets the floors have (組の数): enemyset.go.
+	Sets      []EnemySet
+	setCounts []setCount
 }
 
 // Supply is a line 支給 of a course: N items of an item table, on its
@@ -323,7 +327,7 @@ func (g *Game) tellSupply(gold int) {
 const courseDir = "courses"
 
 // coursePlayerKeys are the lines of a state file a course may have, but
-// its own (コース, 説明, 難しさ, 突破, 階, 支給, 支給なし, 罠なし, 仲間): of the player, read as a state file
+// its own (コース, 説明, 難しさ, 突破, 階, 支給, 支給なし, 罠なし, 仲間, 組, 組の数): of the player, read as a state file
 // reads them (stateReaders).
 var coursePlayerKeys = []string{"レベル", "経験値", "HP", "ちから", "満腹度", "お金", "識別", "持ち物", "状態"}
 
@@ -401,6 +405,10 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 			} else {
 				c.NoTraps = append(c.NoTraps, l.fields...)
 			}
+		case "組", "組の数":
+			if err := c.parseSets(d, l); err != nil {
+				return nil, stateError(l, err)
+			}
 		case "仲間":
 			a, err := parseCourseAlly(d, l)
 			if err != nil {
@@ -424,6 +432,9 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 	}
 	if c.End < c.Start {
 		return nil, fmt.Errorf("突破 %d before 階 %d", c.End, c.Start)
+	}
+	if err := c.checkSets(); err != nil {
+		return nil, err
 	}
 	c.tables = tables
 	for _, l := range lines {

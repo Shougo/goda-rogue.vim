@@ -1314,6 +1314,19 @@ them with their numbers.  They are by the player on the first floor of the
 course, instead of the first ally of rules.txt (最初の仲間), and the challenge
 仲間を失わない is then to lose none of them (it brings no other).  A course
 with this line cannot be read by goda-rogue.vim 0.4.0 or before.
+Enemies may come as a set (組), whose abilities work together: the floors, a
+weight among the sets of the floor, and the IDs of 2 to 5 monsters.  組の数 is
+how many sets each of the floors has, a number or min-max: >
+	組の数	16	30	1
+	組の数	31	50	1-2
+	組	16	25	1	kumo1 hachi2 hachi2
+	組	21	50	2	miko1 oni2 ryu2
+<
+They are in place of as many enemies of the floor; a floor of one big room or
+of a maze has none.  A set starts together in a room, away from the player,
+asleep or not together; it wakes together, and goes together until it knows
+of the player.  A course with these lines cannot be read by goda-rogue.vim
+0.4.0 or before.
 The items lying on a floor may be fewer (床の道具): a number or min-max, as
 道具の数 of floors.txt, 0 for none; an island then holds no more, and with
 0 there are no guaranteed items (guaranteed_items.txt) either.  Those of a
@@ -1335,7 +1348,8 @@ HP, with all the HP the levels give.  A course is another game: the same
 seed makes other floors than the dungeon's.  The replay keeps the course as
 it was, and the record its name (the best runs are by dungeon and course).
 果ての洞窟 has five: 99F, 50F (with the tables of courses/50f: the monsters
-of ranks 3 and 4 from 31F, once 奈落の洞窟), and with those tables too,
+of ranks 3 and 4 from 31F, once 奈落の洞窟; from 16F some enemies come as
+sets whose abilities work together), and with those tables too,
 深層から (31F to 50F, with the gear of a player there), 30F まで (its
 first 30 floors) and やりくり (30 floors, with no items on the floors and
 others given on each, the strongest weapon and shield of them worn; without
@@ -2567,7 +2581,8 @@ footprints), 目的=x,y (where it heads), 転倒 and 待ち (it loses its next
 action), 化け姿 (an ally not found out yet), 命令=ついてきて, 自由に or 待って
 (the order of an ally), 捕まり=N with 捕まえ手=x,y (held N turns more by the
 monster there), 物忘れ=N, 荒らし=N, 息待ち=N, 写し=a,d (the attack and the
-defense a double copied), 回復の端数=N.  How many times it did a thing:
+defense a double copied), 回復の端数=N, 組=N (the set of enemies it came
+with: they wake and go together).  How many times it did a thing:
 召喚=N, and on this floor 祈り=N, 振った無敵=N, 振ったレベル=N, 振った透明=N,
 仕掛けた罠=N, 盗ませた=N.
 

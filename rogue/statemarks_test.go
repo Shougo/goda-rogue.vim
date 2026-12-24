@@ -70,7 +70,7 @@ func TestStateMonsterMarks(t *testing.T) {
 	m.Revived, m.Fused, m.Prayed, m.prayedOn, m.prayers, m.copied, m.summons = true, true, true, g.Depth, 3, stats{12, 5}, 4
 	m.unhurts, m.levelUps, m.unseens, m.trapsSet, m.steals = on, on, on, on, on
 	m.posing, m.splitOff, m.robbed, m.stripped, m.hexed, m.rusted, m.lost, m.muted = true, true, true, true, true, true, 6, 8
-	m.tripped, m.regen, m.breathWait, m.Gained, m.Level, m.target, m.hasTarget = true, 5, 2, 250, 4, Point{r.X + 1, r.Y + 3}, true
+	m.tripped, m.regen, m.breathWait, m.Gained, m.Level, m.target, m.hasTarget, m.Set = true, 5, 2, 250, 4, Point{r.X + 1, r.Y + 3}, true, 2
 	m.loot, m.waits, m.Fled, m.stolen, m.belly, m.swallowed = potion(), true, true, []*Item{potion()}, []*Item{potion()}, 2
 	m.risen, m.poisoned, m.holder, m.heldFor = 3, 4, holder, 5
 	m.Confused = 3

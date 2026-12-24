@@ -73,7 +73,7 @@ import (
 // that had its effect on the floor), 振った数=N. Of a monster: 後から (it came
 // after the floor began), 呼ばれた, 追手, 追跡, 復活済み, 祈られた, 落とし済み, 剥がれた,
 // 呪われた, さび, 転倒, 待ち, 化け姿, 分身; 召喚=N, 物忘れ=N, 荒らし=N, 息待ち=N,
-// 回復の端数=N, 祈り=N, 振った無敵=N, 振ったレベル=N, 振った透明=N, 仕掛けた罠=N, 盗ませた=N;
+// 回復の端数=N, 組=N, 祈り=N, 振った無敵=N, 振ったレベル=N, 振った透明=N, 仕掛けた罠=N, 盗ませた=N;
 // 命令= (an ally's order), 写し=a,d (what a double copied), 目的=x,y (where it
 // heads), 捕まり=N with 捕まえ手=x,y (held, by the monster there). Of the player
 // (状態): 目薬, 寝起き, 二歩目, 捕まり=N (with 捕まえ手, else in a snare), 腹の端数=N,

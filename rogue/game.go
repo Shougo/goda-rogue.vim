@@ -503,7 +503,8 @@ func (g *Game) placeStairs(rng *rand.Rand) (rooms []int, start int) {
 func (g *Game) populate(rng *rand.Rand, rooms []int, start int) {
 	d := g.Dungeon
 	c := d.counts(g.Depth)
-	for range between(rng, c.MinMonster, c.MaxMonster) {
+	n := between(rng, c.MinMonster, c.MaxMonster)
+	for range max(n-g.placeSets(rng, rooms, start), 0) {
 		pos := g.spot(rng, rooms)
 		m := g.deepen(newMonster(d.Monster(pick(rng, d.MonsterRows, g.monsterFloor()))))
 		m.Pos = pos

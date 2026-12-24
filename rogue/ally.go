@@ -205,7 +205,7 @@ func (g *Game) recruitMonster(m *Monster) {
 		m.Ally, m.Order = true, OrderFollow
 		m.poses()
 		m.Dozing, m.Hunter, m.Angry, m.House, m.hasTarget, m.tracking = false, false, false, false, false, false
-		m.Asleep, m.Confused = 0, 0
+		m.Asleep, m.Confused, m.Set = 0, 0, 0
 		g.sayf("%sが仲間になった！", m.Name)
 	}
 }
