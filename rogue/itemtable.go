@@ -132,6 +132,25 @@ func (t *ItemTable) pickOf(rng *rand.Rand, d *Dungeon, floor int, c Category) *I
 	return d.Item(pick(rng, rows, floor))
 }
 
+// without is t without the items ids, nor the kinds with no item left.
+func (t *ItemTable) without(d *Dungeon, ids []string) *ItemTable {
+	if len(ids) == 0 {
+		return t
+	}
+	w := &ItemTable{Name: t.Name, Items: withoutRows(t.Items, ids)}
+	for _, r := range t.Categories {
+		if slices.ContainsFunc(w.Items, func(i FloorRow) bool { return d.Item(i.ID).Category == r.Category }) {
+			w.Categories = append(w.Categories, r)
+		}
+	}
+	return w
+}
+
+// withoutRows is a copy of rows without those of ids.
+func withoutRows(rows []FloorRow, ids []string) []FloorRow {
+	return slices.DeleteFunc(slices.Clone(rows), func(r FloorRow) bool { return slices.Contains(ids, r.ID) })
+}
+
 // ItemTable returns the item table name, or nil.
 func (d *Dungeon) ItemTable(name string) *ItemTable { return d.ItemTables[name] }
 

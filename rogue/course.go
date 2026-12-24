@@ -45,9 +45,19 @@ import (
 // pot) to the purse (on the first, it gives them
 // over what the player starts with). 識別: their kinds and numbers known;
 // 呪いなし: none cursed; 装備: a weapon, a shield or a bracelet worn where
-// none of its kind is (for a start with gear drawn); 種類=武器: only the
-// items of that category of the table. What does not fit in the inventory is not
+// none of its kind is (for a start with gear drawn); 強ければ装備: a weapon
+// or a shield worn, with 識別 and 呪いなし, also in place of a weaker one
+// (Shougo 2026-12-24: the bag of やりくり often had a stronger one than what
+// was worn); 種類=武器: only the items of that category of the table. What does not fit in the inventory is not
 // given; money adds to the gold.
+//
+// Items may be left out of what it gives (支給なし), and traps of its
+// floors (罠なし), wherever they would be: those of a monster house, of a
+// pillar, of a monster (Shougo 2026-12-24: nothing in やりくり that needs
+// another floor to be of use, no trap that takes the items of the floor):
+//
+//	支給なし	seichouken gousei
+//	罠なし	otoshiana fuuinwana
 //
 // The items lying on a floor may be fewer (床の道具, Shougo 2026-12-06),
 // a number or min-max as 道具の数 of floors.txt; 0 for none:
@@ -81,6 +91,10 @@ type Course struct {
 	lines []stateLine
 	// Supplies are its 支給.
 	Supplies []Supply
+	// NoSupply are the IDs of the items its Supplies never give
+	// (支給なし), NoTraps those of the traps its floors never have
+	// (罠なし).
+	NoSupply, NoTraps []string
 	// MonsterFloors is how many floors of the dungeon's monster tables
 	// a floor of the course is (敵の階, 1 without it): nF has the
 	// monsters of the dungeon's floor n times it, wherever it starts.
@@ -109,6 +123,10 @@ type Supply struct {
 	// Equip: a weapon, a shield or a bracelet is worn, where nothing
 	// of its kind is (装備, Shougo 2026-12-06).
 	Equip bool
+	// Stronger: as Equip for a weapon or a shield, but in place of a
+	// weaker one too (強ければ装備). Only of items known and not cursed:
+	// what is worn tells nothing the player does not know.
+	Stronger bool
 	// Category, if set, is the only category drawn of the table (種類=,
 	// Muse's play, 2026-12-06: two shields of 武具 left one unworn).
 	Category Category
@@ -144,6 +162,8 @@ func parseSupply(d *Dungeon, l stateLine) (Supply, error) {
 			s.NoCurses = true
 		case a == "装備":
 			s.Equip = true
+		case a == "強ければ装備":
+			s.Stronger = true
 		case strings.HasPrefix(a, "種類="):
 			c := Category(strings.TrimPrefix(a, "種類="))
 			if !slices.ContainsFunc(d.ItemTable(s.Table).Categories, func(r CategoryRow) bool { return r.Category == c }) {
@@ -151,8 +171,11 @@ func parseSupply(d *Dungeon, l stateLine) (Supply, error) {
 			}
 			s.Category = c
 		default:
-			return s, fmt.Errorf("識別, 呪いなし, 装備 or 種類=, not %q", a)
+			return s, fmt.Errorf("識別, 呪いなし, 装備, 強ければ装備 or 種類=, not %q", a)
 		}
+	}
+	if s.Stronger && !(s.Identify && s.NoCurses) {
+		return s, errors.New("強ければ装備 needs 識別 and 呪いなし")
 	}
 	return s, nil
 }
@@ -174,7 +197,7 @@ func (g *Game) supply(each bool) {
 		if s.Each != each {
 			continue
 		}
-		t := g.Dungeon.ItemTable(s.Table)
+		t := g.Dungeon.ItemTable(s.Table).without(g.Dungeon, c.NoSupply)
 		for range s.N {
 			var def *ItemDef
 			if s.Category != "" {
@@ -198,7 +221,10 @@ func (g *Game) supply(each bool) {
 				g.Gold += it.Amount
 			case len(g.Inventory) < g.Dungeon.Rules.Capacity:
 				g.Inventory = append(g.Inventory, it)
-				if s.Equip {
+				if s.Stronger {
+					g.takeOffWeaker(it)
+				}
+				if s.Equip || s.Stronger && it.Def.Category != CategoryBracelet {
 					g.wearSupplied(it)
 				}
 				g.joinArrows()
@@ -206,6 +232,17 @@ func (g *Game) supply(each bool) {
 		}
 	}
 	g.sortInventory()
+}
+
+// takeOffWeaker takes off the weapon or the shield worn if it, given
+// (支給 強ければ装備), is a stronger one of its kind; not a cursed one.
+func (g *Game) takeOffWeaker(it *Item) {
+	if c := it.Def.Category; c != CategoryWeapon && c != CategoryShield {
+		return
+	}
+	if worn := g.equipped(it.Def.Category); worn != nil && !worn.Cursed && it.Strength() > worn.Strength() {
+		worn.Equipped = false
+	}
 }
 
 // wearSupplied wears it, an item given (支給 装備), if it is a weapon, a
@@ -286,7 +323,7 @@ func (g *Game) tellSupply(gold int) {
 const courseDir = "courses"
 
 // coursePlayerKeys are the lines of a state file a course may have, but
-// its own (コース, 説明, 難しさ, 突破, 階, 支給, 仲間): of the player, read as a state file
+// its own (コース, 説明, 難しさ, 突破, 階, 支給, 支給なし, 罠なし, 仲間): of the player, read as a state file
 // reads them (stateReaders).
 var coursePlayerKeys = []string{"レベル", "経験値", "HP", "ちから", "満腹度", "お金", "識別", "持ち物", "状態"}
 
@@ -355,6 +392,15 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 				return nil, stateError(l, err)
 			}
 			c.Supplies = append(c.Supplies, sp)
+		case "支給なし", "罠なし":
+			if len(l.fields) == 0 {
+				return nil, stateError(l, errors.New("IDs expected"))
+			}
+			if l.key == "支給なし" {
+				c.NoSupply = append(c.NoSupply, l.fields...)
+			} else {
+				c.NoTraps = append(c.NoTraps, l.fields...)
+			}
 		case "仲間":
 			a, err := parseCourseAlly(d, l)
 			if err != nil {
@@ -380,11 +426,52 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 		return nil, fmt.Errorf("突破 %d before 階 %d", c.End, c.Start)
 	}
 	c.tables = tables
+	for _, l := range lines {
+		if err := c.checkLeftOut(d, l); err != nil {
+			return nil, stateError(l, err)
+		}
+	}
 	// The lines of the player, tried on a game of the course.
 	if err := newGame(d.WithCourse(c), "course").startCourse(c); err != nil {
 		return nil, err
 	}
 	return c, nil
+}
+
+// checkLeftOut checks a line 支給なし or 罠なし of c, a course of d with all
+// its lines read: what it leaves out was there, and something is left.
+func (c *Course) checkLeftOut(d *Dungeon, l stateLine) error {
+	switch l.key {
+	case "支給なし":
+		for _, id := range l.fields {
+			if !slices.ContainsFunc(c.Supplies, func(s Supply) bool {
+				return slices.ContainsFunc(d.ItemTable(s.Table).Items, func(r FloorRow) bool { return r.ID == id })
+			}) {
+				return fmt.Errorf("%q is in no table of its 支給", id)
+			}
+		}
+		for _, s := range c.Supplies {
+			t := d.ItemTable(s.Table).without(d, c.NoSupply)
+			for f := c.Start; f <= c.End; f++ {
+				if cs := t.categories(f); len(cs) == 0 || s.Category != "" && !slices.Contains(cs, s.Category) {
+					return fmt.Errorf("nothing left to give of %q on %dF", s.Table, f)
+				}
+			}
+		}
+	case "罠なし":
+		for _, id := range l.fields {
+			if !slices.ContainsFunc(d.TrapRows, func(r FloorRow) bool { return r.ID == id }) {
+				return fmt.Errorf("%q is not in trap_table.txt", id)
+			}
+		}
+		left := withoutRows(d.TrapRows, c.NoTraps)
+		for f := c.Start; f <= c.End; f++ {
+			if anyOn(d.TrapRows, f) && !anyOn(left, f) {
+				return fmt.Errorf("no trap left on %dF", f)
+			}
+		}
+	}
+	return nil
 }
 
 // Floors is the floors of c, as the menu shows them: "31〜50F", or "30F"
@@ -500,6 +587,9 @@ func (d *Dungeon) WithCourse(c *Course) *Dungeon {
 	sum := sha256.Sum256([]byte(hash + "\x00" + withoutNotes(c.Text)))
 	dc.Hash = fmt.Sprintf("%x", sum[:4])
 	dc.course = c
+	if len(c.NoTraps) > 0 {
+		dc.TrapRows = withoutRows(dc.TrapRows, c.NoTraps)
+	}
 	return &dc
 }
 

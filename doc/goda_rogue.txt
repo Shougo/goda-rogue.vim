@@ -1279,8 +1279,10 @@ Items may be drawn too (支給): N of an item table of the dungeon
 floor, where the items carried from the floor before are gone (on the first
 floor, over what the player starts with); 識別 makes them known, 呪いなし
 none cursed, 装備 wears a weapon, a shield or a bracelet where none of its
-kind is worn (a start with gear drawn), and 種類=武器 draws only the items
-of that category of the table: >
+kind is worn (a start with gear drawn), 強ければ装備 (with 識別 and
+呪いなし) wears a weapon or a shield also in place of a weaker one, by the
+strength shown, and 種類=武器 draws only the items of that category of the
+table: >
 	支給	最初	床	4	識別
 	支給	毎階	床	12	識別 呪いなし
 	支給	最初	武具	1	呪いなし 装備 種類=武器
@@ -1289,6 +1291,14 @@ of that category of the table: >
 What does not fit in the inventory is not given; money adds to the gold.
 With 毎階, the money carried (in a pot too) goes to the gold before the
 items are gone.
+Items may be left out of what is given (支給なし), and traps of the floors
+(罠なし), those of a monster house, a pillar or a monster too: their IDs
+(items.txt, traps.txt).  What stays comes more often instead: >
+	支給なし	seichouken gousei
+	罠なし	otoshiana fuuinwana
+<
+A course with one of these two lines or 強ければ装備 cannot be read by
+goda-rogue.vim 0.4.0 or before.
 The run may start with allies (仲間), a line each, as many as the dungeon
 allows (仲間の上限 of rules.txt, 3 in the cave): the ID of a monster of the
 dungeon (monsters.txt), and how far it has grown: >
@@ -1328,7 +1338,9 @@ it was, and the record its name (the best runs are by dungeon and course).
 of ranks 3 and 4 from 31F, once 奈落の洞窟), and with those tables too,
 深層から (31F to 50F, with the gear of a player there), 30F まで (its
 first 30 floors) and やりくり (30 floors, with no items on the floors and
-others given on each).
+others given on each, the strongest weapon and shield of them worn; without
+the items that need another floor to be of use, nor pits and traps of
+sealing).
 
                                                          *goda-rogue-problems*
 A problem (問題, as Fei's) is a scene to solve: a state file

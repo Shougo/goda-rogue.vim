@@ -1,0 +1,158 @@
+package rogue
+
+import (
+	"fmt"
+	"slices"
+	"testing"
+)
+
+// yarikuri is 果ての洞窟 as its course やりくり plays it.
+func yarikuri(t *testing.T) *Dungeon {
+	t.Helper()
+	d, err := LoadBuiltin("far")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d.WithCourse(d.Course("yarikuri"))
+}
+
+// eachSupply calls f on the floors 1 to 30 of runs of やりくり, as the
+// player arrives.
+func eachSupply(t *testing.T, seeds int, f func(g *Game)) {
+	t.Helper()
+	d := yarikuri(t)
+	for seed := range seeds {
+		g := NewGame(d, fmt.Sprint("y", seed))
+		for {
+			f(g)
+			if g.Depth >= 30 {
+				break
+			}
+			g.descend()
+		}
+	}
+}
+
+// TestYarikuriTraps: no pit nor sealing trap on the floors of やりくり, in
+// its houses and pillars nor among those its monsters lay (Shougo
+// 2026-12-24); the course 30F まで, with the same tables, keeps them.
+func TestYarikuriTraps(t *testing.T) {
+	gone := []string{"otoshiana", "fuuinwana"}
+	d := yarikuri(t)
+	if slices.ContainsFunc(d.TrapRows, func(r FloorRow) bool { return slices.Contains(gone, r.ID) }) {
+		t.Error("in the table")
+	}
+	traps := 0
+	eachSupply(t, 5, func(g *Game) {
+		for _, tr := range g.Traps {
+			traps++
+			if slices.Contains(gone, tr.Def.ID) {
+				t.Errorf("%s on %dF", tr.Def.ID, g.Depth)
+			}
+		}
+	})
+	if traps == 0 {
+		t.Error("no traps at all")
+	}
+	to30 := d.WithCourse(d.Course("to30"))
+	for _, id := range gone {
+		if !slices.ContainsFunc(to30.TrapRows, func(r FloorRow) bool { return r.ID == id }) {
+			t.Errorf("30F まで: no %s", id)
+		}
+	}
+}
+
+// TestYarikuriSupplies: on each floor of やりくり, nothing given that is of
+// no use there, and the strongest weapon and shield given are worn, known
+// and not cursed (Shougo 2026-12-24).
+func TestYarikuriSupplies(t *testing.T) {
+	useless := []string{
+		"seichouken", "seichoutate", "gousei", "hozon", "futsuu", "shukufukutsubo", "innotsubo", "shuuritsubo",
+		"inzoudai", "inkeshi", "tsubozoudai",
+	}
+	eachSupply(t, 20, func(g *Game) {
+		for _, it := range g.Inventory {
+			if slices.Contains(useless, it.Def.ID) {
+				t.Errorf("%s: %s given on %dF", g.Seed, it.Def.ID, g.Depth)
+			}
+			if it.Cursed || g.unknown(it) {
+				t.Errorf("%s: %s cursed or not known on %dF", g.Seed, it.Def.ID, g.Depth)
+			}
+		}
+		for _, c := range []Category{CategoryWeapon, CategoryShield} {
+			worn := 0
+			for _, it := range g.Inventory {
+				if it.Def.Category != c {
+					continue
+				}
+				if it.Equipped {
+					worn++
+				}
+				if w := g.equipped(c); w == nil || it.Strength() > w.Strength() {
+					t.Errorf("%s: %s %+d in the bag on %dF, %v worn", g.Seed, it.Def.ID, it.Upgrade, g.Depth, w)
+				}
+			}
+			if worn != 1 {
+				t.Errorf("%s: %d %s worn on %dF", g.Seed, worn, c, g.Depth)
+			}
+		}
+	})
+}
+
+// TestCourseLeavesOut: 支給なし and 罠なし leave out what is there, and not
+// all of it; 強ければ装備 is for items known and not cursed, and leaves
+// bracelets off and a cursed weapon on.
+func TestCourseLeavesOut(t *testing.T) {
+	d := cave()
+	for _, bad := range []string{
+		"支給なし\tkatana", // no 支給
+		"支給\t毎階\t床\t1\n支給なし",
+		"支給\t毎階\t床\t1\n支給なし\tnone",
+		"罠なし",
+		"罠なし\tnone",
+		"罠なし\t" + allTraps(d),
+		"支給\t毎階\t床\t1\t強ければ装備",
+		"支給\t毎階\t床\t1\t識別 強ければ装備",
+	} {
+		if _, err := ParseCourse(d, "x", "コース\tx\n"+bad+"\n"); err == nil {
+			t.Errorf("%q taken", bad)
+		}
+	}
+	before := len(d.TrapRows)
+	c, err := ParseCourse(d, "x", "コース\tx\n支給なし\tkatana\n支給\t毎階\t床\t30\t識別 呪いなし 強ければ装備\n罠なし\totoshiana\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dc := d.WithCourse(c)
+	if len(d.TrapRows) != before || len(dc.TrapRows) >= before {
+		t.Errorf("%d rows of traps, %d with the course, %d before", len(d.TrapRows), len(dc.TrapRows), before)
+	}
+	for i := range 20 {
+		g := NewGame(dc, fmt.Sprint(i))
+		if len(g.bracelets()) > 0 {
+			t.Error("a bracelet worn")
+		}
+		if slices.ContainsFunc(g.Inventory, func(it *Item) bool { return it.Def.ID == "katana" }) {
+			t.Error("a katana given")
+		}
+	}
+	g, _ := roomGame(t, 6, 3)
+	worn, better := carry(g, "bokutou", 0), carry(g, "katana", 0)
+	worn.Equipped, worn.Cursed = true, true
+	if g.takeOffWeaker(better); !worn.Equipped {
+		t.Error("a cursed weapon taken off")
+	}
+	worn.Cursed = false
+	if g.takeOffWeaker(better); worn.Equipped {
+		t.Error("the weaker weapon still worn")
+	}
+}
+
+// allTraps are the IDs of the traps in the table of d.
+func allTraps(d *Dungeon) string {
+	s := ""
+	for _, r := range d.TrapRows {
+		s += " " + r.ID
+	}
+	return s[1:]
+}
