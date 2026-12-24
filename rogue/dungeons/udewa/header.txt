@@ -2,8 +2,8 @@
 # 50F, far/courses/50f, copied here and changed) where bracelets are
 # many and wear out fast. Bracelets lie on the floors and sell in the
 # shops three times as often, every kind of them from 1F, and a bracelet
-# shop is more common; they crack twice as fast (extra_rules.txt), and 砕
-# and the trap of ひび come earlier and more often. So the player wears
+# shop is more common (and any shop from 2F to 4F: floors.txt); they
+# crack twice as fast (extra_rules.txt), and 砕 and the trap of ひび come earlier and more often. So the player wears
 # what it finds and keeps changing, and the means to identify come twice
 # as often. Courses of 30 and 50 floors (courses/). The files not here
 # are 果て's (元), and through it the cave's.

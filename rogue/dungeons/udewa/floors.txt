@@ -17,9 +17,14 @@
 # Shops and pillars a little more often than before (店 15/18 -> 17/21,
 # 柱 20 -> 25; Shougo 2026-12-15): their items are treasure (宝 in
 # item_tables.txt).
+# Shops from 2F to 4F twice as often as there (21 -> 40; Shougo 2026-12-24):
+# their prices tell which bracelet is which, and until a first shop putting
+# one on is a lottery. The first shop comes by 5F in 351 runs of 400 (244
+# before).
 開始	終了	敵の数	道具の数	道具表	罠の数	ハウスの罠	明るさ	大部屋	迷路	モンスターハウス	店	水路	柱	キラキラ壁	水路全体	大部屋ハウス
-1	2	5-8	6-10	床	2-5	5-8	通常	0	0	0	17	0	25	0-2	20	20
-3	4	5-8	6-10	床	2-5	5-8	通常	5	5	0	21	0	25	0-2	20	20
+1	1	5-8	6-10	床	2-5	5-8	通常	0	0	0	17	0	25	0-2	20	20
+2	2	5-8	6-10	床	2-5	5-8	通常	0	0	0	40	0	25	0-2	20	20
+3	4	5-8	6-10	床	2-5	5-8	通常	5	5	0	40	0	25	0-2	20	20
 5	8	5-8	6-10	床	2-5	5-8	通常	5	5	8	21	0	25	0-2	20	20
 9	18	5-8	5-8	床	2-5	5-8	通常	5	5	8	21	20	25	0-2	20	20
 19	30	5-8	4-6	床	2-5	5-8	通常	5	5	8	21	20	25	0-2	20	20
