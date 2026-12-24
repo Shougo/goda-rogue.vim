@@ -467,27 +467,24 @@ func (b *Bot) byRules(g *Game) (string, []string) {
 // decide is the action of the first of the rules that has one ("" if
 // none), and its arguments; b.rule its name.
 func (b *Bot) decide(g *Game) (string, []string) {
-	for i, rule := range []func(*Game) (string, []string){
-		b.stealDown, b.outOfRock, b.holdSanctuary, b.heal, b.afflicted, b.fused, b.allyFront, b.danger, b.guardThief, b.leaveBigHouse, b.guardGear, b.burnEcho, b.guardTouch, b.bareForRust, b.feedSynth, b.seekSynth, b.wearFed, b.recruit, b.support, b.tripForDrop, b.shoot, b.probeStaff, b.lure, b.fight, b.chaseThief, b.guard, b.chase, b.await, b.goForFoe, b.arrive, b.eat, b.unstore, b.boost, b.equip, b.stripTrap, b.synthesize, b.usePot, b.probePot, b.pickPile, b.purseFoot, b.identify, b.steal, b.buy, b.pay, b.returnGoods, b.toShop, b.light,
-		b.store, b.bank, b.unkeep, b.tidy, b.trade, b.rest, b.breakHidden, b.fallDown, b.bridge, b.leave, b.pick, b.explore,
-	} {
-		if b.challengeSkips(g, i) {
+	for _, r := range botRules {
+		if b.challengeSkips(g, r.name) {
 			continue
 		}
-		action, args := rule(g)
+		action, args := r.act(b, g)
 		if action == "" || b.refused(g) {
 			continue
 		}
-		if i == ruleDanger && action == "move" && g.Turn < b.noFleeTill {
+		if r.name == ruleDanger && action == "move" && g.Turn < b.noFleeTill {
 			// Pulled back (fled): stay.
 			continue
 		}
-		if b.Skip != nil && b.Skip(botRules[i], action) {
+		if b.Skip != nil && b.Skip(r.name, action) {
 			b.plan = nil
 			continue
 		}
-		b.rule = botRules[i]
-		if i == ruleDanger && action == "move" {
+		b.rule = r.name
+		if r.name == ruleDanger && action == "move" {
 			b.shutBehind(g)
 			b.fled(g)
 		}
@@ -609,11 +606,11 @@ func (b *Bot) reopen(g *Game) bool {
 	return shut
 }
 
-// challengeSkips says whether the bot leaves the rule i out, for the
+// challengeSkips says whether the bot leaves the rule out, for the
 // challenge of the run: 合成なし, the rules that synthesize.
-func (b *Bot) challengeSkips(g *Game, i int) bool {
+func (b *Bot) challengeSkips(g *Game, rule string) bool {
 	if _, ok := g.rule(ChallengeNoSynthesis); ok {
-		switch botRules[i] {
+		switch rule {
 		case "合成する", "合成の敵に投げる":
 			return true
 		}
@@ -656,15 +653,82 @@ func (b *Bot) needsMouth() bool {
 	return false
 }
 
-// ruleDanger is the place of the rule danger in the rules of Next (it was
-// a number, left behind when a rule came before it).
-var ruleDanger = slices.Index(botRules, "危険に答える")
+// ruleDanger is the name of the rule danger, which decide treats apart.
+const ruleDanger = "危険に答える"
 
-// botRules are the names of the rules of Next, in their order: what the
-// bot is doing, for a reader (compare.go).
-var botRules = []string{
-	phrase("盗んで降りる"), phrase("壁から出る"), phrase("聖域にとどまる"), phrase("回復する"), phrase("状態異常の敵や状態に答える"), phrase("爆発から離れる"), phrase("仲間を前に出す"), phrase("危険に答える"), phrase("盗賊に備える"), phrase("大部屋ハウスから降りる"), phrase("吸い込む敵に備える"), phrase("山彦を焚く"), phrase("触ると害がある敵に備える"), phrase("サビの敵に装備を外す"), phrase("合成の敵に投げる"), phrase("合成の敵に近づく"), phrase("合成した武具を装備する"), phrase("仲間を作る"), phrase("仲間を助ける"), phrase("転ばせて落とさせる"), phrase("矢を撃つ"), phrase("杖を試す"), phrase("罠に誘う"), phrase("戦う"), phrase("盗まれた物を取り返す"), phrase("仲間を守る"), phrase("離れて打つ敵を追う"), phrase("敵を待つ"), phrase("敵に近づく"), phrase("降りて待つ"), phrase("食べる"), phrase("壺を割って食料を出す"), phrase("強化する"), phrase("装備する"),
-	phrase("装備外しの罠を踏む"), phrase("合成する"), phrase("壺を使う"), phrase("壺を試す"), phrase("投げるお金を拾う"), phrase("お金を財布に入れる"), phrase("識別する"), phrase("盗む"), phrase("品物を買う"), phrase("代金を払う"), phrase("品物を戻す"), phrase("店で値段を見る"), phrase("あかりを使う"), phrase("壺にしまう"), phrase("保存の壺に食料を入れる"), phrase("保存の壺から出す"), phrase("不要品を置く"), phrase("入れ替える"), phrase("休む"), phrase("柱やキラキラ壁を壊す"), phrase("落とし穴から降りる"), phrase("橋を架ける"), phrase("階段へ向かう"), phrase("拾いに行く"), phrase("探索する"),
+// botRule is a rule of the bot: its name, what the bot is doing, for a
+// reader (compare.go), and the action it has now, "" for none.
+type botRule struct {
+	name string
+	act  func(*Bot, *Game) (string, []string)
+}
+
+// botRules are the rules of the bot, in their order (decide).
+var botRules []botRule
+
+// (Set here, not with the variable: the rules look ahead by the rules.)
+func init() {
+	botRules = []botRule{
+		{phrase("盗んで降りる"), (*Bot).stealDown},
+		{phrase("壁から出る"), (*Bot).outOfRock},
+		{phrase("聖域にとどまる"), (*Bot).holdSanctuary},
+		{phrase("回復する"), (*Bot).heal},
+		{phrase("状態異常の敵や状態に答える"), (*Bot).afflicted},
+		{phrase("爆発から離れる"), (*Bot).fused},
+		{phrase("仲間を前に出す"), (*Bot).allyFront},
+		{phrase(ruleDanger), (*Bot).danger},
+		{phrase("盗賊に備える"), (*Bot).guardThief},
+		{phrase("大部屋ハウスから降りる"), (*Bot).leaveBigHouse},
+		{phrase("吸い込む敵に備える"), (*Bot).guardGear},
+		{phrase("山彦を焚く"), (*Bot).burnEcho},
+		{phrase("触ると害がある敵に備える"), (*Bot).guardTouch},
+		{phrase("サビの敵に装備を外す"), (*Bot).bareForRust},
+		{phrase("合成の敵に投げる"), (*Bot).feedSynth},
+		{phrase("合成の敵に近づく"), (*Bot).seekSynth},
+		{phrase("合成した武具を装備する"), (*Bot).wearFed},
+		{phrase("仲間を作る"), (*Bot).recruit},
+		{phrase("仲間を助ける"), (*Bot).support},
+		{phrase("転ばせて落とさせる"), (*Bot).tripForDrop},
+		{phrase("矢を撃つ"), (*Bot).shoot},
+		{phrase("杖を試す"), (*Bot).probeStaff},
+		{phrase("罠に誘う"), (*Bot).lure},
+		{phrase("戦う"), (*Bot).fight},
+		{phrase("盗まれた物を取り返す"), (*Bot).chaseThief},
+		{phrase("仲間を守る"), (*Bot).guard},
+		{phrase("離れて打つ敵を追う"), (*Bot).chase},
+		{phrase("敵を待つ"), (*Bot).await},
+		{phrase("敵に近づく"), (*Bot).goForFoe},
+		{phrase("降りて待つ"), (*Bot).arrive},
+		{phrase("食べる"), (*Bot).eat},
+		{phrase("壺を割って食料を出す"), (*Bot).unstore},
+		{phrase("強化する"), (*Bot).boost},
+		{phrase("装備する"), (*Bot).equip},
+		{phrase("装備外しの罠を踏む"), (*Bot).stripTrap},
+		{phrase("合成する"), (*Bot).synthesize},
+		{phrase("壺を使う"), (*Bot).usePot},
+		{phrase("壺を試す"), (*Bot).probePot},
+		{phrase("投げるお金を拾う"), (*Bot).pickPile},
+		{phrase("お金を財布に入れる"), (*Bot).purseFoot},
+		{phrase("識別する"), (*Bot).identify},
+		{phrase("盗む"), (*Bot).steal},
+		{phrase("品物を買う"), (*Bot).buy},
+		{phrase("代金を払う"), (*Bot).pay},
+		{phrase("品物を戻す"), (*Bot).returnGoods},
+		{phrase("店で値段を見る"), (*Bot).toShop},
+		{phrase("あかりを使う"), (*Bot).light},
+		{phrase("壺にしまう"), (*Bot).store},
+		{phrase("保存の壺に食料を入れる"), (*Bot).bank},
+		{phrase("保存の壺から出す"), (*Bot).unkeep},
+		{phrase("不要品を置く"), (*Bot).tidy},
+		{phrase("入れ替える"), (*Bot).trade},
+		{phrase("休む"), (*Bot).rest},
+		{phrase("柱やキラキラ壁を壊す"), (*Bot).breakHidden},
+		{phrase("落とし穴から降りる"), (*Bot).fallDown},
+		{phrase("橋を架ける"), (*Bot).bridge},
+		{phrase("階段へ向かう"), (*Bot).leave},
+		{phrase("拾いに行く"), (*Bot).pick},
+		{phrase("探索する"), (*Bot).explore},
+	}
 }
 
 // answer answers the prompt of g by the plan, or cancels it.

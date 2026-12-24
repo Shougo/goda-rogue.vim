@@ -1258,8 +1258,8 @@ func TestCompareReportEnglish(t *testing.T) {
 		}
 	}
 	for _, rule := range botRules {
-		if tr(rule) == rule {
-			t.Errorf("the rule %q has no English", rule)
+		if tr(rule.name) == rule.name {
+			t.Errorf("the rule %q has no English", rule.name)
 		}
 	}
 }
