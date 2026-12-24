@@ -1392,3 +1392,66 @@ func TestBreathStopsAtFirst(t *testing.T) {
 		}
 	}
 }
+
+// TestCrackedPrice: each crack takes a quarter off the price of a bracelet,
+// which never sells for nothing.
+func TestCrackedPrice(t *testing.T) {
+	g, _ := roomGame(t, 5, 5)
+	var def *ItemDef
+	for _, d := range g.Dungeon.Items {
+		if d.Category == CategoryBracelet && d.Price > 0 {
+			def = d
+			break
+		}
+	}
+	it := &Item{Def: def}
+	full := price(it)
+	for cracks, want := range []int{full, full * 75 / 100, full * 50 / 100, full * 25 / 100, full * 25 / 100} {
+		it.Cracks = cracks
+		if price(it) != want || sellPrice(it) != want/2 {
+			t.Errorf("%d cracks: %d, want %d", cracks, price(it), want)
+		}
+	}
+}
+
+// TestMergeKeepsSure: a sword known to be +3 merged with one not identified
+// shows what is known of it, "+3?", until it is equipped or identified.
+func TestMergeKeepsSure(t *testing.T) {
+	g, _ := roomGame(t, 5, 5)
+	sword := func(up int, known bool) *Item {
+		it := carry(g, "katana", up)
+		it.Known, it.Cursed, it.Blessed = known, false, false
+		return it
+	}
+	g.identified["katana"] = true
+	base := sword(3, true)
+	g.merge(base, sword(2, false), false)
+	if s := g.describe(base); !strings.Contains(s, "刀+3?") || base.Upgrade != 5 {
+		t.Errorf("%q, really %+d", s, base.Upgrade)
+	}
+	if s := g.upName(base); !strings.HasSuffix(s, "+3?") {
+		t.Errorf("picked up: %q", s)
+	}
+	if s := strings.Join(g.info(base), "\n"); !strings.Contains(s, "分かっている修正値 +3") || strings.Contains(s, "+5") {
+		t.Errorf("described: %q", s)
+	}
+	// More known comes on it.
+	g.merge(base, sword(1, true), false)
+	if s := g.describe(base); !strings.Contains(s, "刀+4?") {
+		t.Errorf("one known more: %q", s)
+	}
+	// None known: as before.
+	plain := sword(1, false)
+	g.merge(plain, sword(1, false), false)
+	if s := g.describe(plain); !strings.Contains(s, "刀?") || strings.Contains(s, "+") {
+		t.Errorf("none known: %q", s)
+	}
+	it, err := g.stateItem(strings.Fields(stateItemText(base)), Point{})
+	if err != nil || it.Sure != 4 || it.Upgrade != 6 || it.Known {
+		t.Errorf("in a state file: %+v, %v", it, err)
+	}
+	g.learn(base)
+	if s := g.describe(base); !strings.Contains(s, "刀+6") || strings.Contains(s, "?") {
+		t.Errorf("identified: %q", s)
+	}
+}

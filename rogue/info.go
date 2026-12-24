@@ -314,6 +314,8 @@ func (g *Game) info(it *Item) []string {
 		}
 		if it.Known {
 			lines = append(lines, trf("%s %d（基本 %d、修正値 %+d）", what, it.Strength(), def.Strength, it.Upgrade))
+		} else if it.Sure != 0 {
+			lines = append(lines, trf("%s %d+?（基本 %d、分かっている修正値 %+d。残りは装備するか識別すると分かる）", what, max(def.Strength+it.Sure, 0), def.Strength, it.Sure))
 		} else {
 			lines = append(lines, trf("%s %d+?（修正値は装備するか識別すると分かる）", what, def.Strength))
 		}

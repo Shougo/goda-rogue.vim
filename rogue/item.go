@@ -44,7 +44,10 @@ type Item struct {
 	// Amount is how much money it is, for money.
 	Amount int
 	// Upgrade is the upgrade value of a weapon or a shield (+3, -1).
-	Upgrade  int
+	Upgrade int
+	// Sure is the part of Upgrade the player knows while it is not Known:
+	// what was known of the items merged (merge), and what a pot changed.
+	Sure     int
 	Equipped bool
 	// Cracks are the cracks of a bracelet.
 	Cracks int
@@ -130,10 +133,24 @@ func (g *Game) Label(it *Item) string {
 // of picking up.
 func (g *Game) upName(it *Item) string {
 	s := g.Name(it)
-	if it.upgradable() && it.Known && it.Upgrade != 0 && !it.Unmasked {
-		s += fmt.Sprintf("%+d", it.Upgrade)
+	if it.upgradable() && !it.Unmasked {
+		if n := it.sure(); n != 0 {
+			s += fmt.Sprintf("%+d", n)
+			if !it.Known {
+				s += "?"
+			}
+		}
 	}
 	return s
+}
+
+// sure is what the player knows of the upgrade value of it: all of it once
+// Known, else the part it is sure of (Sure).
+func (it *Item) sure() int {
+	if it.Known {
+		return it.Upgrade
+	}
+	return it.Sure
 }
 
 // Entry is the line of it in a list of items: its icon, a column that marks
@@ -159,7 +176,13 @@ func (g *Game) describe(it *Item) string {
 	case it.upgradable():
 		switch {
 		case !it.Known && g.identified[it.Def.ID]:
-			// Not equipped nor identified yet: "木刀?", as a bracelet.
+			// Not equipped nor identified yet: "木刀?", as a bracelet;
+			// merged, with what is known of it: "木刀+3?" (Shougo
+			// 2026-12-24: a value known was lost with an item not
+			// identified).
+			if it.Sure != 0 {
+				s += fmt.Sprintf("%+d", it.Sure)
+			}
 			s += "?"
 		case it.Known && it.Upgrade != 0:
 			s += fmt.Sprintf("%+d", it.Upgrade)

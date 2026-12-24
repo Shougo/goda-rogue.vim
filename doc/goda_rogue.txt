@@ -200,7 +200,8 @@ kinds of its category of the same price, not identified yet), as a player
 who knows the prices would reckon; out of the shop too, once the player
 carried one of its kind in a shop.  Each upgrade value of a weapon or a
 shield adds 5% to its price (a minus takes 5% off), and so does each charge
-of a staff and each room of a pot: the price tells them too.  So in such a
+of a staff and each room of a pot: the price tells them too.  A crack takes
+25% off the price of a bracelet.  So in such a
 shop, the upgrade value of a weapon or a shield carried or for sale is
 known, as is the number of charges of a staff of a kind identified, and
 whether an item carried is cursed or blessed.
@@ -784,9 +785,11 @@ inventory                                               *goda-rogue-inventory*
 		put in it first gets the seals and upgrades of another of its
 		kind, and its curse or blessing (a curse and a blessing
 		take each other away); every item put in takes room, the
-		merged ones too.  A
-		material (an item with a seal, as a grass) is not merged in
-		it: mixed synthesis (異種合成) is a monster's, as in Shiren.
+		merged ones too.  An upgrade value known, merged with one
+		not known, shows what is known of it, as 刀+3?, until the
+		item is equipped or identified.  A material (an item with
+		a seal, as a grass) is not merged in it: mixed synthesis
+		(異種合成) is a monster's, as in Shiren.
 		A pot of healing (回復の壺) restores all HP for each item put
 		in it: the item is gone, and its room in the pot with it.
 
@@ -1955,7 +1958,10 @@ The built-in dungeons:
 				             anywhere in its room, 2 to 98
 				             within R tiles, 99 anywhere on
 				             the floor (the fire of the last
-				             three flies over the walls); it
+				             three flies over the walls); on
+				             a line, it takes the first
+				             creature in its way instead, an
+				             ally or an enemy; it
 				             waits half the distance (in
 				             tiles) before the next
 				  冷気:R:C:D  as 炎, a breath of cold: D
@@ -2499,8 +2505,9 @@ The attributes of an item: +N or -N (the upgrade value), 印=会,錆 (seals),
 呪い, 識別 (its kind, value and charges known),
 回数=N or 容量=N (the charges of a staff, the room of a pot), 数=N (arrows),
 金額=N (money), 中身=id;id (in a pot; the attributes of each after a "/", as
-中身=katana/+3/印=会;yakusou), ひび=N (the cracks of a bracelet), 売り物,
-貼りつき, ミミック=id (a mimic hidden as it).
+中身=katana/+3/印=会;yakusou), ひび=N (the cracks of a bracelet),
+分かる分=N (the part known of an upgrade value not known), 売り物, 貼りつき,
+ミミック=id (a mimic hidden as it).
 
 Of a monster: 眠り, 仲間, HP=N, 最大HP=N, 攻撃=N and 防御=N (other than its
 kind's), レベル=N and 経験=N (an ally's level and EXP), 超過=N (its levels

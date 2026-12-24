@@ -48,7 +48,7 @@ import (
 // charges known), 回数=N or 容量=N (charges), 数=N (arrows), 金額=N (money),
 // 中身=id;id (in a pot; the attributes of each after a /, as
 // id/+3/印=会, and what is in a pot there in
-// parentheses), ひび=N (the cracks of a bracelet), 売り物, 貼りつき,
+// parentheses), 分かる分=N (the part known of an upgrade value not known), ひび=N (the cracks of a bracelet), 売り物, 貼りつき,
 // ミミック=id (a mimic hidden as it). Of a monster: 眠り, 仲間, HP=N,
 // 最大HP=N, 攻撃=N, 防御=N (other than its kind's), レベル=N and 経験=N (an
 // ally's), 超過=N (its levels beyond rank 4), 深さ補正=N (the percent it was
@@ -663,6 +663,8 @@ func (g *Game) stateItem(fields []string, p Point) (*Item, error) {
 			g.identified[def.ID] = true
 		case k == "回数" || k == "容量":
 			it.Charges, err = num()
+		case k == "分かる分":
+			it.Sure, err = num()
 		case k == "ひび":
 			it.Cracks, err = num()
 		case k == "数":
@@ -916,6 +918,9 @@ func stateItemAttrs(it *Item) []string {
 		if f.on {
 			s = append(s, f.attr)
 		}
+	}
+	if it.Sure != 0 && !it.Known {
+		s = append(s, fmt.Sprintf("分かる分=%d", it.Sure))
 	}
 	if it.Cracks != 0 {
 		s = append(s, fmt.Sprintf("ひび=%d", it.Cracks))

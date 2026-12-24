@@ -69,6 +69,8 @@ func price(it *Item) int {
 		p = max(p*(100+it.Def.UnitRate*it.Upgrade)/100, min(p, 1))
 	case CategoryStaff, CategoryPot:
 		p = p * (100 + it.Def.UnitRate*it.Charges) / 100
+	case CategoryBracelet:
+		p = p * max(100-crackRate*it.Cracks, crackRate) / 100
 	}
 	switch {
 	case it.Cursed:
@@ -82,6 +84,12 @@ func price(it *Item) int {
 // unitRate is how much (in %) an upgrade value, a charge or a room of a
 // pot adds to the price, unless the item says (ItemDef.UnitRate).
 const unitRate = 5
+
+// crackRate is the percent a crack takes off the price of a bracelet, which
+// keeps as much at least (Shougo 2026-12-24: one about to break sold as a new
+// one). With the 3 stages of the built-in dungeons (ひびの段階), it is the
+// share of its life each crack takes: the fourth breaks it.
+const crackRate = 25
 
 // sellPrice is what a shop pays for it.
 func sellPrice(it *Item) int { return price(it) / 2 }

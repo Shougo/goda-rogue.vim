@@ -170,6 +170,7 @@ func (g *Game) merge(base, it *Item, mixed bool) bool {
 	c := base.Def.Category
 	switch {
 	case (c == CategoryWeapon || c == CategoryShield) && it.Def.Category == c:
+		base.Sure = base.sure() + it.sure()
 		base.Upgrade += it.Upgrade
 		// The innate ability of the material becomes a seal; that of
 		// the base stays as it was.
@@ -437,6 +438,7 @@ func (g *Game) changedIn(pot, it *Item) *Item {
 		if !it.upgradable() {
 			break
 		}
+		it.Sure = it.sure() + n
 		it.Upgrade += n
 		if n > 0 {
 			g.sayf("%sは%d強くなった。", g.Name(it), n)
