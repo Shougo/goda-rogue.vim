@@ -73,6 +73,10 @@ func TestYarikuriSupplies(t *testing.T) {
 	// (These strengthen the player on the floor itself: given still.)
 	useful := map[string]bool{"shukufukutsubo": false, "tsubozoudai": false}
 	eachSupply(t, 20, func(g *Game) {
+		// (Nor money, straight to the purse: these runs only go down.)
+		if g.Gold != 0 {
+			t.Errorf("%s: %dG on arriving on %dF", g.Seed, g.Gold, g.Depth)
+		}
 		for _, it := range g.Inventory {
 			if _, ok := useful[it.Def.ID]; ok {
 				useful[it.Def.ID] = true

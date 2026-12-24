@@ -8,7 +8,8 @@
 # the floor itself (Shougo 2026-12-24). No pits nor
 # sealing traps: they took all the items of a floor unused. No mimics:
 # with nothing lying on the floors, an item there was always one (Shougo
-# 2026-12-24).
+# 2026-12-24). No money either: it went straight to the purse on arriving,
+# and selling what is left over is enough (Shougo 2026-12-24).
 # Its shops sell what stays with the player more often (店の品; Shougo
 # 2026-12-24): gold is all that is carried from floor to floor, and it had
 # little to buy.
@@ -23,6 +24,7 @@
 支給なし	seichouken seichoutate
 支給なし	gousei hozon futsuu innotsubo shuuritsubo
 支給なし	inzoudai inkeshi
+支給なし	okane
 罠なし	otoshiana fuuinwana
 敵なし	bake1 bake2 bake3
 店の品	10	chikarakusa inochi shiawasesou
