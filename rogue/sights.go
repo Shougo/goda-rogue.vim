@@ -56,6 +56,12 @@ func (g *Game) monsterGlance(m *Monster) string {
 		s += trf("＋吸収 %d", a.Values[1])
 		harms--
 	}
+	if n := g.criticalMost(m, thi); n > 0 {
+		// (Claude's playtest, 2026-12-24: 62 of a 剣聖 told as 20〜26
+		// ended the run.)
+		s += trf("＋痛恨 %d", n)
+		harms--
+	}
 	if harms > 0 {
 		// (Of the plain blows: more by its abilities.)
 		s += tr("＋特殊")

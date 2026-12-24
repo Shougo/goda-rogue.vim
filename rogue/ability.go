@@ -543,6 +543,17 @@ func (g *Game) criticalOn(m *Monster, n int) int {
 	return n
 }
 
+// criticalMost is the damage of a critical blow of m, by its own ability,
+// that does the player n as a plain one (0: it has none).
+func (g *Game) criticalMost(m *Monster, n int) int {
+	a, ok := m.ability(AbilityCritical)
+	if !ok || n <= 0 {
+		return 0
+	}
+	n = n * a.Values[1] / 100
+	return max(int(math.Round(float64(n)*(1-g.sealShare(SealCritGuard)))), 1)
+}
+
 // erratic says whether m steps at random instead of acting, and makes
 // the step.
 func (g *Game) erratic(m *Monster) bool {

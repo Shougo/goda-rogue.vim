@@ -1317,3 +1317,5 @@ HP %d/%d  与 %s  受 %s	HP %d/%d  deal %s  take %s
 %sはすでに怒っている（長くはならない）。	%s is enraged already (no longer for it).
 %sの姿はすでに見えない。	%s is out of sight already.
 %sはすでに復活の力に包まれている。	%s has the power of revival already.
+＋痛恨 %d	 + critical %d
+同じ腕輪を 2 つ着けても、効果は 1 つぶん。	Two of the same bracelet do as much as one.

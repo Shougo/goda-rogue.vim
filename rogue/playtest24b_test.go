@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -328,6 +329,77 @@ func TestStateAgainTold(t *testing.T) {
 	g.afflictAs(MagicConfuse, true)
 	if strings.Contains(g.Message, "すでに") || g.Confused != confuseTurns {
 		t.Errorf("drunk again: %d, %q", g.Confused, g.Message)
+	}
+}
+
+// TestGlanceCritical: the most of a critical blow of an enemy is told in
+// the list, beside its plain blow.
+func TestGlanceCritical(t *testing.T) {
+	g, r := roomGame(t, 5, 3)
+	m := place(g, kind("oni1"), Point{r.X + 2, r.Y})
+	d := *m.Def
+	d.Abilities = []Ability{{Name: AbilityCritical, Values: []int{33, 250}}}
+	m.Def = &d
+	_, hi := g.hitRange(m)
+	if got, want := g.monsterGlance(m), fmt.Sprintf("＋痛恨 %d", hi*250/100); !strings.Contains(got, want) || strings.Contains(got, "特殊") {
+		t.Errorf("%q, want %q", got, want)
+	}
+}
+
+// TestHolderGone: the player is not told held once the monster that held
+// it is gone, and another may hold it then.
+func TestHolderGone(t *testing.T) {
+	g, r := roomGame(t, 5, 3)
+	m := place(g, kind("oni1"), Point{r.X + 1, r.Y})
+	g.Stuck, g.heldBy = 3, m
+	held := func() bool {
+		return strings.Contains(g.Status(), "捕まっている")
+	}
+	if !held() {
+		t.Fatal("not told held")
+	}
+	g.kill(m, nil, true, true)
+	if held() {
+		t.Error("still told held")
+	}
+	d := *kind("oni1")
+	d.Abilities = []Ability{{Name: AbilityHold, Values: []int{100, 3, 0}}}
+	o := place(g, &d, Point{r.X + 1, r.Y})
+	if g.holdBy(o); g.heldBy != o {
+		t.Error("another does not hold it")
+	}
+}
+
+// TestSameBraceletTold: two bracelets of a kind tell that they do not add
+// up.
+func TestSameBraceletTold(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	b := carry(g, "chikara", 0)
+	g.identified["chikara"] = true
+	told := func() bool { return strings.Contains(strings.Join(g.info(b), "\n"), "効果は 1 つぶん") }
+	if told() {
+		t.Error("told of one")
+	}
+	carry(g, "chikara", 0)
+	if !told() {
+		t.Error("not told of two")
+	}
+}
+
+// TestTextEnvTravelKeeper: travel changes places with a shopkeeper on its
+// way back to its place.
+func TestTextEnvTravelKeeper(t *testing.T) {
+	e, y := textCorridor(t, 5)
+	g := e.Game
+	g.Player = Point{6, y}
+	k := place(g, kind("nezumi1"), Point{7, y})
+	k.Keeper, k.home = true, Point{3, y}
+	if !g.keeperGoesBy(k) {
+		t.Fatal("it does not go by")
+	}
+	r := e.Act([]TextAction{{Action: "travel", Args: []string{fmt.Sprintf("12,%d", y)}}})
+	if strings.Contains(r.Stopped, "no known way") {
+		t.Errorf("%+v", r)
 	}
 }
 

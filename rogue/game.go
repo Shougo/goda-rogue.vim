@@ -1952,7 +1952,7 @@ func (g *Game) statusItems() []statusItem {
 	for _, name := range g.States.names(phrase("口封じ"), true) {
 		add(name)
 	}
-	if g.Stuck > 0 {
+	if g.Stuck > 0 && !g.letGo() {
 		// (Counted by the tries to move only.)
 		if g.heldBy != nil {
 			add(trf("捕まっている(%d)", g.Stuck))

@@ -113,15 +113,15 @@ weapon or a shield chosen.  With 錆 the weapon and the shield never rust,
 but a monster of rust that takes seals (ranks 3 and 4) takes it away
 instead.
 
-A scroll that asks for an item (識別, おはらい, 印増大, 印消し, おにぎり,
-壺増大, 吸い出し, 祝福, サビよけ) offers every item carried (識別, the one
-under the player too), and tells what it is once an item is chosen:
-unknown, it asks "どれに使う？".  Known, it offers only the kinds of items
-it works on (識別, all).  An item it cannot work on (or the goods
-of a shop, but for 識別) does nothing.  When the choice is cancelled, the
-scroll stays unknown, and is gone all the same (the prompt says so), unless
-its blessing kept it.  A seal of サビよけ does not add up: never
-twice on one item.
+A scroll that asks for an item (識別, おはらい, 印増大, 印消し, 武器強化,
+盾強化, おにぎり, 壺増大, 吸い出し, 祝福, メッキ) offers every item
+carried (識別, the one under the player too), and tells what it is once an
+item is chosen: unknown, it asks "どれに使う？".  Known, it offers
+only the kinds of items it works on (識別, all).  An item it cannot work on
+(or the goods of a shop, but for 識別) does nothing.  When the choice
+is cancelled, the scroll stays unknown, and is gone all the same (the prompt
+says so), unless its blessing kept it.  A seal of サビよけ does not add up:
+never twice on one item.
 
 An item of the dungeon, but arrows and money, may be cursed.  A cursed
 weapon, shield or bracelet does not come off once equipped (木刀-1（呪）):
@@ -250,6 +250,8 @@ restore HP; at 0 HP the run is over.
 Asleep, the player skips its turns.  Waking up, it is sure to get an action
 before anything can put it to sleep again (what it drinks or eats itself
 does).  The other states, such as confusion, have no such respite.
+Confused, the player walks and strikes in a direction at random; what it
+throws or shoots, and the bolts of its staffs, fly where it faces.
 
 Defeating an enemy gives its EXP to the player and to every ally, whole:
 they level up on the same table.  Allies restore HP as the player does
@@ -846,9 +848,10 @@ sights                                                     *goda-rogue-sights*
 		Show or hide the window of what the player sees, as
 		|goda-rogue-look| lists it, the nearest first: of an enemy,
 		its HP and the damage of a blow either way with the blows
-		to 0 HP (＋吸収: the HP it may drain at a blow; ＋特殊: it
-		hurts otherwise too), and its states with the turns left.  Watching a bot,
-		or with one playing the run, the window tells the rule the
+		to 0 HP (＋吸収: the HP it may drain at a blow; ＋痛恨: the
+		most of its critical blow; ＋特殊: it hurts otherwise too),
+		and its states with the turns left.  Watching a bot, or
+		with one playing the run, the window tells the rule the
 		bot last acted by, and of each item what the bot makes of
 		it: that it picks it up, or why not (not wanted, full and
 		not worth a trade, goods of a shop, ...).  It costs no

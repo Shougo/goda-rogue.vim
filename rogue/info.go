@@ -363,6 +363,9 @@ func (g *Game) info(it *Item) []string {
 			lines = append(lines, withPrefix(def.Category, sealText(sd, sd.Strength)))
 		} else {
 			lines = append(lines, effectText(def))
+			if slices.ContainsFunc(g.Inventory, func(o *Item) bool { return o != it && o.Def == def }) {
+				lines = append(lines, tr("同じ腕輪を 2 つ着けても、効果は 1 つぶん。"))
+			}
 		}
 		if it.curseKnown() {
 			lines = append(lines, tr("呪われている（装備すると外せない）"))

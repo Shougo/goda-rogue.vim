@@ -17,6 +17,7 @@ func (m *Monster) still() bool {
 // turns.
 func (g *Game) holdBy(m *Monster) {
 	a, ok := m.ability(AbilityHold)
+	g.stillHeld()
 	if !ok || g.rng.IntN(100) >= a.Values[0] || g.Stuck >= a.Values[1] {
 		return
 	}
@@ -39,11 +40,18 @@ func (g *Game) loosened() {
 // by a monster there and next to it. A monster gone,
 // or made an ally, lets it go.
 func (g *Game) stillHeld() bool {
-	if m := g.heldBy; m != nil && (!slices.Contains(g.Monsters, m) || chebyshev(m.Pos, g.Player) > 1 || m.Ally) {
+	if g.letGo() {
 		g.Stuck, g.heldBy = 0, nil
 		return false
 	}
 	return true
+}
+
+// letGo says whether the monster that held the player does no more: gone,
+// away or an ally (stillHeld frees the player then).
+func (g *Game) letGo() bool {
+	m := g.heldBy
+	return m != nil && (!slices.Contains(g.Monsters, m) || chebyshev(m.Pos, g.Player) > 1 || m.Ally)
 }
 
 // holdDrain is m draining those it holds (AbilityHold), before what else
