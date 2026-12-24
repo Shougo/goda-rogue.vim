@@ -67,6 +67,19 @@ import (
 // (the turns left); of the player only: 攻撃ダウン=N, 防御ダウン=N,
 // パワーアップ=N, 予防, 手ぶら, 千里眼, あかり, 停止, 不死身.
 //
+// Some marks are of what happened already, or is about to (statemarks.go).
+// Of an item: 判明 (known to be blessed or plain), 未判明 (cursed, not known
+// to be), 見破り (a mimic known for one), 後から, 効いた and 二つで効いた (a bracelet
+// that had its effect on the floor), 振った数=N. Of a monster: 後から (it came
+// after the floor began), 呼ばれた, 追手, 追跡, 復活済み, 祈られた, 落とし済み, 剥がれた,
+// 呪われた, さび, 転倒, 待ち, 化け姿, 分身; 召喚=N, 物忘れ=N, 荒らし=N, 息待ち=N,
+// 回復の端数=N, 祈り=N, 振った無敵=N, 振ったレベル=N, 振った透明=N, 仕掛けた罠=N, 盗ませた=N;
+// 命令= (an ally's order), 写し=a,d (what a double copied), 目的=x,y (where it
+// heads), 捕まり=N with 捕まえ手=x,y (held, by the monster there). Of the player
+// (状態): 目薬, 寝起き, 二歩目, 捕まり=N (with 捕まえ手, else in a snare), 腹の端数=N,
+// 回復の端数=N, and an incense by its name (守りの香=N). The lines 経過 (the
+// turns on the floor, and the winds on it) and 足跡 (the footprints).
+//
 // The shop: 店 its ID (shops.txt) and its area x,y,w,h, and 泥棒 once
 // the player stole from it; its shopkeepers are the monsters with 店主. The monster house: モンスターハウス x,y (a
 // tile of its room), and 見つけた once the player entered it.
@@ -155,7 +168,7 @@ func (g *Game) loadState(text string) error {
 		g.Level, g.Stairs = l, stairs
 		g.Seen = make([]bool, len(l.Tiles))
 		g.Safe = make([]bool, len(l.Tiles))
-		g.Player = Point{-1, -1}
+		g.Player, g.footprints = Point{-1, -1}, nil
 	case floor != 0:
 		g.Depth = floor - 1
 		g.descend()
@@ -177,6 +190,9 @@ func (g *Game) loadState(text string) error {
 				g.Shop.Keepers = append(g.Shop.Keepers, m)
 			}
 		}
+	}
+	if err := g.findHolders(); err != nil {
+		return err
 	}
 	if !st.placed && !g.Level.At(g.Player).Open() {
 		// (A terrain with no 主人公: on the first floor of a room.)
@@ -278,6 +294,8 @@ var stateReaders = map[string]func(g *Game, l stateLine, st *stateLoad) error{
 	"敵":     (*Game).stateMonster,
 	"罠":     (*Game).stateTrap,
 	"隠し":    (*Game).stateHidden,
+	"経過":    (*Game).stateTurns,
+	"足跡":    (*Game).stateFootprints,
 	"作った壁":  (*Game).stateMade,
 	"擬態の階段": (*Game).stateDecoy,
 }
@@ -295,7 +313,7 @@ func (g *Game) stateShop(l stateLine, _ *stateLoad) error {
 		return fmt.Errorf("x,y,w,h expected: %q", l.fields[1])
 	}
 	g.Shop = &Shop{Def: g.Dungeon.Shop(l.fields[0]), Room: g.Level.RoomAt(Point{r.X, r.Y}), Area: r,
-		Robbed: slices.Contains(l.fields[2:], "泥棒")}
+		Robbed: slices.Contains(l.fields[2:], "泥棒"), warned: slices.Contains(l.fields[2:], "注意済み")}
 	return nil
 }
 
@@ -308,7 +326,42 @@ func (g *Game) stateHouse(l stateLine, _ *stateLoad) error {
 	if g.House = g.Level.RoomAt(p); g.House < 0 {
 		return fmt.Errorf("%v is in no room", p)
 	}
-	g.houseFound = slices.Contains(l.fields, "見つけた")
+	g.houseFound, g.houseKind = slices.Contains(l.fields, "見つけた"), nil
+	for _, a := range l.fields[1:] {
+		if id, ok := strings.CutPrefix(a, "種類="); ok {
+			i := slices.IndexFunc(g.Dungeon.Houses, func(h HouseDef) bool { return h.ID == id })
+			if i < 0 {
+				return fmt.Errorf("no special monster house %q", id)
+			}
+			g.houseKind = &g.Dungeon.Houses[i]
+		}
+	}
+	return nil
+}
+
+// stateTurns reads 経過: the turns spent on the floor, and how many times
+// the wind has blown on it.
+func (g *Game) stateTurns(l stateLine, _ *stateLoad) error {
+	n, err1 := stateInt(l, 0)
+	wind, err2 := stateInt(l, 1)
+	if err1 != nil || err2 != nil || n < 0 || wind < 0 {
+		return errors.New("the turns on the floor and the winds expected")
+	}
+	g.FloorTurns, g.Wind = n, wind
+	return nil
+}
+
+// stateFootprints reads 足跡: the tiles the player last stepped on, the
+// oldest first.
+func (g *Game) stateFootprints(l stateLine, _ *stateLoad) error {
+	g.footprints = nil
+	for i := range l.fields {
+		p, err := statePoint(l, i)
+		if err != nil {
+			return err
+		}
+		g.footprints = append(g.footprints, p)
+	}
 	return nil
 }
 
@@ -633,6 +686,9 @@ func (g *Game) stateItem(fields []string, p Point) (*Item, error) {
 	// (Nor a relic rolled: its seals and slots came back where the
 	// state had none, with the floors of 2026-12-07.)
 	it.Relic, it.RelicBonus, it.MoreSlots, it.Seals = 0, 0, 0, nil
+	flags, counts := it.marks()
+	// (A curse is known, unless 未判明 is written.)
+	told := slices.Contains(fields, "呪い")
 	for _, a := range fields[1:] {
 		k, v, _ := strings.Cut(a, "=")
 		num := func() (int, error) { return strconv.Atoi(v) }
@@ -655,7 +711,7 @@ func (g *Game) stateItem(fields []string, p Point) (*Item, error) {
 		case k == "祝福":
 			it.Blessed = true
 		case k == "呪い":
-			it.Cursed, it.CurseTold = true, true
+			it.Cursed = true
 		case k == "識別":
 			// Its kind too (Muse's play of a course, 2026-12-06: the
 			// grasses given as known came unidentified).
@@ -675,6 +731,8 @@ func (g *Game) stateItem(fields []string, p Point) (*Item, error) {
 			it.ForSale = true
 		case k == "貼りつき":
 			it.Stuck = true
+		case k == "判明" || k == "未判明":
+			told = k == "判明"
 		case k == "ミミック":
 			if it.Mimic = g.Dungeon.Monster(v); it.Mimic == nil {
 				err = fmt.Errorf("no monster %q", v)
@@ -682,7 +740,10 @@ func (g *Game) stateItem(fields []string, p Point) (*Item, error) {
 		case k == "中身":
 			it.Contents, err = g.stateItems(v)
 		default:
-			err = fmt.Errorf("unknown attribute %q", a)
+			var ok bool
+			if ok, err = readMark(flags, counts, a); !ok {
+				err = fmt.Errorf("unknown attribute %q", a)
+			}
 		}
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", a, err)
@@ -690,6 +751,13 @@ func (g *Game) stateItem(fields []string, p Point) (*Item, error) {
 	}
 	if it.Blessed && it.Cursed {
 		return nil, fmt.Errorf("blessed and cursed")
+	}
+	it.CurseTold = told
+	if it.Unmasked {
+		if it.Mimic == nil {
+			return nil, fmt.Errorf("見破り: no ミミック")
+		}
+		it.Glyph = it.Mimic.Glyph
 	}
 	return it, nil
 }
@@ -782,11 +850,22 @@ func (g *Game) DumpState() string {
 	if s := g.playerStates(); len(s) > 0 {
 		fmt.Fprintf(&b, "状態\t%s\n", strings.Join(s, " "))
 	}
+	fmt.Fprintf(&b, "経過\t%d %d\n", g.FloorTurns, g.Wind)
+	if len(g.footprints) > 0 {
+		var s []string
+		for _, p := range g.footprints {
+			s = append(s, pointText(p))
+		}
+		fmt.Fprintf(&b, "足跡\t%s\n", strings.Join(s, " "))
+	}
 	if g.Shop != nil {
 		a := g.Shop.Area
 		robbed := ""
 		if g.Shop.Robbed {
 			robbed = " 泥棒"
+		}
+		if g.Shop.warned {
+			robbed += " 注意済み"
 		}
 		fmt.Fprintf(&b, "店\t%s %d,%d,%d,%d%s\n", g.Shop.Def.ID, a.X, a.Y, a.W, a.H, robbed)
 	}
@@ -796,15 +875,11 @@ func (g *Game) DumpState() string {
 		if g.houseFound {
 			s += " 見つけた"
 		}
+		if g.houseKind != nil {
+			s += " 種類=" + g.houseKind.ID
+		}
 		fmt.Fprintf(&b, "モンスターハウス\t%s\n", s)
 	}
-	var ids []string
-	for _, d := range g.Dungeon.Items {
-		if g.identified[d.ID] {
-			ids = append(ids, d.ID)
-		}
-	}
-	fmt.Fprintf(&b, "識別\t%s\n", strings.Join(ids, " "))
 	for _, it := range g.Inventory {
 		fmt.Fprintf(&b, "持ち物\t%s\n", stateItemText(it))
 	}
@@ -812,7 +887,7 @@ func (g *Game) DumpState() string {
 		fmt.Fprintf(&b, "道具\t%d,%d %s\n", it.Pos.X, it.Pos.Y, stateItemText(it))
 	}
 	for _, m := range g.Monsters {
-		s := append([]string{fmt.Sprintf("%d,%d", m.Pos.X, m.Pos.Y), m.Def.ID, fmt.Sprintf("HP=%d", m.HP)}, monsterAttrs(m)...)
+		s := append([]string{fmt.Sprintf("%d,%d", m.Pos.X, m.Pos.Y), m.Def.ID, fmt.Sprintf("HP=%d", m.HP)}, g.monsterAttrs(m)...)
 		fmt.Fprintf(&b, "敵\t%s\n", strings.Join(s, " "))
 	}
 	for _, t := range g.Traps {
@@ -841,6 +916,9 @@ func (g *Game) DumpState() string {
 		h := g.Level.Hidden[p]
 		what := ""
 		switch {
+		case g.Level.At(p) != TileRock:
+			// (Gone: the scroll of 大部屋 made it floor.)
+			continue
 		case h.Item != nil:
 			what = "道具=" + stateItemsText([]*Item{h.Item})
 		case h.Trap != nil:
@@ -852,6 +930,15 @@ func (g *Game) DumpState() string {
 		}
 		fmt.Fprintf(&b, "隠し\t%d,%d %s %s\n", p.X, p.Y, h.Kind, what)
 	}
+	// (After the items: one with 識別 makes its kind known, which a staff or
+	// a pot whose charges alone are known does not.)
+	var ids []string
+	for _, d := range g.Dungeon.Items {
+		if g.identified[d.ID] {
+			ids = append(ids, d.ID)
+		}
+	}
+	fmt.Fprintf(&b, "識別\t%s\n", strings.Join(ids, " "))
 	b.WriteString("地形\n")
 	for y := range g.Level.H {
 		row := make([]byte, g.Level.W)
@@ -911,10 +998,11 @@ func stateItemAttrs(it *Item) []string {
 		// (Shougo 2026-12-07: a relic was read back as none.)
 		s = append(s, fmt.Sprintf("%s=%d", name, it.RelicBonus))
 	}
+	// (One of a kind always known is read as known; money tells nothing.)
 	for _, f := range []struct {
 		on   bool
 		attr string
-	}{{it.Equipped, "装備"}, {it.Blessed, "祝福"}, {it.Cursed, "呪い"}, {it.Known, "識別"}, {it.ForSale, "売り物"}, {it.Stuck, "貼りつき"}} {
+	}{{it.Equipped, "装備"}, {it.Blessed, "祝福"}, {it.Cursed, "呪い"}, {it.Known && !it.Def.Known && it.Def.Category != CategoryMoney, "識別"}, {it.ForSale, "売り物"}, {it.Stuck, "貼りつき"}} {
 		if f.on {
 			s = append(s, f.attr)
 		}
@@ -939,7 +1027,13 @@ func stateItemAttrs(it *Item) []string {
 	if it.Mimic != nil {
 		s = append(s, "ミミック="+it.Mimic.ID)
 	}
-	return s
+	switch {
+	case it.Cursed && !it.CurseTold:
+		s = append(s, "未判明")
+	case !it.Cursed && it.CurseTold:
+		s = append(s, "判明")
+	}
+	return append(s, marksText(it.marks())...)
 }
 
 // statesAttrs are the states s in a state file.
@@ -999,7 +1093,7 @@ func stateAttr(s *States, k, v string) (bool, error) {
 
 // monsterAttrs are the attributes of m in a state file (not its place,
 // kind and HP).
-func monsterAttrs(m *Monster) []string {
+func (g *Game) monsterAttrs(m *Monster) []string {
 	var a []string
 	for _, f := range []struct {
 		on   bool
@@ -1040,7 +1134,7 @@ func monsterAttrs(m *Monster) []string {
 			a = append(a, "敵対")
 		}
 	}
-	return append(a, statesAttrs(m.States)...)
+	return append(append(a, statesAttrs(m.States)...), g.monsterMarks(m)...)
 }
 
 // monsterAttr sets the attribute a of a monster in a state file on m.
@@ -1126,7 +1220,10 @@ func (g *Game) monsterAttr(m *Monster, a string) error {
 			return fmt.Errorf("速さ=%q", v)
 		}
 	default:
-		ok, e := stateAttr(&m.States, k, v)
+		ok, e := g.monsterMark(m, a)
+		if !ok {
+			ok, e = stateAttr(&m.States, k, v)
+		}
 		if !ok {
 			return fmt.Errorf("unknown attribute %q", a)
 		}
@@ -1158,6 +1255,15 @@ func (g *Game) playerStates() []string {
 			a = append(a, f.attr)
 		}
 	}
+	a = append(a, marksText(g.playerMarks())...)
+	if g.heldBy != nil {
+		a = append(a, g.heldMarks(g.Stuck, g.heldBy)...)
+	} else if g.Stuck > 0 {
+		a = append(a, fmt.Sprintf("捕まり=%d", g.Stuck))
+	}
+	if g.IncenseTurns > 0 {
+		a = append(a, fmt.Sprintf("%s=%d", g.Incense, g.IncenseTurns))
+	}
 	return a
 }
 
@@ -1177,8 +1283,23 @@ func (g *Game) playerState(a string) error {
 			return fmt.Errorf("%s=%q: turns expected", k, v)
 		}
 		*turns[k] = n
+	case k == "捕まり":
+		_, err := readMark(nil, []markCount{{k, &g.Stuck}}, a)
+		return err
+	case k == "捕まえ手":
+		var err error
+		g.heldBy, err = holderAt(v)
+		return err
+	case isIncense(Effect(k)):
+		g.Incense = Effect(k)
+		_, err := readMark(nil, []markCount{{k, &g.IncenseTurns}}, a)
+		return err
 	default:
-		ok, err := stateAttr(&g.States, k, v)
+		flags, counts := g.playerMarks()
+		ok, err := readMark(flags, counts, a)
+		if !ok {
+			ok, err = stateAttr(&g.States, k, v)
+		}
 		if !ok {
 			return fmt.Errorf("unknown state %q", a)
 		}
