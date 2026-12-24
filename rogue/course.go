@@ -95,6 +95,8 @@ type Course struct {
 	// (支給なし), NoTraps those of the traps its floors never have
 	// (罠なし).
 	NoSupply, NoTraps []string
+	// Goods are weights added to those of items in its shops (店の品).
+	Goods []FloorRow
 	// MonsterFloors is how many floors of the dungeon's monster tables
 	// a floor of the course is (敵の階, 1 without it): nF has the
 	// monsters of the dungeon's floor n times it, wherever it starts.
@@ -344,11 +346,12 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 			continue
 		}
 		// (Its floors: those of the tables, the course to them at most.)
-		floors, err := stateInt(l, 1)
-		if len(l.fields) != 2 || tables != nil || err != nil || floors < 1 || floors > d.Floors {
-			return nil, stateError(l, fmt.Errorf("one 表, a directory of courses/ and its floors (1 to %d), expected", d.Floors))
+		last := len(l.fields) - 1
+		floors, err := stateInt(l, max(last, 0))
+		if last < 1 || tables != nil || err != nil || floors < 1 || floors > d.Floors {
+			return nil, stateError(l, fmt.Errorf("one 表, directories of courses/ and their floors (1 to %d), expected", d.Floors))
 		}
-		if tables, err = d.courseTables(l.fields[0], floors); err != nil {
+		if tables, err = d.courseTables(l.fields[:last], floors); err != nil {
 			return nil, stateError(l, err)
 		}
 		d = tables
@@ -396,6 +399,19 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 				return nil, stateError(l, err)
 			}
 			c.Supplies = append(c.Supplies, sp)
+		case "店の品":
+			n, err := stateInt(l, 0)
+			if err != nil || n < 1 || len(l.fields) < 2 {
+				return nil, stateError(l, errors.New("a weight of 1 or more and IDs expected"))
+			}
+			for _, id := range l.fields[1:] {
+				if !slices.ContainsFunc(d.Shops, func(s *ShopDef) bool {
+					return slices.ContainsFunc(d.ItemTable(s.Table).Items, func(r FloorRow) bool { return r.ID == id })
+				}) {
+					return nil, stateError(l, fmt.Errorf("no shop sells %q", id))
+				}
+				c.Goods = append(c.Goods, FloorRow{First: 1, Last: d.Floors, ID: id, Weight: n})
+			}
 		case "支給なし", "罠なし":
 			if len(l.fields) == 0 {
 				return nil, stateError(l, errors.New("IDs expected"))
@@ -495,32 +511,36 @@ func (c *Course) Floors() string {
 }
 
 // courseTables returns the dungeon d over the given floors with the
-// files of its directory courses/dir over its own (Shougo 2026-12-08: a
-// course with tables of its own, as the 50 floors of 果て with those 奈落
-// had): read once, then kept.
-func (d *Dungeon) courseTables(dir string, floors int) (*Dungeon, error) {
-	key := fmt.Sprintf("%s\x00%d", dir, floors)
+// files of its directories courses/<dir> over its own, those of the first
+// dir over those of the next (Shougo 2026-12-08: a course with tables of
+// its own, as the 50 floors of 果て with those 奈落 had): read once, then
+// kept.
+func (d *Dungeon) courseTables(dirs []string, floors int) (*Dungeon, error) {
+	key := fmt.Sprintf("%s\x00%d", strings.Join(dirs, "\x00"), floors)
 	if d.tables != nil {
 		if t, ok := d.tables.Load(key); ok {
 			return t.(*Dungeon), nil
 		}
 	}
-	p := path.Join(courseDir, dir)
-	if !fs.ValidPath(p) || strings.Contains(dir, "/") || d.own == nil {
-		return nil, fmt.Errorf("no directory %s", p)
+	fsys, own := d.fsys, d.own
+	for _, dir := range slices.Backward(dirs) {
+		p := path.Join(courseDir, dir)
+		if !fs.ValidPath(p) || strings.Contains(dir, "/") || d.own == nil {
+			return nil, fmt.Errorf("no directory %s", p)
+		}
+		if st, err := fs.Stat(d.own, p); err != nil || !st.IsDir() {
+			return nil, fmt.Errorf("no directory %s", p)
+		}
+		sub, err := fs.Sub(d.own, p)
+		if err != nil {
+			return nil, err
+		}
+		fsys, own = overlayFS{sub, fsys, d.ID}, sub
 	}
-	if st, err := fs.Stat(d.own, p); err != nil || !st.IsDir() {
-		return nil, fmt.Errorf("no directory %s", p)
-	}
-	sub, err := fs.Sub(d.own, p)
-	if err != nil {
-		return nil, err
-	}
-	l := &loader{fsys: overlayFS{sub, d.fsys, d.ID}, d: &Dungeon{ID: d.ID, Growth: map[string][]GrowthRow{}, own: sub, tables: &sync.Map{}}, floorsOver: floors}
-	l.d.fsys = l.fsys
+	l := &loader{fsys: fsys, d: &Dungeon{ID: d.ID, Growth: map[string][]GrowthRow{}, fsys: fsys, own: own, tables: &sync.Map{}}, floorsOver: floors}
 	l.load()
 	if len(l.errs) > 0 {
-		return nil, fmt.Errorf("%s: %w", p, errors.Join(l.errs...))
+		return nil, fmt.Errorf("%s: %w", path.Join(courseDir, strings.Join(dirs, "+")), errors.Join(l.errs...))
 	}
 	if d.tables != nil {
 		d.tables.Store(key, l.d)

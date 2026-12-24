@@ -77,10 +77,11 @@ const treasureTable = "宝"
 // a shop): the category by its weight, the item of it by its weight
 // raised to the dungeon's TreasureFlat (percent) plus its weight in the
 // rows of 宝 (Dungeon.Treasure): rare ones more often (Shougo
-// 2026-12-15: exploring pays).
-func (t *ItemTable) pickTreasure(rng *rand.Rand, d *Dungeon, floor int) *ItemDef {
+// 2026-12-15: exploring pays), and in more (those of a course's shops:
+// Course.Goods).
+func (t *ItemTable) pickTreasure(rng *rand.Rand, d *Dungeon, floor int, more ...FloorRow) *ItemDef {
 	def := t.pick(rng, d, floor)
-	if def == nil || d.Rules.TreasureFlat == 100 && len(d.Treasure) == 0 {
+	if def == nil || d.Rules.TreasureFlat == 100 && len(d.Treasure)+len(more) == 0 {
 		return def
 	}
 	flat := float64(d.Rules.TreasureFlat) / 100
@@ -99,9 +100,11 @@ func (t *ItemTable) pickTreasure(rng *rand.Rand, d *Dungeon, floor int) *ItemDef
 			add(r.ID, math.Pow(float64(r.Weight), flat))
 		}
 	}
-	for _, r := range d.Treasure {
-		if on(floor, r.First, r.Last) && r.Weight > 0 && d.Item(r.ID).Category == def.Category {
-			add(r.ID, float64(r.Weight))
+	for _, rows := range [][]FloorRow{d.Treasure, more} {
+		for _, r := range rows {
+			if on(floor, r.First, r.Last) && r.Weight > 0 && d.Item(r.ID).Category == def.Category {
+				add(r.ID, float64(r.Weight))
+			}
 		}
 	}
 	total := 0.0

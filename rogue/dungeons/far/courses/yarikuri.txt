@@ -7,9 +7,12 @@
 # the scroll that makes a pot larger stay: they strengthen the player on
 # the floor itself (Shougo 2026-12-24). No pits nor
 # sealing traps: they took all the items of a floor unused.
+# Its shops sell what stays with the player more often (店の品; Shougo
+# 2026-12-24): gold is all that is carried from floor to floor, and it had
+# little to buy.
 コース	やりくり
 説明	30F まで。床に道具は落ちていない。毎階、持ち物が入れ替わる。
-表	50f	50
+表	yarikuri 50f	50
 突破	30
 床の道具	0
 支給	毎階	武具	1	識別 呪いなし 強ければ装備 種類=武器
@@ -19,3 +22,21 @@
 支給なし	gousei hozon futsuu innotsubo shuuritsubo
 支給なし	inzoudai inkeshi
 罠なし	otoshiana fuuinwana
+店の品	10	chikarakusa inochi shiawasesou
+# Harder in return (Shougo 2026-12-24): from 16F the sets of enemies of the
+# 50F (50f.txt), one a floor, and the monsters 1.1 times as strong
+# (yarikuri/strengths.txt). The careful bot cleared 71% before, 59% with the
+# sets alone and 51% with both (400 runs each). A bot that sold all it had
+# left for the grasses: 75% with the shops alone, 53% with both.
+組の数	16	30	1
+組	16	25	1	kumo1 hachi2 hachi2
+組	26	38	1	kumo2 hachi2 hachi2
+組	16	29	1	kaeru2 kuma2 oni2
+組	30	38	1	kaeru3 kuma2 oni2
+組	16	22	1	kiri1 kuma2
+組	23	25	1	kiri1 bushi1
+組	26	32	1	kiri2 bushi1
+組	16	22	1	sou1 yoroi2 gaikotsu2
+組	23	38	1	sou2 yoroi2 gaikotsu2
+組	21	31	1	miko1 oni2 ryu2
+組	21	31	1	manako1 bakudan1 bakudan1

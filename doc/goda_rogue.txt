@@ -1348,6 +1348,13 @@ A course may have tables of its own (表): the files of a directory of
 have are the dungeon's).  The course is to those floors at most: >
 	表	50f	50
 <
+With several directories (表 yarikuri 50f 50), the files of the first are over
+those of the next.  Its shops may sell some items more often (店の品): a
+weight added to that of each among the items of its kind, which are all alike
+in a shop (weight 1) in the built-in dungeons: >
+	店の品	4	chikarakusa inochi shiawasesou
+<
+A course with either cannot be read by goda-rogue.vim 0.4.0 or before.
 A level with no 経験値 starts with the least EXP of the level, and with no
 HP, with all the HP the levels give.  A course is another game: the same
 seed makes other floors than the dungeon's.  The replay keeps the course as
@@ -1359,7 +1366,8 @@ sets whose abilities work together), and with those tables too,
 first 30 floors) and やりくり (30 floors, with no items on the floors and
 others given on each, the strongest weapon and shield of them worn; without
 the items that need another floor to be of use, nor pits and traps of
-sealing).
+sealing; its shops sell the grasses that strengthen for good more often, its
+enemies are 1.1 times as strong and from 16F come as sets too).
 
                                                          *goda-rogue-problems*
 A problem (問題, as Fei's) is a scene to solve: a state file

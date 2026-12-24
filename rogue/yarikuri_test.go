@@ -166,3 +166,38 @@ func allTraps(d *Dungeon) string {
 	}
 	return s[1:]
 }
+
+// TestYarikuriGoods: the shops of やりくり sell what strengthens for good
+// (店の品) far more often than those of 30F まで; an item no shop sells, a
+// weight of 0 and no item are refused.
+func TestYarikuriGoods(t *testing.T) {
+	share := func(d *Dungeon) float64 {
+		grown, all := 0, 0
+		for seed := range 40 {
+			g := NewGame(d, fmt.Sprint("goods", seed))
+			for g.Depth < 30 {
+				g.descend()
+				for _, it := range g.Items {
+					if !it.ForSale {
+						continue
+					}
+					all++
+					if slices.Contains([]string{"chikarakusa", "inochi", "shiawasesou"}, it.Def.ID) {
+						grown++
+					}
+				}
+			}
+		}
+		return float64(grown) / float64(max(all, 1))
+	}
+	d := yarikuri(t)
+	here, there := share(d), share(d.WithCourse(d.Course("to30")))
+	if here < 3*there || there == 0 {
+		t.Errorf("%.3f of the goods, %.3f in 30F まで", here, there)
+	}
+	for _, bad := range []string{"店の品\t0\tinochi", "店の品\t3", "店の品\t3\tnone", "店の品\tinochi"} {
+		if _, err := ParseCourse(cave(), "x", "コース\tx\n"+bad+"\n"); err == nil {
+			t.Errorf("%q taken", bad)
+		}
+	}
+}

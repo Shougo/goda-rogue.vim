@@ -870,6 +870,15 @@ func TestCourseTables(t *testing.T) {
 	if d.Course("99f").tables != nil {
 		t.Error("99F with tables")
 	}
+	// Of two directories, the files of the first are over those of the next:
+	// やりくり has strengths of its own, and the monsters of the 50F.
+	y := d.WithCourse(d.Course("yarikuri"))
+	if !rank4(y, 45) {
+		t.Error("yarikuri: not the tables of the 50F")
+	}
+	if own, theirs := y.Monster("nezumi1").HP, dc.Monster("nezumi1").HP; own <= theirs {
+		t.Errorf("nezumi1: HP %d in yarikuri, %d in the 50F", own, theirs)
+	}
 	// Past its tables' floors, or no such directory: refused.
 	for _, text := range []string{"コース\tx\n表\t50f\t60\n", "コース\tx\n表\tnone\t50\n", "コース\tx\n表\t50f\t50\n突破\t60\n"} {
 		if _, err := ParseCourse(d, "x", text); err == nil {

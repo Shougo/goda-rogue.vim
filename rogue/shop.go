@@ -154,8 +154,12 @@ func (g *Game) openShop(rng *rand.Rand, rooms []int, start int) {
 		slices.SortStableFunc(tiles, func(a, b Point) int { return shopFar(r, a) - shopFar(r, b) })
 		tiles = tiles[:min(between(rng, def.Goods[0], def.Goods[1]), len(tiles))]
 	}
+	var more []FloorRow
+	if d.course != nil {
+		more = d.course.Goods
+	}
 	for _, p := range tiles {
-		it := g.newItemAt(rng, table.pickTreasure(rng, d, g.Depth), p, d.Rules.TreasureRelic)
+		it := g.newItemAt(rng, table.pickTreasure(rng, d, g.Depth, more...), p, d.Rules.TreasureRelic)
 		it.ForSale = true
 		g.Items = append(g.Items, it)
 	}

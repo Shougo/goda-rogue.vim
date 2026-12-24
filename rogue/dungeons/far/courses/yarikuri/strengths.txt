@@ -1,0 +1,8 @@
+# The monsters of ranks 1 and 2 1.1 times in HP and attack (Shougo
+# 2026-12-24: harder, in return for better shops); ranks 3 and 4, that come
+# by the wind and in houses, as the 50F's.
+対象	HP	攻撃	防御
+ランク1	11/10	11/10	-
+ランク2	11/10	11/10	-
+ランク3	27/20	27/20	-
+ランク4	27/20	27/20	-
