@@ -1339,3 +1339,56 @@ func TestDumpStateHeld(t *testing.T) {
 		}
 	}
 }
+
+// TestBreathStopsAtFirst: a breath along a line takes the creature in its
+// way, an ally or an enemy, not the player; one that flies over the walls
+// takes the player.
+func TestBreathStopsAtFirst(t *testing.T) {
+	for _, c := range []struct {
+		id    string
+		kind  AbilityName
+		ally  bool
+		reach int
+	}{
+		{"ryuu1", AbilityBreath, true, 0}, {"ryuu1", AbilityBreath, false, 0}, {"ryuu1", AbilityBreath, true, 1},
+		{"hyouryu1", AbilityFrost, true, 0}, {"dokuryu1", AbilityVenom, false, 0},
+	} {
+		g, r := roomGame(t, 8, 3)
+		g.Player = Point{r.X, r.Y}
+		g.HP, g.MaxHP = 100, 100
+		m := place(g, kind(c.id), Point{r.X + 5, r.Y})
+		f := place(g, kind("oni1"), Point{r.X + 3, r.Y})
+		f.Ally, f.Dozing, f.HP, f.MaxHP, f.Attack = c.ally, true, 200, 200, 50
+		a, _ := m.ability(c.kind)
+		a.Values = slices.Clone(a.Values)
+		a.Values[0], a.Values[1] = c.reach, 100
+		if through := breathReaches(g, m, a); through != (c.reach > 0) {
+			t.Errorf("%s %d: the bots reckon it reaches the player: %v", c.id, c.reach, through)
+		}
+		if !g.breatheAt(m, a, c.kind) {
+			t.Fatalf("%s: no breath", c.id)
+		}
+		if c.reach > 0 {
+			if g.HP == 100 || f.HP != 200 {
+				t.Errorf("over the walls: HP %d, the one between %d", g.HP, f.HP)
+			}
+			continue
+		}
+		if g.HP != 100 || f.HP != 200-a.Values[2] || f.Dozing {
+			t.Errorf("%s: the player %d, the one in the way %d", c.id, g.HP, f.HP)
+		}
+		if slow := f.Slowed > 0; slow != (c.kind == AbilityFrost) {
+			t.Errorf("%s: slow %v", c.id, slow)
+		}
+		if weak := f.Attack < 50; weak != (c.kind == AbilityVenom) {
+			t.Errorf("%s: attack %d", c.id, f.Attack)
+		}
+		// One it kills is no defeat of the player's.
+		f.HP = 1
+		exp := g.EXP
+		m.breathWait = 0
+		if !g.breatheAt(m, a, c.kind) || slices.Contains(g.Monsters, f) || g.EXP != exp || g.HP != 100 {
+			t.Errorf("%s: killed: EXP %d, HP %d", c.id, g.EXP-exp, g.HP)
+		}
+	}
+}

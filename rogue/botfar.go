@@ -143,7 +143,8 @@ func breathReaches(g *Game, m *Monster, a Ability) bool {
 	room := g.Level.RoomAt(m.Pos)
 	switch reach := a.Values[0]; {
 	case reach == 0:
-		_, _, line := g.lineTo(m.Pos, g.Player, maxReach)
+		// (One in its way takes it.)
+		_, line := g.clearLine(m.Pos, g.Player, maxReach)
 		return line && g.sees(m.Pos, g.Player)
 	case reach == 1:
 		return room >= 0 && room == g.Level.RoomAt(g.Player)

@@ -1273,3 +1273,5 @@ Bot（%s）  %d 手	Bot (%s)  %d moves
 ■ プレイヤーが見つけた罠を踏んだ手	■ Steps of the player onto traps already found
   罠: %s	  trap: %s
 %2dF  %-16s HP %3d/%-3d  敵 %d(%d)  持 %2d  プレイヤー: %s  /  Bot: %s［%s］	%2dF  %-16s HP %3d/%-3d  enemies %d(%d)  items %2d  player: %s  /  bot: %s [%s]
+手前の%sに当たった。%dのダメージ。	It hit %s in the way. %d damage.
+%s %d+?（基本 %d、分かっている修正値 %+d。残りは装備するか識別すると分かる）	%s %d+? (base %d, known upgrade %+d; equip or identify it to know the rest)
