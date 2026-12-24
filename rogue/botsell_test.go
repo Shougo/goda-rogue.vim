@@ -88,3 +88,61 @@ func TestBotKeepsManyCards(t *testing.T) {
 		t.Error("an unknown grass is a card for many")
 	}
 }
+
+// TestBotSellsForGear: for a shield much stronger than the one worn, the bot
+// sells what it can spare till it has the gold, buys it and puts it on
+// (2026-12-24: it bought 3% of those it could have had). Not one a little
+// stronger, nor deep in the dungeon, nor by selling the cards for many, the
+// healing or the food it needs.
+func TestBotSellsForGear(t *testing.T) {
+	setup := func(worn string, fill string) (g *Game, good *Item, keep []*Item) {
+		g, good = fullInShop(t, "tetsutate")
+		g.Inventory, g.Gold = nil, 0
+		carry(g, worn, 0).Equipped = true
+		for _, id := range []string{"fukkatsu", "yakusou", "ten"} {
+			keep = append(keep, carry(g, id, 0))
+		}
+		for len(g.Inventory) < g.Dungeon.Rules.Capacity {
+			carry(g, fill, 0)
+		}
+		return g, good, keep
+	}
+	const spare, heal = "kaensou", "yakusou"
+	b := NewBot(BotCareful, 1)
+	g, good, keep := setup("kitate", spare)
+	for range 200 {
+		if good.Equipped {
+			break
+		}
+		a, args := b.Next(g)
+		if err := g.Do(a, args); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !good.Equipped || good.ForSale {
+		t.Errorf("not bought and put on: gold %d, rule %s", g.Gold, b.rule)
+	}
+	for _, it := range keep {
+		if slices.Contains(b.sold, it) {
+			t.Errorf("sold %s", g.Name(it))
+		}
+	}
+
+	b = NewBot(BotCareful, 1)
+	g, good, _ = setup("kitate", spare)
+	if it, sell := b.gearToBuy(g); it != good || sell == nil {
+		t.Errorf("a shield much stronger: buys %v, sells %v", it, sell)
+	}
+	g.Depth = g.Dungeon.Floors*2/3 + 1
+	if it, _ := b.gearToBuy(g); it != nil {
+		t.Error("deep in the dungeon")
+	}
+	g, _, _ = setup("seidou", spare)
+	if it, _ := b.gearToBuy(g); it != nil {
+		t.Error("a shield a little stronger")
+	}
+	g, _, _ = setup("kitate", heal)
+	if it, _ := b.gearToBuy(g); it != nil {
+		t.Error("with only healing to sell")
+	}
+}

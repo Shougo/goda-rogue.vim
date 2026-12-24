@@ -4,27 +4,27 @@
 # again and write the new numbers:
 #	go run ./cmd/analyze -stars -dungeon far -course 50f -runs 400
 # (its first four columns are these).
-# Measured 2026-12-24, with the bracelet of 値切り told in a shop, and
-# the new floors of gogo, gogofar and gogofar5: seeds wf1 to wf8, 50 runs each.
+# Measured 2026-12-24, the bot selling in shops for a much stronger weapon
+# or shield (gearToBuy): seeds wf1 to wf8, 50 runs each.
 # far 50f with its sets of enemies (組); far yarikuri with its better shops,
 # its sets and its stronger monsters.
 #dungeon	course	cleared	runs
-cave	-	321	400
-far	50f	113	400
-far	99f	110	400
-far	from31	28	400
-far	to30	345	400
+cave	-	323	400
+far	50f	123	400
+far	99f	117	400
+far	from31	27	400
+far	to30	351	400
 far	yarikuri	212	400
-forget	-	189	400
-gogo	10f	271	400
-gogo	5f	250	400
-gogofar	10f	151	400
-gogofar	20f	168	400
-gogofar5	20f	108	400
-kurayami	-	137	400
-nakama	30f	302	400
-nakama	50f	199	400
-nakama	99f	105	400
-udewa	30f	327	400
-udewa	50f	234	400
-shura	-	56	400
+forget	-	194	400
+gogo	10f	272	400
+gogo	5f	252	400
+gogofar	10f	149	400
+gogofar	20f	174	400
+gogofar5	20f	110	400
+kurayami	-	145	400
+nakama	30f	304	400
+nakama	50f	221	400
+nakama	99f	113	400
+udewa	30f	330	400
+udewa	50f	239	400
+shura	-	48	400

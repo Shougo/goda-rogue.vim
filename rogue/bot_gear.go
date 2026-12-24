@@ -335,11 +335,17 @@ const buyRoom = 2
 // goods 434 times, 2026-12-16). With less than buyRoom places left, only
 // what is worth the room (worthRoom) and more than the least it carries by
 // tradeMargin (as trade), which it sells first when the bag is full
-// (sellFor).
+// (sellFor). A weapon or a shield much stronger than the one worn comes
+// before all, on the first floors (gearToBuy).
 // The gold has no other use to the bots (but to be stolen).
 func (b *Bot) buy(g *Game) (string, []string) {
 	if g.Shop == nil || !g.keepersCalm() || b.dangerous(g, b.threats(g)) || b.blasting(g) || g.Sealed || g.NoPickup {
 		return "", nil
+	}
+	if it, sell := b.gearToBuy(g); it != nil {
+		if action, args := b.goBuy(g, it, sell); action != "" {
+			return action, args
+		}
 	}
 	left := g.Gold - g.debt()
 	var low *Item
@@ -363,20 +369,30 @@ func (b *Bot) buy(g *Game) (string, []string) {
 	if best == nil {
 		return "", nil
 	}
-	p, n, ok := b.route(g, func(p Point) bool { return p == best.Pos })
+	if !full {
+		low = nil
+	}
+	return b.goBuy(g, best, low)
+}
+
+// goBuy walks to it, for sale, and onto it, but sells sell first, if not
+// nil (sellFor).
+func (b *Bot) goBuy(g *Game, it, sell *Item) (string, []string) {
+	to := func(p Point) bool { return p == it.Pos }
+	p, n, ok := b.route(g, to)
 	if !ok || b.seesStairs(g) && !g.inShop(g.Player) && n > 2*b.reach(g) {
 		// Not far off with the stairs seen, as pick: the bots walked
 		// to a shop across the floor and back to the stairs, till the
 		// wind.
 		return "", nil
 	}
-	if full {
-		return b.sellFor(g, low)
+	if sell != nil {
+		return b.sellFor(g, sell)
 	}
-	if p == best.Pos {
+	if p == it.Pos {
 		return "move", []string{directionName(p.Sub(g.Player))}
 	}
-	return b.walk(g, func(p Point) bool { return p == best.Pos })
+	return b.walk(g, to)
 }
 
 // pay pays for the goods the player carries, if its gold is enough: it
