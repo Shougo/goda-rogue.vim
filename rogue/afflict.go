@@ -74,8 +74,8 @@ func (g *Game) afflictAs(e MagicEffect, own bool) {
 	if g.wards(e) {
 		return
 	}
-	g.States.take(e, own)
-	g.say(stateTexts[e].player)
+	told, _ := g.States.takeTold(e, own)
+	g.say(told)
 	g.wardHint()
 }
 

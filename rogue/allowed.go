@@ -17,8 +17,8 @@ const (
 // pot of the shop.
 var freeOfShop = map[itemPlace][]string{
 	placeCarried: {commandDrop, commandEquip, commandUnequip, commandInfo, commandName},
-	placeFoot:    {commandPickUp, commandPurse, commandSwap, commandInfo},
-	placePot:     {commandTakeOut, commandInfo},
+	placeFoot:    {commandPickUp, commandPurse, commandSwap, commandInfo, commandName},
+	placePot:     {commandTakeOut, commandInfo, commandName},
 }
 
 // mimicSafe are the commands that leave a mimic hidden, by where it is:
@@ -26,8 +26,8 @@ var freeOfShop = map[itemPlace][]string{
 // it themselves, pickUp and swap).
 var mimicSafe = map[itemPlace][]string{
 	placeCarried: {commandInfo, commandName},
-	placeFoot:    {commandInfo, commandPickUp, commandSwap},
-	placePot:     {commandInfo},
+	placeFoot:    {commandInfo, commandName, commandPickUp, commandSwap},
+	placePot:     {commandInfo, commandName},
 }
 
 // allowed checks, before the command c is done with it (at where; in the

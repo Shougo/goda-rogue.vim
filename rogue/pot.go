@@ -231,6 +231,12 @@ func (g *Game) addSeal(base *Item, glyph string) {
 	}
 }
 
+// holds says whether a pot of the effect e keeps what is put in it until
+// it breaks: not one that uses it up.
+func holds(e Effect) bool {
+	return !isIncense(e) && e != EffectHealPot && e != EffectBottomless
+}
+
 // lookIn shows what is in the pot it (at index i), to choose one.
 func (g *Game) lookIn(i int) {
 	pot := g.potAt(i)
@@ -249,7 +255,7 @@ func (g *Game) lookIn(i int) {
 // keeping, it is used (or thrown) where it is, or taken out; from one of
 // the others not known yet, taking it out is refused (doInPot), the pot
 // told.
-func inPotCommands(pot, it *Item, known bool) []string {
+func (g *Game) inPotCommands(pot, it *Item) []string {
 	var cs []string
 	if pot.Def.Effect == EffectKeep {
 		if c, ok := useCommands[it.Def.Category]; ok {
@@ -257,9 +263,12 @@ func inPotCommands(pot, it *Item, known bool) []string {
 		}
 		cs = append(cs, commandThrow)
 	}
-	if pot.Def.Effect == EffectKeep || !known {
+	if pot.Def.Effect == EffectKeep || !g.identified[pot.Def.ID] {
 		// (Known for another pot, it would only be refused.)
 		cs = append(cs, commandTakeOut)
+	}
+	if g.nameable(it) {
+		cs = append(cs, commandName)
 	}
 	return append(cs, commandInfo)
 }
@@ -271,7 +280,7 @@ func (g *Game) askInPot(i, n int) {
 	it := pot.Contents[n]
 	g.Prompt = &Prompt{
 		Title:   g.Label(it),
-		Choices: inPotCommands(pot, it, g.identified[pot.Def.ID]),
+		Choices: g.inPotCommands(pot, it),
 		kind:    promptInPot, item: i, items: []int{n},
 	}
 }
@@ -288,6 +297,9 @@ func (g *Game) doInPot(i, n int, c string) bool {
 	case commandInfo:
 		g.showInfo(it)
 		return false
+	case commandName:
+		g.askName(it)
+		return false
 	case commandTakeOut:
 		// Only a pot of keeping gives back what is in it (Shougo
 		// 2026-12-11: from the others, it comes out by breaking the pot
@@ -300,9 +312,13 @@ func (g *Game) doInPot(i, n int, c string) bool {
 		}
 		return g.takeOut(pot, n)
 	case commandThrow:
+		// (Only a pot of keeping lets what is in it be used: it is told,
+		// as when something is taken out.)
+		g.learn(pot)
 		g.throwItem(it)
 		return true
 	case commandDrink, commandRead, commandWave, commandEat:
+		g.learn(pot)
 		g.useItem(it)
 		return true
 	}
@@ -315,6 +331,8 @@ func (g *Game) takeOut(pot *Item, n int) bool {
 		g.say("持ち物がいっぱいで、出せない。")
 		return false
 	}
+	// (One forgotten, 物忘れ, showed itself so and stayed unknown.)
+	g.learn(pot)
 	it := pot.Contents[n]
 	pot.Contents = slices.Delete(pot.Contents, n, n+1)
 	g.Inventory = append(g.Inventory, it)
@@ -483,7 +501,7 @@ func (g *Game) changedIn(pot, it *Item) *Item {
 			g.sayf("%sのひびが直った。", g.Name(it))
 		}
 	case EffectChange:
-		def := g.changedKind()
+		def := g.changedKind(it.Def)
 		if def == nil {
 			g.say("何も起こらなかった。")
 			break
@@ -498,15 +516,34 @@ func (g *Game) changedIn(pot, it *Item) *Item {
 // changeTable is the item table of the pots of 変化.
 const changeTable = "変化"
 
-// changedKind is the kind a pot of 変化 makes on the floor: of its own
+// changeTries is how many times a pot of 変化 draws a kind until it is
+// another than what was put in.
+const changeTries = 50
+
+// changedKind is the kind a pot of 変化 makes of one of the kind from on
+// the floor, never the same (it said it changed): of its own
 // table (変化), or where the dungeon has none there, of the table of the
 // items of the floors, but a pot (one would be in a pot) and money
 // (2026-12-24: only はじまりの洞窟 and ゴーゴー洞窟 have the table, and the
 // pot did nothing in the others). Nil if there is none.
-func (g *Game) changedKind() *ItemDef {
+func (g *Game) changedKind(from *ItemDef) *ItemDef {
+	t := g.changeItems()
+	if t == nil {
+		return nil
+	}
+	for range changeTries {
+		if def := t.pick(g.rng, g.Dungeon, g.Depth); def != from {
+			return def
+		}
+	}
+	return nil
+}
+
+// changeItems is the table a pot of 変化 draws from on the floor, or nil.
+func (g *Game) changeItems() *ItemTable {
 	d := g.Dungeon
 	if t := d.ItemTable(changeTable); t != nil && len(t.categories(g.Depth)) > 0 {
-		return t.pick(g.rng, d, g.Depth)
+		return t
 	}
 	t := d.ItemTable(d.counts(g.Depth).ItemTable)
 	if t == nil {
@@ -521,7 +558,7 @@ func (g *Game) changedKind() *ItemDef {
 	if len(floors.categories(g.Depth)) == 0 {
 		return nil
 	}
-	return floors.pick(g.rng, d, g.Depth)
+	return floors
 }
 
 // moneyDef is the kind of money, or nil.

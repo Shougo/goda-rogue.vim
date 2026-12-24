@@ -74,6 +74,68 @@ var stateTexts = map[MagicEffect]struct{ player, monster string }{
 	MagicBind:    {phrase("かなしばりになった！"), phrase("%sはかなしばりになった！")},
 	MagicUnhurt:  {phrase("無敵になった！"), phrase("%sは無敵になった！")},
 	MagicWhiff:   {phrase("攻撃が当たらなくなった！"), phrase("%sは攻撃が当たらなくなった！")},
+	// (Of the player, use.go and magic.go say their own.)
+	MagicRage:      {monster: phrase("%sは怒り出した！")},
+	MagicInvisible: {monster: phrase("%sの姿が消えた！")},
+	MagicRevive:    {monster: phrase("%sは復活の力に包まれた！")},
+}
+
+// stillTexts are what is said of a bolt of a state one is in already: it
+// stays as it is (take). (Claude's playtest, 2026-12-24: told as the first
+// time, it looked prolonged.)
+var stillTexts = map[MagicEffect]struct{ player, monster string }{
+	MagicConfuse:   {phrase("すでに混乱している（長くはならない）。"), phrase("%sはすでに混乱している（長くはならない）。")},
+	MagicSlow:      {phrase("すでに体が重い（長くはならない）。"), phrase("%sはすでに遅い（長くはならない）。")},
+	MagicSleep:     {phrase("すでに眠っている（長くはならない）。"), phrase("%sはすでに眠っている（長くはならない）。")},
+	MagicSeal:      {phrase("口はすでに封じられている。"), phrase("%sの能力はすでに封印されている。")},
+	MagicBlind:     {phrase("すでに目が見えない（長くはならない）。"), phrase("%sはすでに目が見えない（長くはならない）。")},
+	MagicBind:      {phrase("すでにかなしばりになっている（長くはならない）。"), phrase("%sはすでにかなしばりになっている（長くはならない）。")},
+	MagicUnhurt:    {phrase("すでに無敵だ（長くはならない）。"), phrase("%sはすでに無敵だ（長くはならない）。")},
+	MagicWhiff:     {phrase("すでに攻撃が当たらない（長くはならない）。"), phrase("%sはすでに攻撃が当たらない（長くはならない）。")},
+	MagicRage:      {monster: phrase("%sはすでに怒っている（長くはならない）。")},
+	MagicInvisible: {monster: phrase("%sの姿はすでに見えない。")},
+	MagicRevive:    {monster: phrase("%sはすでに復活の力に包まれている。")},
+}
+
+// in says whether it is in the state of the bolt e already.
+func (s *States) in(e MagicEffect) bool {
+	switch e {
+	case MagicConfuse:
+		return s.Confused > 0
+	case MagicSlow:
+		return s.Slowed > 0
+	case MagicSleep:
+		return s.Asleep > 0
+	case MagicSeal:
+		return s.Sealed
+	case MagicBlind:
+		return s.Blind > 0
+	case MagicBind:
+		return s.Bound > 0
+	case MagicUnhurt:
+		return s.Unhurt > 0
+	case MagicWhiff:
+		return s.Whiff > 0
+	case MagicRage:
+		return s.Rage > 0
+	case MagicInvisible:
+		return s.Invisible
+	case MagicRevive:
+		return s.Revival
+	}
+	return false
+}
+
+// takeTold is take, and what to say of it: to the player, and of a
+// monster (a format of its name). A state brought on itself is the more
+// of the two (take), told as new.
+func (s *States) takeTold(e MagicEffect, own bool) (player, monster string) {
+	texts := stateTexts[e]
+	if s.in(e) && (!own || e == MagicSeal) {
+		texts = stillTexts[e]
+	}
+	s.take(e, own)
+	return texts.player, texts.monster
 }
 
 // take brings the state of the bolt e, and says whether e is one of a

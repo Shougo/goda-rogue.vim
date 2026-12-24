@@ -95,7 +95,7 @@ func TestForget(t *testing.T) {
 			if def.Category != gone[0].Category {
 				t.Errorf("forgot %s (%s) with %s (%s)", def.Name, def.Category, gone[0].Name, gone[0].Category)
 			}
-			if !strings.Contains(g.Message, def.Name+"が何だったか忘れてしまった。") {
+			if !strings.Contains(g.Message, def.Name+"が何だったか忘れてしまった（") {
 				t.Errorf("%s not told: %q", def.Name, g.Message)
 			}
 		}
@@ -178,7 +178,7 @@ func TestForgetOnFloor(t *testing.T) {
 	}
 	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.FloorForget = 100 })
 	g.descend()
-	if len(knownFakes(g)) != known-1 || !strings.Contains(g.Message, "が何だったか忘れてしまった。") {
+	if len(knownFakes(g)) != known-1 || !strings.Contains(g.Message, "が何だったか忘れてしまった（") {
 		t.Errorf("known %d, want %d: %q", len(knownFakes(g)), known-1, g.Message)
 	}
 

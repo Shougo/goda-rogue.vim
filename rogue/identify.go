@@ -51,6 +51,11 @@ func (g *Game) identify(it *Item) {
 	}
 	fake := g.Name(it)
 	g.identified[it.Def.ID] = true
+	if g.fakeNames[it.Def.ID] != "" {
+		// (Used under the player too, never carried: its fake name is
+		// told now, and the catalog keeps it.)
+		g.met[it.Def.ID] = true
+	}
 	g.event("identify %s", it.Def.ID)
 	g.sayf("%sは%sだった。", fake, it.Def.Name)
 }
@@ -157,11 +162,12 @@ func (g *Game) forget(n int, except *ItemDef) bool {
 	return true
 }
 
-// forgetKind makes the kind def unknown again, and says so.
+// forgetKind makes the kind def unknown again, and says so, with the
+// fake name it goes by from now on.
 func (g *Game) forgetKind(def *ItemDef) {
 	delete(g.identified, def.ID)
 	g.event("forget %s", def.ID)
-	g.sayf("%sが何だったか忘れてしまった。", def.Name)
+	g.sayf("%sが何だったか忘れてしまった（%s）。", def.Name, g.fakeLabel(def.ID))
 }
 
 // forgetBy is the monster m next to the player casting the spell of

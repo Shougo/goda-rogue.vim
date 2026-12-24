@@ -409,7 +409,7 @@ func (g *Game) abilityText(a Ability) string {
 	case AbilitySynthesis:
 		// (What a monster only does, as in Shiren: Shougo 2026-12-06,
 		// nothing told it.)
-		s := trf("投げた道具を%d個まで飲み込んで合成し、倒すと落とす。先に飲んだ武器か盾に、後で飲んだ草などの印も付く（異種合成）", v[0])
+		s := trf("投げた道具を%d個まで飲み込んで合成し、倒すと落とす。1個飲むごとに攻撃が%d%%上がる。先に飲んだ武器か盾に、後で飲んだ草などの印も付く（異種合成）", v[0], synthAttackRate)
 		if v[1] > 0 {
 			s += trf("。隣にいると%d%%で、持っている武器か盾を吸い込む（装備中のものも）", v[1])
 		}
@@ -496,15 +496,22 @@ func (g *Game) damageTexts(m *Monster) (dealt, taken string) {
 	tlo, thi := g.hitRange(m)
 	dealt = trf("与えるダメージ %s（あと %d 発）  命中 %d%%",
 		span(lo, hi), blowsFor(m.HP, lo, hi), evaded(g.Dungeon.Rules.PlayerHitRate, m, false))
+	if hi == 0 {
+		dealt = tr("与えるダメージ 0（効かない）")
+	}
 	taken = trf("受けるダメージ（通常攻撃）%s（HP が尽きるまで %d 発）  命中 %d%%",
 		span(tlo, thi), blowsFor(g.HP, tlo, thi), g.hitRateOf(m))
+	if thi == 0 {
+		taken = tr("受けるダメージ（通常攻撃）0（効かない）")
+	}
 	if names := specialHarms(m); len(names) > 0 {
 		taken += trf("  ほかに %s（予測に含まない）", strings.Join(names, "・"))
 	}
 	return dealt, taken
 }
 
-// blowsFor is how many blows of lo to hi damage take hp HP, at their mean.
+// blowsFor is how many blows of lo to hi damage take hp HP, at their mean
+// (hi over 0: blows of no damage never do).
 func blowsFor(hp, lo, hi int) int {
 	return max(int(math.Ceil(float64(hp)/(float64(lo+hi)/2))), 1)
 }
@@ -513,7 +520,7 @@ func blowsFor(hp, lo, hi int) int {
 // a plain blow, which the damage told leaves out (Muse's play, Shougo
 // 2026-12-07: the bolt of blowing away of a 魔術師 hit harder than its
 // blows, as told).
-var harmAbilities = []AbilityName{AbilityCritical, AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityExplode, AbilityThrow, AbilityDrain, AbilityBreath, AbilityFrost, AbilityVenom}
+var harmAbilities = []AbilityName{AbilityCritical, AbilityCharge, AbilityPull, AbilityShoot, AbilityMagic, AbilityExplode, AbilityThrow, AbilityDrain, AbilityBreath, AbilityFrost, AbilityVenom, AbilityKnight}
 
 // specialHarms are the names of the abilities of m that hurt the player
 // otherwise than by a plain blow (not sealed).

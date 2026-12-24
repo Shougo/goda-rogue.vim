@@ -199,7 +199,6 @@ Bot から交代した。	You took over from the bot.
 %sは%sだった。	%s was %s.
 何を識別する？	Which item do you identify?
 しかし何も起こらなかった。	But nothing happened.
-%sが何だったか忘れてしまった。	You forgot what %s was.
 %sは燃えて、%sが立ちこめた。	%s burned, and %s filled the air.
 %sの香りが消えた。	The smell of %s is gone.
 重力の香りで、ワープしなかった。	The gravity incense kept you from warping.
@@ -842,7 +841,6 @@ HPが%d%%以下になると怒り、攻撃が%d%%になる	At %d%% HP or less, g
 HPが%d%%以下になると、次の行動で爆発する。周りのHPを%d%%減らし、周りの道具を燃やす	At %d%% HP or less, explodes on its next action: those around lose %d%% of their HP, and the items around burn
 その場から動かない	Does not move from its place
 投げたものや矢は燃やされて効かない。殴るしかない	Burns what is thrown and arrows: only hitting works
-投げた道具を%d個まで飲み込んで合成し、倒すと落とす。先に飲んだ武器か盾に、後で飲んだ草などの印も付く（異種合成）	Swallows up to %d thrown items, merging them, and drops them when defeated. The seal of a grass or the like swallowed later goes on a weapon or a shield swallowed first (mixed synthesis)
 。隣にいると%d%%で、持っている武器か盾を吸い込む（装備中のものも）	. Next to you, at %d%%, sucks in a weapon or a shield you carry (worn too)
 隣にいると%d%%でお金を盗み、ワープして逃げる（倒すと盗んだものを落とす）	Next to you, at %d%%, steals money and warps away (drops what it stole when defeated)
 隣にいるとお金を盗み、ワープして逃げる（倒すと盗んだものを落とす）	Next to you, steals money and warps away (drops what it stole when defeated)
@@ -1019,7 +1017,6 @@ Vim と Neovim で遊ぶローグライク	A roguelike in Vim and Neovim
 Bot：%s	Bot: %s
 見えるものはない	Nothing in sight
 店主	Shopkeeper
-HP %d/%d  与 %s（%d発）  受 %s（%d発）	HP %d/%d  deal %s (%d blows)  take %s (%d blows)
 眠っている	asleep
 店の品	goods of the shop
 床にはりついている	stuck to the floor
@@ -1275,3 +1272,48 @@ Bot（%s）  %d 手	Bot (%s)  %d moves
 %2dF  %-16s HP %3d/%-3d  敵 %d(%d)  持 %2d  プレイヤー: %s  /  Bot: %s［%s］	%2dF  %-16s HP %3d/%-3d  enemies %d(%d)  items %2d  player: %s  /  bot: %s [%s]
 手前の%sに当たった。%dのダメージ。	It hit %s in the way. %d damage.
 %s %d+?（基本 %d、分かっている修正値 %+d。残りは装備するか識別すると分かる）	%s %d+? (base %d, known upgrade %+d; equip or identify it to know the rest)
+持ち物が、この階の支給品に入れ替わった。	Your items were replaced by the supplies of this floor.
+支給：%dG。	Supplied: %dG.
+残した持ち物は、次の階に着くと消える（お金は残る）。	The items you keep are gone on the next floor (the money stays).
+%sが何だったか忘れてしまった（%s）。	You forgot what %s was (%s).
+最大 HP が %d 上がる。	max HP goes up by %d.
+魔法弾の当たった敵と、場所が入れ替わる。	you change places with the enemy the bolt hits.
+%s %d（基本 %d、神器 %+d、修正値 %+d）	%s %d (base %d, relic %+d, upgrade %+d)
+神器：同じ種類のふつうの物より強い（%s %+d〜%+d）。	Relic: stronger than a plain one of its kind (%s %+d to %+d).
+割れると、中の物は周り %d マスまでの空いた床に落ちる。空きが足りない分は消える（通路では消えやすい）。	Broken, what is in it falls on the free floor within %d tiles; what finds no room is lost (likely in a corridor).
+投げた道具を%d個まで飲み込んで合成し、倒すと落とす。1個飲むごとに攻撃が%d%%上がる。先に飲んだ武器か盾に、後で飲んだ草などの印も付く（異種合成）	Swallows up to %d thrown items, merging them, and drops them when defeated. Its attack rises by %d%% with each. The seal of a grass or the like swallowed later goes on a weapon or a shield swallowed first (mixed synthesis)
+与えるダメージ 0（効かない）	Dealt 0 (no effect)
+受けるダメージ（通常攻撃）0（効かない）	Taken by plain blows 0 (no effect)
+経験値なし。	No EXP.
+装備中の物は、おにぎりにできない。	What you wear cannot become an onigiri.
+壺にしか効かない。	It works on pots only.
+中身の入った壺にしか効かない。	It works only on a pot with something in it.
+お金と矢と、もう祝福された物には効かない。	It does not work on money, arrows and what is blessed already.
+効くのは、印の枠が空いていてサビよけのない武器か盾と、ひびの入った腕輪だけ。	It works only on a weapon or shield with a free slot and no rust-proofing, and on a cracked bracelet.
+武器と盾にしか効かない（印の枠は 10 まで）。	It works on weapons and shields only (up to 10 slots).
+お金と矢には効かない。	It does not work on money and arrows.
+印の付いた武器か盾にしか効かない。	It works only on a weapon or shield with a seal.
+武器にしか効かない。	It works on weapons only.
+盾にしか効かない。	It works on shields only.
+店の品には効かない。	It does not work on the goods of a shop.
+HP %d/%d  与 %s  受 %s	HP %d/%d  deal %s  take %s
+%s（%d発）	%s (%d blows)
+すでに混乱している（長くはならない）。	You are confused already (no longer for it).
+%sはすでに混乱している（長くはならない）。	%s is confused already (no longer for it).
+すでに体が重い（長くはならない）。	You are slow already (no longer for it).
+%sはすでに遅い（長くはならない）。	%s is slow already (no longer for it).
+すでに眠っている（長くはならない）。	You are asleep already (no longer for it).
+%sはすでに眠っている（長くはならない）。	%s is asleep already (no longer for it).
+口はすでに封じられている。	Your mouth is sealed already.
+%sの能力はすでに封印されている。	The abilities of %s are sealed already.
+すでに目が見えない（長くはならない）。	You are blind already (no longer for it).
+%sはすでに目が見えない（長くはならない）。	%s is blind already (no longer for it).
+すでにかなしばりになっている（長くはならない）。	You are bound already (no longer for it).
+%sはすでにかなしばりになっている（長くはならない）。	%s is bound already (no longer for it).
+すでに無敵だ（長くはならない）。	You are invincible already (no longer for it).
+%sはすでに無敵だ（長くはならない）。	%s is invincible already (no longer for it).
+すでに攻撃が当たらない（長くはならない）。	Your blows miss already (no longer for it).
+%sはすでに攻撃が当たらない（長くはならない）。	The blows of %s miss already (no longer for it).
+%sはすでに怒っている（長くはならない）。	%s is enraged already (no longer for it).
+%sの姿はすでに見えない。	%s is out of sight already.
+%sはすでに復活の力に包まれている。	%s has the power of revival already.

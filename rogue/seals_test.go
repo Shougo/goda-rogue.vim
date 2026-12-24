@@ -3,6 +3,7 @@ package rogue
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -26,7 +27,7 @@ func TestSealScrolls(t *testing.T) {
 	sword.MoreSlots = maxSlots - sword.Def.Slots
 	command(t, g, carry(g, "inzoudai", 0), commandRead)
 	choose(t, g, sword)
-	if sword.slots() != maxSlots || g.Message != "何も起こらなかった。" {
+	if sword.slots() != maxSlots || !strings.HasPrefix(g.Message, "何も起こらなかった。") {
 		t.Errorf("slots %d: %q", sword.slots(), g.Message)
 	}
 

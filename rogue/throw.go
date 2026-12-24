@@ -231,6 +231,9 @@ func (g *Game) hurt(m *Monster, n int) {
 	g.stands(m, nil, true, true)
 }
 
+// landReach is how many tiles off an item that falls finds its place.
+const landReach = 2
+
 // land puts it on p, or the nearest free tile around (no item, no
 // stairs); with none, it is lost; in water, it sinks.
 func (g *Game) land(it *Item, p Point) {
@@ -238,7 +241,7 @@ func (g *Game) land(it *Item, p Point) {
 		g.sayf("%sは水に沈んでしまった。", g.Name(it))
 		return
 	}
-	for r := 0; r <= 2; r++ {
+	for r := 0; r <= landReach; r++ {
 		for y := -r; y <= r; y++ {
 			for x := -r; x <= r; x++ {
 				q := p.Add(Point{x, y})

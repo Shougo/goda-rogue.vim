@@ -110,6 +110,9 @@ type Game struct {
 	// told of (relic.go).
 	glinted    map[int]bool
 	glintDepth int
+	// noEXPDepth is the floor where the player was told that an enemy
+	// that came later gives no EXP (kill).
+	noEXPDepth int
 	// States are the states of the player that pass with time
 	// (state.go). hasteSkip says whether the monsters skip the next
 	// action of a fast player.
@@ -377,11 +380,12 @@ func (g *Game) descend() {
 	rooms, start := g.placeStairs(rng)
 	g.populate(rng, rooms, start)
 	new := g.bringAllies(along)
-	g.resupply()
+	gold := g.resupply()
 	g.look()
 	g.markSafe(g.Player)
 	g.footprints = append(g.footprints[:0], g.Player)
 	g.sayf("%dF に着いた。", g.Depth)
+	g.tellSupply(gold)
 	if len(new) > 0 {
 		var names []string
 		for _, m := range new {

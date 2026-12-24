@@ -324,10 +324,12 @@ func (g *Game) spring(t *Trap, force bool) bool {
 	case TrapSeal:
 		g.afflict(MagicSeal)
 	case TrapWhiff:
-		if g.Whiff == 0 {
+		if g.Whiff > 0 {
 			// (A state it is in stays: States.take.)
-			g.Whiff = n
+			g.say(stillTexts[MagicWhiff].player)
+			break
 		}
+		g.Whiff = n
 		g.say(stateTexts[MagicWhiff].player)
 	case TrapForget:
 		if !g.forget(max(n, 1), nil) {
@@ -473,9 +475,11 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		}
 		say("%sは動けなくなった。", m.called())
 	case TrapWhiff:
-		if m.Whiff == 0 {
-			m.Whiff = n
+		if m.Whiff > 0 {
+			say(stillTexts[MagicWhiff].monster, m.called())
+			break
 		}
+		m.Whiff = n
 		say(stateTexts[MagicWhiff].monster, m.called())
 	case TrapForget:
 		g.magicOn(m, MagicSeal, Point{}, nil)

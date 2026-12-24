@@ -638,21 +638,7 @@ func (g *Game) allyBolts(es []MagicEffect, f *Monster) []MagicEffect {
 
 // inState says whether the monster f is in the state of e already (a bolt
 // of it would do nothing).
-func (g *Game) inState(f *Monster, e MagicEffect) bool {
-	switch e {
-	case MagicConfuse:
-		return f.Confused > 0
-	case MagicSlow:
-		return f.Slowed > 0
-	case MagicSleep:
-		return f.Asleep > 0
-	case MagicBlind:
-		return f.Blind > 0
-	case MagicSeal:
-		return f.Sealed
-	}
-	return false
-}
+func (g *Game) inState(f *Monster, e MagicEffect) bool { return f.in(e) }
 
 // allyAfflictReaches says whether the ally m reaches the enemy f with its
 // state (AbilityAfflict), as afflictReaches.

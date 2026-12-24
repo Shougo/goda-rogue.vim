@@ -85,9 +85,16 @@ arrows shot, and any item thrown.  Pots hold items: a pot of keeping to take
 them out again, a pot of synthesis merges them (a weapon or a shield gets the
 seals and the upgrade value of another of its kind put in after it; a bracelet
 is mended by the same bracelet).  A thrown pot breaks, and what was in it
-falls around.  A staff thrown at a monster does to it what its bolt does,
-with charges or none, and is gone (the staffs of トンネル, 壁作り and 導き
+falls around: an item that falls lies on the nearest free floor within 2
+tiles, and with none it is lost, as may happen in a corridor.  A staff
+thrown at a monster does to it what its bolt does, with charges or none, and
+is gone (the staffs of トンネル, 壁作り and 導き
 only hurt it a little, as any other item).
+
+Now and then a weapon or a shield is a relic (神器), named so and shown on a
+colored tile: stronger than a plain one of its kind, a blue one (青神器) by
++5 to +10, a gold one (金神器) by +3 to +8 with seals of its own.  Early in
+a dungeon that is more than the kinds differ by: its description tells.
 
 Weapons and shields can have seals (印), one kanji each, shown in the
 inventory (鉄の剣+2【会必】): they work while the weapon or the shield is
@@ -760,7 +767,8 @@ inventory                                               *goda-rogue-inventory*
 		財布に入れる (put money in the purse, the gold; no turn),
 		見る or 入れる (see what is in a pot, put an item in it:
 		one carried, or the one under the player, last), 置く
-		(drop it), 名前を つける (name a kind not identified: its
+		(drop it), 名前を つける (name a kind not identified, also
+		of an item under the player or in a pot: its
 		items show the name after their fake name, 橙の草「混乱?」,
 		until it is identified; asked on the command line, or by
 		|goda-rogue-option-prompt_func| with "input"; an empty name
@@ -839,7 +847,7 @@ sights                                                     *goda-rogue-sights*
 		|goda-rogue-look| lists it, the nearest first: of an enemy,
 		its HP and the damage of a blow either way with the blows
 		to 0 HP (＋吸収: the HP it may drain at a blow; ＋特殊: it
-		hurts otherwise too).  Watching a bot,
+		hurts otherwise too), and its states with the turns left.  Watching a bot,
 		or with one playing the run, the window tells the rule the
 		bot last acted by, and of each item what the bot makes of
 		it: that it picks it up, or why not (not wanted, full and
@@ -849,8 +857,8 @@ sights                                                     *goda-rogue-sights*
 catalog                                                   *goda-rogue-catalog*
 		Show the catalog of the kinds of items (識別帳): for each
 		category with fake names, the kinds identified (with the
-		fake name they had, if the player carried one), the fake
-		names carried and not identified (with their price and
+		fake name they had, if the player carried or used one), the
+		fake names carried and not identified (with their price and
 		the kinds of that price, once the player was in a shop
 		with them), and the kinds not identified yet, with their
 		prices.  It costs no turn.

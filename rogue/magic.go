@@ -189,25 +189,19 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point, by *Monster) {
 		}
 		say("%sからHPを%d吸い取った。", n)
 		g.stands(f, by, by == nil, shown)
-	case MagicRage:
-		f.States.take(e, false)
-		say("%sは怒り出した！")
-	case MagicInvisible:
-		f.States.take(e, false)
-		say("%sの姿が消えた！")
-	case MagicRevive:
-		f.States.take(e, false)
-		say("%sは復活の力に包まれた！")
+	case MagicRage, MagicInvisible, MagicRevive:
+		_, told := f.States.takeTold(e, false)
+		say(told)
 	case MagicTrip:
 		say("%sは転んだ！")
 		g.trip(f)
 	case MagicConfuse, MagicSlow, MagicSleep, MagicSeal, MagicBlind, MagicBind, MagicUnhurt, MagicWhiff:
-		f.States.take(e, false)
+		_, told := f.States.takeTold(e, false)
 		if f.Ally && e != MagicBind {
 			// (Another state frees an ally of かなしばり.)
 			f.Bound = 0
 		}
-		say(stateTexts[e].monster)
+		say(told)
 	case MagicHalf, MagicQuarter:
 		if f.Unhurt == 0 {
 			f.HP = max(f.HP/fraction(e), 1)

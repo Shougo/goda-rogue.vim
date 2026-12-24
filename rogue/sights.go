@@ -49,7 +49,7 @@ func (g *Game) monsterGlance(m *Monster) string {
 	}
 	lo, hi := g.blowRange(m)
 	tlo, thi := g.hitRange(m)
-	s := trf("HP %d/%d  与 %s（%d発）  受 %s（%d発）", m.HP, m.MaxHP, span(lo, hi), blowsFor(m.HP, lo, hi), span(tlo, thi), blowsFor(g.HP, tlo, thi))
+	s := trf("HP %d/%d  与 %s  受 %s", m.HP, m.MaxHP, blowsText(m.HP, lo, hi), blowsText(g.HP, tlo, thi))
 	harms := len(specialHarms(m))
 	if a, ok := m.ability(AbilityDrain); ok {
 		// (Its number: 40 HP of 69 at a blow, told as 特殊 only.)
@@ -63,7 +63,23 @@ func (g *Game) monsterGlance(m *Monster) string {
 	if m.Dozing || m.Asleep > 0 {
 		s += "  " + tr("眠っている")
 	}
+	// (Its other states: whether to wave a staff at it again.)
+	states := m.States
+	states.Asleep = 0
+	if names := states.names(phrase("封印"), false); len(names) > 0 {
+		s += "  " + strings.Join(names, " ")
+	}
 	return s
+}
+
+// blowsText is the damage of blows of lo to hi, with how many of them
+// take hp HP: none, of no damage (Claude's playtest, 2026-12-24: "0（1発）"
+// while the player was 無敵).
+func blowsText(hp, lo, hi int) string {
+	if hi == 0 {
+		return "0"
+	}
+	return trf("%s（%d発）", span(lo, hi), blowsFor(hp, lo, hi))
 }
 
 // itemView says what the bot makes of the item it on the floor: that it

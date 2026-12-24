@@ -627,7 +627,11 @@ func (g *Game) footCommands(it *Item) []string {
 		// (Used where it is, as carried: Shougo 2026-12-06.)
 		cs = append(cs, commandLook, commandPutIn)
 	}
-	return append(cs, commandThrow, commandInfo)
+	cs = append(cs, commandThrow)
+	if g.nameable(it) {
+		cs = append(cs, commandName)
+	}
+	return append(cs, commandInfo)
 }
 
 // itemCommands returns what can be done with it, carried: with an item
@@ -885,6 +889,9 @@ func (g *Game) doAtFoot(c string) bool {
 		return false
 	case commandSwap:
 		g.askSwap()
+		return false
+	case commandName:
+		g.askName(it)
 		return false
 	case commandInfo:
 		g.showInfo(it)
@@ -1203,6 +1210,8 @@ func (g *Game) wearAndTear() {
 			continue
 		}
 		switch {
+		case g.losesItems():
+			// (Gone with the others: nothing to tell.)
 		case it.Cracks >= g.Dungeon.Rules.CrackStages:
 			g.lose(it)
 			g.sayf("%sが壊れた。", g.Name(it))

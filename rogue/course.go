@@ -201,6 +201,7 @@ func (g *Game) supply(each bool) {
 				if s.Equip {
 					g.wearSupplied(it)
 				}
+				g.joinArrows()
 			}
 		}
 	}
@@ -239,11 +240,11 @@ func (g *Game) losesItems() bool {
 
 // resupply is the run of a course with 毎階 arriving on a floor (descend):
 // the items carried from the floor before are gone, and those of the
-// floor given.
-func (g *Game) resupply() {
+// floor given. It returns the money given.
+func (g *Game) resupply() int {
 	c := g.Dungeon.course
 	if c == nil || !slices.ContainsFunc(c.Supplies, func(s Supply) bool { return s.Each }) {
-		return
+		return 0
 	}
 	if g.Depth > c.Start {
 		// The money carried, in a pot too, goes to the purse: the
@@ -257,7 +258,28 @@ func (g *Game) resupply() {
 		}
 		g.Inventory = nil
 	}
+	gold := g.Gold
 	g.supply(true)
+	return g.Gold - gold
+}
+
+// tellSupply tells what resupply did, gold the money given with the
+// items (Claude's playtest, 2026-12-24: nothing told that the items
+// carried were gone, nor that those left would go).
+func (g *Game) tellSupply(gold int) {
+	c := g.Dungeon.course
+	if c == nil || !slices.ContainsFunc(c.Supplies, func(s Supply) bool { return s.Each }) {
+		return
+	}
+	if g.Depth > c.Start {
+		g.say("持ち物が、この階の支給品に入れ替わった。")
+	}
+	if gold > 0 {
+		g.sayf("支給：%dG。", gold)
+	}
+	if g.Depth == c.Start && g.losesItems() {
+		g.say("残した持ち物は、次の階に着くと消える（お金は残る）。")
+	}
 }
 
 // courseDir is the directory of the courses of a dungeon.

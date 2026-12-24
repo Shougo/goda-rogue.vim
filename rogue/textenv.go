@@ -369,6 +369,11 @@ func (e *TextEnv) stepTo(dist []int) Point {
 				continue
 			}
 			m := g.MonsterAt(to)
+			if m != nil && !ally && g.hidden(m) {
+				// (No word of one the player does not see: it walks into
+				// it. "No known way" told where a 影 stood.)
+				return d
+			}
 			if m == nil && !ally || m != nil && ally && m.Ally && g.clearFrom(g.Player, d) {
 				return d
 			}

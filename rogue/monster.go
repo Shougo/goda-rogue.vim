@@ -970,7 +970,13 @@ func (g *Game) kill(m, by *Monster, byPlayer, shown bool) {
 		if m.Spawned && !m.Keeper && m.EXP > 0 {
 			// (Claude's playtests, 2026-12-24: 110 HP fought down for
 			// nothing, without a word.)
-			if m.Called || len(m.stolen) > 0 {
+			// (Once a floor in full: half of the enemies defeated came
+			// later, 250 times the same line.)
+			first := g.noEXPDepth != g.Depth
+			g.noEXPDepth = g.Depth
+			if !first {
+				g.say("経験値なし。")
+			} else if m.Called || len(m.stolen) > 0 || len(m.belly) > 0 {
 				g.say("後から湧いた敵なので、経験値はない。")
 			} else {
 				g.say("後から湧いた敵なので、経験値も落とし物もない。")

@@ -170,6 +170,22 @@ type chooser struct {
 	apply func(g *Game, it *Item)
 }
 
+// choosesOnly say what the scrolls that choose work on: told when one did
+// nothing (Claude's playtest, 2026-12-24: the scroll was gone, and nothing
+// told why).
+var choosesOnly = map[string]string{
+	promptOnigiri:   phrase("装備中の物は、おにぎりにできない。"),
+	promptPotUp:     phrase("壺にしか効かない。"),
+	promptSuck:      phrase("中身の入った壺にしか効かない。"),
+	promptBless:     phrase("お金と矢と、もう祝福された物には効かない。"),
+	promptPlate:     phrase("効くのは、印の枠が空いていてサビよけのない武器か盾と、ひびの入った腕輪だけ。"),
+	promptSlot:      phrase("武器と盾にしか効かない（印の枠は 10 まで）。"),
+	promptUncurse:   phrase("お金と矢には効かない。"),
+	promptEraseItem: phrase("印の付いた武器か盾にしか効かない。"),
+	promptUpWeapon:  phrase("武器にしか効かない。"),
+	promptUpShield:  phrase("盾にしか効かない。"),
+}
+
 // promptEraseItem asks for the item of the scroll of 印消し, and then
 // promptErase for its seal (seals.go).
 const promptEraseItem = "erase item"
@@ -232,6 +248,11 @@ func (g *Game) chosen(p *Prompt, it *Item) {
 	if it.ForSale || !c.valid(g, it) {
 		g.used(p)
 		g.say("何も起こらなかった。")
+		if it.ForSale {
+			g.say("店の品には効かない。")
+		} else {
+			g.say(choosesOnly[p.kind])
+		}
 		return
 	}
 	if p.kind == promptEraseItem {

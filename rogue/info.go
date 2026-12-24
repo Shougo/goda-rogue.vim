@@ -21,6 +21,8 @@ var effectTexts = map[Effect]string{
 	EffectSenseItem:      phrase("フロアの道具の場所が分かる。"),
 	EffectSenseStairs:    phrase("%d マス以内の階段の場所が分かる。"),
 	EffectEyeDrops:       phrase("フロアの罠と、道具に化けたものが見える。目つぶしも治る。"),
+	EffectMaxHP:          phrase("最大 HP が %d 上がる。"),
+	EffectSwap:           phrase("魔法弾の当たった敵と、場所が入れ替わる。"),
 	EffectMaxFull:        phrase("最大満腹度が %d 上がる（200 まで）。"),
 	EffectLessFull:       phrase("最大満腹度が %d 下がる（50 未満にはならない）。"),
 	EffectRevive:         phrase("持っていると（壺の中は除く）、倒れたときに一度だけ HP が全回復して生き返る（未識別でも、口封じでも）。飲んでも何も起こらない。"),
@@ -269,8 +271,15 @@ func effectText(def *ItemDef) string {
 	if def.Category == CategoryFood && def.Charges[0] > 0 {
 		return withPrefix(def.Category, withStrength(t, def.Strength)) + trf("満腹のときに食べると、最大満腹度が %d 上がる。", def.Charges[0])
 	}
+	if slices.Contains(wholeTexts, def.Effect) {
+		return withStrength(t, def.Strength)
+	}
 	return withPrefix(def.Category, withStrength(t, def.Strength))
 }
+
+// wholeTexts are the effects whose text says itself when it happens: no
+// prefix (復活の草: "飲むと、持っていると、…").
+var wholeTexts = []Effect{EffectRevive, EffectBlank}
 
 // withPrefix is text (translated) after when an item of category c does
 // it (usePrefixes): "飲むと、" then the text, with no space in Japanese,
@@ -312,12 +321,19 @@ func (g *Game) info(it *Item) []string {
 			what = phrase("防御力")
 			thrown = tr("投げて当てると、防御力を矢の攻撃力として敵を傷つけ、なくなる。")
 		}
-		if it.Known {
+		if it.Known && it.Relic > 0 {
+			lines = append(lines, trf("%s %d（基本 %d、神器 %+d、修正値 %+d）", what, it.Strength(), def.Strength, it.RelicBonus, it.Upgrade))
+		} else if it.Known {
 			lines = append(lines, trf("%s %d（基本 %d、修正値 %+d）", what, it.Strength(), def.Strength, it.Upgrade))
 		} else if it.Sure != 0 {
 			lines = append(lines, trf("%s %d+?（基本 %d、分かっている修正値 %+d。残りは装備するか識別すると分かる）", what, max(def.Strength+it.Sure, 0), def.Strength, it.Sure))
 		} else {
 			lines = append(lines, trf("%s %d+?（修正値は装備するか識別すると分かる）", what, def.Strength))
+		}
+		if b, ok := relicBonuses[it.Relic]; ok {
+			// (Claude's playtest, 2026-12-24: 9 of a base of 3, and
+			// nothing told where the 6 came from.)
+			lines = append(lines, trf("神器：同じ種類のふつうの物より強い（%s %+d〜%+d）。", what, b[0], b[1]))
 		}
 		lines = append(lines, trf("印 %d/%d", len(it.Seals), it.slots()))
 		lines = append(lines, g.kindInfo(def)...)
@@ -372,6 +388,9 @@ func (g *Game) info(it *Item) []string {
 		lines = append(lines, effectText(def))
 		if it.Known {
 			lines = append(lines, trf("あと %d 個入る（%d 個入っている）。", it.Charges-len(it.Contents), len(it.Contents)))
+		}
+		if holds(def.Effect) {
+			lines = append(lines, trf("割れると、中の物は周り %d マスまでの空いた床に落ちる。空きが足りない分は消える（通路では消えやすい）。", landReach))
 		}
 	default:
 		lines = append(lines, effectText(def))
