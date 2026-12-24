@@ -77,11 +77,13 @@ func coversFloor(rows []FloorRow, floor int) bool {
 func (g *Game) specialHouse(rng *rand.Rand, share int) *HouseDef {
 	var kinds []*HouseDef
 	total := 0
+	// (In a course of 敵の階, the kinds go with the monsters: Shougo
+	// 2026-12-24.)
+	floor := g.monsterFloor()
 	for i := range g.Dungeon.Houses {
 		h := &g.Dungeon.Houses[i]
-		// (Its table may have nothing for the floor of a course of 敵の階.)
-		if h.First <= g.Depth && g.Depth <= h.Last && h.Weight > 0 &&
-			anyOn(g.Dungeon.MonsterTables[h.Table], g.monsterFloor()) {
+		if on(floor, h.First, h.Last) && h.Weight > 0 &&
+			anyOn(g.Dungeon.MonsterTables[h.Table], floor) {
 			kinds = append(kinds, h)
 			total += h.Weight
 		}

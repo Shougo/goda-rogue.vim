@@ -56,8 +56,10 @@ import (
 //
 // Its floors may have the monsters of deeper ones of the dungeon (敵の階,
 // Shougo 2026-12-06: a short course with the dungeon's monsters to its
-// end), by how many floors of the dungeon a floor of the course is (its
-// nth floor, those of the dungeon's floor n times it, its last at most):
+// end), by how many floors of the dungeon a floor of the course is (nF has
+// those of the dungeon's floor n times it, its last at most; a course that
+// starts at 3F counts from 3, not from 1). The kinds of special monster
+// houses go with them:
 //
 //	敵の階	2
 //
@@ -80,8 +82,8 @@ type Course struct {
 	// Supplies are its 支給.
 	Supplies []Supply
 	// MonsterFloors is how many floors of the dungeon's monster tables
-	// a floor of the course is (敵の階, 1 without it): its nth floor has
-	// the monsters of the dungeon's floor n times it.
+	// a floor of the course is (敵の階, 1 without it): nF has the
+	// monsters of the dungeon's floor n times it, wherever it starts.
 	MonsterFloors int
 	// dungeonFloors are the floors of its dungeon (monsterFloor).
 	dungeonFloors int

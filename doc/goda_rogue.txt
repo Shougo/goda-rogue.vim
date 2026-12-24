@@ -1293,8 +1293,10 @@ monster house, a shop and the hidden ones are as they are: >
 	床の道具	0
 <
 The floors may have the monsters of deeper ones of the dungeon (敵の階): with
-敵の階 2, the nth floor has those of the dungeon's floor 2n (its last at
-most), for a short course with the monsters of the whole dungeon.
+敵の階 2, 5F has those of the dungeon's 10F (its last floor at most), for a
+short course with the monsters of the whole dungeon.  The number is that of
+the floor, not of the floors since the start: a course from 3F starts with the
+monsters of 6F.  The kinds of the special monster houses go with the monsters.
 A course may have tables of its own (表): the files of a directory of
 "courses", with its floors, over those of the dungeon (the files it does not
 have are the dungeon's).  The course is to those floors at most: >
@@ -2186,7 +2188,9 @@ The built-in dungeons:
 				among those of the floor (頻度), and the
 				monster table of its monsters (敵表), which
 				needs a monster on each of its floors.
-				Any table may serve several houses.
+				Any table may serve several houses.  In a
+				course with 敵の階, the floors are those of
+				its monsters.
 	seals.txt		The seals of weapons and shields, a table:
 				印 is the kanji of a seal, 効果 what it does
 				(the comments of the built-in seals.txt tell

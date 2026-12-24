@@ -978,3 +978,29 @@ func TestTrapLeavesHeld(t *testing.T) {
 		}
 	}
 }
+
+// TestHouseKindByMonsterFloor: in a course of 敵の階, the kinds of special
+// monster houses are those of the floor of its monsters.
+func TestHouseKindByMonsterFloor(t *testing.T) {
+	g, _ := roomGame(t, 6, 5)
+	d := *g.Dungeon
+	g.Dungeon = &d
+	d.course = &Course{MonsterFloors: 2, dungeonFloors: 30}
+	d.MonsterTables = map[string][]FloorRow{"x": {{First: 1, Last: 30, ID: "nezumi1", Weight: 1}}}
+	d.Houses = []HouseDef{{First: 5, Last: 10, Weight: 1, Table: "x"}}
+	for _, c := range []struct {
+		depth int
+		want  bool
+	}{{2, false}, {3, true}, {5, true}, {6, false}} {
+		g.Depth = c.depth
+		if got := g.specialHouse(g.rng, 100) != nil; got != c.want {
+			t.Errorf("%dF: a special house %v, want %v", c.depth, got, c.want)
+		}
+	}
+	// 3F has the monsters of 6F, also in a course that starts at 3F.
+	d.course.Start = 3
+	g.Depth = 3
+	if f := g.monsterFloor(); f != 6 {
+		t.Errorf("3F has the monsters of %dF, want 6F", f)
+	}
+}
