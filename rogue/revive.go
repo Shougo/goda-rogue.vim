@@ -6,7 +6,8 @@ package rogue
 // fullness or the states back, nor help against the wind.
 
 // revived is the player falling, brought back by a grass of 復活 it
-// carries (not cursed, not for sale), which is used up. It says whether it
+// carries (not cursed, not for sale), which is used up, unless a
+// blessing keeps it. It says whether it
 // was.
 func (g *Game) revived() bool {
 	if _, ok := g.rule(ChallengeNoRevival); ok {
@@ -24,11 +25,19 @@ func (g *Game) revived() bool {
 	if grass == nil {
 		return false
 	}
-	g.discard(grass)
+	// (A blessing keeps it, as any grass used: Claude's playtest,
+	// 2026-12-24, lost it, as its description and the help do not say.)
+	spared := g.kept(grass)
+	if !spared {
+		g.discard(grass)
+	}
 	g.identify(grass)
 	g.HP = g.MaxHP
 	g.event("revive %s", grass.Def.ID)
 	g.sayf("%sの力で生き返った！", g.Name(grass))
+	if spared {
+		g.sayf("祝福の力で%sはなくならなかった。", g.Name(grass))
+	}
 	return true
 }
 

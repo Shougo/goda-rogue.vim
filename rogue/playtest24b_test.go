@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -400,6 +401,94 @@ func TestTextEnvTravelKeeper(t *testing.T) {
 	r := e.Act([]TextAction{{Action: "travel", Args: []string{fmt.Sprintf("12,%d", y)}}})
 	if strings.Contains(r.Stopped, "no known way") {
 		t.Errorf("%+v", r)
+	}
+}
+
+// TestBlessedRevival: a blessed grass of 復活 is kept once, its blessing
+// gone, as any grass used.
+func TestBlessedRevival(t *testing.T) {
+	g, _ := roomGame(t, 4, 3)
+	grass := carry(g, "fukkatsu", 0)
+	grass.Blessed = true
+	for i, left := range []bool{true, false} {
+		g.HP = 0
+		if !g.revived() || g.HP != g.MaxHP {
+			t.Fatalf("fall %d: not brought back", i+1)
+		}
+		if slices.Contains(g.Inventory, grass) != left || grass.Blessed {
+			t.Errorf("fall %d: %q", i+1, g.Message)
+		}
+	}
+	if g.revived() {
+		t.Error("brought back a third time")
+	}
+}
+
+// TestSureHitTold: the chance to hit told counts the seal of 必中.
+func TestSureHitTold(t *testing.T) {
+	g, r := roomGame(t, 5, 3)
+	m := place(g, kind("oni1"), Point{r.X + 2, r.Y})
+	sword := carry(g, "tetsuken", 0)
+	sword.Equipped = true
+	plain := g.damageText(m)
+	i := slices.IndexFunc(g.Dungeon.Seals, func(s *SealDef) bool { return s.Effect == SealSure && s.AsSeal > 0 })
+	s := g.Dungeon.Seals[i]
+	sword.Seals = []string{s.Glyph}
+	rate := g.Dungeon.Rules.PlayerHitRate
+	want := fmt.Sprintf("命中 %d%%  受ける", int(math.Round(float64(rate)+float64(100-rate)*float64(s.AsSeal)/100)))
+	if got := g.damageText(m); got == plain || !strings.Contains(got, want) {
+		t.Errorf("%q, want %q", got, want)
+	}
+}
+
+// TestWakeOrder: the player is told awake before the sleep it withstands.
+func TestWakeOrder(t *testing.T) {
+	sleeper := func(g *Game, r Room) {
+		m := place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
+		def := *m.Def
+		def.Abilities = []Ability{{Name: AbilityAfflict, Values: []int{100, 0, afflictSleep, 3}}}
+		m.Def = &def
+		g.HP, g.MaxHP = 9999, 9999
+	}
+	check := func(name, msg string) {
+		woke, kept := strings.Index(msg, "目が覚めた。"), strings.Index(msg, "続けては眠らなかった。")
+		if woke < 0 || kept < woke || strings.Count(msg, "目が覚めた。") != 1 {
+			t.Errorf("%s: %q", name, msg)
+		}
+	}
+	g, r := roomGame(t, 6, 3)
+	sleeper(g, r)
+	wait(t, g, 1)
+	check("a monster", g.Message)
+	g, r = roomGame(t, 6, 3)
+	sleeper(g, r)
+	g.Message = ""
+	g.stepOn(&Trap{Def: &TrapDef{Name: "睡眠", Effect: TrapSleep, Strength: 4}, Pos: g.Player})
+	check("the trap", g.Message)
+}
+
+// TestDebtWarnedAgain: in a maze, the player owing is warned again at the
+// way out, once it went back inside the shop.
+func TestDebtWarnedAgain(t *testing.T) {
+	g, r := roomGame(t, 6, 4)
+	g.Level.Maze = true
+	g.Shop = &Shop{Room: g.Level.RoomAt(g.Player), Area: Room{X: r.X, Y: r.Y, W: 3, H: 3}}
+	k := place(g, kind("nezumi1"), Point{r.X, r.Y + 2})
+	k.Keeper = true
+	g.Shop.Keepers = []*Monster{k}
+	carry(g, "chikara", 0).ForSale = true
+	g.Player = Point{r.X + 2, r.Y}
+	out, in := Point{r.X + 3, r.Y}, Point{r.X + 1, r.Y}
+	if !g.warnsDebt(out) {
+		t.Fatal("not warned")
+	}
+	if g.warnsDebt(out) {
+		t.Error("the next step is held back too")
+	}
+	g.Shop.warned = true
+	g.warnsDebt(in)
+	if !g.warnsDebt(out) {
+		t.Error("not warned again, back from inside")
 	}
 }
 

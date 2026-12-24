@@ -289,13 +289,14 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		}
 		g.say("眠ってしまった……。")
 		g.slept = true
-		for range n {
+		for i := range n {
+			g.trapSleep, g.waking = i < n-1, i == n-1
 			g.endTurn(false)
 			if g.Over != "" {
 				return true
 			}
 		}
-		g.say("目が覚めた。")
+		g.wakeUp()
 	case TrapWarp:
 		g.warpAway()
 	case TrapHunger:

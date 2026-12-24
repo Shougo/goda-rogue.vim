@@ -495,7 +495,7 @@ func (g *Game) damageTexts(m *Monster) (dealt, taken string) {
 	lo, hi := g.blowRange(m)
 	tlo, thi := g.hitRange(m)
 	dealt = trf("与えるダメージ %s（あと %d 発）  命中 %d%%",
-		span(lo, hi), blowsFor(m.HP, lo, hi), evaded(g.Dungeon.Rules.PlayerHitRate, m, false))
+		span(lo, hi), blowsFor(m.HP, lo, hi), g.playerHitRate(m))
 	if hi == 0 {
 		dealt = tr("与えるダメージ 0（効かない）")
 	}
@@ -508,6 +508,13 @@ func (g *Game) damageTexts(m *Monster) (dealt, taken string) {
 		taken += trf("  ほかに %s（予測に含まない）", strings.Join(names, "・"))
 	}
 	return dealt, taken
+}
+
+// playerHitRate is the chance (%) a blow of the player hits m, with the
+// seal of 必中 that makes some of those that miss hit (blow).
+func (g *Game) playerHitRate(m *Monster) int {
+	rate := evaded(g.Dungeon.Rules.PlayerHitRate, m, m.asleep())
+	return rate + int(math.Round(float64(100-rate)*g.sealShare(SealSure)))
 }
 
 // blowsFor is how many blows of lo to hi damage take hp HP, at their mean

@@ -123,6 +123,10 @@ type Game struct {
 	// until its next action (Do; Shougo 2026-12-24: put to sleep as it
 	// woke, it died without a turn of its own).
 	slept bool
+	// waking says that the last turn of its sleep passes, and that it wakes
+	// up is not told yet (wakeUp); trapSleep that it sleeps in a trap, for
+	// more turns than this one. (Within an action only.)
+	waking, trapSleep bool
 	// distCache keeps the distances worked out (distances).
 	distCache distCache
 	// deaths keeps the chances of dying worked out on this turn (deathDP).
@@ -1441,10 +1445,10 @@ func (g *Game) endTurn(rest bool) {
 	}
 	for g.Asleep > 0 && g.Over == "" {
 		g.Asleep--
-		g.slept = g.Asleep == 0
+		g.slept, g.waking = g.Asleep == 0, g.Asleep == 0
 		g.tick(true)
 		if g.Asleep == 0 && g.Over == "" {
-			g.say("目が覚めた。")
+			g.wakeUp()
 		}
 	}
 	// Bound (かなしばり), the player waits until it loses HP (a blow,
@@ -1459,6 +1463,15 @@ func (g *Game) endTurn(rest bool) {
 		if g.Bound == 0 && g.Over == "" {
 			g.say("かなしばりが解けた。")
 		}
+	}
+}
+
+// wakeUp tells that the player wakes up, once: as its last turn of sleep
+// ends, or in it, before a sleep that it withstands is told (afflictAs).
+func (g *Game) wakeUp() {
+	if g.waking {
+		g.waking = false
+		g.say("目が覚めた。")
 	}
 }
 

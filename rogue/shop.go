@@ -277,13 +277,19 @@ func (g *Game) inShop(p Point) bool {
 // warnsDebt says whether a step to to is held back, once, for what the
 // player owes: in a maze the shop is open all around, and its shopkeeper
 // cannot stand in every way out, so a step would make a thief of one who
-// only picked goods up to look at them. The next step goes.
+// only picked goods up to look at them. The next step goes,
+// if it is the next.
 func (g *Game) warnsDebt(to Point) bool {
 	if !g.Level.Maze || !g.shopOpen() || g.debt() == 0 {
 		if g.Shop != nil {
 			g.Shop.warned = false
 		}
 		return false
+	}
+	if g.inShop(to) && g.MonsterAt(to) == nil {
+		// (Back inside, it is warned again: Claude's playtest, 2026-12-24,
+		// stole by one step, eight turns after the warning.)
+		g.Shop.warned = false
 	}
 	if g.Shop.warned || g.inShop(to) || g.MonsterAt(to) != nil || g.Confused > 0 {
 		return false

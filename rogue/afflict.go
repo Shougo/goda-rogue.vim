@@ -68,6 +68,11 @@ func (g *Game) afflict(e MagicEffect) { g.afflictAs(e, false) }
 // itself (a grass it drinks, an onigiri it eats).
 func (g *Game) afflictAs(e MagicEffect, own bool) {
 	if e == MagicSleep && !own && g.slept {
+		if g.trapSleep {
+			g.say(stillTexts[e].player)
+			return
+		}
+		g.wakeUp()
 		g.say("続けては眠らなかった。")
 		return
 	}
