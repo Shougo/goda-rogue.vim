@@ -445,3 +445,57 @@ func chooseOrder(t *testing.T, g *Game, c string) {
 		t.Fatal(err)
 	}
 }
+
+// TestOrderAll: the action "order" tells all the allies of the floor, out
+// of sight too, but not one split off; the prompt of one ally leads to it.
+func TestOrderAll(t *testing.T) {
+	g, r := roomGame(t, 12, 3)
+	g.Monsters = nil
+	if err := g.Do("order", nil); err != nil || g.Prompt != nil || !strings.Contains(g.Message, "命令できる仲間がいない。") {
+		t.Fatalf("no ally: %v, %+v, %q", err, g.Prompt, g.Message)
+	}
+	a := place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
+	b := place(g, kind("nezumi2"), g.Level.Rooms[(g.Level.RoomAt(g.Player)+1)%len(g.Level.Rooms)].center())
+	c := place(g, kind("nezumi3"), Point{r.X + 3, r.Y})
+	for _, m := range []*Monster{a, b, c} {
+		m.Ally = true
+	}
+	c.splitOff, c.Order = true, OrderFree
+	told := func(want Order) {
+		t.Helper()
+		if a.order() != want || b.order() != want || c.order() != OrderFree {
+			t.Errorf("%s: %s, %s, the split one %s", want, a.order(), b.order(), c.order())
+		}
+	}
+	turn := g.Turn
+	if err := g.Do("order", nil); err != nil {
+		t.Fatal(err)
+	}
+	chooseOrder(t, g, string(OrderWait))
+	told(OrderWait)
+	if err := g.Do("order", []string{string(OrderFollow)}); err != nil || g.Prompt != nil {
+		t.Fatalf("%v, %+v", err, g.Prompt)
+	}
+	told(OrderFollow)
+	g.askOrder(a, "")
+	chooseOrder(t, g, "全員に")
+	chooseOrder(t, g, string(OrderFree))
+	told(OrderFree)
+	if g.Turn != turn {
+		t.Errorf("%d turns", g.Turn-turn)
+	}
+	if g.Do("order", []string{"nothing"}) == nil {
+		t.Error("an unknown order")
+	}
+	// (With one ally, no choice of all.)
+	g.Monsters = []*Monster{a}
+	g.askOrder(a, "")
+	if len(g.Prompt.Choices) != len(orders)+1 {
+		t.Errorf("one ally: %q", g.Prompt.Choices)
+	}
+	g.Prompt, g.Sealed = nil, true
+	g.Do("order", []string{string(OrderWait)})
+	if a.order() == OrderWait || !strings.Contains(g.Message, "命令できない") {
+		t.Errorf("sealed: %s, %q", a.order(), g.Message)
+	}
+}

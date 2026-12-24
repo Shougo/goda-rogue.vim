@@ -1,6 +1,9 @@
 package rogue
 
-import "slices"
+import (
+	"fmt"
+	"slices"
+)
 
 // Order is what the player told an ally to do.
 type Order string
@@ -73,22 +76,92 @@ func (g *Game) askOrder(m *Monster, status string) {
 		}
 		p.Choices = append(p.Choices, trf("%s：%s", tr(c), tr(orderTexts[o])))
 	}
+	if len(g.orderable()) > 1 {
+		p.Choices = append(p.Choices, tr("全員に命令する"))
+	}
 	p.Choices = append(p.Choices, trf("%s：%s", tr(partChoice), tr("ダンジョンから去る（戻ってこない）")))
 	g.Prompt = p
 	g.ordered = m
 }
 
-// giveOrder tells the ally of the prompt the order n, at no turn; or
-// parts with it (the last choice), which takes a turn, and says whether
-// a turn passed.
-func (g *Game) giveOrder(n int) bool {
+// orderable are the allies on the floor that take orders.
+func (g *Game) orderable() []*Monster {
+	return slices.DeleteFunc(g.allies(), func(m *Monster) bool { return m.splitOff })
+}
+
+// promptOrderAll asks what to tell all the allies.
+const promptOrderAll = "order all"
+
+// askOrderAll asks what to tell all the allies of the floor, in sight or
+// not (Claude's playtest, 2026-12-24: nine keys to tell three of them, and
+// no way to call back one out of sight; Shougo), unless the player's
+// mouth is sealed.
+func (g *Game) askOrderAll() {
+	if !g.mayOrder() {
+		return
+	}
+	p := &Prompt{Title: phrase("仲間の全員に、何と伝える？"), kind: promptOrderAll}
+	for _, o := range orders {
+		p.Choices = append(p.Choices, trf("%s：%s", tr(string(o)), tr(orderTexts[o])))
+	}
+	g.Prompt = p
+}
+
+// mayOrder says whether there is an ally to give orders to, and the
+// player can; it tells why not.
+func (g *Game) mayOrder() bool {
+	switch {
+	case len(g.orderable()) == 0:
+		g.say("命令できる仲間がいない。")
+		return false
+	case g.Sealed:
+		g.say("口が封じられていて命令できない。")
+		return false
+	}
+	return true
+}
+
+// orderAll tells all the allies of the floor the order o, at no turn.
+func (g *Game) orderAll(o Order) {
+	if !g.mayOrder() {
+		return
+	}
+	for _, m := range g.orderable() {
+		m.Order, m.hasTarget = o, false
+	}
+	g.sayf("仲間の全員に「%s」と伝えた。", string(o))
+}
+
+// doOrder is the action "order": it asks what to tell all the allies, or
+// tells them the order given.
+func (g *Game) doOrder(_ string, args []string) error {
+	if len(args) > 0 && !slices.Contains(orders, Order(args[0])) {
+		return fmt.Errorf("unknown order %q", args[0])
+	}
+	g.beginAction()
+	if len(args) > 0 {
+		g.orderAll(Order(args[0]))
+	} else {
+		g.askOrderAll()
+	}
+	return nil
+}
+
+// giveOrder tells the ally of the prompt p the order n, at no turn; or
+// asks what to tell all of them; or parts with it (the last choice), which
+// takes a turn, and says whether a turn passed.
+func (g *Game) giveOrder(p *Prompt, n int) bool {
 	m := g.ordered
 	g.ordered = nil
 	if m == nil || !m.Ally || !slices.Contains(g.Monsters, m) {
 		return false
 	}
-	if n == len(orders) {
+	switch {
+	case n == len(p.Choices)-1:
 		return g.part(m)
+	case n == len(orders):
+		g.askOrderAll()
+		return false
 	}
 	m.Order, m.hasTarget = orders[n], false
 	g.sayf("%sに「%s」と伝えた。", m.Name, string(orders[n]))

@@ -602,7 +602,7 @@ HP が %d 回復する。HP が満タンなら最大 HP が上がる。	You reco
 投げた物や撃った矢が外れず、よけられもしない。	What you throw or shoot never misses, nor is dodged.
 持っている呪われた物 1 つにつき、ちからが %d 上がる（壺の中は数えない）。	Your strength goes up by %d for each cursed item you carry (not in pots).
 持っている未識別の道具 1 種類につき、ちからが %d 上がる（壺の中と、店の売り物は数えない）。	Your strength goes up by %d for each kind of unidentified item you carry (not in pots, nor goods for sale).
-満腹度を吸われない（餓、腹減りの罠、空腹の罠）。	Your fullness is not drained (餓, hunger traps, starving traps).
+満腹度を吸われない（餓、腹減りの罠、飢餓の罠）。	Your fullness is not drained (餓, hunger traps, starving traps).
 投げた物と撃った矢が、当たった敵を貫いて飛ぶ。	What you throw and the arrows you shoot fly through the enemies they hit.
 撃った矢で与えるダメージが %d%% 増える。	Your arrows do %d%% more damage.
 敵を倒して得る経験値が %d%% 増える。	You get %d%% more EXP from defeated enemies.
@@ -1160,3 +1160,8 @@ HP %d/%d	HP %d/%d
 後から湧いた敵なので、経験値も落とし物もない。	It came after the floor began: no EXP, and it drops nothing.
 ここには落とし穴ができない。	No pit can open here.
 続けては眠らなかった。	You did not fall asleep again right away.
+全員に命令する	Tell all your allies
+仲間の全員に、何と伝える？	What do you tell all your allies?
+命令できる仲間がいない。	You have no ally to give orders to.
+仲間の全員に「%s」と伝えた。	You told all your allies "%s".
+%s：満腹度が %d 下がる。	%s: your fullness goes down by %d.

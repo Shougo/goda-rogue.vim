@@ -77,8 +77,9 @@ func (g *Game) useItem(it *Item) {
 const defaultGrassFullness = 5
 
 // choosingEffects are those of the scrolls that ask for an item: the
-// scroll is identified once its effect is had, not when it is read
-// (Shougo, 2026-11-27); with nothing to choose, or the choice cancelled,
+// scroll is identified once an item is chosen, not when it is read
+// (Shougo, 2026-11-27; whether it works on it or not, 2026-12-24); with
+// nothing to choose, or the choice cancelled,
 // it stays unknown.
 var choosingEffects = []Effect{EffectIdentify, EffectUncurse, EffectMoreSlots, EffectEraseSeal,
 	EffectOnigiri, EffectPotUp, EffectSuck, EffectBless, EffectPlate, EffectUpWeapon, EffectUpShield}
@@ -115,7 +116,8 @@ func (g *Game) wastes(p *Prompt) {
 	}
 }
 
-// used is the effect of the scroll of the prompt p had: it is identified.
+// used is an item chosen for the scroll of the prompt p: the scroll is
+// identified.
 func (g *Game) used(p *Prompt) {
 	if p.scroll != nil {
 		g.identify(p.scroll)

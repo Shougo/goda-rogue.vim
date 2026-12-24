@@ -160,7 +160,8 @@ func TestItemScrolls(t *testing.T) {
 // TestPlateScroll: メッキ asks for any item, and puts 錆 on a weapon or a
 // shield with room and no サビよけ yet (with it, nothing rusts), or mends
 // a bracelet cracked. Unknown,
-// it asks "どれに使う？" and is identified once it worked.
+// it asks "どれに使う？" and is identified once an item is chosen, working
+// on it or not.
 func TestPlateScroll(t *testing.T) {
 	g, _ := trapGame(t)
 	sword := carry(g, "doutanuki", 0)
@@ -175,9 +176,10 @@ func TestPlateScroll(t *testing.T) {
 		t.Fatalf("offered %d of %d", len(g.Prompt.targets), len(g.Inventory))
 	}
 	choose(t, g, gold)
-	if len(gold.Seals) != 0 || g.identified["mekki"] {
+	if len(gold.Seals) != 0 || !g.identified["mekki"] || !strings.Contains(g.Message, "何も起こらなかった。") {
 		t.Fatalf("the gold shield (born with 錆): %v, identified %v", gold.Seals, g.identified["mekki"])
 	}
+	delete(g.identified, "mekki")
 	read(g, "mekki")
 	choose(t, g, sword)
 	if !slices.Equal(sword.Seals, []string{"錆"}) || !g.identified["mekki"] {

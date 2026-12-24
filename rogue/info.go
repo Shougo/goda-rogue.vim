@@ -64,7 +64,7 @@ var effectTexts = map[Effect]string{
 	EffectWalls:          phrase("壁と床を行き来できる。壁の中では毎ターン HP が 10 減る（死ぬこともある）。壁の中で外すと、壁から出られなくなる。"),
 	EffectCursePower:     phrase("持っている呪われた物 1 つにつき、ちからが %d 上がる（壺の中は数えない）。"),
 	EffectUnknownPower:   phrase("持っている未識別の道具 1 種類につき、ちからが %d 上がる（壺の中と、店の売り物は数えない）。"),
-	EffectNoStarve:       phrase("満腹度を吸われない（餓、腹減りの罠、空腹の罠）。"),
+	EffectNoStarve:       phrase("満腹度を吸われない（餓、腹減りの罠、飢餓の罠）。"),
 	EffectPierce:         phrase("投げた物と撃った矢が、当たった敵を貫いて飛ぶ。"),
 	EffectShooter:        phrase("撃った矢で与えるダメージが %d%% 増える。"),
 	EffectHappy:          phrase("敵を倒して得る経験値が %d%% 増える。"),

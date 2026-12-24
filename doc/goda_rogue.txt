@@ -107,12 +107,12 @@ instead.
 
 A scroll that asks for an item (識別, おはらい, 印増大, 印消し, おにぎり,
 壺増大, 吸い出し, 祝福, サビよけ) offers every item carried (識別, the one
-under the player too), and tells what it is once its effect is had:
+under the player too), and tells what it is once an item is chosen:
 unknown, it asks "どれに使う？".  Known, it offers only the kinds of items
 it works on (識別, all).  An item it cannot work on (or the goods
-of a shop, but for 識別) does nothing, and the scroll stays unknown, as
-when the choice is cancelled: the scroll is gone then (the prompt says so),
-unless its blessing kept it.  A seal of サビよけ does not add up: never
+of a shop, but for 識別) does nothing.  When the choice is cancelled, the
+scroll stays unknown, and is gone all the same (the prompt says so), unless
+its blessing kept it.  A seal of サビよけ does not add up: never
 twice on one item.
 
 An item of the dungeon, but arrows and money, may be cursed.  A cursed
@@ -341,6 +341,7 @@ resumes tells where these examples are.
 	  nnoremap <buffer> x <Cmd>call goda_rogue#do('look')<CR>
 	  nnoremap <buffer> c <Cmd>call goda_rogue#do('catalog')<CR>
 	  nnoremap <buffer> e <Cmd>call goda_rogue#do('monsters')<CR>
+	  nnoremap <buffer> o <Cmd>call goda_rogue#do('order')<CR>
 	  nnoremap <buffer> w <Cmd>call goda_rogue#memo()<CR>
 	  nnoremap <buffer> W <Cmd>call goda_rogue#memo('all')<CR>
 	  nnoremap <buffer> m <Cmd>call goda_rogue#do('map')<CR>
@@ -814,7 +815,8 @@ look                                                         *goda-rogue-look*
 		level and order of an ally, and what its abilities do for
 		the player; the kind of a trap and what it does; an item
 		as its description tells it (説明).  Looking at an ally then
-		asks what to tell it (ついてきて, 自由に, 待って), at no turn,
+		asks what to tell it (ついてきて, 自由に, 待って) or all of
+		them (|goda-rogue-order|), at no turn,
 		or to part with it (別れる), a turn.  Looking shows the
 		window of what the player sees too (|goda-rogue-sights|).
 
@@ -846,6 +848,12 @@ monsters                                                 *goda-rogue-monsters*
 		does, as it comes on this floor (HP, attack, defense, EXP,
 		abilities and the damage either way), under its picture
 		(|goda-rogue-pictures|).  It costs no turn.
+
+order [{order}]                                             *goda-rogue-order*
+		Tell all the allies of the floor, in sight or not, what to
+		do: it asks which order, or tells {order} at once
+		("ついてきて", "自由に" or "待って").  It costs no turn.
+		|goda-rogue-look| tells one ally.
 
 map                                                           *goda-rogue-map*
 		Show or hide the mini-map (|goda-rogue-mini-map|).  It costs
@@ -1444,7 +1452,8 @@ The built-in dungeons:
 		2F to 4F; they crack twice as fast
 		(腕輪の傷みやすさ 200), and 砕 and the trap of ひび
 		come more often and earlier.  The scroll and the pot
-		of identification come twice as often.  Its courses
+		of identification, and those that lift curses, come
+		twice as often.  Its courses
 		are 30F and 50F.
 	kurayami 暗闇の回廊: 25 floors, based on "far": its first 50
 		floors in 25 (縮尺 2), where no one sees farther than

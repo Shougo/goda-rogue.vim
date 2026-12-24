@@ -710,7 +710,10 @@ func (g *Game) choose(arg string) (bool, error) {
 		g.lookUp(n)
 		return false, nil
 	case promptOrder:
-		return g.giveOrder(n), nil
+		return g.giveOrder(p, n), nil
+	case promptOrderAll:
+		g.orderAll(orders[n])
+		return false, nil
 	case promptPutIn:
 		it := g.putInItem(p, n)
 		if it == nil {
@@ -786,6 +789,7 @@ func (g *Game) identifyChosen(p *Prompt, it *Item) {
 		g.label(it)
 		g.used(p)
 	case !g.unknown(it):
+		g.used(p)
 		g.say("何も起こらなかった。")
 	default:
 		g.learn(it)

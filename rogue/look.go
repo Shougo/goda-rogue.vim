@@ -165,7 +165,11 @@ func (g *Game) lookAt(n int) {
 		g.showInfo(s.item)
 		return
 	}
-	if t := s.trap; t != nil {
+	if t := s.trap; t != nil && t.Def.Effect == TrapHunger {
+		// (How much: two kinds of it, 10 and 50, looked the same.)
+		g.sayf("%s：満腹度が %d 下がる。", t.Def.Name, t.Def.Strength)
+		return
+	} else if t != nil {
 		g.sayf("%s：%s", t.Def.Name, trapTexts[t.Def.Effect])
 		return
 	}

@@ -156,8 +156,9 @@ func (g *Game) lost() {
 
 // A scroll that chooses (Shougo, 2026-11-27) lists every item carried,
 // whatever it does: unknown, the scroll must not tell by its choices.
-// One it cannot work on (nor the goods of a shop) does nothing, and the
-// scroll stays unknown. Known, it lists the kinds of items it works on
+// One it cannot work on (nor the goods of a shop) does nothing, but the
+// scroll is known then too (Shougo 2026-12-24: it was gone, and the player
+// none the wiser). Known, it lists the kinds of items it works on
 // (Claude's playtest, 2026-12-24: 17 items to choose the one weapon
 // from).
 type chooser struct {
@@ -222,7 +223,7 @@ func (g *Game) ask(scroll *Item, kind string) bool {
 }
 
 // chosen is it chosen for the scroll of the prompt p: its effect, if it
-// works on it (then the scroll is known).
+// works on it; the scroll is known then.
 func (g *Game) chosen(p *Prompt, it *Item) {
 	c := choosers[p.kind]
 	if !slices.Contains(g.Inventory, it) {
@@ -230,6 +231,7 @@ func (g *Game) chosen(p *Prompt, it *Item) {
 		return
 	}
 	if it.ForSale || !c.valid(g, it) {
+		g.used(p)
 		g.say("何も起こらなかった。")
 		return
 	}

@@ -768,6 +768,8 @@ var actions = map[string]func(g *Game, action string, args []string) error{
 		g.showBestiary()
 		return nil
 	},
+	// Nor telling the allies what to do.
+	"order": (*Game).doOrder,
 	// Nor reading the catalog.
 	"catalog": func(g *Game, _ string, _ []string) error {
 		g.beginAction()

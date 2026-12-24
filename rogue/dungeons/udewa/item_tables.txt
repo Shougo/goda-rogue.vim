@@ -1,6 +1,8 @@
 # 腕輪の迷宮: far/courses/50f, changed (header.txt). Every bracelet from 1F
 # (the 1-14F rows of 気配察知, 階段察知 and 道具感知 merged into theirs), and the
-# scroll and the pot of identification twice as often.
+# scroll and the pot of identification twice as often; so are the scroll of
+# おはらい and the pot of 解呪 (Shougo 2026-12-24: putting on a bracelet not
+# known, cursed one time in eight, takes a place for good without them).
 # (as the cave's, to the 50th floor)
 # The items of each kind in the item tables, by weight (頻度) among the
 # items of their kind (see category_tables.txt). Deep shops sell rarer
@@ -135,7 +137,7 @@
 床	1	50	shikibetsu	6
 床	1	50	akari	2
 床	9	50	mizugare	1
-床	1	50	oharai	2
+床	1	50	oharai	4
 床	1	50	inzoudai	1
 床	1	50	inkeshi	1
 床	1	50	ten	1
@@ -315,7 +317,7 @@
 よろず	1	50	shikibetsu	8
 よろず	1	50	akari	2
 よろず	9	50	mizugare	1
-よろず	1	50	oharai	2
+よろず	1	50	oharai	4
 よろず	1	50	inzoudai	1
 よろず	1	50	inkeshi	1
 よろず	1	50	ten	1
@@ -546,8 +548,8 @@
 よろず	5	50	shukufukutsubo	1
 床	2	50	noroitsubo	1
 よろず	2	50	noroitsubo	1
-床	2	50	kaijutsubo	1
-よろず	2	50	kaijutsubo	1
+床	2	50	kaijutsubo	2
+よろず	2	50	kaijutsubo	2
 床	10	50	innotsubo	1
 よろず	10	50	innotsubo	1
 床	3	50	shuuritsubo	1
