@@ -4,26 +4,24 @@
 # again and write the new numbers:
 #	go run ./cmd/analyze -stars -dungeon far -course 50f -runs 400
 # (its first four columns are these).
-# Measured 2026-12-23, bot of 7d22a1c or 2f62430 (the same within the noise).
-# cave, forget, gogofar and kurayami: again the same day after their
-# retune (seeds fn1 to fn4, 400 runs each).
+# Measured 2026-12-24, all of them on a0a6f15: seeds wf1 to wf8, 50 runs each.
 #dungeon	course	cleared	runs
-cave	-	338	400
-far	50f	134	400
-far	99f	96	600
-far	from31	12	200
-far	to30	340	400
-far	yarikuri	272	400
-forget	-	190	400
-gogo	10f	275	400
-gogo	5f	230	400
-gogofar	10f	133	400
-gogofar	20f	138	400
-gogofar5	20f	89	400
-kurayami	-	131	400
-nakama	30f	180	200
-nakama	50f	210	400
-nakama	99f	35	200
-udewa	30f	165	200
-udewa	50f	220	400
-shura	-	19	400
+cave	-	308	400
+far	50f	154	400
+far	99f	90	400
+far	from31	24	400
+far	to30	342	400
+far	yarikuri	232	400
+forget	-	180	400
+gogo	10f	254	400
+gogo	5f	253	400
+gogofar	10f	148	400
+gogofar	20f	161	400
+gogofar5	20f	108	400
+kurayami	-	146	400
+nakama	30f	344	400
+nakama	50f	283	400
+nakama	99f	188	400
+udewa	30f	320	400
+udewa	50f	231	400
+shura	-	38	400
