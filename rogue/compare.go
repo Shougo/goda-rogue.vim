@@ -41,16 +41,16 @@ type decision struct {
 
 func (d decision) String() string {
 	if d.With == "" {
-		return d.Kind
+		return tr(d.Kind)
 	}
-	return d.With + "を" + d.Kind
+	return trf("%sを%s", d.With, d.Kind)
 }
 
 // actionKinds are the kinds of the actions that are not commands of
 // items.
 var actionKinds = map[string]string{
-	"move": "移動", "dash": "移動", "attack": "攻撃", "shoot": "矢を撃つ", "stairs": "階段を降りる",
-	"wait": "足踏み", "pickup": "拾う", "turn": "向きを変える",
+	"move": phrase("移動"), "dash": phrase("移動"), "attack": phrase("攻撃"), "shoot": phrase("矢を撃つ"), "stairs": phrase("階段を降りる"),
+	"wait": phrase("足踏み"), "pickup": phrase("拾う"), "turn": phrase("向きを変える"),
 }
 
 // Comparison is a replay compared with a bot (CompareBot).
@@ -146,7 +146,7 @@ func CompareBot(rp *Replay, d *Dungeon, style BotStyle) (*Comparison, error) {
 				// The chore the bot would have done first: the same.
 				continue
 			}
-			c.Chores[fmt.Sprintf("%s［%s］", chore, choreRule)]++
+			c.Chores[trf("%s［%s］", chore.String(), choreRule)]++
 		}
 		if trap != nil && (g.Depth != depth || g.Player == trap.Pos) {
 			df.Trap = trap.Def.Name
@@ -182,7 +182,7 @@ func botStepTo(g *Game, action string, args []string) Point {
 // neither (横に動く): with an enemy in sight, a step its way and one
 // away are not the same decision.
 func sideOf(dc decision, enemies []Point, from, to Point) decision {
-	if dc.Kind != "移動" || len(enemies) == 0 || to == from {
+	if dc.Kind != actionKinds["move"] || len(enemies) == 0 || to == from {
 		return dc
 	}
 	near := func(p Point) int {
@@ -196,11 +196,11 @@ func sideOf(dc decision, enemies []Point, from, to Point) decision {
 	}
 	switch a, b := near(from), near(to); {
 	case b < a:
-		dc.Kind = "近づく"
+		dc.Kind = phrase("近づく")
 	case b > a:
-		dc.Kind = "離れる"
+		dc.Kind = phrase("離れる")
 	default:
-		dc.Kind = "横に動く"
+		dc.Kind = phrase("横に動く")
 	}
 	return dc
 }
@@ -264,7 +264,7 @@ func playerDecision(g *Game, actions []ReplayAction, i int) (decision, int, erro
 		switch {
 		case item != "" && putIn:
 			// What is put in the pot (as botDecision names it).
-			dc.With += "に" + item
+			dc.With = trf("%sに%s", dc.With, item)
 		case item != "":
 			dc.With = item
 		case label != "":
@@ -322,7 +322,7 @@ func botDecision(g *Game, b *Bot, action string) decision {
 		}
 		// A pot to put an item in (putIn, a pot tried: probePot): both.
 		if len(b.plan) == 3 && b.plan[0].item != nil && b.plan[2].item != nil {
-			return decision{Kind: b.plan[1].label, With: g.Name(b.plan[0].item) + "に" + g.Name(b.plan[2].item)}
+			return decision{Kind: b.plan[1].label, With: trf("%sに%s", g.Name(b.plan[0].item), g.Name(b.plan[2].item))}
 		}
 		// What is in a pot of keeping, taken out or used (takeOutOf):
 		// the pot and the command, as the player's.
@@ -331,9 +331,9 @@ func botDecision(g *Game, b *Bot, action string) decision {
 		}
 	case "foot":
 		if len(b.plan) == 1 {
-			with := "足元の物"
+			with := tr("足元の物")
 			if it := g.foot(); it != nil {
-				with = "足元の" + g.Name(it)
+				with = trf("足元の%s", g.Name(it))
 			}
 			return decision{Kind: b.plan[0].label, With: with}
 		}
@@ -355,25 +355,25 @@ func compareLines(rp *Replay, name string, style BotStyle, c *Comparison) []stri
 	kinds := map[string]int{}
 	for _, d := range c.Diffs {
 		total += d.Times
-		kinds[fmt.Sprintf("%s → %s［%s］", d.Player.Kind, d.Bot.Kind, d.Rule)] += d.Times
+		kinds[trf("%s → %s［%s］", d.Player.Kind, d.Bot.Kind, d.Rule)] += d.Times
 	}
 	lines := []string{
-		fmt.Sprintf("リプレイと Bot（%s）の比較  %s  シード %s", style, name, rp.Seed),
-		fmt.Sprintf("判断 %d 回のうち、Bot なら違う種類の行動をした場面 %d 回（%d 件）。移動の向きの違いは数えない。", c.Decisions, total, len(c.Diffs)),
-		"敵が見えている時の移動は、一番近い敵に近づく・離れる・横に動くで分ける。何もない所への空振りは足踏みと数える。",
+		trf("リプレイと Bot（%s）の比較  %s  シード %s", style.String(), name, rp.Seed),
+		trf("判断 %d 回のうち、Bot なら違う種類の行動をした場面 %d 回（%d 件）。移動の向きの違いは数えない。", c.Decisions, total, len(c.Diffs)),
+		tr("敵が見えている時の移動は、一番近い敵に近づく・離れる・横に動くで分ける。何もない所への空振りは足踏みと数える。"),
 		"",
-		"■ 内訳（プレイヤーの行動 → Bot の行動［Bot のルール］）",
+		tr("■ 内訳（プレイヤーの行動 → Bot の行動［Bot のルール］）"),
 	}
 	lines = append(lines, countLines(kinds)...)
-	lines = append(lines, "", "■ 一覧（階、ターン、HP、見えている敵（うち隣）、持ち物）")
+	lines = append(lines, "", tr("■ 一覧（階、ターン、HP、見えている敵（うち隣）、持ち物）"))
 	for _, d := range c.Diffs {
 		lines = append(lines, differenceLine(d, true))
 	}
-	lines = append(lines, "", "■ Bot の家事（装備・識別・壺など。比較から外し、Bot がまずそれを選んだ回数だけ数える）")
+	lines = append(lines, "", tr("■ Bot の家事（装備・識別・壺など。比較から外し、Bot がまずそれを選んだ回数だけ数える）"))
 	lines = append(lines, countLines(c.Chores)...)
-	lines = append(lines, "", "■ プレイヤーが見つけた罠を踏んだ手")
+	lines = append(lines, "", tr("■ プレイヤーが見つけた罠を踏んだ手"))
 	for _, d := range c.Traps {
-		lines = append(lines, differenceLine(d, false)+"  罠: "+d.Trap)
+		lines = append(lines, differenceLine(d, false)+trf("  罠: %s", d.Trap))
 	}
 	return lines
 }
@@ -404,8 +404,8 @@ func differenceLine(d Difference, times bool) string {
 	if times && d.Times > 1 {
 		at = fmt.Sprintf("T%d-%d ×%d", d.Turn, d.Last, d.Times)
 	}
-	return strings.TrimRight(fmt.Sprintf("%2dF  %-16s HP %3d/%-3d  敵 %d(%d)  持 %2d  プレイヤー: %s  /  Bot: %s［%s］",
-		d.Depth, at, d.HP, d.MaxHP, d.Enemies, d.Adjacent, d.Carried, d.Player, d.Bot, d.Rule), " ")
+	return strings.TrimRight(trf("%2dF  %-16s HP %3d/%-3d  敵 %d(%d)  持 %2d  プレイヤー: %s  /  Bot: %s［%s］",
+		d.Depth, at, d.HP, d.MaxHP, d.Enemies, d.Adjacent, d.Carried, d.Player.String(), d.Bot.String(), d.Rule), " ")
 }
 
 // CompareReport reads the replay file path, and returns the report of

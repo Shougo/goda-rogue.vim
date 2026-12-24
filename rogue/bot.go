@@ -413,7 +413,7 @@ func (b *Bot) byRules(g *Game) (string, []string) {
 			}
 		}
 		if len(ways) > 0 {
-			b.stuck, b.rule = 0, "迷った"
+			b.stuck, b.rule = 0, phrase("迷った")
 			return "move", []string{ways[b.rng.IntN(len(ways))]}
 		}
 	}
@@ -426,7 +426,7 @@ func (b *Bot) byRules(g *Game) (string, []string) {
 		// for ever, two enemies next to it (2026-12-06). It strikes where
 		// it faces; at an ally or a shopkeeper, which it does not strike
 		// (that takes no turn either), it waits.
-		b.rule = "同じ手番で迷った"
+		b.rule = phrase("同じ手番で迷った")
 		if m := g.MonsterAt(g.Player.Add(Directions[g.Facing])); m != nil && !m.hostile() {
 			return "wait", nil
 		}
@@ -453,14 +453,14 @@ func (b *Bot) byRules(g *Game) (string, []string) {
 		}
 	}
 	if action, args := b.throughWalls(g); action != "" {
-		b.rule = "壁を抜ける"
+		b.rule = phrase("壁を抜ける")
 		return action, args
 	}
 	if action, args := b.warpOff(g); action != "" {
-		b.rule = "ワープの罠を踏む"
+		b.rule = phrase("ワープの罠を踏む")
 		return action, args
 	}
-	b.rule = "することがない"
+	b.rule = phrase("することがない")
 	return "wait", nil
 }
 
@@ -495,16 +495,16 @@ func (b *Bot) decide(g *Game) (string, []string) {
 	}
 	if b.seesStairs(g) && (g.Depth >= g.Dungeon.Floors || b.alliesAlong(g)) {
 		if action, args := b.toStairs(g); action != "" {
-			b.rule = "階段へ向かう"
+			b.rule = phrase("階段へ向かう")
 			return action, args
 		}
 	}
 	if action, args := b.makeWay(g); action != "" {
-		b.rule = "店主に道を空ける"
+		b.rule = phrase("店主に道を空ける")
 		return action, args
 	}
 	if action, args := b.keepOff(g); action != "" {
-		b.rule = "店主から離れる"
+		b.rule = phrase("店主から離れる")
 		return action, args
 	}
 	return "", nil
@@ -663,8 +663,8 @@ var ruleDanger = slices.Index(botRules, "危険に答える")
 // botRules are the names of the rules of Next, in their order: what the
 // bot is doing, for a reader (compare.go).
 var botRules = []string{
-	"盗んで降りる", "壁から出る", "聖域にとどまる", "回復する", "状態異常の敵や状態に答える", "爆発から離れる", "仲間を前に出す", "危険に答える", "盗賊に備える", "大部屋ハウスから降りる", "吸い込む敵に備える", "山彦を焚く", "触ると害がある敵に備える", "サビの敵に装備を外す", "合成の敵に投げる", "合成の敵に近づく", "合成した武具を装備する", "仲間を作る", "仲間を助ける", "転ばせて落とさせる", "矢を撃つ", "杖を試す", "罠に誘う", "戦う", "盗まれた物を取り返す", "仲間を守る", "離れて打つ敵を追う", "敵を待つ", "敵に近づく", "降りて待つ", "食べる", "壺を割って食料を出す", "強化する", "装備する",
-	"装備外しの罠を踏む", "合成する", "壺を使う", "壺を試す", "投げるお金を拾う", "お金を財布に入れる", "識別する", "盗む", "品物を買う", "代金を払う", "品物を戻す", "店で値段を見る", "あかりを使う", "壺にしまう", "保存の壺に食料を入れる", "保存の壺から出す", "不要品を置く", "入れ替える", "休む", "柱やキラキラ壁を壊す", "落とし穴から降りる", "橋を架ける", "階段へ向かう", "拾いに行く", "探索する",
+	phrase("盗んで降りる"), phrase("壁から出る"), phrase("聖域にとどまる"), phrase("回復する"), phrase("状態異常の敵や状態に答える"), phrase("爆発から離れる"), phrase("仲間を前に出す"), phrase("危険に答える"), phrase("盗賊に備える"), phrase("大部屋ハウスから降りる"), phrase("吸い込む敵に備える"), phrase("山彦を焚く"), phrase("触ると害がある敵に備える"), phrase("サビの敵に装備を外す"), phrase("合成の敵に投げる"), phrase("合成の敵に近づく"), phrase("合成した武具を装備する"), phrase("仲間を作る"), phrase("仲間を助ける"), phrase("転ばせて落とさせる"), phrase("矢を撃つ"), phrase("杖を試す"), phrase("罠に誘う"), phrase("戦う"), phrase("盗まれた物を取り返す"), phrase("仲間を守る"), phrase("離れて打つ敵を追う"), phrase("敵を待つ"), phrase("敵に近づく"), phrase("降りて待つ"), phrase("食べる"), phrase("壺を割って食料を出す"), phrase("強化する"), phrase("装備する"),
+	phrase("装備外しの罠を踏む"), phrase("合成する"), phrase("壺を使う"), phrase("壺を試す"), phrase("投げるお金を拾う"), phrase("お金を財布に入れる"), phrase("識別する"), phrase("盗む"), phrase("品物を買う"), phrase("代金を払う"), phrase("品物を戻す"), phrase("店で値段を見る"), phrase("あかりを使う"), phrase("壺にしまう"), phrase("保存の壺に食料を入れる"), phrase("保存の壺から出す"), phrase("不要品を置く"), phrase("入れ替える"), phrase("休む"), phrase("柱やキラキラ壁を壊す"), phrase("落とし穴から降りる"), phrase("橋を架ける"), phrase("階段へ向かう"), phrase("拾いに行く"), phrase("探索する"),
 }
 
 // answer answers the prompt of g by the plan, or cancels it.

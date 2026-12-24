@@ -431,7 +431,7 @@ func summarizeTotals(w io.Writer, d *rogue.Dungeon, all []rogue.BotRun) {
 func summarizeCauses(w io.Writer, all []rogue.BotRun) {
 	rs := runs(all)
 	fmt.Fprintln(w, "ended by")
-	for _, c := range []string{"cleared", "monster", "trap", "hunger", "wind", "unfinished"} {
+	for _, c := range []string{"cleared", "monster", "trap", "hunger", "wind", "challenge", "unfinished"} {
 		if k := rs.count(func(r rogue.BotRun) bool { return r.Cause == c }); k > 0 {
 			fmt.Fprintf(w, "  %-10s %s\n", c, rs.pct(k))
 		}

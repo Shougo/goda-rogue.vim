@@ -1187,3 +1187,89 @@ Bot（%s）  %d 手	Bot (%s)  %d moves
 [続き]\s	[Continued]\s
 装備している腕輪にひびが入る（ひびが多いと壊れる）。	Cracks a bracelet you wear (one with many cracks breaks).
 [読めない] %s	[Unreadable] %s
+盗んで降りる	steal and go down
+壁から出る	leave the wall
+聖域にとどまる	stay on the sanctuary
+回復する	heal
+状態異常の敵や状態に答える	answer a state or an enemy that brings one
+爆発から離れる	leave an explosion
+仲間を前に出す	put an ally in front
+危険に答える	answer a danger
+盗賊に備える	prepare for a thief
+大部屋ハウスから降りる	go down from a big monster house
+吸い込む敵に備える	prepare for an enemy that sucks items in
+山彦を焚く	burn the incense of Echo
+触ると害がある敵に備える	prepare for an enemy harmful to touch
+サビの敵に装備を外す	take gear off against rust
+合成の敵に投げる	throw at a monster of synthesis
+合成の敵に近づく	go to a monster of synthesis
+合成した武具を装備する	equip the merged gear
+仲間を作る	make an ally
+仲間を助ける	help an ally
+転ばせて落とさせる	trip an enemy for its item
+矢を撃つ	shoot an arrow
+杖を試す	try a staff
+罠に誘う	lure onto a trap
+戦う	fight
+盗まれた物を取り返す	take back what was stolen
+仲間を守る	protect an ally
+離れて打つ敵を追う	chase an enemy that shoots from afar
+敵を待つ	wait for the enemy
+敵に近づく	go to the enemy
+降りて待つ	wait by the stairs
+壺を割って食料を出す	break a pot for its food
+強化する	upgrade
+装備外しの罠を踏む	step on a trap that takes gear off
+合成する	merge
+壺を使う	use a pot
+壺を試す	try a pot
+投げるお金を拾う	pick up money to throw
+お金を財布に入れる	put money in the purse
+識別する	identify
+盗む	steal
+品物を買う	buy goods
+代金を払う	pay
+品物を戻す	put goods back
+店で値段を見る	see the prices in a shop
+あかりを使う	use a light
+壺にしまう	keep in a pot
+保存の壺に食料を入れる	put food in a pot of preservation
+保存の壺から出す	take out of a pot of preservation
+不要品を置く	drop what is not needed
+入れ替える	swap items
+休む	rest
+柱やキラキラ壁を壊す	break a pillar or a sparkling wall
+落とし穴から降りる	go down by a pit
+橋を架ける	make a bridge
+階段へ向かう	go to the stairs
+拾いに行く	go and pick up
+探索する	explore
+迷った	lost
+同じ手番で迷った	lost in the same turn
+壁を抜ける	go through a wall
+ワープの罠を踏む	step on a warp trap
+することがない	nothing to do
+店主に道を空ける	make way for the shopkeeper
+店主から離れる	leave the shopkeeper
+%sを%s	%[2]s: %[1]s
+移動	move
+階段を降りる	go down the stairs
+足踏み	wait
+向きを変える	turn
+%s［%s］	%s [%s]
+近づく	move nearer
+離れる	move away
+横に動く	move aside
+%sに%s	%[2]s in %[1]s
+足元の物	what is at your feet
+足元の%s	%s at your feet
+%s → %s［%s］	%s → %s [%s]
+リプレイと Bot（%s）の比較  %s  シード %s	The replay compared with the bot (%s)  %s  seed %s
+判断 %d 回のうち、Bot なら違う種類の行動をした場面 %d 回（%d 件）。移動の向きの違いは数えない。	Of %d decisions, the bot would have done another kind of thing at %d (%d entries). Steps in other directions are not counted.
+敵が見えている時の移動は、一番近い敵に近づく・離れる・横に動くで分ける。何もない所への空振りは足踏みと数える。	With an enemy in sight, a step is nearer the nearest enemy, away from it or aside. A blow at nothing counts as waiting.
+■ 内訳（プレイヤーの行動 → Bot の行動［Bot のルール］）	■ By kind (the player → the bot [the bot's rule])
+■ 一覧（階、ターン、HP、見えている敵（うち隣）、持ち物）	■ List (floor, turn, HP, enemies in sight (adjacent), items carried)
+■ Bot の家事（装備・識別・壺など。比較から外し、Bot がまずそれを選んだ回数だけ数える）	■ The bot's chores (gear, identifying, pots: left out of the comparison, only counted when the bot chose one first)
+■ プレイヤーが見つけた罠を踏んだ手	■ Steps of the player onto traps already found
+  罠: %s	  trap: %s
+%2dF  %-16s HP %3d/%-3d  敵 %d(%d)  持 %2d  プレイヤー: %s  /  Bot: %s［%s］	%2dF  %-16s HP %3d/%-3d  enemies %d(%d)  items %2d  player: %s  /  bot: %s [%s]

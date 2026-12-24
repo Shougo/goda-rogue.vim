@@ -658,6 +658,8 @@ func cause(g *Game) string {
 		return "cleared"
 	case o == "":
 		return "unfinished"
+	case strings.HasPrefix(o, "縛りを破った"):
+		return "challenge"
 	case strings.Contains(o, "風に吹き飛ばされた"):
 		return "wind"
 	case strings.Contains(o, "飢え死に"):

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode"
 )
 
 // What the audit of the whole code of 2026-12-24 found.
@@ -1236,5 +1237,39 @@ func TestStateOnCourse(t *testing.T) {
 	}
 	if err := start("none"); err == nil {
 		t.Error("a course that is not there is said nothing of")
+	}
+}
+
+// TestCompareReportEnglish: the report of a comparison is in the language of
+// the messages.
+func TestCompareReportEnglish(t *testing.T) {
+	saved := Language
+	t.Cleanup(func() { Language = saved })
+	Language = "en"
+	c := &Comparison{Decisions: 9, Chores: map[string]int{}, Diffs: []Difference{{
+		Depth: 3, Turn: 5, Last: 5, Times: 1, HP: 9, MaxHP: 20, Rule: "戦う",
+		Player: decision{Kind: "階段を降りる"}, Bot: decision{Kind: "投げる", With: "yakusou"}}}}
+	for _, l := range compareLines(&Replay{Seed: "s"}, "cave", BotCareful, c) {
+		for _, r := range l {
+			if unicode.In(r, unicode.Hiragana, unicode.Katakana, unicode.Han) {
+				t.Errorf("not in English: %q", l)
+				break
+			}
+		}
+	}
+	for _, rule := range botRules {
+		if tr(rule) == rule {
+			t.Errorf("the rule %q has no English", rule)
+		}
+	}
+}
+
+// TestCauseChallenge: a run that ended by breaking its challenge is no death
+// by a monster.
+func TestCauseChallenge(t *testing.T) {
+	g, _ := roomGame(t, 5, 5)
+	g.failChallenge("縛りを破った（合成した）")
+	if c := cause(g); c != "challenge" {
+		t.Errorf("%q", c)
 	}
 }
