@@ -28,16 +28,16 @@ their rank is their color.
 > `call goda_rogue#set_option('braille', v:false)`.
 
 What there is: floors made from a seed (big rooms, mazes, monster houses,
-shops to buy from, sell to or steal from), 67 families of monsters in up to
-four ranks (25 of them in はじまりの洞窟), weapons and shields with seals,
-up to two bracelets, grasses, scrolls, staffs, pots and food to identify,
-curses and blessings, traps, hunger, allies, and the wind that ends a run
-lingering on a floor. A run can be suspended and resumed, and watched again
-as a replay; bots play the dungeons to show how they play, and to compare
-with your run. Challenges are rules to play a run by (no synthesis, at most
-so much max HP, ...), and problems are scenes to solve (a floor, an
-inventory and a goal). Your own dungeons, challenges and problems can be
-added as data files.
+shops to buy from, sell to or steal from), 69 families of monsters in up to
+four ranks (27 of them in はじまりの洞窟), shopkeepers and their watchdogs
+among them, weapons and shields with seals, up to two bracelets, grasses,
+scrolls, staffs, pots and food to identify, curses and blessings, traps,
+hunger, allies, and the wind that ends a run lingering on a floor. A run can
+be suspended and resumed, and watched again as a replay; bots play the
+dungeons to show how they play, and to compare with your run. Challenges are
+rules to play a run by (no synthesis, at most so much max HP, ...), and
+problems are scenes to solve (a floor, an inventory and a goal). Your own
+dungeons, challenges and problems can be added as data files.
 
 ## Requirements
 
