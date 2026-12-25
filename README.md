@@ -19,7 +19,7 @@ their rank is their color.
 ＃＃＃＃＃＃＃＃＃＃＃＃＃
 ```
 
-> Status: version 0.4.0. The dungeons are balanced, from はじまりの洞窟 (30
+> Status: version 0.5.0. The dungeons are balanced, from はじまりの洞窟 (30
 > floors), to begin with, to 修羅の洞窟 (99 floors), the hardest: the stars in
 > the menu tell how hard each is. The messages are in Japanese, or in English
 > (`call goda_rogue#set_option('language', 'en')`); the names of items and

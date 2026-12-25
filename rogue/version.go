@@ -11,7 +11,7 @@ import (
 // lastRelease is the version of the last release, for a binary built
 // without the tags of the repository (a shallow clone). TestVersionTag
 // fails when a tag newer than it is there.
-const lastRelease = "0.4.0"
+const lastRelease = "0.5.0"
 
 // Version returns the version of goda-rogue.vim: shown in the menu of the
 // dungeons, and kept in the replays (which version played a run). It is
