@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 // setCourse is far with a course of text.
@@ -123,5 +124,68 @@ func TestEnemySetState(t *testing.T) {
 	g.recruitMonster(m)
 	if !m.Ally || m.Set != 0 {
 		t.Errorf("an ally of the set %d", m.Set)
+	}
+}
+
+// setFS is the cave with an enemy_sets.txt of text.
+func setFS(t *testing.T, text string) fstest.MapFS {
+	t.Helper()
+	m := copyFS(t)
+	m[enemySetsFile] = &fstest.MapFile{Data: []byte(text)}
+	return m
+}
+
+// TestDungeonEnemySets: a dungeon has sets of its own (enemy_sets.txt), a
+// course of it those unless it has its own.
+func TestDungeonEnemySets(t *testing.T) {
+	d, err := LoadDungeon(setFS(t, "# sets\n組の数\t2\t9\t1\n組\t2\t9\t1\tnezumi1 rei1\n"), "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Hash == cave().Hash {
+		t.Error("the hash of the cave")
+	}
+	own, err := ParseCourse(d, "own", "コース\town\n組の数\t1\t30\t1\n組\t1\t30\t1\toni1 oni1\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	deep, err := ParseCourse(d, "deep", "コース\tdeep\n突破\t5\n敵の階\t3\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		d     *Dungeon
+		depth int
+		want  string
+	}{
+		{d, 1, ""}, {d, 2, "nezumi1"}, {d, 9, "nezumi1"}, {d, 10, ""},
+		{d.WithCourse(own), 2, "oni1"},
+		// (3F has the monsters of 9F, 4F those of 12F.)
+		{d.WithCourse(deep), 3, "nezumi1"}, {d.WithCourse(deep), 4, ""},
+	} {
+		c, floor := tc.d.enemySets()
+		got := ""
+		if least, _ := c.setCountOn(floor(tc.depth)); least > 0 {
+			got = c.setsOn(floor(tc.depth))[0].IDs[0]
+		}
+		if got != tc.want {
+			t.Errorf("%s %dF: a set of %q, want %q", tc.d.Name, tc.depth, got, tc.want)
+		}
+	}
+	if c, _ := cave().enemySets(); c != nil {
+		t.Error("the cave has sets")
+	}
+}
+
+// TestDungeonEnemySetErrors: lines of enemy_sets.txt that cannot be.
+func TestDungeonEnemySetErrors(t *testing.T) {
+	for _, bad := range []string{
+		"敵\t1\t5\t1\n",
+		"組の数\t1\t5\t1\n組\t1\t5\t1\tnezumi1 none\n",
+		"組の数\t1\t5\t1\n",
+	} {
+		if _, err := LoadDungeon(setFS(t, bad), "x"); err == nil || !strings.Contains(err.Error(), enemySetsFile) {
+			t.Errorf("%q: %v", bad, err)
+		}
 	}
 }

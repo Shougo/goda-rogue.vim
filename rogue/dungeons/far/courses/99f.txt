@@ -1,3 +1,36 @@
 # The 99 floors of 果て, with all four ranks of the monsters.
 コース	99F
 説明	99階を目指す。4つのランクすべての魔物が出る。
+# Enemies that come as a set (組, enemyset.go; Shougo 2026-12-25: harder by
+# the enemies together, not by more HP and attack):
+#   蛙, 眼 and 巨: it pulls to them, confuses, and hits from 2 tiles off
+#   霧 and 武: it puts to sleep, they hit hard
+#   眼 and 爆: it confuses, they explode
+#   巫, 武 and 竜: it ranks them up, one after the other
+#   仙 and 翼: it weakens, they swoop from 2 tiles off
+#   氷 and 冥: it slows, they come through the walls
+# Thin at first, as the floors are many: on every second floor to 75F, one
+# a floor to 90F, two on the last nine, for a short peak.
+# (One 冥, not two: with two the bot fell within 5 turns of the first blow
+# in half of its deaths by that set.)
+組の数	45	75	0-1
+組の数	76	90	1
+組の数	91	99	2
+組	45	65	1	kaeru3 manako3 kyojin3
+組	66	73	1	kaeru4 manako3 kyojin3
+組	74	99	1	kaeru4 manako4 kyojin4
+組	45	73	1	kiri3 bushi3 bushi3
+組	74	76	1	kiri3 bushi4 bushi4
+組	77	99	1	kiri4 bushi4 bushi4
+組	45	73	1	manako3 bakudan3 bakudan3
+組	74	99	1	manako4 bakudan4 bakudan4
+組	45	73	1	miko3 bushi3 ryu3
+組	74	81	1	miko4 bushi4 ryu3
+組	82	99	1	miko4 bushi4 ryu4
+組	45	72	1	sennin3 yokuryu3 yokuryu3
+組	73	73	1	sennin3 yokuryu4 yokuryu4
+組	74	99	1	sennin4 yokuryu4 yokuryu4
+組	45	56	1	hyouryu3 mei2
+組	57	78	1	hyouryu3 mei3
+組	79	85	1	hyouryu3 mei4
+組	86	99	1	hyouryu4 mei4

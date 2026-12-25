@@ -1361,9 +1361,9 @@ A level with no 経験値 starts with the least EXP of the level, and with no
 HP, with all the HP the levels give.  A course is another game: the same
 seed makes other floors than the dungeon's.  The replay keeps the course as
 it was, and the record its name (the best runs are by dungeon and course).
-果ての洞窟 has five: 99F, 50F (with the tables of courses/50f: the monsters
-of ranks 3 and 4 from 31F, once 奈落の洞窟; from 16F some enemies come as
-sets whose abilities work together), and with those tables too,
+果ての洞窟 has five: 99F (from 45F some enemies come as sets whose abilities
+work together), 50F (with the tables of courses/50f: the monsters of ranks 3
+and 4 from 31F, once 奈落の洞窟; sets from 16F), and with those tables too,
 深層から (31F to 50F, with the gear of a player there), 30F まで (its
 first 30 floors) and やりくり (30 floors, with no items on the floors and
 others given on each, the strongest weapon and shield of them worn; without
@@ -1555,7 +1555,9 @@ The built-in dungeons:
 		then among the monsters of the first floors, from 5F.
 		Two families of its own (extra_monsters.txt): 召 warps
 		those awake on the floor to the player, 写 has the
-		player's attack and defense.
+		player's attack and defense.  From 28F 召 comes in sets
+		with others (enemy_sets.txt): on every second floor or
+		so, one a floor from 71F, two from 91F.
 
 	header.txt		The name (名前), the description (説明) and
 				the number of floors (階数): key<TAB>value.
@@ -2260,6 +2262,13 @@ The built-in dungeons:
 				Any table may serve several houses.  In a
 				course with 敵の階, the floors are those of
 				its monsters.
+	enemy_sets.txt		The enemies that come as a set (optional): the
+				lines 組 and 組の数 as in a course
+				(|goda-rogue-courses|), for the floors of the
+				dungeon.  A course with its own lines has
+				those instead.  They are not taken from the
+				base of a dungeon.  A dungeon with this file
+				has no sets in goda-rogue.vim 0.4.0 or before.
 	seals.txt		The seals of weapons and shields, a table:
 				印 is the kanji of a seal, 効果 what it does
 				(the comments of the built-in seals.txt tell

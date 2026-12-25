@@ -1,0 +1,64 @@
+# The enemies that come as a set (組, enemyset.go; Shougo 2026-12-25:
+# harder by the enemies together, not by more HP and attack). In each is
+# 召, the summoner only 修羅 has, with others of another part: whoever is
+# awake on the floor is called into their fight. Which others:
+#   眼 and 蜂: it confuses, they are faster than the player
+#   霧 and 武: it puts to sleep, they hit hard
+#   仙 and 射: it lowers the strength, they shoot
+#   写 and 僧: the double of the player, healed
+#   氷 and 冥: it slows, they come through the walls
+# Shown a little from 28F, with one other each, on every second floor (few
+# die of it: 1% of the floors with one, 400 runs of the careful bot); then
+# one a floor from 71F, past the floors where the monsters beyond rank 4
+# begin (from 67F) and a third of the runs fall already; and two on the last
+# nine, the peak. One there, on each floor or every second, killed no more
+# than none (27, 29 and 24% of the runs arriving on 91F), two half (51%).
+組の数	28	70	0-1
+組の数	71	90	1
+組の数	91	99	2
+組	28	35	1	shoukan2 kiri2
+組	36	36	1	shoukan3 kiri2
+組	37	57	1	shoukan3 kiri3
+組	58	59	1	shoukan4 kiri3
+組	60	70	1	shoukan4 kiri4
+組	28	32	1	shoukan2 shashu2
+組	33	35	1	shoukan2 shashu3
+組	36	55	1	shoukan3 shashu3
+組	56	57	1	shoukan3 shashu4
+組	58	70	1	shoukan4 shashu4
+組	28	29	1	shoukan2 hyouryu1
+組	30	35	1	shoukan2 hyouryu2
+組	36	37	1	shoukan3 hyouryu2
+組	38	57	1	shoukan3 hyouryu3
+組	58	65	1	shoukan4 hyouryu3
+組	66	70	1	shoukan4 hyouryu4
+組	28	35	1	shoukan2 utsushi2
+組	36	56	1	shoukan3 utsushi3
+組	57	57	1	shoukan3 utsushi4
+組	58	70	1	shoukan4 utsushi4
+組	28	30	1	shoukan2 sou2 yoroi2
+組	31	35	1	shoukan2 sou3 yoroi2
+組	36	44	1	shoukan3 sou3 yoroi3
+組	45	57	1	shoukan3 sou4 yoroi3
+組	58	63	1	shoukan4 sou4 yoroi3
+組	64	67	1	shoukan4 sou4 yoroi4
+組	68	70	1	shoukan4 sou4+1 yoroi4
+組	71	73	1	shoukan4 manako4 hachi4
+組	74	80	1	shoukan4 manako4 hachi4+1
+組	81	90	1	shoukan4+1 manako4+1 hachi4+1
+組	71	80	1	shoukan4 kiri4 bushi4
+組	81	86	1	shoukan4+1 kiri4 bushi4+1
+組	87	90	1	shoukan4+1 kiri4+1 bushi4+1
+組	71	80	1	shoukan4 sennin4 shashu4
+組	81	90	1	shoukan4+1 sennin4+1 shashu4+1
+組	71	80	1	shoukan4 utsushi4 sou4+1
+組	81	90	1	shoukan4+1 utsushi4 sou4+1
+組	71	80	1	shoukan4 hyouryu4 mei4
+組	81	86	1	shoukan4+1 hyouryu4 mei4
+組	87	90	1	shoukan4+1 hyouryu4 mei4+1
+組	91	99	1	shoukan4+1 manako4+1 hachi4+1 hachi4+1
+組	91	99	1	shoukan4+1 kiri4+1 bushi4+1 bushi4+1
+組	91	99	1	shoukan4+1 sennin4+1 shashu4+1 shashu4+1
+組	91	99	1	shoukan4+1 utsushi4 utsushi4 sou4+1
+組	91	95	1	shoukan4+1 hyouryu4 mei4+1
+組	96	99	1	shoukan4+1 hyouryu4+1 mei4+1

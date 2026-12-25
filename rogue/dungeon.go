@@ -52,6 +52,8 @@ import (
 //	houses.txt         the special monster houses: their names, floors,
 //	                   weights and monster tables (敵表) (a table,
 //	                   optional)
+//	enemy_sets.txt     the enemies that come as a set, as in a course
+//	                   (enemyset.go; optional, not taken from the base)
 //	seals.txt          the seals of weapons and shields (a table)
 //	fake_names.txt     the names of unidentified items, by kind (a table)
 //	shops.txt          the shops (a table)
@@ -113,6 +115,9 @@ type Dungeon struct {
 	// strengths are the rows of strengths.txt, as read (corrections).
 	strengths   []strengthRow
 	MonsterRows []FloorRow
+	// sets are its enemies that come as a set (enemy_sets.txt;
+	// enemyset.go).
+	sets enemySets
 	// MonsterTables are the monster tables, by name (monster_tables.txt;
 	// specialhouse.go), and Houses the kinds of special monster houses.
 	MonsterTables map[string][]FloorRow
@@ -1657,6 +1662,7 @@ func (l *loader) loadTables() {
 	// (After the guaranteed items: weights.txt may leave some out.)
 	l.loadWeights(d)
 	l.loadHouses(d)
+	l.loadEnemySets()
 	l.checkDrops(d)
 }
 

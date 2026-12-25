@@ -3,14 +3,16 @@ package rogue
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"math/rand/v2"
 	"slices"
 	"strings"
 )
 
 // Sets of enemies (組, Shougo 2026-12-24: enemies whose abilities work
-// together, for a harder dungeon without more HP and attack). A course
-// says which come as a set, and how many sets a floor has:
+// together, for a harder dungeon without more HP and attack). A course, or
+// a dungeon in its enemy_sets.txt, says which come as a set, and how many
+// sets a floor has:
 //
 //	組の数	16	30	1
 //	組の数	31	40	1-2
@@ -38,6 +40,15 @@ type EnemySet struct {
 // setCount is a line 組の数 of a course.
 type setCount struct{ first, last, min, max int }
 
+// enemySets are the lines 組 and 組の数 of a course, or of a dungeon
+// (enemySetsFile).
+type enemySets struct {
+	// Sets are the enemies that come as a set (組), setCounts how many
+	// sets the floors have (組の数).
+	Sets      []EnemySet
+	setCounts []setCount
+}
+
 // maxSet is how many monsters a set has at most, and setReach how far from
 // its first the others start, in tiles.
 const (
@@ -55,8 +66,8 @@ func setFloors(d *Dungeon, l stateLine) (first, last int, err error) {
 	return first, last, nil
 }
 
-// parseSets reads a line 組 or 組の数 of c, a course of d.
-func (c *Course) parseSets(d *Dungeon, l stateLine) error {
+// parseSets reads a line 組 or 組の数 of c, of d or a course of it.
+func (c *enemySets) parseSets(d *Dungeon, l stateLine) error {
 	first, last, err := setFloors(d, l)
 	if err != nil {
 		return err
@@ -88,7 +99,7 @@ func (c *Course) parseSets(d *Dungeon, l stateLine) error {
 }
 
 // setsOn are the sets of the floor f of c.
-func (c *Course) setsOn(f int) []EnemySet {
+func (c *enemySets) setsOn(f int) []EnemySet {
 	var sets []EnemySet
 	for _, s := range c.Sets {
 		if on(f, s.First, s.Last) {
@@ -100,7 +111,7 @@ func (c *Course) setsOn(f int) []EnemySet {
 
 // setCountOn is the least and the most sets of the floor f of c (the first
 // line that has it).
-func (c *Course) setCountOn(f int) (least, most int) {
+func (c *enemySets) setCountOn(f int) (least, most int) {
 	for _, n := range c.setCounts {
 		if on(f, n.first, n.last) {
 			return n.min, n.max
@@ -109,13 +120,14 @@ func (c *Course) setCountOn(f int) (least, most int) {
 	return 0, 0
 }
 
-// checkSets checks the lines 組 and 組の数 of c, all read: each floor with
-// a number of sets has some to choose from, and none is left unused.
-func (c *Course) checkSets() error {
+// checkSets checks the lines 組 and 組の数 of c, all read: each floor from
+// start to end with a number of sets has some to choose from, and none is
+// left unused.
+func (c *enemySets) checkSets(start, end int) error {
 	if len(c.Sets) > 0 && len(c.setCounts) == 0 {
 		return errors.New("組 without 組の数")
 	}
-	for f := c.Start; f <= c.End; f++ {
+	for f := start; f <= end; f++ {
 		if _, most := c.setCountOn(f); most > 0 && len(c.setsOn(f)) == 0 {
 			return fmt.Errorf("組の数: no 組 on %dF", f)
 		}
@@ -123,16 +135,55 @@ func (c *Course) checkSets() error {
 	return nil
 }
 
+// enemySetsFile is the file of the sets of a dungeon.
+const enemySetsFile = "enemy_sets.txt"
+
+// loadEnemySets reads the sets of the dungeon: of its own directory, not
+// of the one it is based on, whose monsters may come on other floors.
+func (l *loader) loadEnemySets() {
+	if _, err := fs.Stat(l.d.own, enemySetsFile); err != nil {
+		return
+	}
+	for _, ln := range l.read(enemySetsFile) {
+		sl := stateLine{n: ln.n, key: ln.fields[0]}
+		for _, s := range ln.fields[1:] {
+			sl.fields = append(sl.fields, strings.Fields(s)...)
+		}
+		if sl.key != "組" && sl.key != "組の数" {
+			l.errorf(enemySetsFile, sl.n, "組 or 組の数 expected, not %q", sl.key)
+			continue
+		}
+		if err := l.d.sets.parseSets(l.d, sl); err != nil {
+			l.errorf(enemySetsFile, sl.n, "%s: %v", sl.key, err)
+		}
+	}
+	if err := l.d.sets.checkSets(1, l.d.Floors); err != nil {
+		l.errorf(enemySetsFile, 0, "%v", err)
+	}
+}
+
+// enemySets are the sets of enemies d has, and the floor of them for a
+// floor of d: its course's, or its own (nil for none).
+func (d *Dungeon) enemySets() (c *enemySets, floor func(int) int) {
+	if d.course != nil && len(d.course.Sets) > 0 {
+		return &d.course.enemySets, func(f int) int { return f }
+	}
+	if len(d.sets.Sets) > 0 {
+		return &d.sets, d.monsterFloor
+	}
+	return nil, nil
+}
+
 // placeSets puts the sets of enemies of the new floor (none without a
 // course that has them), start the player's room, and returns how many
 // monsters they are.
 func (g *Game) placeSets(rng *rand.Rand, rooms []int, start int) int {
-	c := g.Dungeon.course
-	if c == nil || len(c.Sets) == 0 || g.Level.Maze || len(rooms) < 2 {
+	c, floor := g.Dungeon.enemySets()
+	if c == nil || g.Level.Maze || len(rooms) < 2 {
 		return 0
 	}
-	least, most := c.setCountOn(g.Depth)
-	sets := c.setsOn(g.Depth)
+	least, most := c.setCountOn(floor(g.Depth))
+	sets := c.setsOn(floor(g.Depth))
 	total := 0
 	for _, s := range sets {
 		total += s.Weight

@@ -120,10 +120,8 @@ type Course struct {
 	// Allies are the companions the run starts with (仲間:
 	// courseally.go).
 	Allies []CourseAlly
-	// Sets are the enemies that come as a set (組), setCounts how many
-	// sets the floors have (組の数): enemyset.go.
-	Sets      []EnemySet
-	setCounts []setCount
+	// enemySets are its sets of enemies (組, 組の数: enemyset.go).
+	enemySets
 }
 
 // Supply is a line 支給 of a course: N items of an item table, on its
@@ -460,7 +458,7 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 	if c.End < c.Start {
 		return nil, fmt.Errorf("突破 %d before 階 %d", c.End, c.Start)
 	}
-	if err := c.checkSets(); err != nil {
+	if err := c.checkSets(c.Start, c.End); err != nil {
 		return nil, err
 	}
 	c.tables = tables
