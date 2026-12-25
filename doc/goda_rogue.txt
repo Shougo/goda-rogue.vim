@@ -1884,7 +1884,9 @@ The built-in dungeons:
 				             the blows of the player and
 				             what it throws or waves reach
 				             it in the rock only with a
-				             bracelet of 壁抜け
+				             bracelet of 壁抜け, and an
+				             ally's only if it goes
+				             through rock itself
 				  察知  it knows where the player is from
 				             the start of the floor, and
 				             heads to it wherever it is

@@ -406,7 +406,7 @@ func (g *Game) actConfused(m *Monster) bool {
 		g.hitPlayer(m)
 		return true
 	}
-	if f := g.MonsterAt(p); f != nil {
+	if f := g.MonsterAt(p); f != nil && g.strikesAt(m, f) {
 		g.hitMonster(m, f)
 		return true
 	}

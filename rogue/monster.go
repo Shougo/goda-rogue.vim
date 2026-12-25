@@ -426,7 +426,7 @@ func (g *Game) attackAlly(m *Monster) bool {
 		// (An unseen ally (透明) it does not find: Shougo 2026-12-21.)
 		// (Nor one of 擬態 yet to be found out, nor one in rock unless it
 		// goes through rock itself: Shougo 2026-12-21.)
-		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.Ally && !f.Invisible && !f.posing && m.strikes(g, d) && (!g.inRock(f) || m.goesThroughRock()) {
+		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.Ally && !f.Invisible && !f.posing && m.strikes(g, d) && g.strikesAt(m, f) {
 			g.hitMonster(m, f)
 			return true
 		}
@@ -569,10 +569,12 @@ func (g *Game) allyActs(m *Monster) bool {
 }
 
 // allyStrike is the ally m attacking an enemy next to it (or doing what it
-// does instead of a blow); it says whether it did.
+// does instead of a blow); it says whether it did. An enemy in rock is
+// reached by any ally that goes through rock (strikesAt), past a corner
+// too, and by no other.
 func (g *Game) allyStrike(m *Monster) bool {
 	for _, d := range around {
-		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.hostile() && g.clearFrom(m.Pos, d) {
+		if f := g.MonsterAt(m.Pos.Add(d)); f != nil && f.hostile() && g.strikesAt(m, f) && (g.clearFrom(m.Pos, d) || g.inRock(f)) {
 			if !g.allyInstead(m, f) && !g.allyDrainLevel(m, f) {
 				g.hitMonster(m, f)
 			}
@@ -616,11 +618,12 @@ func (g *Game) dodgeLines(m *Monster) bool {
 }
 
 // allyTarget returns the enemy the free ally m goes for: the nearest awake
-// one it sees (it lets sleeping ones sleep).
+// one it sees (it lets sleeping ones sleep), not one in rock out of its
+// reach.
 func (g *Game) allyTarget(m *Monster) *Monster {
 	var best *Monster
 	for _, f := range g.Monsters {
-		if !f.hostile() || f.Dozing || !g.sees(m.Pos, f.Pos) {
+		if !f.hostile() || f.Dozing || !g.sees(m.Pos, f.Pos) || !g.strikesAt(m, f) {
 			continue
 		}
 		if best == nil || chebyshev(f.Pos, m.Pos) < chebyshev(best.Pos, m.Pos) {

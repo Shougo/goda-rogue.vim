@@ -1,6 +1,9 @@
 package rogue
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // traitsGame is a room with every blow hitting, and an ally of the kind
 // id next to an enemy (鼠, hardy) to its right, both on the top row.
@@ -66,6 +69,61 @@ func TestAllyIntoWall(t *testing.T) {
 	}
 	if g.inRock(a) {
 		t.Errorf("the ally stayed in rock at %v with no enemy", a.Pos)
+	}
+}
+
+// TestAllyStrikesIntoRock: an ally strikes an enemy in rock if it goes
+// through rock itself, whatever its kind, from the floor or from rock,
+// straight or past a corner; no other ally does, nor goes for it.
+func TestAllyStrikesIntoRock(t *testing.T) {
+	d, err := LoadBuiltin("far")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tried := map[bool]int{}
+	for _, def := range d.Monsters {
+		if def.Kind != "" {
+			continue
+		}
+		through := slices.ContainsFunc(def.Abilities, func(a Ability) bool {
+			return a.Name == AbilityWalls || a.Name == AbilityErratic
+		})
+		tried[through]++
+		for _, dx := range []int{0, 1} {
+			for _, inRock := range []bool{false, true} {
+				if inRock && !through {
+					continue
+				}
+				g, r, a, e := traitsGame(t, def.ID)
+				a.Pos, e.Pos = Point{r.X + 3, r.Y}, Point{r.X + 3 + dx, r.Y - 1}
+				g.Level.set(e.Pos, TileRock)
+				g.Level.set(Point{r.X + 3, r.Y - 1}, TileRock)
+				if inRock {
+					g.Level.set(a.Pos, TileRock)
+				}
+				if got := g.allyStrike(a); got != through {
+					t.Errorf("%s (in rock: %v, to the side: %d) struck the enemy in rock: %v, want %v", def.ID, inRock, dx, got, through)
+				}
+				if !through && g.allyTarget(a) != nil {
+					t.Errorf("%s goes for the enemy in rock", def.ID)
+				}
+			}
+		}
+	}
+	if tried[true] < 12 || tried[false] == 0 {
+		t.Errorf("allies tried: %v", tried)
+	}
+}
+
+// TestAllySealedStrikesIntoRock: sealed, one that goes through rock does
+// not reach there.
+func TestAllySealedStrikesIntoRock(t *testing.T) {
+	g, r, a, e := traitsGame(t, "mei1")
+	a.Sealed = true
+	a.Pos, e.Pos = Point{r.X + 3, r.Y}, Point{r.X + 3, r.Y - 1}
+	g.Level.set(e.Pos, TileRock)
+	if g.allyStrike(a) {
+		t.Error("the sealed ally struck the enemy in rock")
 	}
 }
 

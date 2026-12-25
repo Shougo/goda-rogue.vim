@@ -16,11 +16,11 @@ import (
 
 // allyFoes returns the enemies the ally m may turn an ability on from
 // afar: hostile, awake (it lets the sleeping ones sleep, as allyTarget),
-// not next to it; the nearest first.
+// not next to it, nor in rock out of its reach; the nearest first.
 func (g *Game) allyFoes(m *Monster) []*Monster {
 	var fs []*Monster
 	for _, f := range g.Monsters {
-		if f.hostile() && !f.Dozing && chebyshev(f.Pos, m.Pos) > 1 {
+		if f.hostile() && !f.Dozing && chebyshev(f.Pos, m.Pos) > 1 && g.strikesAt(m, f) {
 			fs = append(fs, f)
 		}
 	}

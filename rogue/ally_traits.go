@@ -242,6 +242,14 @@ func (m *Monster) goesThroughRock() bool {
 	return ok || m.wallAlly()
 }
 
+// strikesAt says whether the blows of m reach the monster f where it is:
+// one in rock only if m goes through rock itself, whoever strikes whom
+// (an ally in rock Shougo 2026-12-21, an enemy there 2026-12-25; for the
+// player, reachesRock).
+func (g *Game) strikesAt(m, f *Monster) bool {
+	return !g.inRock(f) || m.goesThroughRock()
+}
+
 // enemySetsOff says whether an enemy walking onto the trap t sets it off:
 // with a bracelet of 罠使い worn, one an ally of 罠 set, or one found with
 // an ally of 罠 along (Shougo 2026-12-21).

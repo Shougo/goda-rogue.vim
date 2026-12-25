@@ -10,10 +10,12 @@
 # its sets and its stronger monsters, without money supplied nor mimics. (A
 # bot that sold all it had left there for what strengthens cleared 62%.)
 # far 99f and shura with their sets of enemies (2026-12-25).
+# The courses with 冥 (all but cave, gogo) with no blow of an ally into rock,
+# but of one that goes through rock (2026-12-25).
 #dungeon	course	cleared	runs
 cave	-	323	400
-far	50f	123	400
-far	99f	68	400
+far	50f	122	400
+far	99f	60	400
 far	from31	27	400
 far	to30	351	400
 far	yarikuri	190	400
@@ -21,12 +23,12 @@ forget	-	194	400
 gogo	10f	272	400
 gogo	5f	252	400
 gogofar	10f	149	400
-gogofar	20f	174	400
-gogofar5	20f	110	400
+gogofar	20f	173	400
+gogofar5	20f	109	400
 kurayami	-	145	400
-nakama	30f	304	400
-nakama	50f	221	400
-nakama	99f	113	400
+nakama	30f	302	400
+nakama	50f	219	400
+nakama	99f	93	400
 udewa	30f	330	400
-udewa	50f	239	400
-shura	-	23	400
+udewa	50f	237	400
+shura	-	20	400
