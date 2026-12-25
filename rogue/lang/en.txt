@@ -449,6 +449,7 @@ HPが全回復した。	Your HP came all back.
 攻撃が当たると%d%%で%dターン捕まえる。離れられない	When it hits, catches you for %[2]d turns at %[1]d%%. You cannot get away
 %sは%sのHPを%d回復した。	%s healed %[3]d HP of %[2]s.
 %sの祈りで%sは%sになった！	By the prayer of %s, %s became %s!
+どこかで祈りの声がした。敵が強くなったようだ。	You hear a prayer somewhere. A monster seems to have grown stronger.
 %sは%sを飲み込んだ。	%s swallowed %s.
 %sに%sを吸い込まれた！	%s sucked in %s!
 %sに%dG を盗まれた！	%s stole %dG from you!

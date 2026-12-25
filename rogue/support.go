@@ -24,6 +24,10 @@ func (g *Game) support(m *Monster) bool {
 			f.Prayed = true
 			if g.sees(g.Player, m.Pos) || g.sees(g.Player, f.Pos) {
 				g.sayf("%sの祈りで%sは%sになった！", m.called(), name, f.Name)
+			} else {
+				// (Shougo 2026-12-25: a dragon far above its floor came of
+				// one, and nothing told why.)
+				g.say("どこかで祈りの声がした。敵が強くなったようだ。")
 			}
 			return true
 		}

@@ -54,6 +54,34 @@ func TestPrayOnce(t *testing.T) {
 	}
 }
 
+// TestPrayUnseen: a prayer the player sees nothing of is heard, and does
+// not tell who prayed nor who rose; one it sees is told as it is.
+func TestPrayUnseen(t *testing.T) {
+	const heard = "どこかで祈りの声がした。敵が強くなったようだ。"
+	for _, seen := range []bool{true, false} {
+		g, r := roomGame(t, 10, 4)
+		g.Dungeon, _ = LoadBuiltin("far")
+		m := place(g, kind("miko1"), Point{r.X + 6, r.Y})
+		f := place(g, kind("nezumi1"), Point{r.X + 8, r.Y})
+		if !seen {
+			g.Player = Point{1, 1}
+			g.Level.set(g.Player, TileCorridor)
+			if g.sees(g.Player, m.Pos) || g.sees(g.Player, f.Pos) {
+				t.Fatal("the player sees them")
+			}
+		}
+		for range 200 {
+			g.support(m)
+		}
+		if f.Def.ID != "nezumi2" {
+			t.Fatalf("%s, want nezumi2", f.Def.ID)
+		}
+		if got := strings.Count(g.Message, heard); got != map[bool]int{false: 1}[seen] || strings.Contains(g.Message, "巫女の祈りで") != seen {
+			t.Errorf("seen %v: %q", seen, g.Message)
+		}
+	}
+}
+
 // TestPrayForPlayer: a shrine maiden as an ally prays for the player:
 // a share of the EXP from its level to the next, so many times a floor,
 // and again on the next floor.
