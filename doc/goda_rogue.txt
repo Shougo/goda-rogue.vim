@@ -2373,6 +2373,33 @@ used, and the items used on the last floors before a death.  The runs are the
 same for the same seeds (-seed), so a change of the data shows in the numbers.
 The bots are simple: they measure, they do not play well.
 
+To see what an edit of the data did, -against plays the dungeon as it was
+too, and prints both beside each other, with the deaths by floors: >
+	go run ./cmd/analyze -dungeon cave -bots careful -runs 400 \
+		-against HEAD
+<	It says whether the clears differ by more than the draw: two
+measures of the same dungeon differ by up to 14 points with 100 runs each, 7
+with 400 (less where nearly all or nearly none clear it).  When the runs
+cannot tell, it prints about how many would.  What -against takes is a git revision (HEAD: before the edits not
+committed), or another dungeon: a built-in one, or a directory (a copy made
+before the edit, for a dungeon not in git).  Only the data are of the
+revision, not the game and the bots.
+
+						*goda-rogue-shares*
+What appears on each floor needs no bots: >
+	go run ./cmd/floors -dungeon far -course 50f -monsters -items
+	go run ./cmd/floors -dungeon cave -monsters -items -against HEAD
+<	-monsters prints how often each monster appears, their mean HP and
+attack, and the sets of enemies; -items, by kind, how often each item is the
+one lying on the floor (not in shops, nor the guaranteed ones); without
+either, the least, the median and the most HP, attack, defense and EXP.
+-dungeon and -course are as for analyze, -floors 18-21 prints those only.
+With -against, only what differs is printed, as >
+	18	30→31	25.4→26.8	7.2→7.5	竜 0%→4.8%, (others x0.952)
+<	for a row "18 20 ryu2 4" added to monster_table.txt: the monsters
+whose rows changed, and by how much the others come less often for it.
+It does not tell how hard a floor is: analyze does.
+
 For reinforcement learning, cmd/rlenv serves runs as environments, a JSON
 object a line on its standard input and output (reset, then a step of an
 action in each run); its comment tells the protocol, the actions, the

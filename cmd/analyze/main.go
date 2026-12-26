@@ -26,12 +26,14 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/Shougo/goda-rogue.vim/cmd/internal/against"
 	"github.com/Shougo/goda-rogue.vim/rogue"
 )
 
 func main() {
 	dungeon := flag.String("dungeon", "cave", "the dungeon: the ID of a built-in one, or the directory of a user's")
 	course := flag.String("course", "", "a course of the dungeon to play, by its ID (rogue/course.go)")
+	before := flag.String("against", "", "play the runs also of this, and print the clears and the deaths of both beside each other, and whether they differ by more than the draw (against.go), instead of the summary: "+against.Usage)
 	stars := flag.Bool("stars", false, "print, tab-separated, how often the careful bot clears each course of the dungeon (or -course), and the stars that makes (難しさ), instead of the summary")
 	runs := flag.Int("runs", 100, "the runs of each bot")
 	bots := flag.String("bots", "careful,reckless", "the bots, by style, separated by commas")
@@ -82,6 +84,19 @@ func main() {
 	audit := flag.Bool("audit", false, "print the audit of the design (audit.go): by floor left, the turns stayed and what the second half of the stay grew; by bracelet, the turns worn and the runs that cleared or died wearing it; the hand at death, instead of the summary")
 	cpuprofile := flag.String("cpuprofile", "", "write a CPU profile of the runs to the file, to see where the time goes (go tool pprof)")
 	flag.Parse()
+	if *before != "" {
+		// (What prints or writes something else than the summary.)
+		for _, name := range []string{"stars", "tsv", "trace", "rates", "ground", "hands", "blows", "floors", "judge", "compare", "onpositions", "positions", "replays", "curve", "synth", "audit"} {
+			if f := flag.Lookup(name); f.Value.String() != f.DefValue {
+				fmt.Fprintf(os.Stderr, "analyze: -against does not go with -%s\n", name)
+				os.Exit(2)
+			}
+		}
+		if *runs < 2 {
+			fmt.Fprintln(os.Stderr, "analyze: -against wants -runs 2 or more")
+			os.Exit(2)
+		}
+	}
 	gearAt, err := parseGear(*gear)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "analyze:", err)
@@ -156,6 +171,17 @@ func main() {
 			os.Exit(2)
 		}
 	}
+	var old *rogue.Dungeon
+	if *before != "" {
+		if old, err = against.Load(*dungeon, *course, *before); err != nil {
+			fmt.Fprintln(os.Stderr, "analyze:", err)
+			os.Exit(1)
+		}
+		if old.Hash == d.Hash {
+			fmt.Println("the same data: every run would be the same")
+			return
+		}
+	}
 	// The bots as the flags set them up, for the runs and for -trace (the
 	// run traced is the one played).
 	setup := func(b *rogue.Bot) {
@@ -225,15 +251,22 @@ func main() {
 		fmt.Println("bot\tseed\tdepth\tcause\tover\tturns\tlevel\tkills\tdamage\tunfair\tfight_risk\trisk")
 	}
 	for _, s := range styles {
-		var rs []rogue.BotRun
-		for prefix := range strings.SplitSeq(*seed, ",") {
-			more, err := play(d, s, prefix, *runs, *actions, *jobs, setup)
-			if err != nil {
-				fmt.Fprintln(os.Stderr, "analyze:", err)
-				os.Exit(1)
+		playAll := func(d *rogue.Dungeon) (rs []rogue.BotRun) {
+			for prefix := range strings.SplitSeq(*seed, ",") {
+				more, err := play(d, s, prefix, *runs, *actions, *jobs, setup)
+				if err != nil {
+					fmt.Fprintln(os.Stderr, "analyze:", err)
+					os.Exit(1)
+				}
+				rs = append(rs, more...)
 			}
-			rs = append(rs, more...)
+			return rs
 		}
+		if old != nil {
+			compareRuns(os.Stdout, *before, old, d, s, playAll(old), playAll(d))
+			continue
+		}
+		rs := playAll(d)
 		if *audit {
 			auditHands = *hands
 			printAudit(os.Stdout, d, s, rs)

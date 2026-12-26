@@ -140,6 +140,16 @@ go run ./cmd/analyze -dungeon cave -runs 200
 `-dungeon` takes the directory of your own dungeon too, and `-stars` tells
 how hard its courses are (`:help goda-rogue-difficulty`).
 
+To see what an edit of the tables changed, before and after (`-against` takes
+a git revision, or a copy of the dungeon's directory):
+
+```sh
+# How often each monster and item appears, floor by floor.
+go run ./cmd/floors -dungeon cave -monsters -items -against HEAD
+# How often the bot clears it, and whether that is more than chance.
+go run ./cmd/analyze -dungeon cave -bots careful -runs 400 -against HEAD
+```
+
 ## Reporting a bug, sending a run
 
 Please open an issue with the form "Bug report", or "Run report" to send
