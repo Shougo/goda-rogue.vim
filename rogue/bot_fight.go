@@ -225,7 +225,7 @@ func (b *Bot) arrive(g *Game) (string, []string) {
 // list of monsters (showBestiary) as a player would (Shougo, 2026-12-06:
 // waiting is for them only).
 func wallsHere(g *Game) bool {
-	defs, _ := g.Dungeon.FloorKinds(g.Depth)
+	defs, _ := g.Dungeon.FloorMonsters(g.Depth)
 	for _, d := range defs {
 		for _, a := range d.Abilities {
 			if a.Name == AbilityWalls {

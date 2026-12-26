@@ -704,7 +704,7 @@ func printBlows(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotR
 			continue
 		}
 		level, maxHP, atk, def = level/n, maxHP/n, atk/n, def/n
-		defs, weights := d.FloorKinds(f)
+		defs, weights := d.FloorMonsters(f)
 		var sum, kill, die, cost, worstCost float64
 		worst := "-"
 		for i, m := range defs {

@@ -12,6 +12,8 @@
 # far 99f and shura with their sets of enemies (2026-12-25).
 # The courses with 冥 (all but cave, gogo) with no blow of an ally into rock,
 # but of one that goes through rock (2026-12-25).
+# gogofar 10f with the bot awaiting those of 壁抜け on the floors it has (敵の
+# 階, 2026-12-26).
 #dungeon	course	cleared	runs
 cave	-	323	400
 far	50f	122	400
@@ -22,7 +24,7 @@ far	yarikuri	190	400
 forget	-	194	400
 gogo	10f	272	400
 gogo	5f	252	400
-gogofar	10f	149	400
+gogofar	10f	142	400
 gogofar	20f	173	400
 gogofar5	20f	109	400
 kurayami	-	145	400

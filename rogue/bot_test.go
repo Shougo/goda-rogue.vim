@@ -1679,6 +1679,34 @@ func TestBotArrive(t *testing.T) {
 	}
 }
 
+// TestWallsHereOfCourse: on a course of 敵の階 the bot goes by the monsters
+// of the floors it has, not of those of the same number (2026-12-26: on
+// 6-9F of gogofar 10f it did not await those of 壁抜け).
+func TestWallsHereOfCourse(t *testing.T) {
+	d, err := LoadCourse("gogofar", "10f")
+	if err != nil {
+		t.Fatal(err)
+	}
+	walls := 0
+	for f := 1; f <= d.Floors; f++ {
+		g := NewGame(d, "walls")
+		g.Depth = f
+		defs, _ := d.FloorKinds(2 * f)
+		want := slices.ContainsFunc(defs, func(m *MonsterDef) bool {
+			return slices.ContainsFunc(m.Abilities, func(a Ability) bool { return a.Name == AbilityWalls })
+		})
+		if want {
+			walls++
+		}
+		if wallsHere(g) != want {
+			t.Errorf("%dF: wallsHere %v, want %v", f, !want, want)
+		}
+	}
+	if walls == 0 {
+		t.Error("no floor of the course has them")
+	}
+}
+
 // TestBotSameTurn: the bot counts its actions in a turn of the game, and
 // starts over in the next.
 func TestBotSameTurn(t *testing.T) {
