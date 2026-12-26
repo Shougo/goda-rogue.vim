@@ -144,7 +144,7 @@ func main() {
 		}
 		defer pprof.StopCPUProfile()
 	}
-	d, err := loadDungeon(*dungeon)
+	d, err := rogue.LoadNamed(*dungeon)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "analyze:", err)
 		os.Exit(1)

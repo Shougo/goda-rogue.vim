@@ -27,7 +27,7 @@ func TestStarsOfDirectory(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	d, err := loadDungeon(dir)
+	d, err := rogue.LoadNamed(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,10 +47,10 @@ func TestStarsOfDirectory(t *testing.T) {
 			}
 		}
 	}
-	if d, err := loadDungeon("cave"); err != nil || d.ID != "cave" {
+	if d, err := rogue.LoadNamed("cave"); err != nil || d.ID != "cave" {
 		t.Errorf("cave: %v", err)
 	}
-	if _, err := loadDungeon(filepath.Join(dir, "courses")); err == nil {
+	if _, err := rogue.LoadNamed(filepath.Join(dir, "courses")); err == nil {
 		t.Error("a directory without header.txt loaded")
 	}
 }

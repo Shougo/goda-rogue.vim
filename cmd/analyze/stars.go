@@ -3,27 +3,9 @@ package main
 import (
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
-	"slices"
-	"strings"
 
 	"github.com/Shougo/goda-rogue.vim/rogue"
 )
-
-// loadDungeon loads the dungeon of -dungeon: a built-in one by its ID, or a
-// user's by its directory (Shougo 2026-12-23: the author of a dungeon
-// measures it too).
-func loadDungeon(name string) (*rogue.Dungeon, error) {
-	if slices.Contains(rogue.BuiltinDungeons(), name) {
-		return rogue.LoadBuiltin(name)
-	}
-	if _, err := os.Stat(filepath.Join(name, "header.txt")); err != nil {
-		return nil, fmt.Errorf("-dungeon %s: neither a built-in dungeon (%s) nor the directory of one, with a header.txt",
-			name, strings.Join(rogue.BuiltinDungeons(), ", "))
-	}
-	return rogue.LoadDir(name)
-}
 
 // printStars prints how often the careful bot clears the courses of d, or
 // the course only if not "", over n runs of each of the seeds: the first
