@@ -844,7 +844,7 @@ func (e *RLEnv) nearest(want func(*Item) bool) *Item {
 		if it.ForSale || !want(it) {
 			continue
 		}
-		if e.Config.Visible && (!g.IsSeen(it.Pos) || !g.itemShown(it.Pos)) && !g.senses(it.Pos) {
+		if e.Config.Visible && (!g.IsSeen(it.Pos) || !g.itemShown(it.Pos)) && !g.sensesItem(it.Pos) {
 			continue
 		}
 		d := g.distances(it.Pos, false)[i]

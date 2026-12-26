@@ -30,6 +30,12 @@ type sight struct {
 	hidden *Hidden
 }
 
+// inSight says whether the player sees (or senses) s now, not only
+// remembers it: what lies on a tile seen stays among the sights.
+func (g *Game) inSight(s sight) bool {
+	return s.monster != nil || g.Visible(s.pos) || s.item != nil && g.sensesItem(s.pos)
+}
+
 // lookAround asks which of the monsters and items the player sees to look
 // at, the nearest first, and shows the window of them (sights.go). It
 // costs no turn.
@@ -73,7 +79,7 @@ func (g *Game) seen() []sight {
 		}
 	}
 	for _, it := range g.Items {
-		if g.IsSeen(it.Pos) && g.itemShown(it.Pos) && !g.covered(it.Pos) || g.senses(it.Pos) {
+		if g.IsSeen(it.Pos) && g.itemShown(it.Pos) && !g.covered(it.Pos) || g.sensesItem(it.Pos) {
 			sights = append(sights, sight{pos: it.Pos, item: it})
 		}
 	}

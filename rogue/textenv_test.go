@@ -287,6 +287,93 @@ func TestTextEnvDanger(t *testing.T) {
 	}
 }
 
+// Enemies whose blows do no damage (無敵) are not told to fell the player
+// in 0 turns.
+func TestTextEnvDangerNoDamage(t *testing.T) {
+	e := NewTextEnv(rlCourse(t), "danger")
+	g := e.Game
+	if len(g.Monsters) == 0 {
+		t.Fatal("no monster")
+	}
+	m := g.Monsters[0]
+	g.Monsters = []*Monster{m}
+	for _, name := range clockwise {
+		if d := Directions[name]; g.canStep(d) {
+			m.Pos, m.Dozing = g.Player.Add(d), false
+			break
+		}
+	}
+	g.Unhurt = 5
+	obs := e.Observe()
+	if !strings.Contains(obs, "DANGER: 1 enemies next to you; their blows do you no damage now") || strings.Contains(obs, "your HP is 0") {
+		t.Errorf("無敵 beside an enemy:\n%s", obs)
+	}
+}
+
+// What is in sight and what is only remembered of the floor are told
+// apart; and an item not seen, under a monster sensed, is not told.
+func TestTextEnvSights(t *testing.T) {
+	e := NewTextEnv(rlCourse(t), "sights")
+	g := e.Game
+	g.Monsters, g.Traps, g.Level.Hidden = nil, nil, nil
+	var far []Point
+	for y := range g.Level.H {
+		for x := range g.Level.W {
+			p := Point{x, y}
+			if g.Level.At(p).Walkable() && !g.Visible(p) && p != g.Stairs {
+				far = append(far, p)
+			}
+		}
+	}
+	var near Point
+	for _, name := range clockwise {
+		if d := Directions[name]; g.canStep(d) && g.Player.Add(d) != g.Stairs {
+			near = g.Player.Add(d)
+			break
+		}
+	}
+	if len(far) < 2 || near == (Point{}) {
+		t.Fatal("no room for the items")
+	}
+	at := func(p Point) *Item { return g.newItemOf(g.rng, g.Dungeon.Item("onigiri"), p) }
+	remembered, unseen := far[0], far[len(far)-1]
+	g.Items = []*Item{at(near), at(remembered), at(unseen)}
+	for i := range g.Seen {
+		g.Seen[i] = false
+	}
+	for _, p := range []Point{near, remembered} {
+		i, _ := g.index(p)
+		g.Seen[i] = true
+	}
+	split := func() (now, before string) {
+		obs := e.Observe()
+		_, rest, ok := strings.Cut(obs, "== in sight now")
+		if !ok {
+			t.Fatalf("no sights:\n%s", obs)
+		}
+		rest, _, _ = strings.Cut(rest, "== places")
+		now, before, _ = strings.Cut(rest, "== seen before")
+		return now, before
+	}
+	coord := func(p Point) string { return fmt.Sprintf("(%d,%d)", p.X, p.Y) }
+	now, before := split()
+	if !strings.Contains(now, coord(near)) || strings.Contains(now, coord(remembered)) {
+		t.Errorf("in sight now: %s", now)
+	}
+	if !strings.Contains(before, coord(remembered)) || strings.Contains(before, coord(near)) {
+		t.Errorf("seen before: %s", before)
+	}
+
+	// 千里眼 senses a monster over the item not seen: the monster only.
+	m := newMonster(g.Dungeon.Monsters[0])
+	m.Pos = unseen
+	g.Monsters, g.Seer = []*Monster{m}, true
+	now, before = split()
+	if n := strings.Count(now+before, coord(unseen)); n != 1 {
+		t.Errorf("%d sights at the monster sensed, want it alone: %s%s", n, now, before)
+	}
+}
+
 // The memo line counts the turns rested on the floor, and tells the
 // turns the fullness lasts: fewer after turns pass.
 func TestTextEnvMemo(t *testing.T) {

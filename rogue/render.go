@@ -689,11 +689,18 @@ func (g *Game) senses(p Point) bool {
 	if m := g.MonsterAt(p); g.sensesMonster(p) && m != nil && !g.hidden(m) {
 		return true
 	}
-	if g.wears(EffectSenseItem) {
-		_, ok := g.ItemAt(p)
-		return ok
+	return g.sensesItem(p)
+}
+
+// sensesItem says whether a bracelet shows the item at p, if any, on a
+// tile the player has not seen (a monster sensed there tells nothing of
+// what lies under it).
+func (g *Game) sensesItem(p Point) bool {
+	if g.Blind > 0 || !g.wears(EffectSenseItem) {
+		return false
 	}
-	return false
+	_, ok := g.ItemAt(p)
+	return ok
 }
 
 // revealed returns the entries of the items the player carried, all of

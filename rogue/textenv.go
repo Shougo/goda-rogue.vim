@@ -99,7 +99,8 @@ func ResumeTextEnv(text string) (*TextEnv, error) {
 
 // Danger is how many enemies stand next to the player (that can hit it:
 // no corner between), and in how many turns their blows at their most
-// bring its HP to 0 (abilities and speed aside); 0 with none next to it.
+// bring its HP to 0 (abilities and speed aside); 0 with none next to it,
+// or when their blows do no damage (無敵).
 func (e *TextEnv) Danger() (next, fallIn int) {
 	g := e.Game
 	most := 0
@@ -387,7 +388,8 @@ func (e *TextEnv) stepTo(dist []int) Point {
 // Observe is what the player sees, as text: the top line and the status
 // lines of the screen, the messages since the last observation, the
 // mini-map of the floor with its coordinates, the items carried, what is
-// in sight with its coordinates, the places to travel to, and the prompt
+// in sight with its coordinates (and, apart, what was seen before on the
+// floor), the places to travel to, and the prompt
 // of the game with its choices numbered.
 func (e *TextEnv) Observe() string {
 	g := e.Game
@@ -402,7 +404,14 @@ func (e *TextEnv) Observe() string {
 	fmt.Fprintf(&b, "you are at (%d,%d) on the mini-map\n", g.Player.X, g.Player.Y)
 	b.WriteString(e.memo() + "\n")
 	if next, fall := e.Danger(); next > 0 {
-		fmt.Fprintf(&b, "DANGER: %d enemies next to you; if all of them hit at their most, your HP is 0 in %d turns\n", next, fall)
+		fmt.Fprintf(&b, "DANGER: %d enemies next to you; ", next)
+		if fall > 0 {
+			fmt.Fprintf(&b, "if all of them hit at their most, your HP is 0 in %d turns\n", fall)
+		} else {
+			// (無敵: "0 in 0 turns" told the contrary; Muse's play,
+			// 2026-12-26.)
+			b.WriteString("their blows do you no damage now (their abilities may still work)\n")
+		}
 	}
 	if g.Over != "" {
 		fmt.Fprintf(&b, "== the run is over: %s\n", g.Over)
@@ -429,20 +438,7 @@ func (e *TextEnv) Observe() string {
 			b.WriteString(l + "\n")
 		}
 	}
-	b.WriteString("== in sight, nearest first (右3 上2 = 3 tiles right, 2 up; (x,y) on the mini-map)\n")
-	sights := g.seen()
-	if len(sights) == 0 {
-		b.WriteString("(nothing)\n")
-	}
-	for _, st := range sights {
-		name, _ := g.sightName(st)
-		parts := []string{name}
-		if m := st.monster; m != nil && !g.onlySensed(m) {
-			parts = append(parts, g.monsterGlance(m))
-		}
-		parts = append(parts, g.whereIs(st.pos), fmt.Sprintf("(%d,%d)", st.pos.X, st.pos.Y))
-		b.WriteString(strings.Join(slices.DeleteFunc(parts, func(p string) bool { return p == "" }), "  ") + "\n")
-	}
+	e.sights(&b)
 	b.WriteString("== places to travel to (steps by the tiles seen)\n")
 	e.places(&b)
 	if p := s.Prompt; p != nil {
@@ -462,6 +458,37 @@ func (e *TextEnv) Observe() string {
 		}
 	}
 	return b.String()
+}
+
+// sights writes what is in sight, and apart from it what the player only
+// remembers of the floor: in one list, the goods of a shop left long ago
+// read as in sight (Muse's play, 2026-12-26).
+func (e *TextEnv) sights(b *strings.Builder) {
+	g := e.Game
+	var now, before []string
+	for _, st := range g.seen() {
+		name, _ := g.sightName(st)
+		parts := []string{name}
+		if m := st.monster; m != nil && !g.onlySensed(m) {
+			parts = append(parts, g.monsterGlance(m))
+		}
+		parts = append(parts, g.whereIs(st.pos), fmt.Sprintf("(%d,%d)", st.pos.X, st.pos.Y))
+		line := strings.Join(slices.DeleteFunc(parts, func(p string) bool { return p == "" }), "  ")
+		if g.inSight(st) {
+			now = append(now, line)
+		} else {
+			before = append(before, line)
+		}
+	}
+	if len(now) == 0 {
+		now = []string{"(nothing)"}
+	}
+	b.WriteString("== in sight now, nearest first (右3 上2 = 3 tiles right, 2 up; (x,y) on the mini-map)\n")
+	b.WriteString(strings.Join(now, "\n") + "\n")
+	if len(before) > 0 {
+		b.WriteString("== seen before on this floor, not in sight now\n")
+		b.WriteString(strings.Join(before, "\n") + "\n")
+	}
 }
 
 // miniMap writes the floor seen, a character a tile, with rulers of the

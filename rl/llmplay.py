@@ -100,7 +100,8 @@ plan, what unknown items turned out to be, dangers met, ...);
 - the last turns: what you did and what happened;
 - what you see now: the status lines, the new messages, a mini-map of the floor \
 seen with x/y coordinates, the items carried, what is in sight with where it \
-is, the places you can travel to, and the prompt of the game if one is open.
+is, what you saw before on the floor and do not see now, the places you can \
+travel to, and the prompt of the game if one is open.
 
 Answer with JSON: "notes" (your notes for the next turn, under 800 \
 characters; they replace the old ones), and "actions", done in order: each {"action": name, "args": [strings]}.
@@ -126,13 +127,15 @@ cancel or back (name for a text prompt): any other action closes it.
 
 Attacking: walking into an enemy does not attack; face it (turn with no \
 args faces an adjacent enemy, or else the nearest one a shot would reach; or \
-turn [direction]) and attack. The sights \
+turn [direction]) and attack. With several enemies next to you, turn with no \
+args goes on to the next of them each time: to keep hitting the same one, \
+attack again without turning, or give the direction. The sights \
 list gives each enemy's HP, the damage you deal (与) and take (受) with the \
 blows to defeat it (発), and 眠っている when it sleeps.
 
 When enemies are next to you, the game takes one turn of your actions at a \
 time, and the line DANGER tells how many are next to you and in how many \
-turns their blows could bring your HP to 0; 危険！ on the top line warns \
+turns their blows could bring your HP to 0 (or that they do no damage now); 危険！ on the top line warns \
 that an enemy in sight could fell you in its next turn. Then think about \
 escaping, healing or an item before trading blows.
 
