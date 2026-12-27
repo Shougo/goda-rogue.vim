@@ -4,6 +4,13 @@
 # time (400 runs, seeds rl to rl4; the aim is about 30%). Rank 3 and 4
 # 1.1 times cleared 27.5%, the deaths on 41-50F (29 -> 53%); 1.2 times
 # 22%; rank 2 to 4 1.1 times 27%.
+# Rank 2 1.4 times (2026-12-28): with the bracelets known and twice
+# as strong, this brings the clears back to where they were, and makes the
+# bracelets tell in the 30 floors too. The bot without its look-ahead (300
+# runs), with bracelets and with none: 30F 77.7 and 65.0% (80.3 and 78.3%
+# without this), 50F 47.3 and 30.0% (57.8 and 46.0%). Rank 1 as it is: the
+# first floors come before the bracelets.
 対象	HP	攻撃	防御
+ランク2	7/5	7/5	-
 ランク3	11/10	11/10	-
 ランク4	11/10	11/10	-

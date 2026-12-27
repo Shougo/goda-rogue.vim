@@ -360,7 +360,7 @@ func (g *Game) info(it *Item) []string {
 		lines = append(lines, trf("攻撃力 %d。%d 本。装備すると撃てる。", def.Strength, it.Count))
 	case CategoryBracelet:
 		if sd := g.Dungeon.Seal(def.Seal); sd != nil && def.Effect == "" {
-			lines = append(lines, withPrefix(def.Category, sealText(sd, sd.Strength)))
+			lines = append(lines, withPrefix(def.Category, sealText(sd, g.Dungeon.Rules.braceletSeal(sd))))
 		} else {
 			lines = append(lines, effectText(def))
 			if slices.ContainsFunc(g.Inventory, func(o *Item) bool { return o != it && o.Def == def }) {

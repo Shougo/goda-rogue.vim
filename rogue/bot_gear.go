@@ -147,7 +147,13 @@ func (b *Bot) bracelet(g *Game, worn *Item) (string, []string) {
 			return b.use(it, commandEquip)
 		}
 	}
-	if low := lowest(); low != nil && (worth[low] == worthNone || len(bs) > 1 && worth[low] < worthHigh) {
+	// (Known from the start, there is always another to come: two on from
+	// a middling worth.)
+	second := worthHigh
+	if g.Dungeon.Rules.BraceletsKnown {
+		second = worthMid
+	}
+	if low := lowest(); low != nil && (worth[low] == worthNone || len(bs) > 1 && worth[low] < second) {
 		return b.use(low, commandUnequip)
 	}
 	// The best one carried, not of a kind worn (two add nothing).
@@ -168,7 +174,7 @@ func (b *Bot) bracelet(g *Game, worn *Item) (string, []string) {
 	case best == nil:
 	case low == nil:
 		return b.use(best, commandEquip)
-	case len(bs) < maxBracelets && worth[best] >= worthHigh && worth[low] >= worthHigh:
+	case len(bs) < maxBracelets && worth[best] >= second && worth[low] >= second:
 		return b.use(best, commandEquip)
 	case worth[best] > worth[low]:
 		// (It comes on on the next turn.)

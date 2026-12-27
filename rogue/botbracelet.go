@@ -48,8 +48,51 @@ func (b *Bot) braceletWorth(g *Game, it *Item) int {
 // the bot to weigh it by them (braceletWorth): those of a price.
 const narrowKinds = 4
 
+// measuredWorth is the worth of a bracelet of the kind def where the
+// bracelets are known from the start (Rules.BraceletsKnown), by what each
+// one worn from 1F to the end does (腕輪の迷宮 50F, 300 runs each,
+// 2026-12-28: 47% cleared with none, 64% with しあわせ, 60% with 力,
+// 見切り, 罠使い and 浮遊, 55-57% with 胃縮小, 会心, 反撃 and 節食, 49% with
+// those that sense; the ten wards 2 or 3 points each). kindWorth
+// puts the wards first, and the bot wore the eight strongest a
+// twentieth of the time. ok is false for the kinds not measured, those
+// worth something only now and then, and elsewhere: not known, choosing
+// better changes nothing (47.5% cleared, 48% as before).
+func measuredWorth(g *Game, def *ItemDef) (worth int, ok bool) {
+	if !g.Dungeon.Rules.BraceletsKnown {
+		return 0, false
+	}
+	if s := g.Dungeon.Seal(def.Seal); s != nil {
+		switch s.Effect {
+		case SealDodge:
+			return worthTop, true
+		case SealCrit, SealCounter, SealNoHunger:
+			return worthHigh, true
+		}
+		return worthLow, true
+	}
+	switch def.Effect {
+	case EffectStrength, EffectHappy, EffectTrapper:
+		return worthTop, true
+	case EffectFloat, EffectSmallStomach:
+		return worthHigh, true
+	case EffectSenseEnemy, EffectSenseStairs, EffectBigStomach:
+		return worthMid, true
+	case EffectHungry:
+		// (Without the worth of food it starves: nothing gained.)
+		return worthNone, true
+	case EffectNoSleep, EffectNoConfuse, EffectNoBlind, EffectNoSeal, EffectNoWeak, EffectNoCurse,
+		EffectNoTheft, EffectNoRust, EffectNoStarve, EffectBlastGuard:
+		return worthLow, true
+	}
+	return 0, false
+}
+
 // kindWorth is the worth of a bracelet of the kind def to the bot now.
 func (b *Bot) kindWorth(g *Game, def *ItemDef) int {
+	if w, ok := measuredWorth(g, def); ok {
+		return w
+	}
 	if s := g.Dungeon.Seal(def.Seal); s != nil {
 		return b.sealBraceletWorth(g, s)
 	}
@@ -208,7 +251,7 @@ func (b *Bot) kindWorth(g *Game, def *ItemDef) int {
 // 見切り, 反撃 by the fight, 節食 by the food, 身躱し a guard against the
 // enemies that shoot or throw.
 func (b *Bot) sealBraceletWorth(g *Game, s *SealDef) int {
-	share := float64(min(s.Strength, 100)) / 100
+	share := float64(min(g.Dungeon.Rules.braceletSeal(s), 100)) / 100
 	switch s.Effect {
 	case SealCrit:
 		return fightWorth(g, braceletBoost{crit: share})

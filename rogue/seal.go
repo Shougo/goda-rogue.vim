@@ -183,16 +183,10 @@ func (g *Game) sealsLabel(it *Item) string {
 
 // anAbility is the innate ability or a seal of an equipped item.
 type anAbility struct {
-	def    *SealDef
-	innate bool
-}
-
-// strength is how much it does.
-func (a anAbility) strength() int {
-	if a.innate {
-		return a.def.Strength
-	}
-	return a.def.AsSeal
+	def *SealDef
+	// strength is how much it does: as born with, as a seal, or on a
+	// bracelet (Rules.braceletSeal).
+	strength int
 }
 
 // sealStrength is the total strength of the abilities of the effect e of
@@ -202,7 +196,7 @@ func (g *Game) sealStrength(e SealEffect) int {
 	n := 0
 	for a := range g.equippedAbilities() {
 		if a.def.Effect == e {
-			n += a.strength()
+			n += a.strength
 		}
 	}
 	return n
@@ -215,7 +209,7 @@ func (g *Game) sealShare(e SealEffect) float64 {
 	not := 1.0
 	for a := range g.equippedAbilities() {
 		if a.def.Effect == e {
-			not *= 1 - float64(min(a.strength(), 100))/100
+			not *= 1 - float64(min(a.strength, 100))/100
 		}
 	}
 	return 1 - not
@@ -275,7 +269,7 @@ func (g *Game) slayShare(m *Monster) float64 {
 	not := 1.0
 	for a := range g.equippedAbilities() {
 		if a.def.Effect == SealSlay && slices.Contains(m.Def.Attrs, a.def.Target) {
-			not *= 1 - float64(min(a.strength(), 100))/100
+			not *= 1 - float64(min(a.strength, 100))/100
 		}
 	}
 	return 1 - not
@@ -338,17 +332,18 @@ func (g *Game) equippedAbilities() iter.Seq[anAbility] {
 			if it == nil {
 				continue
 			}
-			if s := g.Dungeon.SealOn(it.Def.Seal, c); s != nil && !yield(anAbility{s, true}) {
+			if s := g.Dungeon.SealOn(it.Def.Seal, c); s != nil && !yield(anAbility{s, s.Strength}) {
 				return
 			}
 			for _, glyph := range it.Seals {
-				if s := g.Dungeon.SealOn(glyph, c); s != nil && !yield(anAbility{s, false}) {
+				if s := g.Dungeon.SealOn(glyph, c); s != nil && !yield(anAbility{s, s.AsSeal}) {
 					return
 				}
 			}
 		}
 		// A bracelet with a seal (会心の腕輪...) has its ability at the
-		// strength it is born with, as a weapon or a shield.
+		// strength it is born with, as a weapon or a shield, or more by
+		// the rules (腕輪の強さ).
 		var worn [4]*SealDef
 		n := 0
 		for _, b := range g.Inventory {
@@ -364,7 +359,7 @@ func (g *Game) equippedAbilities() iter.Seq[anAbility] {
 				worn[n] = s
 				n++
 			}
-			if !yield(anAbility{s, true}) {
+			if !yield(anAbility{s, g.Dungeon.Rules.braceletSeal(s)}) {
 				return
 			}
 		}

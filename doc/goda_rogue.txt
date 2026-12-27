@@ -1526,16 +1526,18 @@ The built-in dungeons:
 		and 4 1.45 times as strong on 30F and 50F, 1.5 and 1.6
 		times on 99F (strengths.txt).
 	udewa	腕輪の迷宮: 50 floors, based on "far", with the tables
-		of its course 50F, where bracelets are many and wear
-		out fast: three times as many on the floors and in the
-		general store, every kind from 1F, a bracelet shop
-		more often and from 2F, any shop twice as often from
-		2F to 4F; they crack twice as fast
-		(腕輪の傷みやすさ 200), and 砕 and the trap of ひび
-		come more often and earlier.  The monsters of ranks 3
-		and 4 are 1.1 times as strong (strengths.txt).  The scroll
-		and the pot of identification, and those that lift curses,
-		come twice as often.  Its courses are 30F and 50F.
+		of its course 50F, where the player wins by its
+		bracelets: three times as many on the floors and in
+		the general store, every kind from 1F, a bracelet
+		shop more often and from 2F, any shop twice as often
+		from 2F to 4F; each is known as it is found
+		(腕輪の識別 済み), and those that do good are twice as
+		strong (腕輪の強さ 200).  砕 and the trap of ひび come
+		more often and earlier.  The monsters of rank 2 are
+		1.4 times, those of ranks 3 and 4 1.1 times as strong
+		(strengths.txt).
+		The scroll and the pot that lift curses come twice as
+		often.  Its courses are 30F and 50F.
 	kurayami 暗闇の回廊: 25 floors, based on "far": its first 50
 		floors in 25 (縮尺 2), where no one sees farther than
 		next to it, the player, its allies and the monsters
@@ -1705,7 +1707,13 @@ The built-in dungeons:
 				whether every item is known (道具の識別:
 				済み or 未識別, the default): its kind from
 				the start, its upgrade value, charges and
-				curse as it is made.  The hit rates
+				curse as it is made; whether the bracelets
+				alone are (腕輪の識別: 済み or 未識別, the
+				default); and how strong the bracelets that
+				do the player good are, a percent of what
+				items.txt and seals.txt say (腕輪の強さ,
+				default 100; 痛恨, 転移, 爆発, 金垂れ流し
+				and 垂れ流し stay as they are).  The hit rates
 				are percents: of the player (主の命中), of the
 				monsters (敵の命中, on the player and on an
 				ally), and, optional, of the allies

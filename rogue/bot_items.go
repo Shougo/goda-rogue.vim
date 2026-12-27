@@ -698,6 +698,38 @@ func tradeName(g *Game, it *Item) string {
 // why not known yet): one.
 const spareBracelets = 1
 
+// lesserBracelet is uselessBracelet where the bracelets are known from the
+// start (Rules.BraceletsKnown): the best spareBracelets not worn are kept
+// by their worth, not the first carried, of kinds apart, and none of
+// little worth nor known cursed.
+func lesserBracelet(g *Game, it *Item) bool {
+	worth := func(o *Item) int {
+		if o.curseKnown() {
+			return worthNone
+		}
+		w, _ := measuredWorth(g, o.Def)
+		return w
+	}
+	w := worth(it)
+	if w < worthMid {
+		return true
+	}
+	at, better := slices.Index(g.Inventory, it), 0
+	for i, o := range g.Inventory {
+		if o == it || o.ForSale || o.Def.Category != CategoryBracelet {
+			continue
+		}
+		before := worth(o) > w || worth(o) == w && (at < 0 || i < at)
+		if o.Def == it.Def && (o.Equipped || before) {
+			return true
+		}
+		if !o.Equipped && before {
+			better++
+		}
+	}
+	return better >= spareBracelets
+}
+
 // uselessBracelet is useless for a bracelet: one of regeneration (known)
 // is kept, to heal, and one of 未知力 known, its worth changing with what
 // is forgotten; a known one that calls monsters is not; one that is
@@ -708,6 +740,9 @@ const spareBracelets = 1
 func uselessBracelet(g *Game, it *Item) bool {
 	if it.Equipped {
 		return false
+	}
+	if g.Dungeon.Rules.BraceletsKnown {
+		return lesserBracelet(g, it)
 	}
 	known := func(o *Item) bool { return o.Known || g.identified[o.Def.ID] }
 	regen := func(o *Item) bool { return known(o) && o.Def.Effect == EffectRegen }

@@ -242,6 +242,15 @@ type Rules struct {
 	// Shiren 6): its kind from the start, its upgrade value, charges and
 	// curse as it is made.
 	AllKnown bool
+	// BraceletsKnown says the same of the bracelets only (rules.txt
+	// 腕輪の識別 済み, Shougo 2026-12-28, for 腕輪の迷宮: not known, the
+	// strong ones went by).
+	BraceletsKnown bool
+	// BraceletRate is the strength of the bracelets that do the player
+	// good, a percent of what items.txt and seals.txt say (rules.txt
+	// 腕輪の強さ, Shougo 2026-12-28; 100 without it; strongerBracelet,
+	// braceletSeal).
+	BraceletRate int
 	// CurseGear and CurseBracelet are how rarely a weapon or a shield,
 	// and a bracelet, found in the dungeon are cursed: one in so many
 	// (rules.txt 武具の呪い and 腕輪の呪い; 0, as without them, for never;
@@ -1200,7 +1209,7 @@ func (l *loader) loadRules() {
 	known := []string{
 		"最大HP", "ちから", "回復ターン", "全回復ターン", "湧きターン", "最大モンスター数",
 		"風1", "風2", "風3", "防御K", "主の命中", "敵の命中", "成長", "仲間の成長", "最初の仲間", "最初の装備", "強敵ランク差",
-		"持ち物の数", "ひびの段階", "腕輪の傷みやすさ", "神器", "満腹度", "腹減りターン", "見つけた罠", "デバッグ",
+		"持ち物の数", "ひびの段階", "腕輪の傷みやすさ", "腕輪の識別", "腕輪の強さ", "神器", "満腹度", "腹減りターン", "見つけた罠", "デバッグ",
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
 		"超過攻撃", "超過防御", "特殊モンスターハウス", "特殊モンスターハウス（巻物）",
 		"深さ補正開始", "深さ補正", "深さ補正の間隔", "深さ補正の対象", "罠の不発率", "罠の消える率", "宝のならし", "宝の神器",
@@ -1303,6 +1312,8 @@ func (l *loader) loadRules() {
 	// Optional: most dungeons have no debug mode.
 	r.Debug = l.keyFlag(rk, "デバッグ", "可", "不可", false)
 	r.AllKnown = l.keyFlag(rk, "道具の識別", "済み", "未識別", false)
+	r.BraceletsKnown = l.keyFlag(rk, "腕輪の識別", "済み", "未識別", false)
+	r.BraceletRate = l.optInt(rk, "腕輪の強さ", 1, 100)
 	r.GrassFullness = l.optInt(rk, "草の満腹度", 0, defaultGrassFullness)
 	r.Upgrades = defaultUpgrades
 	if ln, ok := rk["修正値"]; ok {
@@ -1574,6 +1585,7 @@ func (l *loader) loadItems() {
 	for _, row := range rows {
 		it := l.readItem(row)
 		l.checkItem(row, it)
+		d.Rules.strongerBracelet(it)
 		if d.Item(it.ID) != nil {
 			l.errorf(row.file, row.n, "the ID %q again", it.ID)
 		}
@@ -1597,6 +1609,31 @@ func (l *loader) loadItems() {
 			l.errorf("rules.txt", n, "最初の装備: %s cannot be worn, at most %d of %s", id, most, it.Category)
 		}
 	}
+}
+
+// strongerBracelet makes the bracelet def, any other item left as it is,
+// as the rules of the bracelets say: known, and stronger (BraceletRate)
+// if its strength does the player good. Those that harm it (痛恨, 転移,
+// 爆発, 金垂れ流し) and 垂れ流し, that does both, stay as they are.
+func (r *Rules) strongerBracelet(def *ItemDef) {
+	if def.Category != CategoryBracelet {
+		return
+	}
+	def.Known = def.Known || r.BraceletsKnown
+	switch def.Effect {
+	case EffectSmallStomach, EffectBargain:
+		// (A share taken off: some is left.)
+		def.Strength = min(def.Strength*r.BraceletRate/100, max(def.Strength, 90))
+	case EffectStrength, EffectCursePower, EffectUnknownPower, EffectHungry, EffectHappy, EffectShooter,
+		EffectBigStomach, EffectSenseEnemy, EffectSenseStairs:
+		def.Strength = def.Strength * r.BraceletRate / 100
+	}
+}
+
+// braceletSeal is the strength of the ability s on a bracelet (会心の腕輪
+// ...): as born with, times BraceletRate, a chance or a share: 100 at most.
+func (r *Rules) braceletSeal(s *SealDef) int {
+	return min(s.Strength*r.BraceletRate/100, max(s.Strength, 100))
 }
 
 // readItem reads the item of a row of items.txt, its columns one by one.

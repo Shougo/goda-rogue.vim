@@ -17,6 +17,8 @@
 # kurayami with the layout of its floors known, no footprints and stronger
 # monsters (2026-12-28, seeds fk1 to fk8).
 # wana 30f: seeds st1 to st4, 100 runs each (2026-12-28).
+# udewa with its bracelets known and twice as strong, seeds wf1 to wf8
+# (2026-12-28).
 #dungeon	course	cleared	runs
 cave	-	323	400
 far	50f	122	400
@@ -34,7 +36,7 @@ kurayami	-	119	400
 nakama	30f	302	400
 nakama	50f	219	400
 nakama	99f	93	400
-udewa	30f	330	400
-udewa	50f	237	400
+udewa	30f	345	400
+udewa	50f	235	400
 shura	-	20	400
 wana	30f	162	400
