@@ -233,7 +233,7 @@ const (
 func hasWater(g *Game) bool {
 	l := g.Level
 	for i, t := range l.Tiles {
-		if t == TileWater && g.IsSeen(Point{i % l.W, i / l.W}) {
+		if t == TileWater && g.Knows(Point{i % l.W, i / l.W}) {
 			return true
 		}
 	}

@@ -91,7 +91,7 @@ func TestTextEnvTravel(t *testing.T) {
 		t.Errorf("travel to %v: %+v, at %v", to, r, g.Player)
 	}
 	r = e.Act([]TextAction{{Action: "travel", Args: []string{"0,0"}}})
-	if r.Done != 0 || !strings.Contains(r.Stopped, "not a floor tile seen") {
+	if r.Done != 0 || !strings.Contains(r.Stopped, "not a floor tile known") {
 		t.Errorf("travel to 0,0: %+v", r)
 	}
 }

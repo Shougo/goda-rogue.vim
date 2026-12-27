@@ -298,8 +298,8 @@ func (e *TextEnv) travelTarget(s string) (Point, error) {
 		return Point{}, fmt.Errorf("travel: %q is not stairs nor x,y", s)
 	}
 	p := Point{x, y}
-	if _, in := g.index(p); !in || !g.IsSeen(p) || !g.Level.At(p).Walkable() {
-		return Point{}, fmt.Errorf("travel: %d,%d is not a floor tile seen", x, y)
+	if _, in := g.index(p); !in || !g.Knows(p) || !g.Level.At(p).Walkable() {
+		return Point{}, fmt.Errorf("travel: %d,%d is not a floor tile known", x, y)
 	}
 	return p, nil
 }
@@ -318,7 +318,7 @@ func (e *TextEnv) walkDistances(to Point, aside bool) []int {
 	}
 	open := func(p Point) bool {
 		_, in := g.index(p)
-		if !in || !g.IsSeen(p) || !l.At(p).Walkable() {
+		if !in || !g.Knows(p) || !l.At(p).Walkable() {
 			return false
 		}
 		if p == to || p == g.Player {
@@ -556,12 +556,12 @@ func (e *TextEnv) places(b *strings.Builder) {
 		for x := range l.W {
 			p := Point{x, y}
 			i, _ := g.index(p)
-			if dist[i] <= 0 || !l.At(p).Walkable() || !g.IsSeen(p) {
+			if dist[i] <= 0 || !l.At(p).Walkable() || !g.Knows(p) {
 				continue
 			}
 			for _, d := range Directions {
 				q := p.Add(d)
-				if _, in := g.index(q); in && !g.IsSeen(q) {
+				if g.unlooked(q) {
 					edges = append(edges, edge{p, dist[i]})
 					break
 				}

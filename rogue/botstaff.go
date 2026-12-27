@@ -210,7 +210,7 @@ func wayOn(g *Game, p Point) bool {
 		}
 		for _, d := range around {
 			r := q.Add(d)
-			if seen[r] || r == p || !g.IsSeen(r) || !g.Level.At(r).Walkable() || !g.clearFrom(q, d) {
+			if seen[r] || r == p || !g.Knows(r) || !g.Level.At(r).Walkable() || !g.clearFrom(q, d) {
 				continue
 			}
 			seen[r] = true

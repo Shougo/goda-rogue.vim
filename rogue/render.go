@@ -34,7 +34,10 @@ const (
 	hlPillar  = "GodaRoguePillar"
 	hlSparkle = "GodaRogueSparkle"
 	// hlSafe is the floor known to have no trap.
-	hlSafe   = "GodaRogueFloorSafe"
+	hlSafe = "GodaRogueFloorSafe"
+	// hlUnseen is the floor known by the layout only (Rules.Layout): what
+	// lies on it does not show.
+	hlUnseen = "GodaRogueFloorUnseen"
 	hlStairs = "GodaRogueStairs"
 	hlRank   = "GodaRogueRank"
 	// hlOver is an enemy beyond rank 4 (over.go): the color of rank 4,
@@ -263,7 +266,7 @@ func (g *Game) renderMap(s *Screen, viewW, viewH int) {
 	// wall or the first tile not seen; past throwRange, in another
 	// color.
 	f := g.Player.Add(d)
-	for p, i := f, 1; g.Level.At(p).Open() && g.IsSeen(p); p, i = p.Add(d), i+1 {
+	for p, i := f, 1; g.Level.At(p).Open() && g.Knows(p); p, i = p.Add(d), i+1 {
 		switch {
 		case p == f || !in(p):
 		case i <= throwRange:
@@ -510,12 +513,12 @@ func (g *Game) asciiMap() *Minimap {
 }
 
 // seenBounds returns the smallest rectangle around the floor the player
-// has seen (walls left out, as on the mini-map), and what a bracelet
+// knows (walls left out, as on the mini-map), and what a bracelet
 // shows.
 func (g *Game) seenBounds() (x0, y0, x1, y1 int) {
 	x0, y0, x1, y1 = g.Player.X, g.Player.Y, g.Player.X, g.Player.Y
 	for i, seen := range g.Seen {
-		if !seen || !g.Level.Tiles[i].Open() {
+		if !seen && !g.Dungeon.Rules.Layout || !g.Level.Tiles[i].Open() {
 			continue
 		}
 		x, y := i%g.Level.W, i/g.Level.W
@@ -542,6 +545,13 @@ func (g *Game) miniGlyph(p Point) (byte, string) {
 		return miniPlayer, hlPlayer
 	}
 	if !g.IsSeen(p) && !g.senses(p) {
+		switch t := g.Level.At(p); {
+		case !g.Knows(p):
+		case t == TileWater:
+			return miniWater, hlWater
+		case t.Walkable():
+			return miniFloor, hlUnseen
+		}
 		return miniUnknown, ""
 	}
 	if m := g.MonsterAt(p); m != nil && g.shown(m) {
@@ -589,7 +599,17 @@ func (g *Game) glyph(p Point) (string, string) {
 		return glyphPlayer, hlPlayer
 	}
 	if !g.IsSeen(p) && !g.senses(p) {
-		return glyphUnknown, ""
+		// The terrain only, if known: not the stairs, nor a pillar or a
+		// sparkling wall for what it is.
+		switch t := g.Level.At(p); {
+		case !g.Knows(p):
+			return glyphUnknown, ""
+		case t == TileWater:
+			return glyphWater, hlWater
+		case t.Walkable():
+			return glyphFloor, hlUnseen
+		}
+		return glyphWall, hlWall
 	}
 	if m := g.MonsterAt(p); m != nil && g.shown(m) {
 		if g.onlySensed(m) {

@@ -115,8 +115,9 @@ func (g *Game) brailleCell(p Point, w, h int) (string, string) {
 				continue
 			}
 			dots |= brailleDots[y][x]
-			// (A floor known safe is so only if all of the cell is.)
-			if i < best || i == best && c == miniFloor && hl == hlFloor {
+			// (A floor known safe is so only if all of the cell is; one with
+			// a tile not seen yet has something left to see.)
+			if i < best || i == best && c == miniFloor && (hl == hlUnseen || hl == hlFloor && group == hlSafe) {
 				best, group = i, hl
 			}
 		}
@@ -141,14 +142,14 @@ func addSpan(hl map[string][]Span, group string, s Span) {
 	hl[group] = append(spans, s)
 }
 
-// wallText is the wall at p, seen: a line on its sides toward the floor (or
-// water) seen, two braille characters of 4 x 4 dots together; so the lines
+// wallText is the wall at p, known: a line on its sides toward the floor (or
+// water) known, two braille characters of 4 x 4 dots together; so the lines
 // of the walls join around the rooms and the corridors (Shougo
-// 2026-12-23). A wall with no floor seen next to it is blank.
+// 2026-12-23). A wall with no floor known next to it is blank.
 func (g *Game) wallText(p Point) string {
 	open := func(dx, dy int) bool {
 		q := p.Add(Point{dx, dy})
-		return g.IsSeen(q) && g.Level.At(q).Open()
+		return g.Knows(q) && g.Level.At(q).Open()
 	}
 	// The side a dot is on, of 0 to 3: -1, 1, or 0 between them.
 	side := func(i int) int { return i/3 - (3-i)/3 }

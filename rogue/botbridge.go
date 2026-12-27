@@ -84,7 +84,7 @@ func bridgeLine(g *Game, p, d Point, n int, island map[Point]bool) bool {
 		}
 		_, made := g.Level.Made[p]
 		switch t := g.Level.At(p); {
-		case t == TileWater && g.MonsterAt(p) == nil && g.IsSeen(p):
+		case t == TileWater && g.MonsterAt(p) == nil && g.Knows(p):
 			water = true
 		case t == TileRock && made:
 			water = true
@@ -127,7 +127,7 @@ func (b *Bot) islandWanted(g *Game) map[Point]bool {
 			queue = queue[1:]
 			for _, d := range around {
 				o := q.Add(d)
-				if !island[o] && g.Level.At(o).Walkable() && g.IsSeen(o) && !slices.Contains(queue, o) {
+				if !island[o] && g.Level.At(o).Walkable() && g.Knows(o) && !slices.Contains(queue, o) {
 					island[o] = true
 					queue = append(queue, o)
 				}

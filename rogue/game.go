@@ -700,6 +700,14 @@ func (g *Game) IsSeen(p Point) bool {
 	return ok && g.Seen[i]
 }
 
+// Knows says whether the player knows the terrain of p: seen, or of a
+// dungeon whose layouts are known (rules.txt 地形 既知). What lies on it
+// shows only once seen (IsSeen).
+func (g *Game) Knows(p Point) bool {
+	i, ok := g.index(p)
+	return ok && (g.Dungeon.Rules.Layout || g.Seen[i])
+}
+
 // IsSafe says whether p is known to have no trap: walked on or checked,
 // and no trap laid on it since (layTrap).
 func (g *Game) IsSafe(p Point) bool {

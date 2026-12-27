@@ -10,3 +10,12 @@
 風1	1200
 風2	1350
 風3	1500
+# The player knows the layout of a floor from the start, but sees the
+# enemies, the items, the traps and the stairs from next to them only
+# (Shougo 2026-12-28): not knowing the way, there was nowhere to run to.
+地形	既知
+# No footprints: a monster goes to where it last saw the player, and no
+# farther. Of the monsters come next to a careful bot that never strikes,
+# alive 15 turns later on the same floor, 80% are left behind; with 3
+# tiles 47%, with the usual 14 41% (200 runs each).
+足跡	0

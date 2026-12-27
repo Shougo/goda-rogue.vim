@@ -199,6 +199,11 @@ type Rules struct {
 	// as under the incense of 視界不良, and the floors are dark (rules.txt
 	// 視界 隣, optional: 通常; 暗闇の回廊, Shougo 2026-12-21).
 	Fog bool
+	// Layout says that the player knows the layout of every floor on
+	// reaching it: where the floor, the walls and the water are, not what
+	// lies on them, the stairs neither (rules.txt 地形 既知, optional:
+	// 未知; 暗闇の回廊, Shougo 2026-12-28).
+	Layout bool
 	// Fixed is the rules of a problem (problem.go): no randomness of the
 	// damage, no monster lingering, no wind.
 	Fixed bool
@@ -1191,7 +1196,7 @@ func (l *loader) loadRules() {
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
 		"超過攻撃", "超過防御", "特殊モンスターハウス", "特殊モンスターハウス（巻物）",
 		"深さ補正開始", "深さ補正", "深さ補正の間隔", "深さ補正の対象", "罠の不発率", "罠の消える率", "宝のならし", "宝の神器",
-		"隠れた道具", "隠れた罠", "階で物忘れ", "道具の識別", "草の満腹度", "経験値の倍率", "修正値", "足跡", "視界",
+		"隠れた道具", "隠れた罠", "階で物忘れ", "道具の識別", "草の満腹度", "経験値の倍率", "修正値", "足跡", "視界", "地形",
 	}
 	rk := l.keys("rules.txt", known)
 	// extra_rules.txt (optional) overrides keys of rules.txt: a dungeon on
@@ -1224,6 +1229,7 @@ func (l *loader) loadRules() {
 	r.FloorForget = l.optInt(rk, "階で物忘れ", 0, 0)
 	r.Footprints = l.optInt(rk, "足跡", 0, defaultFootprints)
 	r.Fog = l.keyFlag(rk, "視界", "隣", "通常", false)
+	r.Layout = l.keyFlag(rk, "地形", "既知", "未知", false)
 	if r.HiddenItems+r.HiddenTraps > 100 {
 		l.errorf("rules.txt", 0, "隠れた道具 and 隠れた罠: %d%% together", r.HiddenItems+r.HiddenTraps)
 	}

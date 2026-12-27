@@ -27,7 +27,7 @@ func TestCorrections(t *testing.T) {
 	for id, want := range map[string][]string{
 		"forget":   {"敵の強さ：ランク2〜4 HP・攻撃 1.8倍", "深さ補正：26F から 5 階ごとに 敵の攻撃 +5% ずつ"},
 		"gogo":     {"敵の強さ：ランク2〜4 HP・攻撃 1.2倍"},
-		"kurayami": {"敵の強さ：すべて HP・攻撃 0.825倍"},
+		"kurayami": {"敵の強さ：すべて HP・攻撃 0.9倍"},
 		"gogofar5": {"敵の強さ：ランク3 HP・攻撃 1.3倍", "敵の強さ：ランク4 HP・攻撃 1.5倍"},
 		"gogofar": {"敵の強さ：ランク2 HP・攻撃 1.5倍", "10F： 敵の強さ：ランク3〜4 HP・攻撃 1.2倍",
 			"20F： 敵の強さ：ランク3〜4 HP・攻撃 1.75倍"},

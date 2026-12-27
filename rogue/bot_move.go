@@ -521,10 +521,11 @@ func (b *Bot) unexplored(g *Game, p Point) bool {
 // between two sections next to each other, so a corridor in a section
 // whose room is seen, with the rooms of the sections around it seen too,
 // leads to nothing new (a player knows the floor has no more rooms
-// there). Any tile is promising in a room, in a maze, in a big room.
+// there). Any tile is promising in a room, in a maze, in a big room, and
+// where the layout is known (frontier).
 func (b *Bot) promising(g *Game, p Point) bool {
 	l := g.Level
-	if l.Maze || len(l.Rooms) <= 1 || l.At(p) != TileCorridor {
+	if l.Maze || len(l.Rooms) <= 1 || l.At(p) != TileCorridor || g.Dungeon.Rules.Layout {
 		return true
 	}
 	if !b.deciding || !b.hasRooms {
@@ -608,7 +609,8 @@ func (b *Bot) checkFirst(g *Game, p Point) bool {
 	return false
 }
 
-// frontier says whether p, seen, is next to a tile not seen yet.
+// frontier says whether p, known, is next to a tile not seen yet that is
+// worth a look (unlooked).
 func frontier(g *Game, p Point) bool {
 	if p == g.Player {
 		return false
@@ -617,11 +619,26 @@ func frontier(g *Game, p Point) bool {
 	// the bots ask this of every tile they can reach.)
 	for _, d := range around {
 		q := p.Add(d)
-		if _, ok := g.index(q); ok && !g.IsSeen(q) {
+		if g.unlooked(q) {
 			return true
 		}
 	}
 	return false
+}
+
+// unlooked says whether q is a tile not seen yet that may show something:
+// any, or where the layout is known, the floor of a room (what lies on
+// the floor lies in the rooms: the corridors only lead there) or of a
+// maze.
+func (g *Game) unlooked(q Point) bool {
+	if _, ok := g.index(q); !ok || g.IsSeen(q) {
+		return false
+	}
+	if !g.Dungeon.Rules.Layout {
+		return true
+	}
+	t := g.Level.At(q)
+	return t == TileRoom || g.Level.Maze && t.Walkable()
 }
 
 // exploreReach is how far the nearest tile to explore can be, in steps,
@@ -1014,7 +1031,7 @@ func (b *Bot) keptOut(g *Game) map[Point]bool {
 // passableTile is passable but for who is on p (stepsBy), the tiles kept
 // out of (keptOut) worked out: a search asks it of every tile.
 func (b *Bot) passableTile(g *Game, p Point, zone map[Point]bool) bool {
-	if !g.IsSeen(p) {
+	if !g.Knows(p) {
 		return false
 	}
 	if t := g.Level.At(p); !t.Walkable() && !(t == TileWater && g.standsOn(t, p)) {
@@ -1094,7 +1111,7 @@ func (b *Bot) rockWay(g *Game, goal func(Point) bool, least, rock int) (string, 
 		for _, name := range clockwise {
 			d := Directions[name]
 			to := n.p.Add(d)
-			if !g.IsSeen(to) || !g.standsOn(l.At(to), to) || g.MonsterAt(to) != nil {
+			if !g.Knows(to) || !g.standsOn(l.At(to), to) || g.MonsterAt(to) != nil {
 				continue
 			}
 			if it, ok := g.ItemAt(to); ok && it.ForSale {

@@ -632,11 +632,18 @@ func (e *RLEnv) Observe(buf []byte) []byte {
 	for y := range v {
 		for x := range v {
 			p := Point{x0 + x, y0 + y}
-			if _, ok := g.index(p); !ok || (e.Config.Visible && !g.IsSeen(p) && !g.senses(p) && p != g.Player) {
+			i := y*v + x
+			if _, ok := g.index(p); !ok {
 				continue
 			}
-			i := y*v + x
-			obs[i] = 1
+			if e.Config.Visible && !g.IsSeen(p) && !g.senses(p) && p != g.Player {
+				if !g.Knows(p) {
+					continue
+				}
+				// (The terrain only: not marked seen, so nothing on it is.)
+			} else {
+				obs[i] = 1
+			}
 			switch t := g.Level.At(p); {
 			case t.Walkable():
 				obs[n+i] = 1

@@ -602,7 +602,7 @@ func seenReach(g *Game, shut Point) int {
 		queue = queue[1:]
 		for _, d := range around {
 			q := p.Add(d)
-			if seen[q] || q == shut || !g.IsSeen(q) || !l.At(q).Walkable() || !g.clearFrom(p, d) {
+			if seen[q] || q == shut || !g.Knows(q) || !l.At(q).Walkable() || !g.clearFrom(p, d) {
 				continue
 			}
 			seen[q] = true

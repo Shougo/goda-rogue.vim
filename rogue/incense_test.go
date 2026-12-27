@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -390,5 +391,77 @@ func TestFogReach(t *testing.T) {
 		if got := g.side(g.Player.Add(c.d)); got != c.want {
 			t.Errorf("side of %v: %s, want %s", c.d, got, c.want)
 		}
+	}
+}
+
+// TestLayoutRule: with rules.txt 地形 既知 (暗闇の回廊) the terrain of the
+// whole floor shows on reaching it, for the bots, the map and travel, but
+// nothing on it, the stairs neither, till the player is next to it.
+func TestLayoutRule(t *testing.T) {
+	d, err := LoadBuiltin("kurayami")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !d.Rules.Layout {
+		t.Fatal("kurayami: the layout not known")
+	}
+	g, r := roomGame(t, 8, 3)
+	clear(g.Seen)
+	g.Dark = true
+	g.look()
+	far := Point{r.X + 6, r.Y}
+	foe := place(g, kind("nezumi1"), Point{r.X + 4, r.Y})
+	g.Stairs = far
+	it := &Item{Def: g.Dungeon.Item("onigiri"), Pos: Point{r.X + 5, r.Y}}
+	it.Glyph = it.Def.Glyph
+	g.Items = []*Item{it}
+	if s, _ := g.glyph(far); g.Knows(far) || s != glyphUnknown {
+		t.Fatalf("the rule off: %q", s)
+	}
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.Fog, r.Layout = true, true })
+	for _, p := range []Point{far, foe.Pos, it.Pos, {r.X + 7, r.Y}} {
+		if s, hl := g.glyph(p); s != glyphFloor || hl != hlUnseen {
+			t.Errorf("%v: %q in %s, want the floor not seen", p, s, hl)
+		}
+		if c, hl := g.miniGlyph(p); c != miniFloor || hl != hlUnseen {
+			t.Errorf("%v on the mini-map: %q in %s", p, c, hl)
+		}
+	}
+	if s, _ := g.glyph(Point{r.X + 6, r.Y - 1}); s == glyphUnknown {
+		t.Error("the wall far off not shown")
+	}
+	if n := len(g.seen()); n != 0 {
+		t.Errorf("%d sights from afar", n)
+	}
+	b := NewBot(BotCareful, 1)
+	if b.seesStairs(g) {
+		t.Error("the bot knows the stairs")
+	}
+	if !frontier(g, Point{r.X + 3, r.Y}) {
+		t.Error("the middle of the room not looked at: nothing to explore")
+	}
+	e := &TextEnv{Game: g}
+	if _, err := e.travelTarget("stairs"); err == nil {
+		t.Error("travel to stairs not seen")
+	}
+	if _, err := e.travelTarget(fmt.Sprintf("%d,%d", far.X, far.Y)); err != nil {
+		t.Errorf("travel over the layout: %v", err)
+	}
+	g.Player = Point{r.X + 5, r.Y + 1}
+	g.look()
+	for p, want := range map[Point]string{far: glyphStairs, foe.Pos: foe.Glyph, it.Pos: it.Glyph} {
+		if s, _ := g.glyph(p); s != want {
+			t.Errorf("%v from next to it: %q, want %q", p, s, want)
+		}
+	}
+	// All of the room looked at: the rock around it and the corridors
+	// are nothing to explore.
+	for y := r.Y; y < r.Y+r.H; y++ {
+		for x := r.X; x < r.X+r.W; x++ {
+			g.markSeen(Point{x, y})
+		}
+	}
+	if frontier(g, Point{r.X + 3, r.Y}) {
+		t.Error("the room looked at: still to explore")
 	}
 }

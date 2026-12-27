@@ -15,7 +15,7 @@ type hlColor struct{ cterm, gui string }
 
 // hlPalette is the colors for a background.
 type hlPalette struct {
-	wall, floor, safe, stairs, trap, water, pillar, sparkle hlColor
+	wall, floor, safe, unseen, stairs, trap, water, pillar, sparkle hlColor
 	// facing and facingFar are backgrounds: the tile the player faces,
 	// and the axis past the reach of a throw.
 	facing, facingFar hlColor
@@ -37,7 +37,7 @@ type hlPalette struct {
 var palettes = map[string]hlPalette{
 	"dark": {
 		wall: hlColor{"73", "#5fafaf"}, floor: hlColor{"240", "#585858"},
-		safe: hlColor{"180", "#d7af87"}, stairs: hlColor{"220", "#ffd700"},
+		safe: hlColor{"180", "#d7af87"}, unseen: hlColor{"61", "#5f5faf"}, stairs: hlColor{"220", "#ffd700"},
 		trap: hlColor{"208", "#ff8700"}, water: hlColor{"33", "#0087ff"},
 		pillar: hlColor{"37", "#00afaf"}, sparkle: hlColor{"226", "#ffff00"},
 		facing: hlColor{"238", "#444444"}, facingFar: hlColor{"235", "#262626"},
@@ -55,7 +55,7 @@ var palettes = map[string]hlPalette{
 	},
 	"light": {
 		wall: hlColor{"30", "#008787"}, floor: hlColor{"250", "#bcbcbc"},
-		safe: hlColor{"130", "#af5f00"}, stairs: hlColor{"136", "#af8700"},
+		safe: hlColor{"130", "#af5f00"}, unseen: hlColor{"146", "#afafd7"}, stairs: hlColor{"136", "#af8700"},
 		trap: hlColor{"166", "#d75f00"}, water: hlColor{"25", "#005faf"},
 		pillar: hlColor{"23", "#005f5f"}, sparkle: hlColor{"136", "#af8700"},
 		facing: hlColor{"253", "#dadada"}, facingFar: hlColor{"255", "#eeeeee"},
@@ -98,7 +98,7 @@ func highlightCommands(background string) []string {
 		color hlColor
 		attr  string
 	}{
-		{hlWall, c.wall, ""}, {hlFloor, c.floor, ""}, {hlSafe, c.safe, ""},
+		{hlWall, c.wall, ""}, {hlFloor, c.floor, ""}, {hlSafe, c.safe, ""}, {hlUnseen, c.unseen, ""},
 		{hlStairs, c.stairs, "bold"}, {hlTrap, c.trap, "bold"}, {hlWater, c.water, ""},
 		{hlPillar, c.pillar, "bold"}, {hlSparkle, c.sparkle, "bold"},
 		{hlFxArrow, c.arrow, ""}, {hlFxMagic, c.magic, ""}, {hlFxFire, c.fire, ""},
