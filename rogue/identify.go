@@ -51,6 +51,7 @@ func (g *Game) identify(it *Item) {
 	}
 	fake := g.Name(it)
 	g.identified[it.Def.ID] = true
+	delete(g.forgotten, it.Def.ID)
 	if g.fakeNames[it.Def.ID] != "" {
 		// (Used under the player too, never carried: its fake name is
 		// told now, and the catalog keeps it.)
@@ -132,11 +133,16 @@ func (g *Game) unidentified(def *ItemDef) bool { return !g.identified[def.ID] }
 // random, unknown again: 物忘れ草 (but itself, used up), the trap and the
 // spell of 物忘れ (Shougo 2026-12-02). The first is any of them, the
 // others of its category (fewer if it has fewer). It says whether one was
-// forgotten.
+// forgotten. Not a bracelet of 未知力 at work: it would tell what it is on
+// the same turn.
 func (g *Game) forget(n int, except *ItemDef) bool {
+	var works *ItemDef
+	if g.unknownPower() > 0 {
+		works = g.bracelet(EffectUnknownPower).Def
+	}
 	var known []*ItemDef
 	for _, def := range g.Dungeon.Items {
-		if g.identified[def.ID] && g.fakeNames[def.ID] != "" && def != except {
+		if g.identified[def.ID] && g.fakeNames[def.ID] != "" && def != except && def != works {
 			known = append(known, def)
 		}
 	}
@@ -165,11 +171,17 @@ func (g *Game) forget(n int, except *ItemDef) bool {
 // forgetKind makes the kind def unknown again, and says so, with the
 // fake name it goes by from now on.
 func (g *Game) forgetKind(def *ItemDef) {
+	power := g.unknownPower()
 	delete(g.identified, def.ID)
+	g.forgotten[def.ID] = true
 	// (Its price too: else it could tell the kind at once, tellByPrice.)
 	delete(g.priced, def.ID)
 	g.event("forget %s", def.ID)
 	g.sayf("%sが何だったか忘れてしまった（%s）。", def.Name, g.fakeLabel(def.ID))
+	if n := g.unknownPower() - power; power > 0 && n > 0 {
+		// (From nothing, the bracelet tells itself: use, tick.)
+		g.sayf("未知の力が増した（ちから+%d）。", n)
+	}
 }
 
 // forgetBy is the monster m next to the player casting the spell of
@@ -196,11 +208,25 @@ func (g *Game) knowsFakes() bool {
 }
 
 // forgetOnFloor is the rule 階で物忘れ, on a new floor: by its chance,
-// the player forgets a kind of item identified. (No draw without the
-// rule: the runs of the other dungeons keep their course.)
+// the player forgets a kind of item identified, one for each 100 above
+// too. (No draw without the rule: the runs of the other dungeons keep
+// their course.)
 func (g *Game) forgetOnFloor() {
-	if c := g.Dungeon.Rules.FloorForget; c > 0 && g.knowsFakes() && g.rng.IntN(100) < c {
-		g.say("頭がぼんやりする……。")
+	c := g.Dungeon.Rules.FloorForget
+	if c <= 0 || !g.knowsFakes() {
+		return
+	}
+	n := c / 100
+	if g.rng.IntN(100) < c%100 {
+		n++
+	}
+	if n == 0 {
+		return
+	}
+	g.say("頭がぼんやりする……。")
+	for range n {
+		// (Each of any category, unlike the spell; fewer with fewer
+		// known.)
 		g.forget(1, nil)
 	}
 }

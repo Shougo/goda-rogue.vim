@@ -58,6 +58,12 @@ func (b *Bot) kindWorth(g *Game, def *ItemDef) int {
 		return fightWorth(g, braceletBoost{strength: def.Strength})
 	case EffectCursePower:
 		return fightWorth(g, braceletBoost{strength: cursedCarried(g) * def.Strength})
+	case EffectUnknownPower:
+		n := unknownCarried(g)
+		if n >= manyUnknown {
+			return worthTop
+		}
+		return fightWorth(g, braceletBoost{strength: n * def.Strength})
 	case EffectHungry:
 		// Food much and the enemies strong: the blows do more.
 		w := fightWorth(g, braceletBoost{rate: float64(def.Strength) / 100})
@@ -266,6 +272,27 @@ func cursedCarried(g *Game) int {
 	}
 	return n
 }
+
+// unknownCarried is how many kinds not identified the player carries, as
+// 未知力 counts them, bracelets of 未知力 left out (the one weighed is
+// one).
+func unknownCarried(g *Game) int {
+	n := g.unknownKinds(nil)
+	if slices.ContainsFunc(g.Inventory, func(it *Item) bool {
+		return it.Def.Effect == EffectUnknownPower && !it.ForSale && g.unidentified(it.Def)
+	}) {
+		n--
+	}
+	return n
+}
+
+// manyUnknown is from how many kinds not identified a bracelet of 未知力
+// is worth the most: at 3, 6 of strength, twice the bracelet of ちから.
+// fightWorth alone puts it below the bracelets that show the stairs or
+// the enemies, and the bot carried it to the end not worn (物忘れの迷宮,
+// 200 runs: worn on 9% of the last floors, 41.5% cleared; so, 67% and
+// 53.5%, 2026-12-28).
+const manyUnknown = 3
 
 // early and late are the first third and the last third of the course.
 func early(g *Game) bool { return g.Depth*3 <= g.Dungeon.Floors }

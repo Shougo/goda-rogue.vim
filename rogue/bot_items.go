@@ -699,7 +699,8 @@ func tradeName(g *Game, it *Item) string {
 const spareBracelets = 1
 
 // uselessBracelet is useless for a bracelet: one of regeneration (known)
-// is kept, to heal; a known one that calls monsters is not; one that is
+// is kept, to heal, and one of 未知力 known, its worth changing with what
+// is forgotten; a known one that calls monsters is not; one that is
 // used only now and then (situational: 転移 and 爆発 to get away from a
 // danger past the first floors, 投げ下手 at a lure trap) is kept only
 // while no other bracelet is carried spare; of the others, one of a
@@ -712,6 +713,12 @@ func uselessBracelet(g *Game, it *Item) bool {
 	regen := func(o *Item) bool { return known(o) && o.Def.Effect == EffectRegen }
 	situational := func(o *Item) bool {
 		return known(o) && slices.Contains([]Effect{EffectLeap, EffectBlast, EffectClumsy}, o.Def.Effect)
+	}
+	if known(it) && it.Def.Effect == EffectUnknownPower {
+		pos := slices.Index(g.Inventory, it)
+		return slices.ContainsFunc(g.Inventory, func(o *Item) bool {
+			return o != it && !o.ForSale && !o.Equipped && o.Def == it.Def && (pos < 0 || slices.Index(g.Inventory, o) < pos)
+		})
 	}
 	if known(it) && it.Def.Effect == EffectCall || situational(it) && it.Def.Effect != EffectClumsy && early(g) {
 		return true

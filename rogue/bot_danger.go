@@ -1661,11 +1661,16 @@ type botAnswer struct {
 	dir string
 }
 
+// remembers says whether the bot knows the kind def: identified, or
+// forgotten since (物忘れ). The message that it is forgotten tells its fake
+// name, which stays the same: a player remembers it, or reads it again.
+func remembers(g *Game, def *ItemDef) bool { return g.identified[def.ID] || g.forgotten[def.ID] }
+
 // mayBe returns the kinds it may be, as the player knows: its kind when
-// identified, else the kinds of its category not identified yet (of its
+// it remembers it, else the kinds of its category not identified yet (of its
 // price, once the player saw it in a shop: the catalog, catalog.go).
 func (b *Bot) mayBe(g *Game, it *Item) []*ItemDef {
-	if g.identified[it.Def.ID] {
+	if remembers(g, it.Def) {
 		return []*ItemDef{it.Def}
 	}
 	return slices.Collect(g.unknownLike(it))
@@ -1678,7 +1683,7 @@ func (g *Game) unknownLike(it *Item) iter.Seq[*ItemDef] {
 	return func(yield func(*ItemDef) bool) {
 		priced := g.priced[it.Def.ID]
 		for _, def := range g.Dungeon.Items {
-			if def.Category == it.Def.Category && !g.identified[def.ID] && (!priced || def.Price == it.Def.Price) && !yield(def) {
+			if def.Category == it.Def.Category && !remembers(g, def) && (!priced || def.Price == it.Def.Price) && !yield(def) {
 				return
 			}
 		}
@@ -1708,7 +1713,7 @@ type kindCount struct {
 
 // workOutKinds is kindsOf, worked out: it depends on the kind of it only.
 func workOutKinds(g *Game, it *Item) (*ItemDef, int) {
-	if g.identified[it.Def.ID] {
+	if remembers(g, it.Def) {
 		return it.Def, 1
 	}
 	var first *ItemDef

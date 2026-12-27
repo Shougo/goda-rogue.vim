@@ -1,4 +1,5 @@
-# 物忘れの迷宮 (30 floors): far/courses/50f/guaranteed_items.txt, to the 30th floor.
+# 物忘れの迷宮 (30 floors): far/courses/50f/guaranteed_items.txt, to the 30th
+# floor, and 未知の腕輪.
 # Items that surely appear: each row puts the item (ID) on one floor of
 # 開始 to 終了 (which one, the seed decides), on top of the items of the
 # floor. A safety net: e.g. a scroll the player will need early.
@@ -10,3 +11,8 @@
 # The way is long: a big onigiri every eight floors or so from 15F.
 15	18	ookiionigiri
 23	26	ookiionigiri
+# 未知の腕輪 (Shougo 2026-12-28: the dungeon makes use of it): one at the
+# start, and two more, as it cracks and breaks after about 15 floors.
+1	2	michi
+10	13	michi
+19	22	michi

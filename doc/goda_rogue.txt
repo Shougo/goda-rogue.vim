@@ -1471,13 +1471,16 @@ The built-in dungeons:
 		on the last floors.
 	forget	物忘れの迷宮: 30 floors, based on "far", with the tables
 		of its course 50F to 30F (ranks 1 and 2, the HP and the
-		attack of rank 2 1.8 times as high: strengths.txt).
-		On each new floor, the player forgets a kind of item
-		identified half of the time (階で物忘れ of rules.txt), and
-		the trap and the monsters of 物忘れ come more often.  So do
-		the means to identify again, and 未知の腕輪, which is
-		stronger with more kinds not identified: either way should
-		do.
+		attack of rank 2 twice as high: strengths.txt).
+		On each new floor, the player forgets three kinds of
+		item identified (階で物忘れ of rules.txt).  A bracelet of
+		the unknown (未知の腕輪) surely lies on 1-2F, and two more
+		on 10-13F and 19-22F: it adds 2 to the strength for each
+		kind not identified among the items carried (not in
+		pots).  So what is forgotten makes the player stronger,
+		and what is used, and so identified, takes that away.
+		The trap and the monsters of 物忘れ come more often, and
+		so do the means to identify again.
 	gogo	ゴーゴー洞窟: 10 floors, based on the cave: its 30 floors
 		in 10 (its items and traps of the floors 3n-2 to 3n on the
 		nth, its monsters about 6 floors ahead: of the floors 3n+4
@@ -1656,7 +1659,8 @@ The built-in dungeons:
 				50 and 20; the rest a monster), and the
 				chance (%) that the player forgets a kind of
 				item identified on reaching a new floor
-				(階で物忘れ, default 0), how many of the
+				(階で物忘れ, default 0; above 100, several:
+				300 is three kinds), how many of the
 				tiles the player last stepped on a monster
 				that lost sight of it follows (足跡,
 				default 14; 0: none), and the fullness a

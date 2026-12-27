@@ -1,13 +1,15 @@
 # 物忘れの迷宮 (Shougo 2026-12-02): 奈落 (the 50F of 果て: its tables,
 # far/courses/50f) over 30 floors, where what is
-# identified does not stay. On each new floor, the player forgets a kind
-# of item identified half of the time (extra_rules.txt 階で物忘れ); the
-# trap and the monsters of 物忘れ and 未知の腕輪 come more often, and so
-# do the means to identify again (item_tables.txt, trap_table.txt,
-# monster_table.txt). Both ways should do: to identify again, or to
-# fight with what is not identified (未知の腕輪). The files not here are
-# 果て's (元), and through it the cave's.
+# identified does not stay. On each new floor, the player forgets three
+# kinds of item identified (extra_rules.txt 階で物忘れ), and 未知の腕輪,
+# stronger with more kinds not identified among the items carried, surely
+# lies on the first floors, and twice later (guaranteed_items.txt; Shougo
+# 2026-12-28: the dungeon makes use of it). So forgetting is a gain, and
+# using a thing, which tells what it is, a loss. The trap and the monsters
+# of 物忘れ come more often, and so do the means to identify again
+# (item_tables.txt, trap_table.txt, monster_table.txt). The files not here
+# are 果て's (元), and through it the cave's.
 名前	物忘れの迷宮
-説明	識別したことを忘れていく30階の迷宮。識別し直すか、知らないまま戦うか。
+説明	識別したことを忘れていく30階の迷宮。何か分からない物を多く持つほど、未知の腕輪が強くなる。
 階数	30
 元	far

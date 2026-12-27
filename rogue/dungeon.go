@@ -188,7 +188,8 @@ type Rules struct {
 	HiddenItems, HiddenTraps int
 	// FloorForget is the chance (%) that the player forgets a kind of
 	// item identified on reaching a new floor (rules.txt 階で物忘れ,
-	// optional: 0; 物忘れの迷宮, Shougo 2026-12-02).
+	// optional: 0; 物忘れの迷宮, Shougo 2026-12-02); above 100, several:
+	// 250 is two, and a third by 50%.
 	FloorForget int
 	// Footprints is how many of the tiles the player last stepped on a
 	// monster that lost sight of the player follows (rules.txt 足跡,

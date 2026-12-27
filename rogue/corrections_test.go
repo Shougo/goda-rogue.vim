@@ -25,7 +25,7 @@ func TestRatesText(t *testing.T) {
 // monsters.
 func TestCorrections(t *testing.T) {
 	for id, want := range map[string][]string{
-		"forget":   {"敵の強さ：ランク2〜4 HP・攻撃 1.8倍", "深さ補正：26F から 5 階ごとに 敵の攻撃 +5% ずつ"},
+		"forget":   {"敵の強さ：ランク2〜4 HP・攻撃 2倍", "深さ補正：26F から 5 階ごとに 敵の攻撃 +5% ずつ"},
 		"gogo":     {"敵の強さ：ランク2〜4 HP・攻撃 1.2倍"},
 		"kurayami": {"敵の強さ：すべて HP・攻撃 0.9倍"},
 		"gogofar5": {"敵の強さ：ランク3 HP・攻撃 1.3倍", "敵の強さ：ランク4 HP・攻撃 1.5倍"},
@@ -65,7 +65,7 @@ func TestCorrectionText(t *testing.T) {
 		}
 	}
 	see("cave", "nezumi1", 1, "")
-	see("forget", "ryu4", 28, "強さの倍率 HP・攻撃 1.8倍  深さ補正 攻撃 +5%")
+	see("forget", "ryu4", 28, "強さの倍率 HP・攻撃 2倍  深さ補正 攻撃 +5%")
 	see("shura", "ryu4+1", 95, "ランク超過 攻撃 1.3倍 防御 1.2倍  深さ補正 攻撃 +70%")
 	see("shura", "utsushi4", 95, "")
 }

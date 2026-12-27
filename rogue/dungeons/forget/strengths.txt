@@ -7,7 +7,10 @@
 # 1.8 times (Shougo 2026-12-23): the bots had grown again, and 1.6 times
 # cleared 59% (400 runs, seeds rt1 to rt4); 1.75 times 49.5%, 1.8 times
 # 43.5%.
+# 2 times (Shougo 2026-12-28): with 未知の腕輪 in every run and three
+# kinds forgotten a floor, 1.8 times cleared 59.5% (200 runs, seed uu1),
+# 2 times 43.5%.
 対象	HP	攻撃	防御
-ランク2	9/5	9/5	-
-ランク3	9/5	9/5	-
-ランク4	9/5	9/5	-
+ランク2	2	2	-
+ランク3	2	2	-
+ランク4	2	2	-

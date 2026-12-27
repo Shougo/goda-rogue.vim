@@ -182,11 +182,26 @@ func TestForgetOnFloor(t *testing.T) {
 		t.Errorf("known %d, want %d: %q", len(knownFakes(g)), known-1, g.Message)
 	}
 
+	// Above 100, one for each 100, and one more by the rest.
+	for _, c := range []struct{ chance, min, max int }{{300, 3, 3}, {250, 2, 3}} {
+		for range 5 {
+			for _, def := range g.Dungeon.Items {
+				g.identified[def.ID] = true
+			}
+			known = len(knownFakes(g))
+			g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.FloorForget = c.chance })
+			g.forgetOnFloor()
+			if n := known - len(knownFakes(g)); n < c.min || n > c.max {
+				t.Errorf("階で物忘れ %d: %d forgotten, want %d to %d", c.chance, n, c.min, c.max)
+			}
+		}
+	}
+
 	d, err := LoadBuiltin("forget")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.Rules.FloorForget != 50 || d.Floors != 30 || d.Base != "far" {
+	if d.Rules.FloorForget != 300 || d.Floors != 30 || d.Base != "far" {
 		t.Errorf("物忘れの迷宮: 階で物忘れ %d, %d floors, base %q", d.Rules.FloorForget, d.Floors, d.Base)
 	}
 	if d.Item("michi") == nil || d.Trap("wasurewana") == nil || d.Monster("wasure1") == nil {
@@ -245,5 +260,116 @@ func TestBotWear(t *testing.T) {
 	b.wearFirst(g)
 	if len(g.Inventory) != n {
 		t.Error("a grass worn as a bracelet")
+	}
+}
+
+// TestForgetFeedsBracelet: a kind carried that is forgotten adds to the
+// strength with a bracelet of 未知力, and the message says so; one not
+// carried does not.
+func TestForgetFeedsBracelet(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	def := deepDef(t, "michi")
+	g.Inventory = append(g.Inventory, &Item{Def: def, Glyph: def.Glyph, Known: true, Equipped: true})
+	g.identified["yakusou"] = false
+	carry(g, "yakusou", 0)
+	carry(g, "shikibetsu", 0)
+	s := g.CurrentStrength()
+	g.Message = ""
+	g.forgetKind(g.Dungeon.Item("otogiri"))
+	if g.CurrentStrength() != s || strings.Contains(g.Message, "未知の力") {
+		t.Errorf("not carried: strength %d, want %d: %q", g.CurrentStrength(), s, g.Message)
+	}
+	g.forgetKind(g.Dungeon.Item("shikibetsu"))
+	if g.CurrentStrength() != s+def.Strength || !strings.Contains(g.Message, "未知の力が増した（ちから+2）") {
+		t.Errorf("carried: strength %d, want %d: %q", g.CurrentStrength(), s+def.Strength, g.Message)
+	}
+	// At work, it is not forgotten itself.
+	for id := range g.identified {
+		delete(g.identified, id)
+	}
+	g.identified[def.ID], g.fakeNames[def.ID] = true, "金の腕輪"
+	if g.forget(1, nil) || !g.identified[def.ID] {
+		t.Errorf("the bracelet at work forgotten: %q", g.Message)
+	}
+}
+
+// TestForgetHasBracelets: every run of 物忘れの迷宮 has 未知の腕輪 on its
+// first two floors, and two more later (Shougo 2026-12-28).
+func TestForgetHasBracelets(t *testing.T) {
+	d, err := LoadBuiltin("forget")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, seed := range []string{"a", "b", "c", "d", "e"} {
+		g := NewGame(d, seed)
+		n, first := 0, false
+		for f, ids := range g.guaranteed {
+			for _, id := range ids {
+				if id == "michi" {
+					n++
+					first = first || f <= 2
+				}
+			}
+		}
+		if n != 3 || !first {
+			t.Errorf("seed %s: %d of 未知の腕輪, one on 1-2F %v", seed, n, first)
+		}
+	}
+}
+
+// TestBotRemembersForgotten: the bot still knows a kind forgotten, as a
+// player who read the message does, till it is identified again; not one
+// never identified.
+func TestBotRemembersForgotten(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	b := NewBot(BotCareful, 1)
+	for _, id := range []string{"otogiri", "dokusou"} {
+		g.identified[id] = false
+	}
+	it, other := carry(g, "yakusou", 0), carry(g, "otogiri", 0)
+	g.forgetKind(it.Def)
+	if !b.known(g, it, EffectHeal) || !g.unidentified(it.Def) {
+		t.Error("the kind forgotten not remembered, or still identified")
+	}
+	if !b.unsure(g, other) {
+		t.Error("a kind never identified known")
+	}
+	if kinds := b.mayBe(g, other); len(kinds) != 2 {
+		t.Errorf("%d kinds it may be, want the 2 never identified", len(kinds))
+	}
+	g.identify(it)
+	if g.forgotten[it.Def.ID] {
+		t.Error("identified, still noted as forgotten")
+	}
+}
+
+// TestBotUnknownPower: a bracelet of 未知力 is worth more to the bot with
+// more kinds not identified carried, and a spare one is kept, one only.
+func TestBotUnknownPower(t *testing.T) {
+	g, _ := roomGame(t, 6, 3)
+	b := NewBot(BotCareful, 1)
+	def := deepDef(t, "michi")
+	if w := b.kindWorth(g, def); w != worthLow {
+		t.Errorf("worth %d with nothing unknown, want %d", w, worthLow)
+	}
+	for _, id := range []string{"yakusou", "otogiri", "shikibetsu"} {
+		g.identified[id] = false
+		carry(g, id, 0)
+	}
+	if w := b.kindWorth(g, def); w != worthTop {
+		t.Errorf("worth %d with 3 kinds unknown, want %d", w, worthTop)
+	}
+	// (Not known itself, it does not count.)
+	g.identified[def.ID] = false
+	first := &Item{Def: def, Glyph: def.Glyph}
+	g.Inventory = append(g.Inventory, first)
+	if n := unknownCarried(g); n != 3 {
+		t.Errorf("%d kinds counted, want 3", n)
+	}
+	g.identified[def.ID] = true
+	second := &Item{Def: def, Glyph: def.Glyph}
+	g.Inventory = append(g.Inventory, second)
+	if useless(g, first) || !useless(g, second) {
+		t.Errorf("useless: the first %v, the second %v", useless(g, first), useless(g, second))
 	}
 }

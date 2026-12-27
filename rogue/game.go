@@ -181,6 +181,11 @@ type Game struct {
 	// names of the others, for this run.
 	identified map[string]bool
 	fakeNames  map[string]string
+	// forgotten are the kinds identified once and forgotten since: the
+	// message told their fake names, so a player who reads it, and the
+	// bots, still know them, while they count as not identified
+	// (unknownPower).
+	forgotten map[string]bool
 	// fired counts, by kind, the times a bracelet worn had its effect
 	// (wore), when not nil: for the runs of the bots (PlayBot; Shougo
 	// 2026-12-13, the audit of the bracelets).
@@ -304,7 +309,7 @@ func newGame(d *Dungeon, seed string) *Game {
 		HP: r.PlayerHP, MaxHP: r.PlayerHP, PlayerLevel: 1, Strength: r.Strength, MaxStrength: r.Strength,
 		Fullness: r.Fullness, MaxFullness: r.Fullness,
 		Started:    time.Now(),
-		identified: map[string]bool{}, met: map[string]bool{}, priced: map[string]bool{}, names: map[string]string{},
+		identified: map[string]bool{}, forgotten: map[string]bool{}, met: map[string]bool{}, priced: map[string]bool{}, names: map[string]string{},
 	}
 	g.pcg = rand.NewPCG(seedHash(d, seed), math.MaxUint64)
 	g.rng = rand.New(g.pcg)

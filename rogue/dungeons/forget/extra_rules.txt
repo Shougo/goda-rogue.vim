@@ -12,5 +12,10 @@
 深さ補正の間隔	5
 深さ補正の対象	攻撃
 # On each new floor, by this chance (%), the player forgets a kind of
-# item identified (Shougo 2026-12-02).
-階で物忘れ	50
+# item identified (Shougo 2026-12-02); above 100, several: three kinds
+# (Shougo 2026-12-28: the dungeon to make use of 未知の腕輪). What is
+# forgotten feeds it: with one kind on half of the floors, a player had 1
+# or 2 kinds not identified, and the bracelet changed the clears by 5
+# points (200 runs with it and 200 without, the careful bot); with two
+# kinds, by 12; with three, by 19.
+階で物忘れ	300

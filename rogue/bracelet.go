@@ -234,13 +234,19 @@ func (g *Game) unknownPower() int {
 	if b == nil {
 		return 0
 	}
+	return g.unknownKinds(b) * b.Def.Strength
+}
+
+// unknownKinds is how many kinds not identified the player carries, as
+// the bracelet b of 未知力 counts them (unknownPower), itself left out.
+func (g *Game) unknownKinds(b *Item) int {
 	kinds := map[string]bool{}
 	for _, it := range g.Inventory {
 		if it != b && !it.ForSale && g.unidentified(it.Def) {
 			kinds[it.Def.ID] = true
 		}
 	}
-	return len(kinds) * b.Def.Strength
+	return len(kinds)
 }
 
 // drain is the scroll of 干上がり read: the waterways of the floor dry up
