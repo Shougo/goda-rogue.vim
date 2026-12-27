@@ -1,7 +1,7 @@
 # 罠の洞窟: which traps appear on which floors, by weight (頻度): only those
 # that do something to an enemy (not 腹減り, 飢餓, サビ, 腐り, 呪い, 封印 nor 装備外し),
-# all from 1F. Most of all the mine: it kills the enemy, for its EXP, when a
-# pit or おにぎり leaves the player none. (By the cave's table two in five
+# all from 1F. Most of all the mine: it kills the enemy, for its EXP and
+# what it drops, when a pit gives the EXP alone and おにぎり neither. (By the cave's table two in five
 # were pits on the first floors, with no mine: Claude's playtest,
 # 2026-12-28.)
 開始	終了	ID	頻度

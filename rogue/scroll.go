@@ -705,6 +705,37 @@ func (g *Game) trapsAround() {
 	g.say("周りに罠ができた！")
 }
 
+// moreTraps is the scroll of 罠増やし (Shougo, 2026-12-28): n more traps of
+// the floor's kinds in its rooms, as those of a new floor (placeTraps), but
+// found (seen). Where a tile takes none, another is tried.
+func (g *Game) moreTraps(n int) {
+	d := g.Dungeon
+	laid := 0
+	if anyOn(d.TrapRows, g.Depth) && len(g.Level.Rooms) > 0 {
+		rooms := make([]int, len(g.Level.Rooms))
+		for i := range rooms {
+			rooms[i] = i
+		}
+		for range 5 * n {
+			if laid == n {
+				break
+			}
+			p := g.spot(g.rng, rooms)
+			def := d.Trap(pick(g.rng, d.TrapRows, g.Depth))
+			if def == nil || !g.trapSpot(p, def) || g.inShop(p) {
+				continue
+			}
+			g.layTrap(&Trap{Def: def, Pos: p, Found: true})
+			laid++
+		}
+	}
+	if laid == 0 {
+		g.say("何も起こらなかった。")
+		return
+	}
+	g.say("フロアに罠が増えた！")
+}
+
 // sanctuary says whether a scroll of 聖域 lies on p.
 func (g *Game) sanctuary(p Point) bool {
 	it, ok := g.ItemAt(p)

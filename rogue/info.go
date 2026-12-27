@@ -124,6 +124,7 @@ var effectTexts = map[Effect]string{
 	EffectBigRoom:        phrase("フロアが 1 つの大部屋になる。店主は階段の横へ（代金を払っていなければ階段の上へ）移る。"),
 	EffectMonsterRoom:    phrase("今いる部屋がモンスターハウスになる（眠った敵と道具が出る）。経験値や道具を稼げる。"),
 	EffectCurse:          phrase("持ち物を %d つまで呪う（祝福された物は祝福が消える）。呪い力の腕輪と組み合わせられる。"),
+	EffectMoreTraps:      phrase("フロアの部屋に罠が %d 個ほど増える（見えている）。"),
 	EffectTraps:          phrase("周りのマスに罠ができる（見えている）。罠使いの腕輪や、敵を罠にかけるのに使える。"),
 	EffectNoPickup:       phrase("そのフロアにいる間、道具を拾えなくなる（お金も）。"),
 	EffectMute:           phrase("口がふさがり、そのフロアにいる間、草を飲んだり巻物を読んだりできなくなる。"),

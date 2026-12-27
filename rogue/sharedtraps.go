@@ -7,8 +7,9 @@ import "slices"
 // found from the start. An enemy that has the player in sight sets off
 // the trap it walks onto, and any enemy the first one it is sent over
 // (blown away or pulled) or onto (swapped with the player on it), which
-// never fails; a mine kills it. One that floats sets off none. The same wherever the
-// player wears a bracelet of the trapper (罠使い, Shougo 2026-12-28).
+// never fails; a mine kills it, and a pit takes it away, both for its EXP.
+// One that floats sets off none. The same wherever the player wears a
+// bracelet of the trapper (罠使い, Shougo 2026-12-28).
 //
 // (Out of the sight of the player they walk over the traps: with all of
 // them setting traps off, three in four went off where the player was
@@ -63,7 +64,7 @@ func (g *Game) blownUp(m *Monster, shown bool) bool {
 // enemyTrapTexts say what each kind of shared trap does to an enemy, for
 // look; the others do nothing to one.
 var enemyTrapTexts = map[TrapEffect]string{
-	TrapPit:     phrase("敵が踏むと、落ちていなくなる。"),
+	TrapPit:     phrase("敵が踏むと、落ちていなくなる（経験値は入る）。"),
 	TrapMine:    phrase("敵が踏むと、倒れる。"),
 	TrapBigMine: phrase("敵が踏むと、倒れる。"),
 	TrapSnare:   phrase("敵が踏むと、しばらく動けなくなる。"),

@@ -1032,6 +1032,12 @@ func (g *Game) defeated(m *Monster) {
 	if !stole && !m.robbed {
 		g.dropFrom(m)
 	}
+	g.experience(m)
+}
+
+// experience is the EXP of the enemy m, defeated or gone down a shared pit:
+// whole, to the player and to every ally.
+func (g *Game) experience(m *Monster) {
 	g.EXP += g.happy(m.EXP)
 	g.levelUps()
 	for _, a := range g.Monsters {

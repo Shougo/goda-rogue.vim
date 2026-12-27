@@ -630,6 +630,7 @@ const (
 	EffectMonsterRoom Effect = "魔物部屋"
 	EffectCurse       Effect = "呪い"
 	EffectTraps       Effect = "罠"
+	EffectMoreTraps   Effect = "罠増やし"
 	EffectNoPickup    Effect = "手ぶら"
 	EffectMute        Effect = "口封じ"
 	EffectSanctuary   Effect = "聖域"
@@ -647,7 +648,7 @@ var effects = map[Category][]Effect{
 	CategoryScroll: {EffectLight, EffectDrain, EffectIdentify, EffectUpWeapon, EffectUpShield, EffectUncurse, EffectMoreSlots, EffectEraseSeal,
 		EffectSlash, EffectWipe, EffectNoTraps, EffectSeer, EffectGather, EffectLost, EffectOnigiri, EffectPotUp, EffectSuck, EffectBless, EffectPlate,
 		EffectGatherFoes, EffectTrouble, EffectPowerUp, EffectPrevent, EffectBind,
-		EffectZowa, EffectBigRoom, EffectMonsterRoom, EffectCurse, EffectTraps, EffectNoPickup, EffectMute, EffectSanctuary, EffectBlank},
+		EffectZowa, EffectBigRoom, EffectMonsterRoom, EffectCurse, EffectTraps, EffectMoreTraps, EffectNoPickup, EffectMute, EffectSanctuary, EffectBlank},
 	CategoryStaff: {EffectBlowAway, EffectRecruit, EffectSwap, EffectTunnel, EffectWall, EffectLeapTo, EffectGuide},
 	CategoryFood:  {EffectFood, EffectRotten, EffectGrilled},
 	CategoryPot: {EffectKeep, EffectSynthesis, EffectHealPot, EffectPlain, EffectBottomless,

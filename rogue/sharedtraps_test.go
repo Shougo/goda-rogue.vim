@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -175,5 +176,51 @@ func TestBotSendsToTrap(t *testing.T) {
 	}
 	if err := g.Do("wait", nil); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestMoreTraps: the scroll of 罠増やし adds the traps of its 強さ to the
+// floor, all seen, one a tile.
+func TestMoreTraps(t *testing.T) {
+	d, err := LoadBuiltin("wana")
+	if err != nil {
+		t.Fatal(err)
+	}
+	def := d.Item("wanafuyashi")
+	for i := range 20 {
+		seed := strconv.Itoa(i)
+		g := NewGame(d, seed)
+		before := len(g.Traps)
+		g.moreTraps(def.Strength)
+		if n := len(g.Traps) - before; n < def.Strength-3 || n > def.Strength {
+			t.Errorf("seed %s: %d traps more, want about %d", seed, n, def.Strength)
+		}
+		at := map[Point]bool{}
+		for _, tr := range g.Traps {
+			if !tr.Found || at[tr.Pos] {
+				t.Errorf("seed %s: the trap at %v: found %v, two there %v", seed, tr.Pos, tr.Found, at[tr.Pos])
+			}
+			at[tr.Pos] = true
+		}
+	}
+}
+
+// TestSharedPit: an enemy that falls into a shared pit gives its EXP, but one
+// that came later; where the traps are not shared, none does.
+func TestSharedPit(t *testing.T) {
+	for _, c := range []struct {
+		shared, spawned, gives bool
+	}{{true, false, true}, {true, true, false}, {false, false, false}} {
+		g, r := sharedGame(t)
+		g.Dungeon.Rules.SharedTraps = c.shared
+		g.Player = Point{r.X, r.Y + 1}
+		m := awake(g, "nezumi1", Point{r.X + 3, r.Y + 1})
+		m.Spawned = c.spawned
+		tr := trapped(g, "otoshiana", m.Pos)
+		exp := g.EXP
+		g.monsterSprings(m, tr)
+		if slices.Contains(g.Monsters, m) || (g.EXP > exp) != c.gives {
+			t.Errorf("%+v: EXP %d -> %d", c, exp, g.EXP)
+		}
 	}
 }

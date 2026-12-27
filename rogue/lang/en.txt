@@ -1328,7 +1328,7 @@ HP %d/%d  与 %s  受 %s	HP %d/%d  deal %s  take %s
 口が封じられていて売れない。	Your mouth is sealed: you cannot sell.
 敵を罠へ送る	sending an enemy onto a trap
 罠がすべて見え、歩いて罠を踏まない。向かってくる敵や、杖で送った敵が罠にかかり、地雷なら倒れる（浮いている敵はかからない）。	You see every trap, and set none off walking. The enemies that come for you, or that a staff sends onto one, set them off, and a mine kills them (not those that float).
-敵が踏むと、落ちていなくなる。	An enemy falls in, and is gone.
+敵が踏むと、落ちていなくなる（経験値は入る）。	An enemy falls in, and is gone (you get its EXP).
 敵が踏むと、倒れる。	An enemy is killed.
 敵が踏むと、しばらく動けなくなる。	An enemy cannot move for a while.
 敵が踏むと、しばらく移動しかできなくなる。	An enemy can only move for a while.
@@ -1338,3 +1338,5 @@ HP %d/%d  与 %s  受 %s	HP %d/%d  deal %s  take %s
 敵が踏んでも、何も起こらない。	It does nothing to an enemy.
 30F まで。吹き飛ばしの杖（5 回）と罠の巻物を持って始まる。	To 30F. You start with a staff of 吹き飛ばし (5 charges) and a scroll of 罠.
 罠がすべて見えていて、敵もかかる30階のダンジョン。武器と盾は少ない。敵を罠へ誘い、杖で罠の上へ送って進む。	A dungeon of 30 floors where every trap is seen, and catches the enemies too. Weapons and shields are few: lure the enemies onto the traps, and send them there with staffs.
+フロアの部屋に罠が %d 個ほど増える（見えている）。	About %d traps more in the rooms of the floor (seen).
+フロアに罠が増えた！	There are more traps on the floor!

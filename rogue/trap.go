@@ -437,7 +437,8 @@ func (g *Game) trapperSees() {
 
 // monsterSprings is the monster m setting off the trap t (enemySetsOff,
 // landsOnTrap, missed; never an ally, nor a calm shopkeeper). What it does
-// to m: a pit takes it off the floor, a mine halves its HP, or kills it
+// to m: a pit takes it off the floor (for its EXP where the
+// traps are shared), a mine halves its HP, or kills it
 // where the traps are shared (blownUp), the poisoned arrow hurts it, a
 // snare holds it and the trap of sleep puts it to sleep (both: turns of
 // sleep), the warp sends it away, 物忘れ seals its abilities (as 物忘れ草
@@ -472,6 +473,10 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		say("%sは落とし穴に落ちていった。", m.called())
 		g.remove(m)
 		g.dropHeld(m)
+		if g.trapsCatch(m) && !m.Keeper && !m.Spawned {
+			// (Shougo 2026-12-28. What it would drop falls with it.)
+			g.experience(m)
+		}
 	case TrapMine, TrapBigMine:
 		g.showBlast(m.Pos)
 		if g.blownUp(m, shown) {

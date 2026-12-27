@@ -49,6 +49,9 @@ func (b *Bot) useKnown(g *Game) (string, []string) {
 	if it := has(EffectGather); it != nil {
 		return b.use(it, commandRead)
 	}
+	if it := has(EffectMoreTraps); it != nil && b.Lure && g.trapsShared() {
+		return b.use(it, commandRead)
+	}
 	if len(g.Inventory) >= g.Dungeon.Rules.Capacity-1 {
 		// (They help little: read to make room.)
 		for _, e := range []Effect{EffectPrevent, EffectNoTraps, EffectSeer} {
