@@ -179,21 +179,20 @@ func TestBotSendsToTrap(t *testing.T) {
 	}
 }
 
-// TestMoreTraps: the scroll of 罠増やし adds the traps of its 強さ to the
+// TestMoreTraps: the scroll of 罠 adds scrollTraps traps to the
 // floor, all seen, one a tile.
 func TestMoreTraps(t *testing.T) {
 	d, err := LoadBuiltin("wana")
 	if err != nil {
 		t.Fatal(err)
 	}
-	def := d.Item("wanafuyashi")
 	for i := range 20 {
 		seed := strconv.Itoa(i)
 		g := NewGame(d, seed)
 		before := len(g.Traps)
-		g.moreTraps(def.Strength)
-		if n := len(g.Traps) - before; n < def.Strength-3 || n > def.Strength {
-			t.Errorf("seed %s: %d traps more, want about %d", seed, n, def.Strength)
+		g.moreTraps()
+		if n := len(g.Traps) - before; n < scrollTraps-3 || n > scrollTraps {
+			t.Errorf("seed %s: %d traps more, want about %d", seed, n, scrollTraps)
 		}
 		at := map[Point]bool{}
 		for _, tr := range g.Traps {

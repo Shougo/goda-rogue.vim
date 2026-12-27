@@ -356,7 +356,7 @@ func TestPickWithoutRows(t *testing.T) {
 	g.Level.Hidden = map[Point]*Hidden{{1, 1}: {Kind: HiddenPillar}}
 	g.fillHidden(g.rng)
 	g.stockHouse(g.rng, g.Level.RoomAt(g.Player), true)
-	g.trapsAround()
+	g.moreTraps()
 	if len(g.Traps) > 0 {
 		t.Errorf("%d traps", len(g.Traps))
 	}

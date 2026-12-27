@@ -298,9 +298,7 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 	case EffectCurse:
 		g.curseCarried(n)
 	case EffectTraps:
-		g.trapsAround()
-	case EffectMoreTraps:
-		g.moreTraps(n)
+		g.moreTraps()
 	case EffectNoPickup:
 		g.NoPickup = true
 		g.say("道具を拾えなくなった！")

@@ -1570,10 +1570,9 @@ The built-in dungeons:
 		times the HP of the cave's (strengths.txt), weapons
 		and shields are a quarter as likely, and the staffs of
 		吹き飛ばし, 入れ替え and 引き寄せ and the scroll of 罠
-		more likely (weights.txt).  A scroll found only here,
-		罠増やし, adds 20 traps to the rooms of the floor
-		(extra_items.txt).  Its course 30F starts with a staff
-		of 吹き飛ばし (5 charges) and a scroll of 罠.
+		more likely (weights.txt); the scroll adds 20 traps to
+		the rooms of the floor.  Its course 30F starts with a
+		staff of 吹き飛ばし (5 charges) and a scroll of 罠.
 	shura	修羅の洞窟: 99 floors, harder than
 		those of 果て, on which it is based.  The monsters are
 		as strong, but come earlier (monster_table.txt): past

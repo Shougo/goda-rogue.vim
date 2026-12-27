@@ -497,9 +497,9 @@ func TestLaidTrapUnmarksSafe(t *testing.T) {
 		t.Error("the tile next to it is not safe any more")
 	}
 	g.Player = Point{r.X + 1, r.Y + 1}
-	g.trapsAround()
+	g.moreTraps()
 	if len(g.Traps) < 2 {
-		t.Fatal("no traps around the player")
+		t.Fatal("the scroll added no trap")
 	}
 	for _, tr := range g.Traps {
 		if g.IsSafe(tr.Pos) {

@@ -388,7 +388,6 @@ HPが全回復した。	Your HP came all back.
 敵は同士討ちしている……。	The enemies fight each other...
 %sはそっぽを向いて攻撃した。	%s turned away and attacked.
 フロアが大部屋になった！	The floor became one big room!
-周りに罠ができた！	Traps appeared around you!
 %sが成長した！	%s grew!
 %sの印の枠が%dになった。	%s now has %d seal slots.
 どの印を消す？	Which seal do you erase?
@@ -659,7 +658,7 @@ HP が全回復し、困っていることを 1 つ（当てはまる中から�
 フロアが 1 つの大部屋になる。店主は階段の横へ（代金を払っていなければ階段の上へ）移る。	The floor becomes one big room. Shopkeepers move next to the stairs (onto them if you have not paid).
 今いる部屋がモンスターハウスになる（眠った敵と道具が出る）。経験値や道具を稼げる。	The room you are in becomes a monster house (sleeping monsters and items appear). Good for EXP and items.
 持ち物を %d つまで呪う（祝福された物は祝福が消える）。呪い力の腕輪と組み合わせられる。	Curses up to %d of your items (a blessed one loses its blessing). Goes with the bracelet of curse power.
-周りのマスに罠ができる（見えている）。罠使いの腕輪や、敵を罠にかけるのに使える。	Traps appear on the tiles around you (found). Good with the trapper bracelet, or to trap enemies.
+フロアの部屋に罠が 20 個ほど増える（見えている）。罠使いの腕輪や、敵を罠にかけるのに使える。	About 20 traps more in the rooms of the floor (seen). Good with the bracelet of 罠使い, and to catch enemies.
 そのフロアにいる間、道具を拾えなくなる（お金も）。	While you are on the floor, you cannot pick up items (money too).
 口がふさがり、そのフロアにいる間、草を飲んだり巻物を読んだりできなくなる。	Your mouth is sealed: while you are on the floor, you cannot drink grasses or read scrolls.
 読むと、知っている（識別した）巻物の名前を書いて、その巻物として読める。	Reading it, you write the name of a scroll you know (identified), and read it as that scroll.
@@ -1338,5 +1337,4 @@ HP %d/%d  与 %s  受 %s	HP %d/%d  deal %s  take %s
 敵が踏んでも、何も起こらない。	It does nothing to an enemy.
 30F まで。吹き飛ばしの杖（5 回）と罠の巻物を持って始まる。	To 30F. You start with a staff of 吹き飛ばし (5 charges) and a scroll of 罠.
 罠がすべて見えていて、敵もかかる30階のダンジョン。武器と盾は少ない。敵を罠へ誘い、杖で罠の上へ送って進む。	A dungeon of 30 floors where every trap is seen, and catches the enemies too. Weapons and shields are few: lure the enemies onto the traps, and send them there with staffs.
-フロアの部屋に罠が %d 個ほど増える（見えている）。	About %d traps more in the rooms of the floor (seen).
 フロアに罠が増えた！	There are more traps on the floor!

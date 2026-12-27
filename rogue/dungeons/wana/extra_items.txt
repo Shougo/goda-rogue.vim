@@ -1,5 +1,0 @@
-# The items added to those of the cave (items.txt): the scroll of 罠増やし
-# (Shougo 2026-12-28: a scroll that adds traps), for each trap goes off but
-# once here. 強さ is how many it adds, on the whole floor (Game.moreTraps).
-ID	字	名前	種類	強さ	効果	ひび	回数	印	印数	値段
-wanafuyashi	巻	罠増やしの巻物	巻物	20	罠増やし	0	-	-	0	500

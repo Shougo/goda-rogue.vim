@@ -1,7 +1,5 @@
 package rogue
 
-import "slices"
-
 // deadlyTraps are the traps that rid the player of an enemy, where they
 // are shared (trapsShared).
 var deadlyTraps = map[TrapEffect]bool{TrapPit: true, TrapMine: true, TrapBigMine: true, TrapOnigiri: true}
@@ -14,15 +12,10 @@ const sendTurns = 3
 // (deadlyTraps), where the traps are shared, by a staff known: blown away
 // or pulled so that it lands on one, or swapped with the player standing
 // on one. The first creature on a line from the player, dangerous or long
-// to kill, awake. And with two or more coming, none next to the player,
-// that would likely kill it, it reads a scroll of 罠 known: they step onto
-// the traps around it.
+// to kill, awake.
 func (b *Bot) sendToTrap(g *Game) (string, []string) {
 	if !b.Lure || !g.trapsShared() {
 		return "", nil
-	}
-	if action, args := b.trapsBetween(g); action != "" {
-		return action, args
 	}
 	for _, s := range []struct {
 		effect Effect
@@ -165,26 +158,6 @@ func (b *Bot) leadStep(g *Game, m *Monster, to Point, passed bool) (Point, bool)
 		}
 	}
 	return best, bestCrow >= 0
-}
-
-// trapsBetween reads a scroll of 罠 before a crowd reaches the player.
-func (b *Bot) trapsBetween(g *Game) (string, []string) {
-	if g.Sealed || g.Blind > 0 || len(b.adjacent(g)) > 0 {
-		return "", nil
-	}
-	coming := slices.DeleteFunc(b.threats(g), func(m *Monster) bool {
-		return m.asleep() || m.still() || strikesFromAfar(m) || !g.trapsCatch(m)
-	})
-	if len(coming) < 2 || !b.dangerous(g, coming) {
-		return "", nil
-	}
-	scroll := carried(g, func(it *Item) bool {
-		return it.Def.Category == CategoryScroll && b.known(g, it, EffectTraps) && !(it.Cursed && it.curseKnown())
-	})
-	if scroll == nil {
-		return "", nil
-	}
-	return b.use(scroll, commandRead)
 }
 
 // boltLine is the way of a bolt from the player that hits m first.

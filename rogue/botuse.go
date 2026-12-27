@@ -49,7 +49,7 @@ func (b *Bot) useKnown(g *Game) (string, []string) {
 	if it := has(EffectGather); it != nil {
 		return b.use(it, commandRead)
 	}
-	if it := has(EffectMoreTraps); it != nil && b.Lure && g.trapsShared() {
+	if it := has(EffectTraps); it != nil && b.Lure && g.trapsShared() {
 		return b.use(it, commandRead)
 	}
 	if len(g.Inventory) >= g.Dungeon.Rules.Capacity-1 {
@@ -180,5 +180,6 @@ func chooseItem(p *Prompt, it *Item) (string, []string) {
 }
 
 // noUse are the effects of the scrolls the bots have no use for once
-// known: worth nothing to them (worth).
+// known: worth nothing to them (worth); that of 罠 has one where the traps
+// are shared (useKnown).
 var noUse = []Effect{EffectEraseSeal, EffectDrain, EffectCurse, EffectTraps, EffectNoPickup, EffectMute}

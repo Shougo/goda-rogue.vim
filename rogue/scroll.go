@@ -679,36 +679,16 @@ func (g *Game) curseCarried(n int) {
 	}
 }
 
-// trapsAround is the scroll of 罠 (Shougo, 2026-11-27: for the traps, and
-// with 罠使い): traps of the floor's kinds on the tiles around the player
-// where one may lie, found (seen).
-func (g *Game) trapsAround() {
-	d := g.Dungeon
-	n := 0
-	if !anyOn(d.TrapRows, g.Depth) {
-		g.say("何も起こらなかった。")
-		return
-	}
-	for _, dir := range around {
-		p := g.Player.Add(dir)
-		def := d.Trap(pick(g.rng, d.TrapRows, g.Depth))
-		if def == nil || !g.Level.At(p).Walkable() || !g.trapSpot(p, def) || g.inShop(p) {
-			continue
-		}
-		g.layTrap(&Trap{Def: def, Pos: p, Found: true})
-		n++
-	}
-	if n == 0 {
-		g.say("何も起こらなかった。")
-		return
-	}
-	g.say("周りに罠ができた！")
-}
+// scrollTraps is how many traps the scroll of 罠 adds to the floor: about as
+// many as a floor of 罠の洞窟 has, where each goes off once.
+const scrollTraps = 20
 
-// moreTraps is the scroll of 罠増やし (Shougo, 2026-12-28): n more traps of
-// the floor's kinds in its rooms, as those of a new floor (placeTraps), but
-// found (seen). Where a tile takes none, another is tried.
-func (g *Game) moreTraps(n int) {
+// moreTraps is the scroll of 罠 (Shougo, 2026-11-27: for the traps, and
+// with 罠使い; 2026-12-28: on the whole floor, not only around the player):
+// scrollTraps more traps of the floor's kinds in its rooms, as those of a
+// new floor (placeTraps), but found (seen). Where a tile takes none,
+// another is tried.
+func (g *Game) moreTraps() {
 	d := g.Dungeon
 	laid := 0
 	if anyOn(d.TrapRows, g.Depth) && len(g.Level.Rooms) > 0 {
@@ -716,8 +696,8 @@ func (g *Game) moreTraps(n int) {
 		for i := range rooms {
 			rooms[i] = i
 		}
-		for range 5 * n {
-			if laid == n {
+		for range 5 * scrollTraps {
+			if laid == scrollTraps {
 				break
 			}
 			p := g.spot(g.rng, rooms)

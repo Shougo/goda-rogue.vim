@@ -247,7 +247,7 @@ func (b *Bot) worth(g *Game, it *Item, extra bool) float64 {
 	if it.Equipped {
 		return math.Inf(1)
 	}
-	if useless(g, it) || it.Def.Category == CategoryScroll && slices.ContainsFunc(noUse, func(e Effect) bool { return b.known(g, it, e) }) {
+	if useless(g, it) || it.Def.Category == CategoryScroll && slices.ContainsFunc(noUse, func(e Effect) bool { return b.known(g, it, e) && !(e == EffectTraps && g.trapsShared()) }) {
 		return 0
 	}
 	switch it.Def.Category {

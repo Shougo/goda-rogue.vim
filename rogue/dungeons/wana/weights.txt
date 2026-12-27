@@ -11,13 +11,11 @@
 床	fukitobashi	6
 床	bashogae	6
 床	hikiyosezue	6
-床	wanamaki	4
-床	wanafuyashi	4
+床	wanamaki	8
 よろず	fukitobashi	6
 よろず	bashogae	6
 よろず	hikiyosezue	6
-よろず	wanamaki	4
-よろず	wanafuyashi	4
+よろず	wanamaki	8
 # Of no use here: 罠使い (the traps are seen, and safe to walk on), and what
 # wards off or takes away the traps.
 床	wanashi	0

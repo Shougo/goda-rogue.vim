@@ -469,8 +469,8 @@ func TestBigRoomScroll(t *testing.T) {
 	}
 }
 
-// TestBadScrolls: 魔物部屋 fills the room, 呪い curses, 罠 sets traps
-// around, 手ぶら keeps items on the floor, 口封じ seals the mouth, and
+// TestBadScrolls: 魔物部屋 fills the room, 呪い curses, 罠 adds
+// traps, 手ぶら keeps items on the floor, 口封じ seals the mouth, and
 // 敵加速 speeds the enemies up.
 func TestBadScrolls(t *testing.T) {
 	g, r := trapGame(t)
@@ -503,7 +503,7 @@ func TestBadScrolls(t *testing.T) {
 		t.Fatal("no traps")
 	}
 	for _, tr := range g.Traps {
-		if !tr.Found || chebyshev(tr.Pos, g.Player) != 1 {
+		if !tr.Found {
 			t.Errorf("trap %v found %v", tr.Pos, tr.Found)
 		}
 	}
