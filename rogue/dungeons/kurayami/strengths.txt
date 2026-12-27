@@ -1,4 +1,5 @@
-# The monsters of every rank 9/10 in HP and attack (Shougo
+# The monsters of every rank 33/40 (0.825) in HP and 21/20 (1.05) in
+# attack (both weaker at first: Shougo
 # 2026-12-21, 4/5 then: the strong monsters from the first floors, but weaker; in the dark the
 # player meets them next to it, with no time to answer). The careful bot,
 # 400 runs (seeds rl to rl4), with the wind and spawns of
@@ -10,9 +11,11 @@
 # seeds rt1 to rt4). 33/40 till 2026-12-28: with the layout of the floors
 # known and no footprints (extra_rules.txt), 46% cleared; 7/8 35.5%, 9/10
 # 30.0%; 33/40 and 敵の先行 7 39.0%, 8 34.0% (200 runs each, seeds t1 to
-# t4).
+# t4). Then the attack rather than the HP (Shougo 2026-12-28: a blow to be
+# feared), on the same seeds: HP 33/40 with attack 1 34.5%, 21/20 32.0%,
+# 11/10 22.5%; HP 9/10 with attack 1 24.5%.
 対象	HP	攻撃	防御
-ランク1	9/10	9/10	-
-ランク2	9/10	9/10	-
-ランク3	9/10	9/10	-
-ランク4	9/10	9/10	-
+ランク1	33/40	21/20	-
+ランク2	33/40	21/20	-
+ランク3	33/40	21/20	-
+ランク4	33/40	21/20	-
