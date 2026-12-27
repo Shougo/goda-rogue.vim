@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -22,14 +23,33 @@ func jsonString(t *testing.T, s string) string {
 	return string(b)
 }
 
+// calmStart is the index of a run of the seed llm whose first turns pass
+// with no enemy next to the player: an act goes a turn at a time beside one.
+// (Looked for, as the floors change with the files of the dungeon.)
+func calmStart(t *testing.T) int {
+	t.Helper()
+	d, err := rogue.LoadCourse("gogo", "5f")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wait := rogue.TextAction{Action: "wait"}
+	for i := range 100 {
+		if r := rogue.NewTextEnv(d, rogue.RunSeed("llm", i)).Act([]rogue.TextAction{wait, wait, wait}); r.Done == 3 {
+			return i
+		}
+	}
+	t.Fatal("no start without an enemy next to the player")
+	return 0
+}
+
 // A reset, an act and a replay over the pipe: the observation, the state
-// and the replay file. (A start with no enemy next to the player: an act
-// goes a turn at a time beside one.)
+// and the replay file.
 func TestServe(t *testing.T) {
+	start := calmStart(t)
 	path := filepath.Join(t.TempDir(), "run.replay")
 	in := strings.Join([]string{
 		`{"cmd":"act","actions":[{"action":"wait"}]}`,
-		`{"cmd":"reset","dungeon":"gogo","course":"5f","seed":"llm","index":5}`,
+		`{"cmd":"reset","dungeon":"gogo","course":"5f","seed":"llm","index":` + strconv.Itoa(start) + `}`,
 		`{"cmd":"act","actions":[{"action":"wait"},{"action":"inventory"},{"action":"cancel"}]}`,
 		`{"cmd":"act","actions":[{"action":"fly"}]}`,
 		`{"cmd":"replay","path":` + jsonString(t, path) + `}`,
@@ -54,7 +74,7 @@ func TestServe(t *testing.T) {
 	if as[0].Error == "" {
 		t.Error("an act before a reset")
 	}
-	if s := as[1].State; s == nil || s.Seed != rogue.RunSeed("llm", 5) || s.Depth != 1 || s.Floors != 5 || !strings.Contains(as[1].Obs, "== mini-map") {
+	if s := as[1].State; s == nil || s.Seed != rogue.RunSeed("llm", start) || s.Depth != 1 || s.Floors != 5 || !strings.Contains(as[1].Obs, "== mini-map") {
 		t.Errorf("reset: %+v", as[1])
 	}
 	if as[2].Done != 3 || as[2].State.Turn != 1 {
