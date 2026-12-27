@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand/v2"
+	"slices"
 )
 
 // nameItems gives the item kinds of the categories with fake names one
@@ -133,19 +134,9 @@ func (g *Game) unidentified(def *ItemDef) bool { return !g.identified[def.ID] }
 // random, unknown again: 物忘れ草 (but itself, used up), the trap and the
 // spell of 物忘れ (Shougo 2026-12-02). The first is any of them, the
 // others of its category (fewer if it has fewer). It says whether one was
-// forgotten. Not a bracelet of 未知力 at work: it would tell what it is on
-// the same turn.
+// forgotten.
 func (g *Game) forget(n int, except *ItemDef) bool {
-	var works *ItemDef
-	if g.unknownPower() > 0 {
-		works = g.bracelet(EffectUnknownPower).Def
-	}
-	var known []*ItemDef
-	for _, def := range g.Dungeon.Items {
-		if g.identified[def.ID] && g.fakeNames[def.ID] != "" && def != except && def != works {
-			known = append(known, def)
-		}
-	}
+	known := slices.DeleteFunc(g.forgettable(), func(def *ItemDef) bool { return def == except })
 	if len(known) == 0 {
 		return false
 	}
@@ -196,16 +187,22 @@ func (g *Game) forgetBy(m *Monster, a Ability) bool {
 	return g.forget(a.Values[1], nil)
 }
 
-// knowsFakes says whether the player knows a kind of item with a fake
-// name: whether there is something to forget.
-func (g *Game) knowsFakes() bool {
+// forgettable are the kinds of item with a fake name the player knows,
+// not that of a bracelet of 未知力 worn: with a kind not identified in
+// hand, it would tell what it is at once.
+func (g *Game) forgettable() []*ItemDef {
+	worn := g.bracelet(EffectUnknownPower)
+	var defs []*ItemDef
 	for _, def := range g.Dungeon.Items {
-		if g.identified[def.ID] && g.fakeNames[def.ID] != "" {
-			return true
+		if g.identified[def.ID] && g.fakeNames[def.ID] != "" && (worn == nil || def != worn.Def) {
+			defs = append(defs, def)
 		}
 	}
-	return false
+	return defs
 }
+
+// knowsFakes says whether there is something to forget.
+func (g *Game) knowsFakes() bool { return len(g.forgettable()) > 0 }
 
 // forgetOnFloor is the rule 階で物忘れ, on a new floor: by its chance,
 // the player forgets a kind of item identified, one for each 100 above

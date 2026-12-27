@@ -1473,12 +1473,13 @@ The built-in dungeons:
 		of its course 50F to 30F (ranks 1 and 2, the HP and the
 		attack of rank 2 twice as high: strengths.txt).
 		On each new floor, the player forgets three kinds of
-		item identified (階で物忘れ of rules.txt).  A bracelet of
-		the unknown (未知の腕輪) surely lies on 1-2F, and two more
-		on 10-13F and 19-22F: it adds 2 to the strength for each
-		kind not identified among the items carried (not in
-		pots).  So what is forgotten makes the player stronger,
-		and what is used, and so identified, takes that away.
+		item identified (階で物忘れ of rules.txt).  The run
+		starts with a bracelet of the unknown (未知の腕輪) worn,
+		and as it breaks in time, others often lie on the
+		floors.  It adds 2 to the strength for each kind not
+		identified among the items carried (not in pots).  So
+		what is forgotten makes the player stronger, and what is
+		used, and so identified, takes that away.
 		The trap and the monsters of 物忘れ come more often, and
 		so do the means to identify again.
 	gogo	ゴーゴー洞窟: 10 floors, based on the cave: its 30 floors
@@ -1550,7 +1551,8 @@ The built-in dungeons:
 		The monsters come 6 of 果て's floors ahead (敵の先行),
 		at 0.825 of their HP and 1.05 of their attack
 		(strengths.txt): a dungeon to run through.  The wind
-		comes later (風 1200, 1350, 1500) and the monsters spawn half as often (湧き
+		comes later (風 1200, 1350, 1500) and the monsters
+		spawn half as often (湧き
 		ターン 80).  The items that get the player out of a
 		fight (転移草, 眠りの巻物, 吹き飛ばしの杖, 煙の壺 and
 		more), あかり, 千里眼, 導きの杖 and food twice as
@@ -1622,7 +1624,10 @@ The built-in dungeons:
 				成長, optional, default the player's), the
 				first ally (最初の仲間, the ID of a monster,
 				optional; with its level, or more than one, by
-				a course: |goda-rogue-courses|), how many
+				a course: |goda-rogue-courses|), the gear
+				worn from the start (最初の装備, optional: the
+				IDs of a weapon, a shield, bracelets, by
+				spaces; known, not cursed), how many
 				allies at most (仲間の上限, optional, default
 				3), how rarely a weapon or a shield, a
 				bracelet, food and another item are cursed,

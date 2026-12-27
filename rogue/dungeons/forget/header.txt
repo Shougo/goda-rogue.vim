@@ -2,9 +2,9 @@
 # far/courses/50f) over 30 floors, where what is
 # identified does not stay. On each new floor, the player forgets three
 # kinds of item identified (extra_rules.txt 階で物忘れ), and 未知の腕輪,
-# stronger with more kinds not identified among the items carried, surely
-# lies on the first floors, and twice later (guaranteed_items.txt; Shougo
-# 2026-12-28: the dungeon makes use of it). So forgetting is a gain, and
+# stronger with more kinds not identified among the items carried, is worn
+# from the start (最初の装備) and lies on the floors often (item_tables.txt;
+# Shougo 2026-12-28: the dungeon makes use of it). So forgetting is a gain, and
 # using a thing, which tells what it is, a loss. The trap and the monsters
 # of 物忘れ come more often, and so do the means to identify again
 # (item_tables.txt, trap_table.txt, monster_table.txt). The files not here

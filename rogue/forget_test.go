@@ -1,6 +1,8 @@
 package rogue
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -293,26 +295,58 @@ func TestForgetFeedsBracelet(t *testing.T) {
 	}
 }
 
-// TestForgetHasBracelets: every run of 物忘れの迷宮 has 未知の腕輪 on its
-// first two floors, and two more later (Shougo 2026-12-28).
-func TestForgetHasBracelets(t *testing.T) {
+// TestForgetStartsWithBracelet: a run of 物忘れの迷宮 starts with 未知の腕輪
+// worn, known and not cursed (最初の装備, Shougo 2026-12-28); one of the
+// cave, with nothing.
+func TestForgetStartsWithBracelet(t *testing.T) {
 	d, err := LoadBuiltin("forget")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, seed := range []string{"a", "b", "c", "d", "e"} {
-		g := NewGame(d, seed)
-		n, first := 0, false
-		for f, ids := range g.guaranteed {
-			for _, id := range ids {
-				if id == "michi" {
-					n++
-					first = first || f <= 2
-				}
+	g := NewGame(d, "a")
+	b := g.bracelet(EffectUnknownPower)
+	if b == nil || !b.Known || b.Cursed || !g.identified[b.Def.ID] || len(g.bracelets()) != 1 {
+		t.Fatalf("worn at the start: %+v", b)
+	}
+	c, err := NewChallenge("x", "x", "使用禁止:腕輪")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := g.takeChallenge(c); err != nil {
+		t.Fatal(err)
+	}
+	if len(g.bracelets()) != 0 {
+		t.Error("worn though the challenge forbids bracelets")
+	}
+	cave, err := LoadBuiltin("cave")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g := NewGame(cave, "a"); len(g.bracelets()) != 0 {
+		t.Error("a bracelet at the start of the cave")
+	}
+}
+
+// TestFirstGearErrors: 最初の装備 names items that can be worn together.
+func TestFirstGearErrors(t *testing.T) {
+	for gear, want := range map[string]string{
+		"bokutou kitate chikara michi": "",
+		"nothing":                      `no item "nothing"`,
+		"yakusou":                      "yakusou cannot be worn",
+		"bokutou tetsuken":             "tetsuken cannot be worn",
+	} {
+		dir := t.TempDir()
+		for name, text := range map[string]string{
+			"header.txt":      "名前\tX\n説明\tx\n階数\t99\n元\tfar\n",
+			"extra_rules.txt": "最初の装備\t" + gear + "\n",
+		} {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+				t.Fatal(err)
 			}
 		}
-		if n != 3 || !first {
-			t.Errorf("seed %s: %d of 未知の腕輪, one on 1-2F %v", seed, n, first)
+		_, err := LoadDir(dir)
+		if want == "" && err != nil || want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
+			t.Errorf("%s: %v, want %q", gear, err, want)
 		}
 	}
 }

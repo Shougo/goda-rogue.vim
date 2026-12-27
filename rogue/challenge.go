@@ -337,6 +337,12 @@ func (g *Game) clearsChallenge() bool {
 // but on a course that starts with allies.
 func (g *Game) takeChallenge(c *Challenge) error {
 	g.Challenge = c
+	for _, it := range g.Inventory {
+		// (使用禁止: the gear of 最初の装備 it forbids comes off.)
+		if slices.Contains(g.Dungeon.Rules.FirstGear, it.Def.ID) && g.challengeForbids(it, commandEquip) {
+			it.Equipped = false
+		}
+	}
 	r, ok := g.rule(ChallengeKeepAllies)
 	if !ok {
 		return nil

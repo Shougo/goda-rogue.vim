@@ -19,3 +19,7 @@
 # points (200 runs with it and 200 without, the careful bot); with two
 # kinds, by 12; with three, by 19.
 階で物忘れ	300
+# The run starts with 未知の腕輪 worn (Shougo 2026-12-28); it cracks and
+# breaks after about 15 floors, and others lie on the floors
+# (item_tables.txt).
+最初の装備	michi

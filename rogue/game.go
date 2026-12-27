@@ -315,7 +315,19 @@ func newGame(d *Dungeon, seed string) *Game {
 	g.rng = rand.New(g.pcg)
 	g.nameItems()
 	g.planGuaranteed()
+	g.firstGear()
 	return g
+}
+
+// firstGear gives the player the gear of the rule 最初の装備, worn, known
+// and not cursed.
+func (g *Game) firstGear() {
+	for _, id := range g.Dungeon.Rules.FirstGear {
+		def := g.Dungeon.Item(id)
+		g.identified[id] = true
+		g.Inventory = append(g.Inventory, &Item{Def: def, Glyph: def.Glyph, Known: true, CurseTold: true, Equipped: true})
+	}
+	g.sortInventory()
 }
 
 // planGuaranteed decides on which floor each guaranteed item appears

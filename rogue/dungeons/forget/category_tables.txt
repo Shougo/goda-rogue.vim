@@ -15,9 +15,10 @@
 # onigiri a floor.
 # Grasses, scrolls and staffs have many kinds: their weights keep the
 # healing grasses about as common as with few kinds.
+# Bracelets 5, 4 in 果て: 未知の腕輪 is a third of them (item_tables.txt).
 床	1	30	武器	6
 床	1	30	盾	7
-床	1	30	腕輪	4
+床	1	30	腕輪	5
 床	1	30	矢	4
 床	1	30	草	11
 床	1	30	巻物	7

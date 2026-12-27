@@ -218,6 +218,10 @@ type Rules struct {
 	// FirstAlly is the monster that comes along from the start ("" for
 	// none).
 	FirstAlly string
+	// FirstGear are the items (IDs) the player starts with, worn, known
+	// and not cursed (rules.txt 最初の装備, optional, by spaces: weapons,
+	// shields and bracelets; 物忘れの迷宮, Shougo 2026-12-28).
+	FirstGear []string
 	// MaxAllies is how many allies the player has at most (rules.txt
 	// 仲間の上限, 3 without it).
 	MaxAllies int
@@ -1196,7 +1200,7 @@ func (l *loader) loadRules() {
 	d := l.d
 	known := []string{
 		"最大HP", "ちから", "回復ターン", "全回復ターン", "湧きターン", "最大モンスター数",
-		"風1", "風2", "風3", "防御K", "主の命中", "敵の命中", "成長", "仲間の成長", "最初の仲間", "強敵ランク差",
+		"風1", "風2", "風3", "防御K", "主の命中", "敵の命中", "成長", "仲間の成長", "最初の仲間", "最初の装備", "強敵ランク差",
 		"持ち物の数", "ひびの段階", "腕輪の傷みやすさ", "神器", "満腹度", "腹減りターン", "見つけた罠", "デバッグ",
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
 		"超過攻撃", "超過防御", "特殊モンスターハウス", "特殊モンスターハウス（巻物）",
@@ -1277,6 +1281,9 @@ func (l *loader) loadRules() {
 	}
 	if ln, ok := rk["最初の仲間"]; ok {
 		r.FirstAlly = ln.fields[1]
+	}
+	if ln, ok := rk["最初の装備"]; ok {
+		r.FirstGear = strings.Fields(ln.fields[1])
 	}
 	r.MaxAllies = l.optInt(rk, "仲間の上限", 1, 3)
 	r.CurseGear = l.optInt(rk, "武具の呪い", 0, 0)
@@ -1572,6 +1579,24 @@ func (l *loader) loadItems() {
 			l.errorf(row.file, row.n, "the ID %q again", it.ID)
 		}
 		d.Items = append(d.Items, it)
+	}
+	worn := map[Category]int{}
+	for _, id := range d.Rules.FirstGear {
+		it, n := d.Item(id), l.rules["最初の装備"].n
+		if it == nil {
+			l.errorf("rules.txt", n, "no item %q", id)
+			continue
+		}
+		most := 0
+		switch it.Category {
+		case CategoryWeapon, CategoryShield:
+			most = 1
+		case CategoryBracelet:
+			most = maxBracelets
+		}
+		if worn[it.Category]++; worn[it.Category] > most {
+			l.errorf("rules.txt", n, "最初の装備: %s cannot be worn, at most %d of %s", id, most, it.Category)
+		}
 	}
 }
 
