@@ -1,0 +1,10 @@
+# The monsters 2.5 times the cave's in HP, their attack as it is (Shougo
+# 2026-12-28): long to strike down, and gone at once on a mine or in a pit,
+# whatever their HP. The careful bot clears 42% (120 runs), and 18% if the
+# enemies walk over the traps unharmed. By trials with other traps, their
+# attack 1.2 times too: 15% and 4%.
+対象	HP	攻撃	防御
+ランク1	5/2	-	-
+ランク2	5/2	-	-
+ランク3	5/2	-	-
+ランク4	5/2	-	-

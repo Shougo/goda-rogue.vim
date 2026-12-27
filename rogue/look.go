@@ -189,6 +189,7 @@ func (g *Game) lookAt(n int) {
 		return
 	} else if t != nil {
 		g.sayf("%s：%s", t.Def.Name, trapTexts[t.Def.Effect])
+		g.sayEnemyTrap(t)
 		return
 	}
 	if s.stairs {

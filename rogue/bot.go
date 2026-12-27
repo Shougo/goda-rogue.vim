@@ -165,6 +165,9 @@ type Bot struct {
 	// there, and where they stood.
 	Lure  bool
 	lured map[*Monster]Point
+	// led is how many steps it walked with each enemy behind it to
+	// lead it onto a trap (leadOver), on the same floor.
+	led map[*Monster]int
 	// CheckBySleepers, set by NewBot, checks a tile next to an enemy
 	// asleep for a trap before stepping on it (checkFirst; analyze
 	// -checksleepers).
@@ -678,6 +681,7 @@ func init() {
 		{phrase("状態異常の敵や状態に答える"), (*Bot).afflicted},
 		{phrase("爆発から離れる"), (*Bot).fused},
 		{phrase("仲間を前に出す"), (*Bot).allyFront},
+		{phrase("敵を罠へ送る"), (*Bot).sendToTrap},
 		{phrase(ruleDanger), (*Bot).danger},
 		{phrase("盗賊に備える"), (*Bot).guardThief},
 		{phrase("大部屋ハウスから降りる"), (*Bot).leaveBigHouse},

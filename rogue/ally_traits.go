@@ -251,10 +251,11 @@ func (g *Game) strikesAt(m, f *Monster) bool {
 }
 
 // enemySetsOff says whether an enemy walking onto the trap t sets it off:
-// with a bracelet of 罠使い worn, one an ally of 罠 set, or one found with
-// an ally of 罠 along (Shougo 2026-12-21).
-func (g *Game) enemySetsOff(t *Trap) bool {
-	return g.wears(EffectTrapper) || t.ForEnemies || t.Found && slices.ContainsFunc(g.allies(), func(a *Monster) bool {
+// where the traps are shared, any, coming for the player (sharedSetsOff);
+// one an ally of 罠 set, or one found with an ally of 罠 along (Shougo
+// 2026-12-21).
+func (g *Game) enemySetsOff(m *Monster, t *Trap) bool {
+	return g.sharedSetsOff(m) || t.ForEnemies || t.Found && slices.ContainsFunc(g.allies(), func(a *Monster) bool {
 		_, ok := a.ability(AbilityTrap)
 		return ok
 	})

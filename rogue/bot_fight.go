@@ -241,7 +241,7 @@ func wallsHere(g *Game) bool {
 func (b *Bot) awaitOn(g *Game) {
 	if b.awaitedOn != g.Level {
 		b.awaited, b.awaitedOn = map[*Monster]Point{}, g.Level
-		b.lured = nil
+		b.lured, b.led = nil, nil
 	}
 }
 

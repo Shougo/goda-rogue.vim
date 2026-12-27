@@ -423,6 +423,7 @@ func (g *Game) swapWith(m *Monster) {
 	m.Pos = g.Player
 	g.sayf("%sと場所が入れ替わった。", m.called())
 	g.shove(to)
+	g.landsOnTrap(m)
 }
 
 // bolt sends a magic bolt from the player to its front, and returns the
@@ -530,12 +531,16 @@ func (g *Game) blowAway() {
 // sent it, who then defeats it. It flies over water; one that does not
 // swim, landing in it, is washed away somewhere on the floor.
 func (g *Game) fling(m *Monster, d Point, byPlayer bool) {
+	defer g.landsOnTrap(m)
 	defer g.washedAway(m)
 	from := m.Pos
 	for range blowAwayTiles {
 		next := m.Pos.Add(d)
 		if g.clearFrom(m.Pos, d) && g.Level.At(next).Open() && !g.occupied(next) {
 			m.Pos = next
+			if g.caughtAt(m, next) {
+				break
+			}
 			continue
 		}
 		g.showMove(m, from, m.Pos)

@@ -1,0 +1,12 @@
+# 罠の洞窟 (Shougo 2026-12-28): the traps are the player's weapon. All of
+# them are seen from the start, and the enemies that come for the player set
+# them off, as do those blown away, pulled or swapped onto one; a mine kills
+# them (extra_rules.txt). Many traps (floors.txt), all of kinds that do
+# something to an enemy, few weapons and shields, and more staffs that send
+# an enemy away (weights.txt). As the cave of カカ・ルー of Shiren 6, but with
+# the means to send an enemy onto a trap, not only to lure it. The files not
+# here are the cave's (元).
+名前	罠の洞窟
+説明	罠がすべて見えていて、敵もかかる30階のダンジョン。武器と盾は少ない。敵を罠へ誘い、杖で罠の上へ送って進む。
+階数	30
+元	cave

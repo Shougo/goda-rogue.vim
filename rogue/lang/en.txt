@@ -609,7 +609,6 @@ HP が %d 回復する。HP が満タンなら最大 HP が上がる。	You reco
 部屋に出入りしても、眠っている敵が起きない（モンスターハウスは別）。	Sleeping enemies do not wake up when you go in and out of rooms (but in a monster house).
 最大満腹度が %d 上がる。	Your max fullness goes up by %d.
 店の商品が %d%% 安くなる（値段で正体を見分けにくくなる）。	The goods of shops are %d%% cheaper (harder to tell items by their prices).
-罠がすべて見え、歩いて罠を踏まない。敵は罠を踏むようになる。	You see all the traps and do not step on them walking. Enemies step on traps.
 道具を入れられるが、中の道具は使えず、割らないと取り出せない。	Holds items, but they cannot be used, nor taken out without breaking it.
 入れた道具は消える（入れるたびに容量が 1 つ減る）。割れると、その場所に落とし穴ができる（店の中と最後の階ではできない）。	What you put in vanishes (its room goes down by 1 each time). Broken, it leaves a pit there (not in a shop, nor on the last floor).
 武器と盾は、先に入れた同じ種類のものに印と修正値が合成される（呪いと祝福も移り、両方あれば打ち消し合う）。同じ腕輪を入れるとひびが直る。草などの印は付かない（異種合成は合成する敵だけ）。中のものは出せない。装備中のものは外してから入れる。	A weapon or a shield is merged with the first one of its kind in it: its seals and upgrades (and its curse or blessing; a curse and a blessing take each other away). The same bracelet mends the crack. No seal of a grass or the like comes along (mixed synthesis is a monster's only). Nothing comes out. Take off what you wear before putting it in.
@@ -1327,3 +1326,15 @@ HP %d/%d  与 %s  受 %s	HP %d/%d  deal %s  take %s
 ＋射撃 %d	 + shot %d
 ＋舞い降り %d	 + swoop %d
 口が封じられていて売れない。	Your mouth is sealed: you cannot sell.
+敵を罠へ送る	sending an enemy onto a trap
+罠がすべて見え、歩いて罠を踏まない。向かってくる敵や、杖で送った敵が罠にかかり、地雷なら倒れる（浮いている敵はかからない）。	You see every trap, and set none off walking. The enemies that come for you, or that a staff sends onto one, set them off, and a mine kills them (not those that float).
+敵が踏むと、落ちていなくなる。	An enemy falls in, and is gone.
+敵が踏むと、倒れる。	An enemy is killed.
+敵が踏むと、しばらく動けなくなる。	An enemy cannot move for a while.
+敵が踏むと、しばらく移動しかできなくなる。	An enemy can only move for a while.
+敵が踏むと、毒矢でダメージを受ける。	An enemy is hurt by the poisoned arrow.
+敵が踏むと、フロアのどこかへ飛ばされる。	An enemy is sent somewhere on the floor.
+敵が踏むと、しばらく攻撃が当たらなくなる。	The blows of an enemy miss for a while.
+敵が踏んでも、何も起こらない。	It does nothing to an enemy.
+30F まで。吹き飛ばしの杖（5 回）と罠の巻物を持って始まる。	To 30F. You start with a staff of 吹き飛ばし (5 charges) and a scroll of 罠.
+罠がすべて見えていて、敵もかかる30階のダンジョン。武器と盾は少ない。敵を罠へ誘い、杖で罠の上へ送って進む。	A dungeon of 30 floors where every trap is seen, and catches the enemies too. Weapons and shields are few: lure the enemies onto the traps, and send them there with staffs.

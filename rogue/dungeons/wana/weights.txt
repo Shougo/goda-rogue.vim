@@ -1,0 +1,30 @@
+# The weights of the cave's tables changed (Shougo 2026-12-28).
+表	対象	倍率
+# Few weapons and shields: a player that strikes everything down needs no
+# trap.
+床	武器	1/4
+床	盾	1/4
+よろず	武器	1/4
+よろず	盾	1/4
+# What sends an enemy onto a trap, and what lays traps, more often.
+床	杖	2
+床	fukitobashi	6
+床	bashogae	6
+床	hikiyosezue	6
+床	wanamaki	4
+よろず	fukitobashi	6
+よろず	bashogae	6
+よろず	hikiyosezue	6
+よろず	wanamaki	4
+# Of no use here: 罠使い (the traps are seen, and safe to walk on), and what
+# wards off or takes away the traps.
+床	wanashi	0
+床	wanakeshi	0
+床	wanayoketate	0
+よろず	wanashi	0
+よろず	wanakeshi	0
+よろず	wanayoketate	0
+腕輪	wanashi	0
+変化	wanashi	0
+変化	wanakeshi	0
+変化	wanayoketate	0

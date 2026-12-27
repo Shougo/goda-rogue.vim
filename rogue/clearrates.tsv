@@ -16,6 +16,7 @@
 # 階, 2026-12-26).
 # kurayami with the layout of its floors known, no footprints and stronger
 # monsters (2026-12-28, seeds fk1 to fk8).
+# wana 30f: seeds st1 to st4, 100 runs each (2026-12-28).
 #dungeon	course	cleared	runs
 cave	-	323	400
 far	50f	122	400
@@ -36,3 +37,4 @@ nakama	99f	93	400
 udewa	30f	330	400
 udewa	50f	237	400
 shura	-	20	400
+wana	30f	146	400

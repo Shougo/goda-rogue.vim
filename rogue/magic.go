@@ -164,10 +164,14 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point, by *Monster) {
 				break
 			}
 			f.Pos = next
+			if g.caughtAt(f, next) {
+				break
+			}
 		}
 		say("%sは引き寄せられた。")
 		g.showMove(f, from, f.Pos)
 		g.washedAway(f)
+		g.landsOnTrap(f)
 	case MagicHeal:
 		healed := min(healBolt, f.MaxHP-f.HP)
 		if healed == 0 {

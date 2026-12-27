@@ -1,0 +1,15 @@
+# 罠の洞窟: which traps appear on which floors, by weight (頻度): only those
+# that do something to an enemy (not 腹減り, 飢餓, サビ, 腐り, 呪い, 封印 nor 装備外し),
+# all from 1F. Most of all the mine: it kills the enemy, for its EXP, when a
+# pit or おにぎり leaves the player none. (By the cave's table two in five
+# were pits on the first floors, with no mine: Claude's playtest,
+# 2026-12-28.)
+開始	終了	ID	頻度
+1	30	jirai	5
+1	30	otoshiana	3
+1	30	torabasami	3
+1	30	suimin	3
+1	30	warp	2
+1	30	karaburiwana	2
+1	30	dokuya	1
+1	30	onigiriwana	1

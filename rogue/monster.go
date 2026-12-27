@@ -293,7 +293,7 @@ func (g *Game) monstersAct() {
 			}
 			from := m.Pos
 			attacked := g.act(m)
-			if t := g.TrapAt(m.Pos); t != nil && m.Pos != from && g.enemySetsOff(t) && slices.Contains(g.Monsters, m) {
+			if t := g.TrapAt(m.Pos); t != nil && m.Pos != from && g.enemySetsOff(m, t) && slices.Contains(g.Monsters, m) {
 				g.monsterWalksOn(m, t)
 			}
 			if attacked && m.Speed == SpeedMoveDouble {

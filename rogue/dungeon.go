@@ -301,6 +301,9 @@ type Rules struct {
 	// go off (rules.txt 罠の不発率, optional: 0); TrapVanish that a trap
 	// that went off is gone (罠の消える率, optional: 0).
 	TrapIdle, TrapVanish int
+	// SharedTraps says that the traps are for the enemies too (rules.txt
+	// みんなの罠, optional: なし): sharedtraps.go.
+	SharedTraps bool
 	// Fullness is the max fullness; HungerTurns how many turns make the
 	// player 1 hungrier.
 	Fullness, HungerTurns int
@@ -1197,7 +1200,7 @@ func (l *loader) loadRules() {
 		"お金投げ", "落とし物", "仲間の命中", "主の投擲命中", "敵の投擲命中", "仲間の上限", "武具の呪い", "腕輪の呪い", "道具の呪い", "食料の呪い", "祝福", "ラッキー",
 		"超過攻撃", "超過防御", "特殊モンスターハウス", "特殊モンスターハウス（巻物）",
 		"深さ補正開始", "深さ補正", "深さ補正の間隔", "深さ補正の対象", "罠の不発率", "罠の消える率", "宝のならし", "宝の神器",
-		"隠れた道具", "隠れた罠", "階で物忘れ", "道具の識別", "草の満腹度", "経験値の倍率", "修正値", "足跡", "視界", "地形",
+		"隠れた道具", "隠れた罠", "階で物忘れ", "道具の識別", "草の満腹度", "経験値の倍率", "修正値", "足跡", "視界", "地形", "みんなの罠",
 	}
 	rk := l.keys("rules.txt", known)
 	// extra_rules.txt (optional) overrides keys of rules.txt: a dungeon on
@@ -1260,6 +1263,7 @@ func (l *loader) loadRules() {
 	r.FoundTrapsSafe = l.keyFlag(rk, "見つけた罠", "安全", "発動", true)
 	r.TrapIdle = l.optPercent(rk, "罠の不発率")
 	r.TrapVanish = l.optPercent(rk, "罠の消える率")
+	r.SharedTraps = l.keyFlag(rk, "みんなの罠", "あり", "なし", false)
 	r.HungerTurns = l.keyInt("rules.txt", rk, "腹減りターン", 1)
 	if ln, ok := rk["成長"]; ok {
 		r.Growth = ln.fields[1]

@@ -1,0 +1,6 @@
+# A staff to send the enemies onto the traps with, from the first floor.
+コース	30F
+説明	30F まで。吹き飛ばしの杖（5 回）と罠の巻物を持って始まる。
+突破	30
+持ち物	fukitobashi 回数=5 識別
+持ち物	wanamaki 識別

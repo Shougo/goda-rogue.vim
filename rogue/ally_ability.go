@@ -393,6 +393,7 @@ func (g *Game) allyPull(m *Monster, a Ability, foes []*Monster) bool {
 		g.showMove(f, f.Pos, to)
 		f.Pos = to
 		g.washedAway(f)
+		g.landsOnTrap(f)
 		if hit && chebyshev(m.Pos, f.Pos) == 1 {
 			g.hitMonster(m, f)
 		}

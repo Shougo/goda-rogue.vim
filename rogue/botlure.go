@@ -29,14 +29,14 @@ func (b *Bot) lure(g *Game) (string, []string) {
 	if action, args := b.clumsyThrow(g); action != "" {
 		return action, args
 	}
-	if !b.Lure || !g.wears(EffectTrapper) || len(g.Traps) == 0 {
+	if !b.Lure || !g.trapsShared() || len(g.Traps) == 0 {
 		return "", nil
 	}
 	b.awaitOn(g)
 	ms := g.visibleEnemies()
 	for _, m := range ms {
 		_, flees := m.ability(AbilityFlee)
-		if m.Dozing || m.Keeper || flees || m.Fled || m.still() || strikesFromAfar(m) || m.room() > 0 {
+		if m.Dozing || m.Keeper || flees || m.Fled || m.still() || strikesFromAfar(m) || m.room() > 0 || !g.trapsCatch(m) {
 			continue
 		}
 		near := chebyshev(m.Pos, g.Player) <= 1
@@ -74,8 +74,75 @@ func (b *Bot) lure(g *Game) (string, []string) {
 		if best != "" {
 			return "move", []string{best}
 		}
+		if !near {
+			if p, ok := b.trapPost(g, m); ok {
+				return "move", []string{directionName(p.Sub(g.Player))}
+			}
+		}
 	}
 	return "", nil
+}
+
+// postReach is how far from the player a trap may be for the bot to go
+// behind it (trapPost).
+const postReach = 6
+
+// trapPost is the first step to the nearest tile next to a trap that kills
+// an enemy or takes it away (deadlyTraps) from where the way of m to it
+// crosses one, the player there before m is next to it: behind a mine, as
+// a player of カカ・ルー waits. For m dangerous or long to kill, and the
+// traps shared.
+func (b *Bot) trapPost(g *Game, m *Monster) (Point, bool) {
+	if killTurns(g, m) < sendTurns && !b.dangerous(g, []*Monster{m}) {
+		return Point{}, false
+	}
+	var posts map[Point]bool
+	for _, t := range g.Traps {
+		if !t.Found || !deadlyTraps[t.Def.Effect] || chebyshev(t.Pos, g.Player) > postReach {
+			continue
+		}
+		for _, d := range around {
+			p := t.Pos.Add(d)
+			if posts[p] || !g.Level.At(p).Walkable() || g.TrapAt(p) != nil || g.occupied(p) || !b.behindTrap(g, m, p) {
+				continue
+			}
+			if posts == nil {
+				posts = map[Point]bool{}
+			}
+			posts[p] = true
+		}
+	}
+	if posts == nil {
+		return Point{}, false
+	}
+	step, n, ok := b.route(g, func(p Point) bool { return posts[p] })
+	if !ok || n > postReach || chebyshev(step, g.Player) != 1 || g.MonsterAt(step) != nil || chebyshev(step, m.Pos) <= 1 {
+		return Point{}, false
+	}
+	return step, true
+}
+
+// behindTrap says whether m, going for the player on p, crosses a trap of
+// deadlyTraps before it is next to it, and is farther from p than the
+// player.
+func (b *Bot) behindTrap(g *Game, m *Monster, p Point) bool {
+	if chebyshev(m.Pos, p) <= chebyshev(g.Player, p) {
+		return false
+	}
+	player, pos := g.Player, m.Pos
+	defer func() { g.Player, m.Pos = player, pos }()
+	g.Player = p
+	for n := 0; n < 2*postReach && chebyshev(m.Pos, p) > 1; n++ {
+		q, ok := g.stepFor(m, p)
+		if !ok {
+			return false
+		}
+		m.Pos = q
+		if t := g.foundTrapAt(q); t != nil && deadlyTraps[t.Def.Effect] {
+			return true
+		}
+	}
+	return false
 }
 
 // nextToOther says whether p is next to an enemy of ms but m.

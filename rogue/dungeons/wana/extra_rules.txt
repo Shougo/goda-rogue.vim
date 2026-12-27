@@ -1,0 +1,8 @@
+# The rules that differ from the cave's (rules.txt): the traps are seen from
+# the start and are for the enemies too (sharedtraps.go). They never fail,
+# and each is gone once it went off: which enemy to spend one on is the
+# player's choice (one that follows is easily led over them, and with the
+# cave's 罠の消える率 10 a single mine did for a whole floor).
+みんなの罠	あり
+罠の不発率	0
+罠の消える率	100

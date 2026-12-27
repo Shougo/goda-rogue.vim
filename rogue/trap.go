@@ -90,6 +90,9 @@ func (g *Game) TrapAt(p Point) *Trap {
 // trap no more (Shougo 2026-12-24: the color of the floor told it was safe,
 // and the player stepped on the trap hidden there since).
 func (g *Game) layTrap(t *Trap) {
+	if g.Dungeon.Rules.SharedTraps {
+		t.Found = true
+	}
 	g.Traps = append(g.Traps, t)
 	if i, ok := g.index(t.Pos); ok {
 		g.Safe[i] = false
@@ -432,10 +435,10 @@ func (g *Game) trapperSees() {
 	}
 }
 
-// monsterSprings is the monster m stepping on the trap t while the player
-// wears a bracelet of the trapper (罠使い): monsters set traps off then
-// (never an ally, nor a calm shopkeeper). What it does to m: a pit takes
-// it off the floor, a mine halves its HP, the poisoned arrow hurts it, a
+// monsterSprings is the monster m setting off the trap t (enemySetsOff,
+// landsOnTrap, missed; never an ally, nor a calm shopkeeper). What it does
+// to m: a pit takes it off the floor, a mine halves its HP, or kills it
+// where the traps are shared (blownUp), the poisoned arrow hurts it, a
 // snare holds it and the trap of sleep puts it to sleep (both: turns of
 // sleep), the warp sends it away, 物忘れ seals its abilities (as 物忘れ草
 // thrown; Shougo 2026-12-02); the others do nothing to a monster. A
@@ -471,6 +474,9 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		g.dropHeld(m)
 	case TrapMine, TrapBigMine:
 		g.showBlast(m.Pos)
+		if g.blownUp(m, shown) {
+			break
+		}
 		m.HP -= min(g.fireHarm(m, m.HP-mineLeft(t.Def.Effect, m.HP)), m.HP-1)
 		say("%sは爆発に巻き込まれた。", m.called())
 		g.wounded(m)
@@ -519,8 +525,8 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 	}
 }
 
-// monsterWalksOn is the monster m walking onto the trap t while the
-// player wears a bracelet of the trapper: it may not go off (traps.txt
+// monsterWalksOn is the monster m walking onto the trap t, that enemies
+// set off (enemySetsOff): it may not go off (traps.txt
 // 不発率, rules.txt 罠の不発率), as for the player.
 func (g *Game) monsterWalksOn(m *Monster, t *Trap) {
 	if m.Ally || m.Keeper && !m.Angry {

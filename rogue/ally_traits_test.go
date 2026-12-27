@@ -276,11 +276,11 @@ func TestAllyTraps(t *testing.T) {
 		t.Error("the player set off the ally's trap")
 	}
 	found := &Trap{Def: tr.Def, Found: true}
-	if !g.enemySetsOff(found) {
+	if !g.enemySetsOff(e, found) {
 		t.Error("with an ally of 罠, an enemy does not set off a trap found")
 	}
 	a.Ally = false
-	if g.enemySetsOff(found) || g.enemySetsOff(&Trap{Def: tr.Def}) {
+	if g.enemySetsOff(e, found) || g.enemySetsOff(e, &Trap{Def: tr.Def}) {
 		t.Error("without one, an enemy sets off traps")
 	}
 }
