@@ -150,7 +150,7 @@ func (b *Bot) bracelet(g *Game, worn *Item) (string, []string) {
 	// (Known from the start, there is always another to come: two on from
 	// a middling worth.)
 	second := worthHigh
-	if g.Dungeon.Rules.BraceletsKnown {
+	if r := g.Dungeon.Rules; r.BraceletsKnown || r.AllKnown {
 		second = worthMid
 	}
 	if low := lowest(); low != nil && (worth[low] == worthNone || len(bs) > 1 && worth[low] < second) {

@@ -2427,10 +2427,10 @@ too, and prints both beside each other, with the deaths by floors: >
 <	It says whether the clears differ by more than the draw: two
 measures of the same dungeon differ by up to 14 points with 100 runs each, 7
 with 400 (less where nearly all or nearly none clear it).  When the runs
-cannot tell, it prints about how many would.  What -against takes is a git revision (HEAD: before the edits not
-committed), or another dungeon: a built-in one, or a directory (a copy made
-before the edit, for a dungeon not in git).  Only the data are of the
-revision, not the game and the bots.
+cannot tell, it prints about how many would.  What -against takes is a git
+revision (HEAD: before the edits not committed), or another dungeon: a
+built-in one, or a directory (a copy made before the edit, for a dungeon not
+in git).  Only the data are of the revision, not the game and the bots.
 
 						*goda-rogue-shares*
 What appears on each floor needs no bots: >

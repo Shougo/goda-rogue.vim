@@ -698,51 +698,18 @@ func tradeName(g *Game, it *Item) string {
 // why not known yet): one.
 const spareBracelets = 1
 
-// lesserBracelet is uselessBracelet where the bracelets are known from the
-// start (Rules.BraceletsKnown): the best spareBracelets not worn are kept
-// by their worth, not the first carried, of kinds apart, and none of
-// little worth nor known cursed.
-func lesserBracelet(g *Game, it *Item) bool {
-	worth := func(o *Item) int {
-		if o.curseKnown() {
-			return worthNone
-		}
-		w, _ := measuredWorth(g, o.Def)
-		return w
-	}
-	w := worth(it)
-	if w < worthMid {
-		return true
-	}
-	at, better := slices.Index(g.Inventory, it), 0
-	for i, o := range g.Inventory {
-		if o == it || o.ForSale || o.Def.Category != CategoryBracelet {
-			continue
-		}
-		before := worth(o) > w || worth(o) == w && (at < 0 || i < at)
-		if o.Def == it.Def && (o.Equipped || before) {
-			return true
-		}
-		if !o.Equipped && before {
-			better++
-		}
-	}
-	return better >= spareBracelets
-}
-
 // uselessBracelet is useless for a bracelet: one of regeneration (known)
 // is kept, to heal, and one of 未知力 known, its worth changing with what
 // is forgotten; a known one that calls monsters is not; one that is
 // used only now and then (situational: 転移 and 爆発 to get away from a
 // danger past the first floors, 投げ下手 at a lure trap) is kept only
 // while no other bracelet is carried spare; of the others, one of a
-// kind, spareBracelets not worn at most, the first carried kept.
+// kind, spareBracelets not worn at most, the best kept by what it was
+// measured to do (measuredWorth), then the first carried, and one of little
+// worth only with no other.
 func uselessBracelet(g *Game, it *Item) bool {
 	if it.Equipped {
 		return false
-	}
-	if g.Dungeon.Rules.BraceletsKnown {
-		return lesserBracelet(g, it)
 	}
 	known := func(o *Item) bool { return o.Known || g.identified[o.Def.ID] }
 	regen := func(o *Item) bool { return known(o) && o.Def.Effect == EffectRegen }
@@ -770,22 +737,31 @@ func uselessBracelet(g *Game, it *Item) bool {
 				(!situational(o) || slices.Index(g.Inventory, o) < pos)
 		})
 	}
-	spares := 0
-	for _, o := range g.Inventory {
-		if o == it {
-			// Nothing of its kind before it.
-			return spares >= spareBracelets && !regen(it)
+	worth := func(o *Item) int {
+		switch w, ok := measuredWorth(g, o.Def); {
+		case o.curseKnown():
+			return worthNone
+		case known(o) && ok:
+			return w
 		}
-		if o.ForSale || o.Def.Category != CategoryBracelet {
+		// (Not known, or worth something now and then.)
+		return worthMid
+	}
+	w, at, better := worth(it), slices.Index(g.Inventory, it), 0
+	for i, o := range g.Inventory {
+		if o == it || o.ForSale || o.Def.Category != CategoryBracelet {
 			continue
 		}
-		if o.Def == it.Def && (known(it) || o.Equipped) || regen(o) && regen(it) {
+		before := at < 0 || i < at
+		if o.Def == it.Def && known(it) && (o.Equipped || before) || regen(o) && regen(it) && before {
 			return true
 		}
-		if !o.Equipped && !regen(o) && !situational(o) {
-			spares++
+		if w < worthMid && !regen(it) && !regen(o) && !situational(o) {
+			return true
+		}
+		if !o.Equipped && !regen(o) && !situational(o) && (worth(o) > w || worth(o) == w && before) {
+			better++
 		}
 	}
-	// On the floor.
-	return spares >= spareBracelets && !regen(it)
+	return better >= spareBracelets && !regen(it) || w == worthNone && !regen(it)
 }

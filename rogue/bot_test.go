@@ -1493,7 +1493,7 @@ func TestBotTwoBracelets(t *testing.T) {
 	}
 	b.plan = nil
 	g.identified[happy.Def.ID], happy.Known = true, true
-	if w := b.braceletWorth(g, happy); w != worthHigh {
+	if w := b.braceletWorth(g, happy); w != worthTop {
 		t.Fatalf("しあわせ in the middle of the course: worth %d", w)
 	}
 	if a, _ := b.equip(g); a != "inventory" || b.plan[0].item != worn || b.plan[1].label != commandUnequip {
@@ -2529,7 +2529,8 @@ func TestUnkeep(t *testing.T) {
 	}
 }
 
-// TestBraceletWorthWards: a bracelet of warding is worth much on a floor
+// TestBraceletWorthWards: a bracelet of warding, as one of the kinds of one
+// not known (known, measuredWorth), is worth much on a floor
 // whose monster table has what it wards off, less a few floors before,
 // little otherwise; a bracelet of strength makes the fights of the table
 // cost less.
@@ -2556,7 +2557,7 @@ func TestBraceletWorthWards(t *testing.T) {
 	}
 	for _, c := range []struct{ depth, want int }{{first, worthHigh}, {first - nearFloors, worthMid}, {first - nearFloors - 1, worthLow}} {
 		g.Depth = c.depth
-		if w := b.braceletWorth(g, ward); w != c.want {
+		if w := b.kindWorth(g, ward.Def); w != c.want {
 			t.Errorf("%dF (blinding from %dF): worth %d, want %d", c.depth, first, w, c.want)
 		}
 	}
@@ -2632,13 +2633,13 @@ func TestClumsyWorthOwnJunk(t *testing.T) {
 	}
 }
 
-// TestBraceletWorthSense: the bracelets of sense are worth much, 道具感知
-// less than 気配察知; those of arrows most in a monster house.
+// TestBraceletWorthSense: the bracelets of sense are of use, 道具感知 no
+// more than 気配察知; those of arrows most in a monster house.
 func TestBraceletWorthSense(t *testing.T) {
 	g, r := roomGame(t, 6, 3)
 	b := NewBot(BotCareful, 1)
 	enemy, item := carry(g, "kehai", 0), carry(g, "dougu", 0)
-	if we, wi := b.braceletWorth(g, enemy), b.braceletWorth(g, item); we < worthHigh || wi >= we {
+	if we, wi := b.braceletWorth(g, enemy), b.braceletWorth(g, item); we < worthMid || wi > we {
 		t.Errorf("気配察知 %d, 道具感知 %d", we, wi)
 	}
 	shooter := carry(g, "shageki", 0)

@@ -31,6 +31,9 @@ func (b *Bot) braceletWorth(g *Game, it *Item) int {
 	}
 	def, n := b.kindsOf(g, it)
 	if n == 1 && def != nil {
+		if w, ok := measuredWorth(g, def); ok {
+			return w
+		}
 		return b.kindWorth(g, def)
 	}
 	kinds := b.mayBe(g, it)
@@ -48,20 +51,16 @@ func (b *Bot) braceletWorth(g *Game, it *Item) int {
 // the bot to weigh it by them (braceletWorth): those of a price.
 const narrowKinds = 4
 
-// measuredWorth is the worth of a bracelet of the kind def where the
-// bracelets are known from the start (Rules.BraceletsKnown), by what each
-// one worn from 1F to the end does (腕輪の迷宮 50F, 300 runs each,
+// measuredWorth is the worth of a bracelet of the kind def, known, by
+// what each one worn from 1F to the end does (腕輪の迷宮 50F, 300 runs each,
 // 2026-12-28: 47% cleared with none, 64% with しあわせ, 60% with 力,
 // 見切り, 罠使い and 浮遊, 55-57% with 胃縮小, 会心, 反撃 and 節食, 49% with
-// those that sense; the ten wards 2 or 3 points each). kindWorth
-// puts the wards first, and the bot wore the eight strongest a
-// twentieth of the time. ok is false for the kinds not measured, those
-// worth something only now and then, and elsewhere: not known, choosing
-// better changes nothing (47.5% cleared, 48% as before).
+// those that sense; the ten wards 2 or 3 points each). Worked out from
+// the floor and the player, the wards came first, and the bot wore the
+// eight strongest a twentieth of the time. The same in every dungeon
+// (Shougo 2026-12-28). ok is false for the kinds not measured, or worth
+// something only now and then: kindWorth works those out.
 func measuredWorth(g *Game, def *ItemDef) (worth int, ok bool) {
-	if !g.Dungeon.Rules.BraceletsKnown {
-		return 0, false
-	}
 	if s := g.Dungeon.Seal(def.Seal); s != nil {
 		switch s.Effect {
 		case SealDodge:
@@ -90,9 +89,6 @@ func measuredWorth(g *Game, def *ItemDef) (worth int, ok bool) {
 
 // kindWorth is the worth of a bracelet of the kind def to the bot now.
 func (b *Bot) kindWorth(g *Game, def *ItemDef) int {
-	if w, ok := measuredWorth(g, def); ok {
-		return w
-	}
 	if s := g.Dungeon.Seal(def.Seal); s != nil {
 		return b.sealBraceletWorth(g, s)
 	}
