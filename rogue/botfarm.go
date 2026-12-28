@@ -13,7 +13,7 @@ import "slices"
 //   - keeps the weapons and shields with seals for the monsters of
 //     synthesis ahead (farmedKept), the gear it took off first;
 //   - takes the relics it finds as the base of its merges, to the end
-//     (relicBase);
+//     (relicBase), and sells and buys for them in shops (gearToBuy);
 //   - feeds them at less HP, its gear worn too (feedHP, bareRisk);
 //   - values the seals merged and the slots free of the gear it wears
 //     (farmedWorth), so that it stays with the gear it grew;
@@ -29,8 +29,10 @@ import "slices"
 // and, on far, by how few monsters of synthesis its tables have.
 // Since the relics are the base, and have more slots (relic.go), again 400
 // runs each: seals on the weapon at a clear, those of gold relics too, 2.6
-// and 2.6 (4.9 and 4.1 on a gold relic), 315 and 88 cleared. Most clears
-// are still on a weapon that is no relic.
+// and 2.6 (4.9 and 4.1 on a gold relic), 315 and 88 cleared. Since it buys
+// relics, and far has more monsters of synthesis from 24F on (2026-12-29),
+// 2.5 and 3.8, 322 and 98 cleared. Most clears are still on a weapon that is
+// no relic.
 
 // farmedMaterials is how many weapons and shields with seals farmedKept
 // keeps for the monsters of synthesis, both categories together. Seven

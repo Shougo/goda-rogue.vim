@@ -107,6 +107,9 @@ const (
 	// of what it sells for the gold: a shop pays half the price, so what is
 	// worth its price to it, not much more.
 	spareRate = 3
+	// baseGain puts a relic to merge into (relicBase) before all other
+	// gear in a shop.
+	baseGain = 1000
 )
 
 // gearToBuy is the weapon or the shield for sale in sight best over the one
@@ -115,15 +118,19 @@ const (
 // 2026-12-24: the gear counts early and midway); and what to sell first, nil
 // for nothing. Not a cursed one (the price tells), nor for one worn that does
 // not come off, nor where it would be gone on the floor below (losesItems).
+// The bot that farms buys a relic better to merge into (relicBase) first,
+// however little stronger and on any floor, if monsters of synthesis are
+// ahead (Shougo 2026-12-29).
 func (b *Bot) gearToBuy(g *Game) (gear, sell *Item) {
-	if g.Depth*3 > g.Dungeon.Floors*2 || g.debt() > 0 || g.losesItems() {
+	if g.debt() > 0 || g.losesItems() {
 		return nil, nil
 	}
+	late := g.Depth*3 > g.Dungeon.Floors*2
 	best := 0.0
 	for _, it := range g.Items {
 		c := it.Def.Category
 		if !it.ForSale || c != CategoryWeapon && c != CategoryShield || it.Cursed ||
-			!g.IsSeen(it.Pos) || it.Pos == g.Player || keepersSpot(g, it.Pos) || b.soldHere(g, it) {
+			!g.IsSeen(it.Pos) || keepersSpot(g, it.Pos) || b.soldHere(g, it) {
 			continue
 		}
 		gain := gearWorth(g, it)
@@ -133,10 +140,20 @@ func (b *Bot) gearToBuy(g *Game) (gear, sell *Item) {
 			}
 			gain -= gearWorth(g, worn)
 		}
-		if gain < gearGain || gain <= best {
+		base := relicBase(g, it) && (gain >= gearGain || synthesisAhead(g))
+		if base {
+			// (The bot that farms: what its seals go into, before any
+			// other gear.)
+			gain = baseGain + baseScore(it)
+		} else if late || gain < gearGain {
 			continue
 		}
-		if low, ok := b.spare(g, g.buyPrice(it)-g.Gold); ok {
+		if gain <= best {
+			continue
+		}
+		if low, ok := b.spare(g, g.buyPrice(it)-g.Gold); ok && (it.Pos != g.Player || base && low != nil) {
+			// (A dash to where it sells may end on it: the bot forgot
+			// it then, and spent the gold on something else.)
 			gear, sell, best = it, low, gain
 		}
 	}

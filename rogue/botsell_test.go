@@ -141,6 +141,25 @@ func TestBotSellsForGear(t *testing.T) {
 	if it, _ := b.gearToBuy(g); it != nil {
 		t.Error("a shield a little stronger")
 	}
+	// The bot that farms: a relic to merge into, no stronger, comes first
+	// on any floor, also stood on with things to sell; none with no monster
+	// of synthesis ahead.
+	relic := item(g, "seidou", g.Player)
+	relic.ForSale, relic.Known, relic.Relic, relic.MoreSlots = true, true, RelicBlue, 1
+	if it, _ := b.gearToBuy(g); it != nil {
+		t.Error("the careful bot buys a relic for its slots")
+	}
+	g.farming, g.Depth = true, 25
+	if it, sell := b.gearToBuy(g); it != relic || sell == nil {
+		t.Errorf("a relic to merge into: buys %v, sells %v", it, sell)
+	}
+	if g.Depth = 1; relicBase(g, relic) {
+		if it, _ := b.gearToBuy(g); it == relic {
+			t.Error("a relic for its slots, with nothing to merge")
+		}
+	} else {
+		t.Error("the relic is no base")
+	}
 	g, _, _ = setup("kitate", heal)
 	if it, _ := b.gearToBuy(g); it != nil {
 		t.Error("with only healing to sell")

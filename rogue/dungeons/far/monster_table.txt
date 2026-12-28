@@ -466,9 +466,13 @@
 90	90	inoshishi3	1
 91	91	inoshishi4	1
 92	99	inoshishi4	2
-# The monster of synthesis: rare, over many floors.
+# The monster of synthesis: rare, over many floors; that of rank 2 often
+# from 24F to the last floor (Shougo 2026-12-29; why, and the numbers, in
+# courses/50f/monster_table.txt).
 6	18	gou1	1
-19	44	gou2	1
+19	23	gou2	1
+24	44	gou2	5
+45	99	gou2	4
 45	76	gou3	1
 77	99	gou4	1
 # The monster that curses: rare, over many floors.

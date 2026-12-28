@@ -363,9 +363,18 @@
 38	38	inoshishi2	1
 39	39	inoshishi3	1
 40	50	inoshishi3	2
-# The monster of synthesis: rare, over many floors.
+# The monster of synthesis: rare, over many floors. From 24F on that of
+# rank 2 is common enough to grow the gear with, to the last floor (Shougo
+# 2026-12-29: more of them deep down; one of 200 monsters was). Rank 2, not
+# rank 3 and 4: with those five times as often, 混ぜ主 beat the careful bot
+# in 51 of 400 runs, not 7, and it cleared 107, not 164. With rank 2, 200
+# runs on the same floors, without and with: careful cleared 67 and 72; the
+# bot that farms 53 and 46, its seals on the weapon and the shield at a
+# clear 2.4 and 1.3, 3.5 and 2.0.
 6	15	gou1	1
-16	32	gou2	1
+16	23	gou2	1
+24	32	gou2	5
+33	50	gou2	4
 33	50	gou3	1
 # The monster that curses: rare, over many floors.
 8	17	noroi1	1
