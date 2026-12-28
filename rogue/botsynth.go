@@ -168,7 +168,11 @@ func keptBase(g *Game, it *Item) bool {
 //
 // Without a pot to merge in (Bot.NoMaterials), materials are kept only
 // while the bot grows its gear (growing), and by quality (qualityKept).
+// The bot that farms keeps more (farmedKept).
 func keptMaterial(g *Game, it *Item) bool {
+	if g.farming {
+		return farmedKept(g, it)
+	}
 	if !isMaterial(it) {
 		return false
 	}
@@ -480,7 +484,7 @@ func (b *Bot) feedSynth(g *Game) (string, []string) {
 	if action, args := b.finishSynth(g); action != "" {
 		return action, args
 	}
-	if g.HP*3 < g.MaxHP*2 {
+	if !g.feedHP() {
 		return "", nil
 	}
 	m := synthTarget(g)

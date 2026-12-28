@@ -529,8 +529,9 @@ goda_rogue#replay([{file}])
                                                     *goda_rogue#compare_bot()*
 goda_rogue#compare_bot([{file} [, {style}]])
 		Compare the replay {file} (default: the last run) with a bot
-		of {style} ("careful", the default, or "reckless"), in the
-		buffer "goda-rogue://compare".  At every decision of the
+		of {style} ("careful", the default, "reckless" or "farming":
+		|goda_rogue#watch_bot()|), in the buffer
+		"goda-rogue://compare".  At every decision of the
 		player (an action that takes a turn, with the answers to its
 		prompts), the bot is asked what it would do there; where it
 		is a thing of another kind (the player threw a grass and
@@ -572,14 +573,22 @@ goda_rogue#watch_bot([{options}])
 		  dungeon	The ID of the dungeon.  Default: "cave".
 		  course	As in |goda_rogue#start()|.
 		  seed		As in |goda_rogue#start()|.
-		  style		How the bot plays: "careful" (the
-				default) or "reckless".
+		  style		How the bot plays:
+				"careful" (the default): it explores, rests
+				and leaves a danger, to clear the dungeon.
+				"reckless": it goes down as soon as it sees
+				the stairs.
+				"farming": as "careful", but it grows its
+				weapon and shield before all: it carries more
+				of them to merge, waits for the monsters that
+				merge them, and stays with the gear it grew.
+				It clears less often.
 
                                                        *goda_rogue#bot_play()*
 goda_rogue#bot_play([{style}])
 		Hand the run being played over to a bot of the {style}
-		("careful", the default, or "reckless"): it plays the run
-		on, an action every |goda-rogue-option-replay_interval|
+		("careful", the default, "reckless" or "farming"): it plays
+		the run on, an action every |goda-rogue-option-replay_interval|
 		milliseconds, with how many actions it made under the
 		screen.  Called again, or with any action of the game
 		(|goda_rogue#do()|), the player takes the run back.  The
@@ -593,8 +602,8 @@ goda_rogue#retry_floor([{who} [, {before}]])
 		arrival there, or {before} turns before the end (the turn
 		watched; the last action done by then, not before the
 		arrival), to see whether it was lost for sure: by a
-		bot ({who} "careful", the default, or "reckless"), which
-		plays it by itself as |goda_rogue#bot_play()|, or by the
+		bot ({who} "careful", the default, "reckless" or "farming"),
+		which plays it by itself as |goda_rogue#bot_play()|, or by the
 		player ("human").  No handing over: neither the bot nor the
 		player takes the run from the other (|goda_rogue#bot_play()|
 		says so).  Through the floor

@@ -77,7 +77,7 @@ func TestWatchBot(t *testing.T) {
 		t.Errorf("kept %v (%v), want the replay of the run before", es, err)
 	}
 	list, err := p.Handlers()["bots"](context.Background(), nil, nil)
-	if l, _ := list.([]any); err != nil || len(l) != 2 {
+	if l, _ := list.([]any); err != nil || len(l) != 3 {
 		t.Errorf("bots %v (%v)", list, err)
 	}
 

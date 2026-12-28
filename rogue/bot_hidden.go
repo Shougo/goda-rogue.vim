@@ -7,7 +7,7 @@ package rogue
 // one, square (a blow round a corner is stopped), and strikes it; not in
 // a shop. The reckless bot leaves them.
 func (b *Bot) breakHidden(g *Game) (string, []string) {
-	if b.Style != BotCareful {
+	if b.Style == BotReckless {
 		return "", nil
 	}
 	// hit is the direction from q to a hidden thing it strikes square.

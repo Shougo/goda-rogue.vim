@@ -21,7 +21,7 @@ func TestBotsPlay(t *testing.T) {
 	if raceDetector {
 		runs, actions = 1, 1500
 	}
-	for style := range []BotStyle{BotCareful, BotReckless} {
+	for style := range botStyles {
 		for i := range runs {
 			t.Run(fmt.Sprint(BotStyle(style), i), func(t *testing.T) {
 				t.Parallel()
@@ -1541,11 +1541,11 @@ func TestBotStaffWorse(t *testing.T) {
 	}
 }
 
-// TestBotFoodBeforeStairs: hungry with no food carried, both bots pick up
+// TestBotFoodBeforeStairs: hungry with no food carried, the bots pick up
 // the food they see not far off before going down (they left a big
 // onigiri two tiles off for the stairs, and starved on 5F).
 func TestBotFoodBeforeStairs(t *testing.T) {
-	for _, style := range []BotStyle{BotCareful, BotReckless} {
+	for _, style := range botStyles {
 		g, r := roomGame(t, 8, 3)
 		g.Stairs = Point{r.X + 6, r.Y + 1}
 		g.Player = Point{r.X + 3, r.Y + 1}

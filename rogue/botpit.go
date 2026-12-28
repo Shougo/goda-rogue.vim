@@ -36,7 +36,7 @@ func (b *Bot) fallDown(g *Game) (string, []string) {
 			}
 		}
 	}
-	if b.Style != BotCareful || b.seesStairs(g) || !g.probePots || !b.exploredNear(g) {
+	if b.Style == BotReckless || b.seesStairs(g) || !g.probePots || !b.exploredNear(g) {
 		return "", nil
 	}
 	i := slices.IndexFunc(g.Inventory, func(it *Item) bool { return !it.ForSale && pitPot(g, it) })

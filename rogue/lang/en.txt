@@ -325,6 +325,10 @@ HPが%dになった。	Your HP became %d.
 冒険は終わった（%s）	The run is over (%s)
 慎重	careful
 速攻	speedy
+稼ぎ	farming
+慎重な Bot（探索し、休み、危ないときは降りる）	The careful bot (explores, rests, goes down from danger)
+速攻の Bot（階段を見つけたらすぐ降りる）	The speedy bot (goes down once it sees the stairs)
+稼ぎの Bot（踏破より、武器と盾を合成で育てることを優先する）	The farming bot (grows its weapon and shield by synthesis, before clearing)
 縛り：%s。	Challenge: %s.
 冒険を再開した。	You resumed the run.
 %sに入れる	Put in %s
@@ -1202,6 +1206,7 @@ Bot（%s）  %d 手	Bot (%s)  %d moves
 サビの敵に装備を外す	take gear off against rust
 合成の敵に投げる	throw at a monster of synthesis
 合成の敵に近づく	go to a monster of synthesis
+合成の敵を待つ	wait for a monster of synthesis
 合成した武具を装備する	equip the merged gear
 仲間を作る	make an ally
 仲間を助ける	help an ally

@@ -741,7 +741,7 @@ func (p *Plugin) handleCompare(ctx context.Context, h sdk.Host, params []any) (a
 // handleBots serves the request bots (Handlers).
 func (p *Plugin) handleBots(ctx context.Context, h sdk.Host, params []any) (any, error) {
 	var list []map[string]any
-	for _, s := range []BotStyle{BotCareful, BotReckless} {
+	for _, s := range botStyles {
 		list = append(list, map[string]any{"style": s.String(), "name": botNames[s]})
 	}
 	return sdk.Generic(list)

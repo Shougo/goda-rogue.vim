@@ -594,7 +594,7 @@ function! s:continue(options) abort
 endfunction
 
 " Hand the run being played over to a bot of the style {style}
-" ("careful", the default, or "reckless"), which plays it on an action
+" ("careful", the default, "reckless" or "farming"), which plays it on an action
 " every replay_interval (the option) milliseconds; again (or any key of the
 " game), take it back.  The replay marks where, and the records show the
 " run as [Bot].
@@ -624,7 +624,8 @@ endfunction
 " "bot"), and a suspended run is left as it is.  {options}:
 "   dungeon	The ID of the dungeon.  Default: "cave".
 "   seed	As in goda_rogue#start().
-"   style	How the bot plays: "careful" (the default) or "reckless".
+"   style	How the bot plays: "careful" (the default), "reckless" or
+"		"farming".
 function! goda_rogue#watch_bot(options = {}) abort
   let options = {}
   for key in ['dungeon', 'course', 'seed', 'style']
@@ -809,8 +810,8 @@ endfunction
 
 " Play again the floor the run over was lost on, or that of the replay
 " being watched, from the arrival there, or {before} turns before its end
-" (the turn watched): by a bot ({who} "careful", the default, or
-" "reckless"), which plays it by itself as goda_rogue#bot_play() does, or
+" (the turn watched): by a bot ({who} "careful", the default, "reckless" or
+" "farming"), which plays it by itself as goda_rogue#bot_play() does, or
 " by the player ("human").  No handing over; through the floor, the run is
 " over.  Its replay goes on from that of the run.
 function! goda_rogue#retry_floor(who = 'careful', before = 0) abort

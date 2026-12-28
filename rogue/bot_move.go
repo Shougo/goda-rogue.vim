@@ -19,7 +19,7 @@ func (b *Bot) rest(g *Game) (string, []string) {
 	// issue #6 did (Shougo 2026-12-12; it stopped at 70% before, and
 	// went on hurt).
 	b.resting = b.resting && g.HP < g.MaxHP && b.canRest(g)
-	if !hurtAlly && (b.Style != BotCareful || g.HP*10 >= g.MaxHP*7 && !b.resting) {
+	if !hurtAlly && (b.Style == BotReckless || g.HP*10 >= g.MaxHP*7 && !b.resting) {
 		return "", nil
 	}
 	if b.noRestOn != g.Level {
@@ -41,7 +41,7 @@ func (b *Bot) rest(g *Game) (string, []string) {
 	if action, args := b.keepOff(g); action != "" {
 		return action, args
 	}
-	b.resting = b.Style == BotCareful
+	b.resting = b.Style != BotReckless
 	// Rest in a room, not in a corridor, where whatever comes is seen
 	// coming (the articles on 浜辺の魔洞, shiren2424), and next to its
 	// way out, not in the open (Brogue, Shougo 2026-12-08: in the open,
@@ -120,6 +120,9 @@ func (b *Bot) leave(g *Game) (string, []string) {
 	if !last && !b.wantsDown(g) {
 		return "", nil
 	}
+	if !last && b.gearLeft(g) {
+		return "", nil
+	}
 	if !last && b.allyLags(g) {
 		// (Its allies follow it: a few turns bring them.)
 		return "wait", nil
@@ -141,7 +144,7 @@ func (b *Bot) wantsDown(g *Game) bool {
 	if !b.windNear(g) && !g.Sealed && b.lowOnFood(g) && b.foodNear(g) {
 		return false
 	}
-	return b.Style != BotCareful || b.windNear(g) || b.hungry(g) || b.threatened(g) ||
+	return b.Style == BotReckless || b.windNear(g) || b.hungry(g) || b.threatened(g) ||
 		b.dangerousFloor(g) || b.costlyFloor(g) || b.exploredNear(g) || b.quickFloor(g)
 }
 
@@ -287,7 +290,7 @@ func (b *Bot) stairs(g *Game, p Point) bool {
 // surround it (Shougo 2026-12-07: they took the careful bot's runs of the
 // cave from 88% to 78%). The careful bot only; a danger answered first.
 func (b *Bot) leaveBigHouse(g *Game) (string, []string) {
-	if b.Style != BotCareful || !bigHouseFloor(g) || !b.seesStairs(g) {
+	if b.Style == BotReckless || !bigHouseFloor(g) || !b.seesStairs(g) {
 		return "", nil
 	}
 	// Several awake coming: a scroll for the whole room first, before
@@ -433,11 +436,11 @@ func (b *Bot) stairsSeen(g *Game) Point {
 // enough a step farther from the rest of it, turn to the stairs, and so
 // on, back and forth.
 func (b *Bot) pick(g *Game) (string, []string) {
-	if b.sealedHungry(g) || b.Style == BotCareful && b.windShort(g) {
+	if b.sealedHungry(g) || b.Style != BotReckless && b.windShort(g) {
 		return "", nil
 	}
 	want := func(p Point) bool { return b.wants(g, p) }
-	if b.Style == BotCareful && b.seesStairs(g) {
+	if b.Style != BotReckless && b.seesStairs(g) {
 		if _, n, ok := b.route(g, want); !ok || n > 2*b.reach(g) {
 			return "", nil
 		}

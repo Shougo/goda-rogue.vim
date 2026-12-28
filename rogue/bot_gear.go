@@ -297,7 +297,9 @@ func hungerRate(g *Game) int {
 // hand too (shieldArmor, shieldHunger).
 func gearWorth(g *Game, it *Item) float64 {
 	w := float64(strength(it))
-	if canMerge(g) {
+	if g.farming {
+		w += farmedWorth(g, it)
+	} else if canMerge(g) {
 		w += slotWorth * float64(max(it.slots()-len(it.Seals), 0))
 	}
 	if s := g.Dungeon.SealOn(it.Def.Seal, it.Def.Category); s != nil && !byHunger(s.Effect) {
@@ -656,7 +658,7 @@ func (b *Bot) identify(g *Game) (string, []string) {
 	// have saved them): with one not known and the stairs near, it walks
 	// there to read it, once a floor, at most readTrip steps off, the
 	// careful bot.
-	if s := unknown(CategoryScroll); s != nil && b.Style == BotCareful && b.readTripOn != g.Level && b.seesStairs(g) {
+	if s := unknown(CategoryScroll); s != nil && b.Style != BotReckless && b.readTripOn != g.Level && b.seesStairs(g) {
 		if _, n, ok := b.route(g, func(p Point) bool { return p == g.Stairs }); ok && n <= readTrip {
 			if action, args := b.approach(g, func(p Point) bool { return p == g.Stairs }); action != "" {
 				return action, args

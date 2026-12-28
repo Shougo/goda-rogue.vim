@@ -181,7 +181,7 @@ const goForReach = 10
 // the bot walks up to it from two tiles too, or it would step to it and
 // away again, exploring, as long as it stays bound.
 func (b *Bot) goForFoe(g *Game) (string, []string) {
-	if !b.GoFor || b.Style != BotCareful {
+	if !b.GoFor || b.Style == BotReckless {
 		return "", nil
 	}
 	ms := g.visibleEnemies()

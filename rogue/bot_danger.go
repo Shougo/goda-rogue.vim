@@ -27,7 +27,7 @@ func (b *Bot) heal(g *Game) (string, []string) {
 	if g.HP >= g.MaxHP || float64(g.HP) > maxHealTurns*worst || len(b.adjacent(g)) > 0 || float64(g.HP) > b.healTurns(g)*worst {
 		return "", nil
 	}
-	if b.Style == BotCareful && b.canRest(g) {
+	if b.Style != BotReckless && b.canRest(g) {
 		return "", nil
 	}
 	h, ok := b.bestHeal(g)
@@ -1044,7 +1044,7 @@ func (b *Bot) danger(g *Game) (string, []string) {
 		}
 		return "", nil
 	}
-	if b.Style == BotCareful && bigHouseFloor(g) {
+	if b.Style != BotReckless && bigHouseFloor(g) {
 		// On a floor of one big room that is a monster house, on to the
 		// stairs, no worse a chance than the answer picked: standing,
 		// the crowd wakes and closes in (leaveBigHouse; the bot waved
@@ -1159,7 +1159,7 @@ func (b *Bot) itemAnswers(g *Game, near, ms []*Monster, it *Item, kinds []*ItemD
 			}
 			if dir, chance, ok := pitFall(g); ok {
 				leave := 0.0
-				if b.Style == BotCareful {
+				if b.Style != BotReckless {
 					leave = leaveCost
 				}
 				answers = append(answers, botAnswer{cost + leave, chance, it, commandThrow, nil, nil, false, dir})
@@ -1272,7 +1272,7 @@ func (b *Bot) moveAnswers(g *Game, ms []*Monster) []botAnswer {
 	if b.seesStairs(g) {
 		if step, dist, ok := b.route(g, func(p Point) bool { return b.stairs(g, p) }); ok && g.MonsterAt(step) == nil {
 			cost := 0.0
-			if b.Style == BotCareful && !bigHouseFloor(g) {
+			if b.Style != BotReckless && !bigHouseFloor(g) {
 				// (On a big monster house, leaving is what it does
 				// anyway: leaveBigHouse.)
 				cost = leaveCost
@@ -1322,7 +1322,7 @@ func (b *Bot) trapAnswers(g *Game, ms []*Monster) []botAnswer {
 	}
 	escape := func(p Point) *Trap { return traps[p] }
 	cost := func(t *Trap) float64 {
-		if t.Def.Effect == TrapPit && b.Style == BotCareful {
+		if t.Def.Effect == TrapPit && b.Style != BotReckless {
 			return leaveCost
 		}
 		return 0

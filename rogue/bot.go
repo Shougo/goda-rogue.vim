@@ -17,10 +17,16 @@ const (
 	// BotReckless never rests, heals late and goes down as soon as it
 	// finds the stairs.
 	BotReckless
+	// BotFarming is BotCareful, but puts the growth of its gear before
+	// its clears, as people play (botfarm.go).
+	BotFarming
 )
 
+// botStyles are the styles in the order the menu shows them.
+var botStyles = []BotStyle{BotCareful, BotReckless, BotFarming}
+
 // BotStyles are the styles by name.
-var BotStyles = map[string]BotStyle{"careful": BotCareful, "reckless": BotReckless}
+var BotStyles = map[string]BotStyle{"careful": BotCareful, "reckless": BotReckless, "farming": BotFarming}
 
 func (s BotStyle) String() string {
 	for name, t := range BotStyles {
@@ -394,6 +400,7 @@ func (b *Bot) Next(g *Game) (string, []string) {
 
 // byRules is Next by the rules alone, without the look-ahead.
 func (b *Bot) byRules(g *Game) (string, []string) {
+	g.farming = b.Style == BotFarming
 	if g.Prompt != nil {
 		return b.answer(g)
 	}
@@ -731,6 +738,7 @@ func init() {
 		{phrase("柱やキラキラ壁を壊す"), (*Bot).breakHidden},
 		{phrase("落とし穴から降りる"), (*Bot).fallDown},
 		{phrase("橋を架ける"), (*Bot).bridge},
+		{phrase("合成の敵を待つ"), (*Bot).awaitSynth},
 		{phrase("階段へ向かう"), (*Bot).leave},
 		{phrase("拾いに行く"), (*Bot).pick},
 		{phrase("探索する"), (*Bot).explore},

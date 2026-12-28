@@ -119,10 +119,10 @@ func TestMenuBotsProblems(t *testing.T) {
 	}
 	menuStep(t, m, 1)
 	r := menuStep(t, m, 4)
-	if r.Prompt.Title != "Bot" || len(r.Prompt.Choices) != 3 || r.Prompt.Choices[2] != "戻る" {
+	if r.Prompt.Title != "Bot" || len(r.Prompt.Choices) != 4 || r.Prompt.Choices[3] != "戻る" {
 		t.Fatalf("bots %+v", r.Prompt)
 	}
-	if r = menuStep(t, m, 3); r.Prompt.Title != "はじまりの洞窟（30F）" {
+	if r = menuStep(t, m, 4); r.Prompt.Title != "はじまりの洞窟（30F）" {
 		t.Fatalf("back from the bots %+v", r.Prompt)
 	}
 	menuStep(t, m, 4)

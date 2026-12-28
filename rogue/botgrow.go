@@ -87,9 +87,9 @@ func higherBase(g *Game, worn *Item) *Item {
 
 // bareSafe says whether the player may feed m its gear worn and fight on
 // without it: the damage m deals over the feeding and the kill (three
-// turns and half again the turns to kill it) under half the HP.
+// turns and half again the turns to kill it) under bareRisk of the HP.
 func bareSafe(g *Game, m *Monster) bool {
-	return meanHit(hitDamages(g, m))*(3+1.5*killTurns(g, m)) < float64(g.HP)/2
+	return meanHit(hitDamages(g, m))*(3+1.5*killTurns(g, m)) < float64(g.HP)*g.bareRisk()
 }
 
 // mixedFeed is what feedSynth throws after the gear of base's category
@@ -154,6 +154,9 @@ func (b *Bot) noteGrowth(g *Game) {
 // so on till the wind); and puts it on again once back in the inventory (merged,
 // picked up), unless the gear worn of its category is known cursed.
 func (b *Bot) wearFed(g *Game) (string, []string) {
+	if action, args := b.fetchGrown(g); action != "" {
+		return action, args
+	}
 	if len(g.Inventory) < g.Dungeon.Rules.Capacity && !g.NoPickup && !foesAwake(g) {
 		// (By the items on the floor, in their order: not by the map's.)
 		for _, it := range g.Items {
@@ -185,7 +188,7 @@ func (b *Bot) wearFed(g *Game) (string, []string) {
 // tile with a throwing line to it, within twice goForReach; feedSynth
 // throws from there.
 func (b *Bot) seekSynth(g *Game) (string, []string) {
-	if g.HP*3 < g.MaxHP*2 {
+	if !g.feedHP() {
 		return "", nil
 	}
 	var m *Monster

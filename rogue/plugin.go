@@ -202,12 +202,13 @@ type BotOptions struct {
 }
 
 // botShortNames are the styles of the bots in a word.
-var botShortNames = map[BotStyle]string{BotCareful: phrase("慎重"), BotReckless: phrase("速攻")}
+var botShortNames = map[BotStyle]string{BotCareful: phrase("慎重"), BotReckless: phrase("速攻"), BotFarming: phrase("稼ぎ")}
 
 // botNames are the styles of the bots, as the menu shows them.
 var botNames = map[BotStyle]string{
-	BotCareful:  "慎重な Bot（探索し、休み、危ないときは降りる）",
-	BotReckless: "速攻の Bot（階段を見つけたらすぐ降りる）",
+	BotCareful:  phrase("慎重な Bot（探索し、休み、危ないときは降りる）"),
+	BotReckless: phrase("速攻の Bot（階段を見つけたらすぐ降りる）"),
+	BotFarming:  phrase("稼ぎの Bot（踏破より、武器と盾を合成で育てることを優先する）"),
 }
 
 // New returns the plugin, with no game yet.

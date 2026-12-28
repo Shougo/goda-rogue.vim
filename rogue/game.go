@@ -144,6 +144,8 @@ type Game struct {
 	// noMaterials and moneyBack are Bot.NoMaterials and Bot.MoneyBack:
 	// false in play.
 	noMaterials, moneyBack bool
+	// farming says that a bot of the style BotFarming decides (byRules).
+	farming bool
 	// synthSeen is the floor a bot last saw a monster of synthesis on
 	// (growing).
 	synthSeen *Level

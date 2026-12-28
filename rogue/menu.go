@@ -406,17 +406,16 @@ func (d *Dungeon) courseTexts() []string {
 // bots asks which bot plays the dungeon e, on the course if any, to watch
 // it.
 func (m *menu) bots(e menuDungeon, course *Course) MenuReply {
-	styles := []BotStyle{BotCareful, BotReckless}
 	var choices []string
-	for _, s := range styles {
+	for _, s := range botStyles {
 		choices = append(choices, tr(botNames[s]))
 	}
 	choices = append(choices, tr("戻る"))
 	return m.ask("Bot", choices, func(i int) (MenuReply, error) {
-		if i < 0 || i >= len(styles) {
+		if i < 0 || i >= len(botStyles) {
 			return m.dungeonMenu(e), nil
 		}
-		opts := map[string]any{"dungeon": e.id, "style": styles[i].String()}
+		opts := map[string]any{"dungeon": e.id, "style": botStyles[i].String()}
 		if course != nil {
 			opts["course"] = course.ID
 		}

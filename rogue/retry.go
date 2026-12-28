@@ -68,7 +68,7 @@ func RetryFloor(rp *Replay, d *Dungeon, depth, from int) (*Game, *Replay, error)
 
 // RetryOptions are the options of a floor played again.
 type RetryOptions struct {
-	// Bot is who plays it: "careful" or "reckless" (a bot, which plays
+	// Bot is who plays it: "careful", "reckless" or "farming" (a bot, which plays
 	// on by itself an action every Interval milliseconds) or "human".
 	Bot      string `json:"bot"`
 	Interval int    `json:"interval"`
