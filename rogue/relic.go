@@ -7,13 +7,16 @@ import (
 
 // Relics (神器, after Shiren 6; Shougo, 2026-11-28): now and then a weapon
 // or a shield comes stronger than its kind, one in rules.txt 神器. A blue
-// relic (青) is the stronger, by +5 to +10; a gold one (金), one in
-// relicGold of them, by +3 to +8 only, but with one to three seals, a slot
-// more for each and one or two empty ones more (Shougo 2026-12-06: its
-// seals took the room of the player's; the room a scroll of 印消し makes
-// is for one not wanted). The higher the bonus, the rarer (bonus
-// rolls: a weight of 6 for the lowest down to 1 for the highest). The
-// upgrade value and the curse are rolled as for the others. A relic is
+// relic (青) is the stronger, by +3 to +8, with a slot more; a gold one
+// (金), one in relicGold of them, by +1 to +3 only, but with one to three
+// seals, a slot more for each and two or three empty ones more (Shougo
+// 2026-12-06: its seals took the room of the player's; the room a scroll of
+// 印消し makes is for one not wanted). Until 2026-12-28 they were +5 to +10
+// and +3 to +8, with a slot less: a relic is the base the seals of a run
+// end up in (Shougo). The higher the bonus, the rarer (bonus rolls: the
+// lowest weighs as many as there are, the highest 1). The upgrade value is
+// rolled by weights of its own, mostly above 0 (relicUpgrades), the curse
+// as for the others (it turns the upgrade value below 0). A relic is
 // shown with （青神器） or （金神器）, and costs twice (blue) or three
 // times (gold) as much. Merged into another weapon or shield, it gives its
 // seals and upgrade value as any (synthesis), not its being a relic; as
@@ -26,7 +29,12 @@ const (
 )
 
 // relicBonuses are the bonuses of the relics, lowest first.
-var relicBonuses = map[int][2]int{RelicBlue: {5, 10}, RelicGold: {3, 8}}
+var relicBonuses = map[int][2]int{RelicBlue: {3, 8}, RelicGold: {1, 3}}
+
+// relicUpgrades are the weights of the upgrade values of the relics, in
+// place of rules.txt 修正値: four in five are above 0, where one in four of
+// the others is (Shougo 2026-12-28).
+var relicUpgrades = []upgradeWeight{{0, 4}, {1, 6}, {2, 5}, {3, 5}}
 
 // rollRelic makes it, a weapon or a shield just made, a relic, by the
 // chance of the dungeon.
@@ -44,6 +52,8 @@ func (g *Game) rollRelic(rng *rand.Rand, it *Item, times int) {
 	}
 	b := relicBonuses[it.Relic]
 	it.RelicBonus = b[0] + weightedLow(rng, b[1]-b[0]+1)
+	it.Upgrade = rollUpgrade(rng, relicUpgrades)
+	it.MoreSlots++
 	if it.Relic != RelicGold {
 		return
 	}

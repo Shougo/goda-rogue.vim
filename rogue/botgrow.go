@@ -64,8 +64,15 @@ func baseStrength(it *Item) int { return it.Def.Strength + it.RelicBonus }
 // higherBase is the weapon or shield carried, of worn's category, the
 // strongest of itself above worn (baseStrength), not known to be cursed,
 // with slots free for the seals worn brings: the gear the player is to
-// switch to, the base it merges the gear it grew into; nil if none.
+// switch to, the base it merges the gear it grew into; nil if none. To the
+// bot that farms, a relic comes first, be its slots short of all the seals
+// (relicBase).
 func higherBase(g *Game, worn *Item) *Item {
+	for _, it := range g.Inventory {
+		if !it.Equipped && !it.ForSale && it.Def.Category == worn.Def.Category && relicBase(g, it) {
+			return it
+		}
+	}
 	need := len(worn.Seals)
 	if worn.Def.Seal != "" {
 		need++

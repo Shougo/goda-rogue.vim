@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"math"
 	"slices"
 	"testing"
 )
@@ -57,6 +58,40 @@ func TestFarmedKept(t *testing.T) {
 	g.farming = false
 	if keptMaterial(g, its[1]) {
 		t.Error("the careful bot keeps a sealed one too")
+	}
+}
+
+// TestRelicBase: the bot that farms keeps a relic that is a better base
+// than the gear worn, to merge that gear into, though its slots are short
+// of all the seals; the careful bot does not for the slots alone.
+func TestRelicBase(t *testing.T) {
+	g, worn := farmGame(t)
+	g.Inventory = []*Item{worn}
+	worn.Seals = []string{"会", "必", "竜"}
+	relic := carry(g, "katana", 0)
+	relic.Known, relic.Relic, relic.RelicBonus, relic.MoreSlots = true, RelicBlue, 3, 1
+	relic.Seals = []string{"会", "必", "竜"}
+	b := NewBot(BotFarming, 1)
+	if higherBase(g, worn) != relic || !farmedKept(g, relic) || !math.IsInf(b.worth(g, relic, true), 1) {
+		t.Errorf("a relic of +3: base %v, kept %v, worth %v", higherBase(g, worn) == relic, farmedKept(g, relic), b.worth(g, relic, true))
+	}
+	better := carry(g, "katana", 0)
+	better.Known, better.Relic, better.RelicBonus, better.MoreSlots = true, RelicGold, 2, 4
+	if higherBase(g, worn) != better || relicBase(g, relic) {
+		t.Error("the relic of more slots does not come first")
+	}
+	better.Cursed = true
+	if higherBase(g, worn) != relic {
+		t.Error("a cursed relic is the base")
+	}
+	g.farming = false
+	if higherBase(g, worn) != nil {
+		t.Error("the careful bot takes a relic short of slots")
+	}
+	g.farming = true
+	worn.Relic, worn.RelicBonus, worn.MoreSlots = RelicBlue, 3, 1
+	if relicBase(g, relic) {
+		t.Error("a relic no better than the one worn is the base")
 	}
 }
 

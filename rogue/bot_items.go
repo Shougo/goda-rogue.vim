@@ -252,6 +252,10 @@ func (b *Bot) worth(g *Game, it *Item, extra bool) float64 {
 	}
 	switch it.Def.Category {
 	case CategoryWeapon, CategoryShield:
+		if relicBase(g, it) {
+			// (The bot that farms: what its seals go into in the end.)
+			return math.Inf(1)
+		}
 		if worn := g.equipped(it.Def.Category); worn != nil && gearWorth(g, it) <= gearWorth(g, worn) {
 			if !isMaterial(it) && keptBase(g, it) {
 				// (A base of +0: as a material of +0, and its slots more.)

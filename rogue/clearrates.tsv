@@ -21,24 +21,26 @@
 # (2026-12-28).
 # All again with the bot choosing the bracelets it knows by what each was
 # measured to do (measuredWorth, 2026-12-28), on the seeds above.
+# All again with the relics weaker, of more slots and mostly of an upgrade
+# value above 0 (relic.go, 2026-12-28), on the seeds above.
 #dungeon	course	cleared	runs
-cave	-	341	400
-far	50f	136	400
-far	99f	61	400
-far	from31	31	400
-far	to30	357	400
-far	yarikuri	195	400
-forget	-	190	400
-gogo	10f	263	400
-gogo	5f	229	400
+cave	-	346	400
+far	50f	164	400
+far	99f	72	400
+far	from31	32	400
+far	to30	348	400
+far	yarikuri	200	400
+forget	-	197	400
+gogo	10f	279	400
+gogo	5f	242	400
 gogofar	10f	156	400
-gogofar	20f	178	400
-gogofar5	20f	107	400
-kurayami	-	119	400
-nakama	30f	299	400
-nakama	50f	197	400
-nakama	99f	83	400
-udewa	30f	341	400
-udewa	50f	237	400
-shura	-	24	400
-wana	30f	186	400
+gogofar	20f	167	400
+gogofar5	20f	114	400
+kurayami	-	145	400
+nakama	30f	303	400
+nakama	50f	206	400
+nakama	99f	78	400
+udewa	30f	329	400
+udewa	50f	212	400
+shura	-	31	400
+wana	30f	165	400

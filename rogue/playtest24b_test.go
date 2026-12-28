@@ -114,7 +114,7 @@ func TestRelicInfo(t *testing.T) {
 	}
 	it.Known = false
 	got := strings.Join(g.info(it), "\n")
-	if !strings.Contains(got, "+5〜+10") || strings.Contains(got, "+6") {
+	if !strings.Contains(got, "+3〜+8") || strings.Contains(got, "+6") {
 		t.Errorf("not known: %q", got)
 	}
 }

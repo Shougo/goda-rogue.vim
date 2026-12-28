@@ -93,8 +93,10 @@ only hurt it a little, as any other item).
 
 Now and then a weapon or a shield is a relic (神器), named so and shown on a
 colored tile: stronger than a plain one of its kind, a blue one (青神器) by
-+5 to +10, a gold one (金神器) by +3 to +8 with seals of its own.  Early in
-a dungeon that is more than the kinds differ by: its description tells.
++3 to +8, a gold one (金神器) by +1 to +3 with seals of its own.  Both have
+more slots for seals than their kind, a gold one the most, and mostly come
+with an upgrade value above 0: a base to merge your seals into.  Early in a
+dungeon the bonus is more than the kinds differ by: its description tells.
 
 Weapons and shields can have seals (印), one kanji each, shown in the
 inventory (鉄の剣+2【会必】): they work while the weapon or the shield is
@@ -1647,10 +1649,12 @@ The built-in dungeons:
 				rarely such an item is blessed (祝福, the
 				same), how rarely a scroll is lucky (ラッキー,
 				the same), how rarely a weapon or a shield
-				is a relic (神器, the same: stronger by +5
-				to +10, blue, or a gold one, by +3 to +8
-				with seals in slots of their own, and one
-				or two empty slots more), the
+				is a relic (神器, the same: stronger by +3
+				to +8 with a slot more, blue, or a gold
+				one, by +1 to +3 with seals in slots of
+				their own, and two or three empty slots
+				more; 修正値 does not count for them, four
+				in five have +1 to +3), the
 				percents of its attack and of its defense a
 				monster of rank 4 gets each time
 				it ranks up beyond (超過攻撃 and 超過防御,

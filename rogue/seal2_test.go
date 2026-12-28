@@ -347,13 +347,23 @@ func TestPoisonBlow(t *testing.T) {
 }
 
 // TestRelic: a relic is stronger than its kind, shows it in its name and
-// costs more; a gold one has seals in more slots, and room for more.
+// costs more; a blue one has a slot more, a gold one seals in more slots,
+// and room for more.
 func TestRelic(t *testing.T) {
 	g, _ := roomGame(t, 6, 5)
 	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.Relic = 1 })
 	var blue, gold *Item
-	for i := 0; i < 400 && (blue == nil || gold == nil); i++ {
+	upgraded := 0
+	for range 400 {
 		it := g.newItemOf(g.rng, g.Dungeon.Item("katana"), g.Player)
+		b := relicBonuses[it.Relic]
+		if it.RelicBonus < b[0] || it.RelicBonus > b[1] {
+			t.Errorf("relic %d of bonus %d", it.Relic, it.RelicBonus)
+		}
+		if it.Upgrade != 0 {
+			// (A curse turns it below 0.)
+			upgraded++
+		}
 		switch it.Relic {
 		case RelicBlue:
 			blue = it
@@ -361,18 +371,23 @@ func TestRelic(t *testing.T) {
 			gold = it
 		}
 	}
+	// Four in five have an upgrade value (relicUpgrades), one in four of
+	// the others.
+	if upgraded < 280 || upgraded > 360 {
+		t.Errorf("%d of 400 with an upgrade value", upgraded)
+	}
 	if blue == nil || gold == nil {
 		t.Fatal("no relics")
-	}
-	if b := blue.RelicBonus; b < 5 || b > 10 {
-		t.Errorf("blue bonus %d", b)
 	}
 	if blue.Strength() != blue.Def.Strength+blue.RelicBonus+blue.Upgrade {
 		t.Errorf("strength %d", blue.Strength())
 	}
-	// Its seals take no room from the slots of its kind: one or two are
-	// empty more (Shougo 2026-12-06).
-	if free := gold.slots() - len(gold.Seals) - gold.Def.Slots; len(gold.Seals) == 0 || free < 1 || free > 2 {
+	if n := blue.slots() - blue.Def.Slots; n != 1 || len(blue.Seals) > 0 {
+		t.Errorf("blue slots %d more, seals %v", n, blue.Seals)
+	}
+	// Its seals take no room from the slots of its kind: two or three are
+	// empty more (Shougo 2026-12-06, one more from 2026-12-28).
+	if free := gold.slots() - len(gold.Seals) - gold.Def.Slots; len(gold.Seals) == 0 || free < 2 || free > 3 {
 		t.Errorf("gold slots %d (of the kind %d), seals %v", gold.slots(), gold.Def.Slots, gold.Seals)
 	}
 	// (The upgrade changes the price too.)

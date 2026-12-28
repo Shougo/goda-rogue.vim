@@ -12,6 +12,8 @@ import "slices"
 // It is the careful bot, but it
 //   - keeps the weapons and shields with seals for the monsters of
 //     synthesis ahead (farmedKept), the gear it took off first;
+//   - takes the relics it finds as the base of its merges, to the end
+//     (relicBase);
 //   - feeds them at less HP, its gear worn too (feedHP, bareRisk);
 //   - values the seals merged and the slots free of the gear it wears
 //     (farmedWorth), so that it stays with the gear it grew;
@@ -25,6 +27,10 @@ import "slices"
 // 1.6 and 3.5, cleared 348 and 303; of far 50F, 1.2 and 2.5, 1.6 and 3.2,
 // 121 and 87. The seals are held down by the slots (most weapons have 3)
 // and, on far, by how few monsters of synthesis its tables have.
+// Since the relics are the base, and have more slots (relic.go), again 400
+// runs each: seals on the weapon at a clear, those of gold relics too, 2.6
+// and 2.6 (4.9 and 4.1 on a gold relic), 315 and 88 cleared. Most clears
+// are still on a weapon that is no relic.
 
 // farmedMaterials is how many weapons and shields with seals farmedKept
 // keeps for the monsters of synthesis, both categories together. Seven
@@ -48,7 +54,7 @@ func synthesisAhead(g *Game) bool {
 
 // farmedKept is keptMaterial for the bot that farms: what the careful bot
 // keeps with no pot, the stronger base to merge the gear worn into
-// (higherBase), and, for the monsters of synthesis ahead, the best with
+// (higherBase; a relic first, relicBase), and, for the monsters of synthesis ahead, the best with
 // seals (farmedMaterials). The gear it took off, with the seals merged into
 // it, comes before new materials (materialWorth): the next merge brings
 // them all to the gear worn (Shougo 2026-12-28).
@@ -61,6 +67,9 @@ func farmedKept(g *Game, it *Item) bool {
 	}
 	if !synthesisAhead(g) {
 		return false
+	}
+	if relicBase(g, it) {
+		return true
 	}
 	if worn := g.equipped(it.Def.Category); worn != nil && len(worn.Seals) > 0 && higherBase(g, worn) == it {
 		return true
@@ -217,4 +226,26 @@ func synthesisHere(g *Game) bool {
 		m := g.Dungeon.Monster(r.ID)
 		return r.First <= f && f <= r.Last && r.Weight > 0 && m != nil && m.has(AbilitySynthesis)
 	})
+}
+
+// relicBase says whether it, a relic not worn, is what the bot that farms
+// merges the gear it wears into (Shougo 2026-12-28: the seals gathered go
+// into a relic in the end): a better base than that gear, and than the
+// other relics carried (baseScore).
+func relicBase(g *Game, it *Item) bool {
+	if !g.farming || it.Relic == 0 || !isGear(it) || it.curseKnown() {
+		return false
+	}
+	if worn := g.equipped(it.Def.Category); worn != nil && baseScore(it) <= baseScore(worn) {
+		return false
+	}
+	return !slices.ContainsFunc(g.Inventory, func(o *Item) bool {
+		return o != it && !o.Equipped && !o.ForSale && o.Relic > 0 && o.Def.Category == it.Def.Category && !o.curseKnown() && baseScore(o) >= baseScore(it)
+	})
+}
+
+// baseScore is what it is worth as a base to merge into: its strength of
+// itself, and its slots, filled or not, each as 2 of strength.
+func baseScore(it *Item) float64 {
+	return float64(baseStrength(it)) + 2*float64(it.slots())
 }
