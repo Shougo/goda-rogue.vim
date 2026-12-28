@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -193,5 +194,59 @@ func TestStripBigStomach(t *testing.T) {
 	}
 	if g.Fullness > g.fullnessCap() {
 		t.Errorf("fullness %d of %d", g.Fullness, g.fullnessCap())
+	}
+}
+
+// TestTellBare: arriving on a floor says what of the weapon and the shield
+// is not worn though one is carried, and nothing with none to wear.
+func TestTellBare(t *testing.T) {
+	for _, c := range []struct {
+		name           string
+		weapon, shield string // "": none carried; "bag"; "worn"; "shop"
+		want           string
+	}{
+		{"nothing carried", "", "", ""},
+		{"both worn", "worn", "worn", ""},
+		{"both in the bag", "bag", "bag", "武器と盾を装備していない。"},
+		{"the weapon in the bag", "bag", "worn", "武器を装備していない。"},
+		{"the shield in the bag, no weapon at all", "", "bag", "盾を装備していない。"},
+		{"goods of a shop", "shop", "worn", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			g, _ := roomGame(t, 5, 3)
+			for id, how := range map[string]string{"bokutou": c.weapon, "kitate": c.shield} {
+				if how != "" {
+					it := carry(g, id, 0)
+					it.Equipped, it.ForSale = how == "worn", how == "shop"
+				}
+			}
+			g.Message = ""
+			g.tellBare()
+			if g.Message != c.want {
+				t.Errorf("said %q, want %q", g.Message, c.want)
+			}
+		})
+	}
+	// On the way down, by the stairs or a pit.
+	g, _ := roomGame(t, 5, 3)
+	carry(g, "bokutou", 0)
+	g.Message = ""
+	g.descend()
+	if !strings.Contains(g.Message, "に着いた。武器を装備していない。") {
+		t.Errorf("arriving said %q", g.Message)
+	}
+}
+
+// TestTellBareForbidden: what the challenge forbids to wear is not told.
+func TestTellBareForbidden(t *testing.T) {
+	for forbidden, want := range map[string]string{"武器": "盾を装備していない。", "盾": "武器を装備していない。", "武器,盾": "", "草": "武器と盾を装備していない。"} {
+		g := challenged(t, "使用禁止:"+forbidden)
+		carry(g, "bokutou", 0)
+		carry(g, "kitate", 0)
+		g.Message = ""
+		g.tellBare()
+		if g.Message != want {
+			t.Errorf("使用禁止:%s: said %q, want %q", forbidden, g.Message, want)
+		}
 	}
 }

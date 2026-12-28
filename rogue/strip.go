@@ -1,5 +1,7 @@
 package rogue
 
+import "slices"
+
 // 装備外し (Shougo 2026-12-04): a monster or a trap takes the weapon, the
 // shield or the bracelets off the player, cursed or not; they stay in the
 // inventory (a curse stays on them too). A way to be rid of a cursed one,
@@ -77,4 +79,26 @@ func (g *Game) wearsStrippable(bracelets bool) bool {
 		}
 	}
 	return false
+}
+
+// tellBare says, on arriving on a floor, that the player wears no weapon
+// or no shield while it carries one it could wear: the status line says so
+// too, but goes unread there (after a trap of 装備外し, Shougo played three
+// floors bare, 2026-12-06, and the player of issue 12 went down so). With
+// none carried, as on the first floors, or none the challenge lets it wear
+// (使用禁止), there is nothing to do about it.
+func (g *Game) tellBare() {
+	bare := func(c Category) bool {
+		return g.equipped(c) == nil && slices.ContainsFunc(g.Inventory, func(it *Item) bool {
+			return it.Def.Category == c && !it.ForSale && !g.challengeForbids(it, commandEquip)
+		})
+	}
+	switch weapon, shield := bare(CategoryWeapon), bare(CategoryShield); {
+	case weapon && shield:
+		g.say("武器と盾を装備していない。")
+	case weapon:
+		g.say("武器を装備していない。")
+	case shield:
+		g.say("盾を装備していない。")
+	}
 }

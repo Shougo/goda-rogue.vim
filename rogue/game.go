@@ -406,6 +406,7 @@ func (g *Game) descend() {
 	g.markSafe(g.Player)
 	g.footprints = append(g.footprints[:0], g.Player)
 	g.sayf("%dF に着いた。", g.Depth)
+	g.tellBare()
 	g.tellSupply(gold)
 	if len(new) > 0 {
 		var names []string
