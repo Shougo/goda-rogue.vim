@@ -54,6 +54,43 @@ func TestPrayOnce(t *testing.T) {
 	}
 }
 
+// TestPrayOverRank: a prayer ranks a monster of the last rank up beyond
+// it, once too: its attack and defense grow, its HP stays. One from a
+// table beyond it already (ryu4+1) goes one further. A family with no
+// rank above that is not of the last one is left as it is.
+func TestPrayOverRank(t *testing.T) {
+	g, r := roomGame(t, 10, 4)
+	g.Dungeon, _ = LoadBuiltin("shura")
+	m := place(g, kind("miko4"), Point{r.X + 6, r.Y})
+	for from := range 2 {
+		f := place(g, g.Dungeon.Monster("ryu4"), Point{r.X + 8, r.Y})
+		for range from {
+			g.overRank(f)
+		}
+		name, attack, defense, hp := f.Name, f.Attack, f.Defense, f.HP
+		for range 200 {
+			g.support(m)
+		}
+		if f.Over != from+1 || f.Rank != 4 || !f.Prayed || f.Attack <= attack || f.Defense <= defense || f.HP != hp {
+			t.Errorf("%s: over %d, rank %d, prayed %v, attack %d to %d, defense %d to %d, HP %d to %d",
+				f.Name, f.Over, f.Rank, f.Prayed, attack, f.Attack, defense, f.Defense, hp, f.HP)
+		}
+		if want := "斎王の祈りで" + name + "は" + f.Name + "になった！"; !strings.Contains(g.Message, want) {
+			t.Errorf("%q, want %q", g.Message, want)
+		}
+		g.remove(f)
+	}
+
+	alone := *g.Dungeon.Monster("nezumi1")
+	alone.Glyph, alone.Rank = "独", 3
+	f := place(g, &alone, Point{r.X + 8, r.Y})
+	for range 200 {
+		if g.support(m) {
+			t.Fatalf("prayed for %s, of no rank above", f.Name)
+		}
+	}
+}
+
 // TestPrayUnseen: a prayer the player sees nothing of is heard, and does
 // not tell who prayed nor who rose; one it sees is told as it is.
 func TestPrayUnseen(t *testing.T) {

@@ -2,7 +2,8 @@ package rogue
 
 // support is m helping another monster it sees, by its abilities, in
 // the place of its action: healing one that is hurt (AbilityHeal), or
-// ranking one up (AbilityCheer). It says whether it did.
+// ranking one up (AbilityCheer), one of the last rank beyond it (over.go).
+// It says whether it did.
 func (g *Game) support(m *Monster) bool {
 	if a, ok := m.ability(AbilityHeal); ok && g.rng.IntN(100) < a.Values[0] {
 		if f := g.helped(m, func(f *Monster) bool { return f.HP < f.MaxHP }); f != nil {
@@ -17,7 +18,7 @@ func (g *Game) support(m *Monster) bool {
 	if a, ok := m.ability(AbilityCheer); ok && g.rng.IntN(100) < a.Values[0] {
 		if f := g.helped(m, func(f *Monster) bool {
 			_, cheers := f.ability(AbilityCheer)
-			return f.Def.Kind == "" && !cheers && !f.Prayed && g.Dungeon.nextRank(f.Def) != nil
+			return f.Def.Kind == "" && !cheers && !f.Prayed && g.canRankUp(f)
 		}); f != nil {
 			name := f.called()
 			g.rankUp(f)

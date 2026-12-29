@@ -1893,12 +1893,14 @@ The built-in dungeons:
 				  鼓舞:C[:E:N]  C% of its actions rank up
 				             another monster of the floors it
 				             sees (not one that cheers), once
-				             each; an ally prays for the
-				             player instead, N times a floor:
-				             the player gains E% of the EXP
-				             from its level to the next (E
-				             and N left out, 0: an ally does
-				             not pray)
+				             each, one of rank 4 beyond its
+				             rank (超過攻撃 in rules.txt); an
+				             ally prays for the player
+				             instead, N times a floor: the
+				             player gains E% of the EXP from
+				             its level to the next (E and N
+				             left out, 0: an ally does not
+				             pray)
 				  復活:P  defeated the first time, it gets up
 				             again with P% of its max HP (and
 				             gives nothing yet)

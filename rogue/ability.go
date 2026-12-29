@@ -105,11 +105,11 @@ const (
 	// another hurt monster it sees by so many HP (support.go).
 	AbilityHeal AbilityName = "回復"
 	// AbilityCheer: by a chance (a percent) of its actions, it ranks up
-	// another monster of the floors it sees, once each (support.go). As
-	// an ally, it prays for the player instead: the player gains a share
-	// (a percent) of the EXP from its level to the next, so many times a
-	// floor (Shougo 2026-12-07; the two numbers may be left out, 0: an
-	// ally does not pray).
+	// another monster of the floors it sees, once each, one of rank 4
+	// beyond its rank (support.go, over.go). As an ally, it prays for the
+	// player instead: the player gains a share (a percent) of the EXP from
+	// its level to the next, so many times a floor (Shougo 2026-12-07; the
+	// two numbers may be left out, 0: an ally does not pray).
 	AbilityCheer AbilityName = "鼓舞"
 	// AbilitySummon: with the player in sight, by a chance (a percent) of
 	// its actions, it warps another monster of the floor, awake and out

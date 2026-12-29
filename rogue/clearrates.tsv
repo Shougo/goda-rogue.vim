@@ -26,11 +26,13 @@
 # All that read the table of monsters of far (its courses, gogofar, gogofar5,
 # kurayami, nakama 99f) again with more monsters of synthesis from 24F on
 # (2026-12-29), on the seeds above.
+# All that have 巫 again with its prayer ranking those of rank 4 up beyond it
+# (2026-12-30), on the seeds above.
 #dungeon	course	cleared	runs
 cave	-	346	400
-far	50f	155	400
-far	99f	85	400
-far	from31	20	400
+far	50f	160	400
+far	99f	86	400
+far	from31	22	400
 far	to30	352	400
 far	yarikuri	177	400
 forget	-	197	400
@@ -38,12 +40,12 @@ gogo	10f	279	400
 gogo	5f	242	400
 gogofar	10f	135	400
 gogofar	20f	180	400
-gogofar5	20f	123	400
+gogofar5	20f	126	400
 kurayami	-	113	400
 nakama	30f	303	400
-nakama	50f	206	400
-nakama	99f	88	400
+nakama	50f	207	400
+nakama	99f	76	400
 udewa	30f	329	400
-udewa	50f	212	400
-shura	-	31	400
+udewa	50f	214	400
+shura	-	25	400
 wana	30f	165	400

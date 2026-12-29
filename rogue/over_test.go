@@ -41,6 +41,29 @@ func TestOverRank(t *testing.T) {
 	}
 }
 
+// TestOverRankWays: every way up takes a monster of rank 4 to the same
+// one beyond its rank, the number after its name too (Shougo 2026-12-30):
+// a defeat, a bolt of レベル+1 and a prayer.
+func TestOverRankWays(t *testing.T) {
+	for way, up := range map[string]func(*Game, *Monster, Point){
+		"defeat": func(g *Game, m *Monster, p Point) { g.kill(place(g, kind("nezumi1"), p), m, false, true) },
+		"bolt":   func(g *Game, m *Monster, _ Point) { g.magicOn(m, MagicLevelUp, Point{1, 0}, nil) },
+		"prayer": func(g *Game, _ *Monster, p Point) {
+			for miko, n := place(g, kind("miko4"), p), 0; n < 200; n++ {
+				g.support(miko)
+			}
+		},
+	} {
+		g, r := roomGame(t, 8, 4)
+		g.Dungeon, _ = LoadBuiltin("far")
+		m := place(g, kind("ryu4"), Point{r.X + 4, r.Y + 2})
+		up(g, m, Point{r.X + 5, r.Y + 2})
+		if m.Name != "竜王2" || m.Over != 1 || m.Attack != overStat(m.Def.Attack, g.Dungeon.Rules.OverAttack, 1) {
+			t.Errorf("%s: %s, over %d, attack %d", way, m.Name, m.Over, m.Attack)
+		}
+	}
+}
+
 // TestOverStat: the growth by levels.
 func TestOverStat(t *testing.T) {
 	for _, c := range []struct{ base, pct, levels, want int }{

@@ -1067,8 +1067,14 @@ func (a *Monster) grow(gr GrowthRow) {
 	a.Defense += gr.Defense
 }
 
+// canRankUp says whether rankUp makes m stronger: its family has a rank
+// above, or it is of the last one and goes beyond it.
+func (g *Game) canRankUp(m *Monster) bool {
+	return m.Rank >= maxRank || g.Dungeon.nextRank(m.Def) != nil
+}
+
 // rankUp makes m the kind of its family one rank above, if there is one,
-// its HP in proportion. Its EXP stays what it was worth.
+// its HP in proportion; one of the last rank goes beyond it (overRank). Its EXP stays what it was worth.
 func (g *Game) rankUp(m *Monster) {
 	next := g.Dungeon.nextRank(m.Def)
 	if next == nil {
