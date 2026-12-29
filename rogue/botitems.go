@@ -100,6 +100,10 @@ func affected(g *Game, ms []*Monster, m *Monster, e MagicEffect) []*Monster {
 		if next := g.Dungeon.nextRank(c.Def); next != nil {
 			c.HP = max(c.HP*next.HP/max(c.MaxHP, 1), 1)
 			c.Def, c.MaxHP, c.Attack, c.Defense, c.Speed = next, next.HP, next.Attack, next.Defense, next.Speed
+		} else if c.Rank >= maxRank && !c.copies() {
+			// Beyond its rank (Game.overRank).
+			c.Over++
+			c.Attack, c.Defense = g.overStats(&c)
 		}
 	default:
 		return ms

@@ -64,6 +64,28 @@ func TestOverRankWays(t *testing.T) {
 	}
 }
 
+// TestBotOverRank: the bot reckons a bolt of レベル+1 on a monster of rank
+// 4, and on one beyond it, as the game does it, and the monster itself is
+// left as it is.
+func TestBotOverRank(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	g.Dungeon, _ = LoadBuiltin("far")
+	g.Depth = 80
+	m := g.deepen(place(g, kind("ryu4"), Point{r.X + 4, r.Y + 2}))
+	for n := 1; n <= 2; n++ {
+		before := *m
+		got := affected(g, g.Monsters, m, MagicLevelUp)[0]
+		if m.Attack != before.Attack || m.Over != before.Over {
+			t.Fatalf("the monster itself changed: over %d, attack %d", m.Over, m.Attack)
+		}
+		g.magicOn(m, MagicLevelUp, Point{1, 0}, nil)
+		if got.Over != n || got.Attack != m.Attack || got.Defense != m.Defense || got.HP != m.HP || got.Attack <= before.Attack {
+			t.Errorf("level %d: reckoned over %d, attack %d, defense %d, HP %d, want %d, %d, %d, %d",
+				n, got.Over, got.Attack, got.Defense, got.HP, m.Over, m.Attack, m.Defense, m.HP)
+		}
+	}
+}
+
 // TestOverStat: the growth by levels.
 func TestOverStat(t *testing.T) {
 	for _, c := range []struct{ base, pct, levels, want int }{

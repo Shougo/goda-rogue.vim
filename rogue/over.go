@@ -85,13 +85,19 @@ func (g *Game) overRank(m *Monster) {
 		return
 	}
 	m.Over++
-	r := g.Dungeon.Rules
-	m.Attack, m.poisoned = g.deeper(overStat(m.Def.Attack, r.OverAttack, m.Over)), 0
-	m.Defense = overStat(m.Def.Defense, r.OverDefense, m.Over)
+	m.Attack, m.Defense = g.overStats(m)
+	m.poisoned = 0
 	m.Name = overName(m.Def, m.Over)
 	if m.copies() {
 		g.copyAnew(m)
 	}
+}
+
+// overStats is the attack and the defense of m, m.Over levels beyond its
+// rank, on this floor.
+func (g *Game) overStats(m *Monster) (attack, defense int) {
+	r := g.Dungeon.Rules
+	return g.deeper(overStat(m.Def.Attack, r.OverAttack, m.Over)), overStat(m.Def.Defense, r.OverDefense, m.Over)
 }
 
 // overStat is base grown by pct percent, levels times.
