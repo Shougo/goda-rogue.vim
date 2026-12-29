@@ -64,6 +64,7 @@ func affected(g *Game, ms []*Monster, m *Monster, e MagicEffect) []*Monster {
 				// (Its HP in the same share of the max: Game.rankDown.)
 				c.HP = max(c.HP*prev.HP/max(c.MaxHP, 1), 1)
 				c.Def, c.MaxHP, c.Attack, c.Defense, c.Speed = prev, prev.HP, prev.Attack, prev.Defense, prev.Speed
+				c.Over = 0
 			}
 		}
 	case MagicHalf, MagicQuarter:

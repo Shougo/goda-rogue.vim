@@ -369,7 +369,7 @@ func (g *Game) rankDown(m *Monster) {
 	m.Def, m.Name, m.Rank, m.Speed, m.Enraged = prev, prev.Name, prev.Rank, prev.Speed, false
 	m.HP = max(m.HP*prev.HP/m.MaxHP, 1)
 	m.MaxHP, m.Attack, m.Defense, m.risen = prev.HP, prev.Attack, prev.Defense, 0
-	m.poisoned = 0
+	m.poisoned, m.Over = 0, 0
 	m.rise()
 	if m.copies() {
 		g.copyAnew(m)

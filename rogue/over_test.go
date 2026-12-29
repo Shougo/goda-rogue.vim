@@ -64,6 +64,32 @@ func TestOverRankWays(t *testing.T) {
 	}
 }
 
+// TestOverRankDown: a monster beyond its rank that goes a rank down is one
+// of the rank below like any other, its levels beyond gone: up again, it is
+// of rank 4, then the first beyond it.
+func TestOverRankDown(t *testing.T) {
+	g, r := roomGame(t, 8, 4)
+	g.Dungeon, _ = LoadBuiltin("far")
+	m := place(g, kind("ryu4"), Point{r.X + 4, r.Y + 2})
+	for i, c := range []struct {
+		e    MagicEffect
+		name string
+		rank int
+		over int
+	}{
+		{MagicLevelUp, "竜王2", 4, 1}, {MagicLevelUp, "竜王3", 4, 2}, {MagicLevel1, "火竜", 3, 0},
+		{MagicLevelUp, "竜王", 4, 0}, {MagicLevelUp, "竜王2", 4, 1},
+	} {
+		g.magicOn(m, c.e, Point{1, 0}, nil)
+		if m.Name != c.name || m.Rank != c.rank || m.Over != c.over {
+			t.Errorf("%d, %s: %s, rank %d, over %d, want %s, %d, %d", i, c.e, m.Name, m.Rank, m.Over, c.name, c.rank, c.over)
+		}
+		if _, hl := g.glyph(m.Pos); (hl == hlOver) != (c.over > 0) {
+			t.Errorf("%d, %s: highlight %q", i, m.Name, hl)
+		}
+	}
+}
+
 // TestBotOverRank: the bot reckons a bolt of レベル+1 on a monster of rank
 // 4, and on one beyond it, as the game does it, and the monster itself is
 // left as it is.
