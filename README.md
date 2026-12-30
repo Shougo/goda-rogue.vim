@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.svg" alt="goda-rogue.vim: a room of the game, 主 among enemies in the colors of their ranks">
+  <img src="assets/title.gif" width="800" alt="The title screen of the game: GODA ROGUE between two torches in a cave; under it 主 walks to the stairs, defeating a monster of each rank">
 </p>
 
 # goda-rogue.vim
