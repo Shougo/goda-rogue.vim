@@ -168,9 +168,9 @@ function! s:start() abort
   call s:check('dungeon prompt cancel', get(s:asked, 'cancel', ''), 'quit')
   call s:answer(1)
   " Then what to do with it: its description, and back.
-  call s:check('dungeon menu', get(s:asked, 'title', ''), 'はじまりの洞窟（30F）')
+  call s:check('dungeon menu', get(s:asked, 'title', ''), 'はじまりの洞窟（30F）  シード e2e')
   call s:check('dungeon menu choices', get(s:asked, 'choices', []),
-        \ ['冒険に出る', '縛りを選んで冒険に出る', '説明を見る', 'Bot の冒険を見る', '戻る'])
+        \ ['冒険に出る', '縛りを選んで冒険に出る', 'シードを指定する', '説明を見る', 'Bot の冒険を見る', '戻る'])
   " No choice goes back to the dungeons (Shougo 2026-12-06).
   call s:check('dungeon menu cancel', get(s:asked, 'cancel', ''), 'back')
   call s:answer(0)
@@ -188,14 +188,19 @@ function! s:start() abort
   endfor
   call s:answer(0)
   call s:check('left after the zukan', bufnr('%'), before)
-  call goda_rogue#start(#{seed: 'e2e'})
+  call goda_rogue#start(#{seed: 'given'})
   call s:answer(1)
+  " Another seed, typed: the run below has it.
+  call s:answer(3)
+  call s:check('seed prompt', [get(s:asked, 'title', ''), get(s:asked, 'input', v:false), get(s:asked, 'default', '')],
+        \ ['シード（空ならランダム）', v:true, 'given'])
+  call s:answer('e2e')
   " The challenges, and back.
   call s:answer(2)
   call s:check('challenges', get(s:asked, 'choices', [''])[0] =~# '^合成なし：', 1)
   call s:answer(0)
   call s:check('dungeon menu from challenges', get(s:asked, 'choices', [''])[0], '冒険に出る')
-  call s:answer(3)
+  call s:answer(4)
   call s:check('dungeon description title', get(s:asked, 'title', ''), 'はじまりの洞窟（30F）')
   call s:check('dungeon description', get(s:asked, 'choices', [''])[0] =~# '^30階を目指す', 1)
   call s:check('dungeon corrections', get(s:asked, 'choices', [''])[1] =~# '^深さ補正：', 1)
@@ -752,7 +757,7 @@ function! s:replays() abort
     call s:answer(2)
   endif
   call s:answer(1)
-  call s:answer(4)
+  call s:answer(5)
   call s:check('bot menu', get(s:asked, 'title', ''), 'Bot')
   call s:check('bot menu choices', get(s:asked, 'choices', [])[-1:], ['戻る'])
   call s:answer(2)

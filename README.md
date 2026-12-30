@@ -105,7 +105,7 @@ Then:
 ```vim
 " Choose a dungeon, and start (or resume a suspended run).
 call goda_rogue#start()
-" The same seed makes the same floors.
+" The same seed makes the same floors (also from the menu of a dungeon).
 call goda_rogue#start(#{dungeon: 'cave', seed: 'vim'})
 " Keep the replay of the last run, and watch it.
 call goda_rogue#replay(goda_rogue#save_replay())

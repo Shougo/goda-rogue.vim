@@ -402,7 +402,9 @@ goda_rogue#start([{options}])
 				and then what to do with it: 冒険に出る
 				(play it), 縛りを選んで冒険に出る (play it
 				with a challenge, |goda-rogue-challenges|,
-				or 縛りなし), 説明を見る (its description,
+				or 縛りなし), シードを指定する (type the
+				seed of the run, |goda-rogue-seeds|),
+				説明を見る (its description,
 				and the corrections of its monsters: the
 				rates of strengths.txt and the depth),
 				Bot の冒険を見る (watch a bot play it,
@@ -413,7 +415,7 @@ goda_rogue#start([{options}])
 				makes the same floors in the same
 				dungeon, whatever the player does on
 				them.  Default: a random one, shown in
-				the status line.
+				the status line.  |goda-rogue-seeds|
 		  debug		|v:true| enables the debug mode
 				(|goda-rogue-debug|).  Default:
 				|goda-rogue-option-debug|.
@@ -2693,6 +2695,27 @@ to attach it to a bug report: it reproduces the run.  A replay holds no
 personal data.  The last runs are kept by themselves too, for a while: when
 a run went wrong, its replay is in "replays/auto"
 (|goda-rogue-option-kept_replays|).
+
+==============================================================================
+SEEDS                                                       *goda-rogue-seeds*
+
+The same seed makes the same floors, whoever plays them: tell yours (the end
+of the status line, the result screen, |goda_rogue#records()|) for others to
+play the same dungeon.  They choose the dungeon, シードを指定する in its menu
+and type the seed.  The menu then shows it in its title, and what is chosen
+there has it: 冒険に出る, a challenge or a bot.  An empty text makes it
+random again, and so does going back to the dungeons.  In a script, it is
+"seed" of |goda_rogue#start()|.
+
+The floors are the same only with the same dungeon, the same course and the
+same files of the dungeon: an update of goda-rogue.vim that changes them
+changes the floors too, without saying so.  Play the same version (the menu
+of the dungeons shows it).
+
+Such a run is as any other, or one of 同じシードでもう一度 at the end of a
+run: it starts from the first floor, and counts in the records and for the
+best of the dungeon.  (A floor played again, |goda_rogue#retry_floor()|, does
+not: it goes on from another run.)
 
 ==============================================================================
 STATE FILES                                                *goda-rogue-states*

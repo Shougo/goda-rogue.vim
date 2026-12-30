@@ -331,7 +331,7 @@ func TestMenuBotCourse(t *testing.T) {
 			t.Fatal(err)
 		}
 		m.dungeonMenu(menuDungeon{c.id, d, nil})
-		r := menuStep(t, m, 4)
+		r := menuStep(t, m, 5)
 		if c.asked {
 			if len(r.Prompt.Choices) != len(d.Courses)+1 {
 				t.Fatalf("%s: no course asked: %q", c.id, r.Prompt.Choices)

@@ -58,6 +58,9 @@ const (
 // prompt shown does.
 type menu struct {
 	opts MenuOptions
+	// seed is the seed of the run (askSeed, or the options'), of whatever
+	// is chosen of the dungeon; empty for a random one.
+	seed string
 	// answer takes the answer: a choice from 0 (-1: none, cancelled),
 	// or the text of an Input prompt (ok false: cancelled), or true
 	// after save_replay and zukan.
@@ -70,6 +73,7 @@ func newMenu(o MenuOptions, last LastRun) (*menu, MenuReply, error) {
 		o.Options = map[string]any{}
 	}
 	m := &menu{opts: o}
+	m.givenSeed()
 	if o.Mode == menuContinue {
 		if last.State != "suspended" {
 			return m, m.call(menuContinue, nil), nil
@@ -152,6 +156,11 @@ func (m *menu) askFirst(title string, choices []string, pick func(int) (MenuRepl
 func (m *menu) call(call string, more map[string]any) MenuReply {
 	opts := maps.Clone(m.opts.Options)
 	maps.Copy(opts, more)
+	if m.seed != "" {
+		opts["seed"] = m.seed
+	} else {
+		delete(opts, "seed")
+	}
 	return MenuReply{Call: call, Options: opts}
 }
 
@@ -179,9 +188,38 @@ func (e menuDungeon) label() string {
 	return fmt.Sprintf("%s（%dF%s）", e.d.Name, e.d.Floors, more)
 }
 
+// givenSeed makes the seed that of the options (goda_rogue#start()).
+func (m *menu) givenSeed() { m.seed, _ = m.opts.Options["seed"].(string) }
+
+// title is the title of the menus of the dungeon e: its name, and the seed
+// if one is given.
+func (m *menu) title(e menuDungeon) string {
+	if m.seed == "" {
+		return e.label()
+	}
+	return trf("%s  シード %s", e.label(), m.seed)
+}
+
+// askSeed asks for the seed of the runs of the dungeon e, to play the
+// floors another player did (Shougo 2026-12-31), then shows its menu again:
+// a run, one with a challenge or a bot's, all have it. An empty text makes
+// it random again; cancelled, it stays. (Spaces around it, pasted with it,
+// would make other floors.)
+func (m *menu) askSeed(e menuDungeon) MenuReply {
+	m.answer = func(_ int, text string, ok bool) (MenuReply, error) {
+		if ok {
+			m.seed = strings.TrimSpace(cell(text))
+		}
+		return m.dungeonMenu(e), nil
+	}
+	return MenuReply{Prompt: &Prompt{Title: tr("シード（空ならランダム）"), Input: true, Default: m.seed}}
+}
+
 // dungeons asks which dungeon, or to solve problems; with a dungeon in
-// the options, it starts at once.
+// the options, it starts at once. (A seed typed is for one dungeon: it is
+// forgotten here.)
 func (m *menu) dungeons() (MenuReply, error) {
+	m.givenSeed()
 	if _, ok := m.opts.Options["dungeon"]; ok {
 		return m.call(menuStart, nil), nil
 	}
@@ -220,7 +258,7 @@ func (m *menu) dungeons() (MenuReply, error) {
 }
 
 // dungeonMenu asks what to do with the dungeon e: play it, with a
-// challenge or not, read its description, or watch a bot play it; or go
+// challenge or not, on the floors of a seed, read its description, or watch a bot play it; or go
 // back to the dungeons (the menus are left from there: Shougo 2026-12-06,
 // やめる here left them). A dungeon with courses is played on one of them
 // (Shougo 2026-12-06: a run of ゴーゴー果て・極 begun without its course
@@ -260,6 +298,7 @@ func (m *menu) dungeonMenu(e menuDungeon) MenuReply {
 	entries := []entry{
 		{tr("冒険に出る"), play},
 		{tr("縛りを選んで冒険に出る"), challenge},
+		{tr("シードを指定する"), func() MenuReply { return m.askSeed(e) }},
 		{tr("説明を見る"), func() MenuReply { return m.describe(e) }},
 		{tr("Bot の冒険を見る"), watch},
 		{tr("戻る"), nil},
@@ -268,7 +307,7 @@ func (m *menu) dungeonMenu(e menuDungeon) MenuReply {
 	for _, en := range entries {
 		choices = append(choices, en.label)
 	}
-	return m.ask(e.label(), choices, func(i int) (MenuReply, error) {
+	return m.ask(m.title(e), choices, func(i int) (MenuReply, error) {
 		if i < 0 || i >= len(entries) || entries[i].do == nil {
 			return m.dungeons()
 		}
@@ -292,7 +331,7 @@ func (m *menu) courses(e menuDungeon, then func(*Course) MenuReply) MenuReply {
 		}
 	}
 	choices = append(choices, tr("戻る"))
-	return m.ask(fmt.Sprintf(tr("%sのコース"), e.label()), choices, func(i int) (MenuReply, error) {
+	return m.ask(fmt.Sprintf(tr("%sのコース"), m.title(e)), choices, func(i int) (MenuReply, error) {
 		if i < 0 || i >= len(cs) {
 			return m.dungeonMenu(e), nil
 		}

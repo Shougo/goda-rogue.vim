@@ -32,8 +32,8 @@ func TestMenuDungeons(t *testing.T) {
 		t.Errorf("choices %q", c)
 	}
 	r = menuStep(t, m, 1)
-	want := []string{"冒険に出る", "縛りを選んで冒険に出る", "説明を見る", "Bot の冒険を見る", "戻る"}
-	if r.Prompt.Title != "はじまりの洞窟（30F）" || !slices.Equal(r.Prompt.Choices, want) {
+	want := []string{"冒険に出る", "縛りを選んで冒険に出る", "シードを指定する", "説明を見る", "Bot の冒険を見る", "戻る"}
+	if r.Prompt.Title != "はじまりの洞窟（30F）  シード s" || !slices.Equal(r.Prompt.Choices, want) {
 		t.Fatalf("dungeon menu %+v", r.Prompt)
 	}
 	// Back to the dungeons, by 戻る or no choice (Shougo 2026-12-06:
@@ -41,7 +41,7 @@ func TestMenuDungeons(t *testing.T) {
 	if r.Prompt.Cancel != menuBack {
 		t.Errorf("cancel %q", r.Prompt.Cancel)
 	}
-	for _, a := range []any{5, nil} {
+	for _, a := range []any{6, nil} {
 		if r = menuStep(t, m, a); r.Prompt == nil || !strings.HasPrefix(r.Prompt.Title, "ダンジョン（") || r.Prompt.Cancel != menuQuit {
 			t.Fatalf("back to the dungeons (%v) %+v", a, r)
 		}
@@ -52,7 +52,7 @@ func TestMenuDungeons(t *testing.T) {
 		t.Errorf("no dungeon %+v", r)
 	}
 	r = menuStep(t, m, 1)
-	r = menuStep(t, m, 3)
+	r = menuStep(t, m, 4)
 	if r.Prompt.Title != "はじまりの洞窟（30F）" || !slices.Equal(r.Prompt.Choices, []string{"30階を目指す、持ち込みなしの素潜りダンジョン。", "深さ補正：11F から 5 階ごとに 敵のHP・攻撃 +12% ずつ", "戻る"}) {
 		t.Errorf("description %+v", r.Prompt)
 	}
@@ -90,6 +90,77 @@ func TestMenuDungeons(t *testing.T) {
 	}
 }
 
+// TestMenuSeed: the seed typed is that of a run, of one with a challenge and
+// of a bot's; an empty text or another dungeon forgets it.
+func TestMenuSeed(t *testing.T) {
+	m, _, err := newMenu(MenuOptions{Mode: "start"}, LastRun{State: "none"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const plain, seeded = "はじまりの洞窟（30F）", "はじまりの洞窟（30F）  シード 12345"
+	menuStep(t, m, 1)
+	r := menuStep(t, m, 3)
+	if r.Prompt == nil || !r.Prompt.Input || r.Prompt.Title != "シード（空ならランダム）" || r.Prompt.Default != "" {
+		t.Fatalf("seed %+v", r.Prompt)
+	}
+	// (Pasted, with spaces around it.)
+	if r = menuStep(t, m, " 12345\t\n"); r.Prompt == nil || r.Prompt.Title != seeded {
+		t.Fatalf("seed typed %+v", r.Prompt)
+	}
+	if r = menuStep(t, m, 1); r.Call != menuStart || r.Options["seed"] != "12345" || r.Options["dungeon"] != "cave" {
+		t.Errorf("start %+v", r)
+	}
+	m.dungeonMenu(menuDungeonOf(t, "cave"))
+	menuStep(t, m, 2)
+	if r = menuStep(t, m, 1); r.Call != menuStart || r.Options["seed"] != "12345" || r.Options["challenge"] == nil {
+		t.Errorf("challenge %+v", r)
+	}
+	m.dungeonMenu(menuDungeonOf(t, "cave"))
+	menuStep(t, m, 5)
+	if r = menuStep(t, m, 1); r.Call != menuWatchBot || r.Options["seed"] != "12345" {
+		t.Errorf("bot %+v", r)
+	}
+	// Cancelled, it stays; asked again, it is there to change.
+	m.dungeonMenu(menuDungeonOf(t, "cave"))
+	if r = menuStep(t, m, 3); r.Prompt.Default != "12345" {
+		t.Errorf("default %+v", r.Prompt)
+	}
+	if r = menuStep(t, m, nil); r.Prompt.Title != seeded {
+		t.Errorf("cancelled %+v", r.Prompt)
+	}
+	menuStep(t, m, 3)
+	if r = menuStep(t, m, ""); r.Prompt.Title != plain {
+		t.Errorf("empty %+v", r.Prompt)
+	}
+	menuStep(t, m, 3)
+	menuStep(t, m, "12345")
+	menuStep(t, m, 0)
+	menuStep(t, m, 1)
+	if r = menuStep(t, m, 1); r.Call != menuStart || r.Options["seed"] != nil {
+		t.Errorf("another dungeon %+v", r)
+	}
+	// A dungeon with courses: the course asked shows the seed too.
+	m.dungeonMenu(menuDungeonOf(t, "far"))
+	menuStep(t, m, 3)
+	menuStep(t, m, "12345")
+	if r = menuStep(t, m, 1); r.Prompt == nil || !strings.HasSuffix(r.Prompt.Title, "  シード 12345のコース") {
+		t.Errorf("courses %+v", r)
+	}
+	if r = menuStep(t, m, 1); r.Call != menuStart || r.Options["seed"] != "12345" || r.Options["course"] == nil {
+		t.Errorf("start of a course %+v", r)
+	}
+}
+
+// menuDungeonOf is the dungeon id of the menus.
+func menuDungeonOf(t *testing.T, id string) menuDungeon {
+	t.Helper()
+	d, err := loadDungeon(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return menuDungeon{id: id, d: d}
+}
+
 // TestMenuCourseStars: the courses of a dungeon, each with its stars before
 // its description.
 func TestMenuCourseStars(t *testing.T) {
@@ -118,18 +189,18 @@ func TestMenuBotsProblems(t *testing.T) {
 		t.Fatal(err)
 	}
 	menuStep(t, m, 1)
-	r := menuStep(t, m, 4)
+	r := menuStep(t, m, 5)
 	if r.Prompt.Title != "Bot" || len(r.Prompt.Choices) != 4 || r.Prompt.Choices[3] != "戻る" {
 		t.Fatalf("bots %+v", r.Prompt)
 	}
 	if r = menuStep(t, m, 4); r.Prompt.Title != "はじまりの洞窟（30F）" {
 		t.Fatalf("back from the bots %+v", r.Prompt)
 	}
-	menuStep(t, m, 4)
+	menuStep(t, m, 5)
 	if r = menuStep(t, m, nil); r.Prompt.Title != "はじまりの洞窟（30F）" {
 		t.Fatalf("no bot %+v", r.Prompt)
 	}
-	menuStep(t, m, 4)
+	menuStep(t, m, 5)
 	if r = menuStep(t, m, 2); r.Call != menuWatchBot || r.Options["style"] != "reckless" || r.Options["dungeon"] != "cave" {
 		t.Errorf("bot %+v", r)
 	}

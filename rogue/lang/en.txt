@@ -904,6 +904,9 @@ HPが%d%%以下になると、1ターンおいて爆発する。周りのHPを%d
 ダンジョン（goda-rogue %s）	Dungeons (goda-rogue %s)
 冒険に出る	Go on a run
 縛りを選んで冒険に出る	Go on a run with a challenge
+シードを指定する	Choose the seed
+シード（空ならランダム）	Seed (empty: a random one)
+%s  シード %s	%s  seed %s
 説明を見る	Read the description
 Bot の冒険を見る	Watch a bot run
 %sの縛り	Challenges of %s

@@ -172,7 +172,7 @@ func TestMenuCourses(t *testing.T) {
 	}
 	d.Courses = []*Course{c}
 	e := menuDungeon{"cave", &d, nil}
-	want := []string{"冒険に出る", "縛りを選んで冒険に出る", "説明を見る", "Bot の冒険を見る", "戻る"}
+	want := []string{"冒険に出る", "縛りを選んで冒険に出る", "シードを指定する", "説明を見る", "Bot の冒険を見る", "戻る"}
 	if r := m.dungeonMenu(e); !slices.Equal(r.Prompt.Choices, want) {
 		t.Fatalf("%q", r.Prompt.Choices)
 	}
