@@ -1,6 +1,11 @@
 package rogue
 
-import "math"
+import (
+	"cmp"
+	"maps"
+	"math"
+	"slices"
+)
 
 // The traces of what flies and burns (Shougo 2026-12-23), and who rushes,
 // is pulled or blown away on its way (Shougo 2026-12-24): frames of the
@@ -297,6 +302,116 @@ func crumbleDense(f, dy int) float64 {
 		{0.05, 0.3, 0.55, 0.75},
 		{0, 0, 0.2, 0.45},
 	}[f][dy]
+}
+
+// glintSteps is in how many frames a glint is gone, and glintTiles how far
+// its rays go.
+const (
+	glintSteps = 4
+	glintTiles = 2
+)
+
+// shiny returns what glints as the player finds it, on the tiles seen, with
+// the group of its glint: money, relics, pillars and sparkling walls.
+func (g *Game) shiny() map[Point]string {
+	found := map[Point]string{}
+	if g.Blind > 0 {
+		return found
+	}
+	for _, it := range g.Items {
+		switch {
+		case !g.IsSeen(it.Pos):
+		case it.Relic == RelicBlue:
+			found[it.Pos] = hlFxCold
+		case it.Relic == RelicGold, it.Def.Category == CategoryMoney:
+			found[it.Pos] = hlSparkle
+		}
+	}
+	for p := range g.Level.Hidden {
+		if g.IsSeen(p) && g.Level.At(p) == TileRock {
+			found[p] = hlSparkle
+		}
+	}
+	return found
+}
+
+// glint adds the frames of what shines and was not found before the action
+// (known): rays go out of each at once (Shougo 2026-12-30), over the bare
+// floor only. Those of money, found so often, are thinner.
+func (g *Game) glint(known map[Point]string) {
+	if g.stage == nil || g.Over != "" {
+		return
+	}
+	found := g.shiny()
+	maps.DeleteFunc(found, func(p Point, _ string) bool {
+		_, ok := known[p]
+		return ok || p == g.Player || !g.facesView(p)
+	})
+	if len(found) == 0 {
+		return
+	}
+	// (In order: where two glints meet, the frames are always the same.)
+	from := slices.SortedFunc(maps.Keys(found), func(a, b Point) int {
+		return cmp.Or(cmp.Compare(a.Y, b.Y), cmp.Compare(a.X, b.X))
+	})
+	for f := range glintSteps {
+		tiles := map[Point]fxTile{}
+		for _, c := range from {
+			it, onFloor := g.ItemAt(c)
+			money := onFloor && it.Def.Category == CategoryMoney
+			if glyph, group := g.glyph(c); f == 0 && group != hlRelicBlue && group != hlRelicGold {
+				// It flashes.
+				tiles[c] = fxTile{glyph, hlPlayer}
+			}
+			for y := -glintTiles; y <= glintTiles; y++ {
+				for x := -glintTiles; x <= glintTiles; x++ {
+					p := c.Add(Point{x, y})
+					if _, ok := tiles[p]; ok {
+						continue
+					}
+					if glyph, _ := g.glyph(p); glyph != glyphFloor || !g.Visible(p) {
+						continue
+					}
+					text := dotTile(func(dx, dy int) bool {
+						return glintDot(f, 4*x+dx, 4*y+dy) && (!money || dotNoise(4*p.X+dx, 4*p.Y+dy, 0) < 0.45)
+					})
+					if text != "" {
+						tiles[p] = fxTile{text, found[c]}
+					}
+				}
+			}
+		}
+		g.addFrame(tiles, false, true)
+	}
+}
+
+// facesView says whether the player sees p, or, of rock, a floor beside it:
+// from the doorway of a room, its walls are not in Visible.
+func (g *Game) facesView(p Point) bool {
+	if g.Visible(p) || g.Level.At(p) != TileRock {
+		return g.Visible(p)
+	}
+	for _, d := range Directions {
+		if q := p.Add(d); g.Level.At(q).Open() && g.Visible(q) {
+			return true
+		}
+	}
+	return false
+}
+
+// glintDot says whether a glint has the dot x, y, from the upper left of its
+// tile, in the frame f: four rays going out, and four short ones between
+// them.
+func glintDot(f, x, y int) bool {
+	ex, ey := math.Abs(float64(x)-1.5), math.Abs(float64(y)-1.5)
+	long, short := max(ex, ey), min(ex, ey)
+	ray := [glintSteps][2]float64{{2, 3.6}, {2.6, 5.6}, {4.6, 7.6}, {6.6, 8.6}}[f]
+	if short < 1 && long >= ray[0] && long <= ray[1] {
+		// They thin as they go: a dot wide, not two.
+		return f < 2 || x == 2 || y == 2
+	}
+	slant := [glintSteps][2]float64{{}, {2.4, 3.6}, {3.4, 4.6}, {}}[f]
+	return ex == ey && ex >= slant[0] && ex <= slant[1]
 }
 
 // showsMonster says whether the map shows a monster at p.

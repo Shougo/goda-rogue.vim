@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/bits"
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -323,5 +324,84 @@ func TestCrumble(t *testing.T) {
 	g.Depth++
 	if g.crumble(); len(g.stage.frames) > 0 {
 		t.Error("on another floor")
+	}
+}
+
+// TestGlint: money, a relic, a pillar and a sparkling wall glint as they come
+// in sight, once.
+func TestGlint(t *testing.T) {
+	d, err := LoadBuiltin("far")
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := Point{7, 4}
+	put := func(g *Game, set func(it *Item)) {
+		it := &Item{Pos: at, Def: d.Item("doutanuki")}
+		set(it)
+		g.Items = append(g.Items, it)
+	}
+	money := d.Items[slices.IndexFunc(d.Items, func(i *ItemDef) bool { return i.Category == CategoryMoney })]
+	count := func(f Frame, group string) int {
+		n := 0
+		for _, s := range f.Highlights[group] {
+			for _, r := range f.Lines[s.Line-1][s.Col-1 : s.End-1] {
+				if r > 0x2800 && r < 0x2900 {
+					n += bits.OnesCount(uint(r - 0x2800))
+				}
+			}
+		}
+		return n
+	}
+	dots := map[string]int{}
+	for name, c := range map[string]struct {
+		set   func(g *Game)
+		group string
+	}{
+		"money":     {func(g *Game) { put(g, func(it *Item) { it.Def = money }) }, hlSparkle},
+		"blue":      {func(g *Game) { put(g, func(it *Item) { it.Relic = RelicBlue }) }, hlFxCold},
+		"gold":      {func(g *Game) { put(g, func(it *Item) { it.Relic = RelicGold }) }, hlSparkle},
+		"plain":     {func(g *Game) { put(g, func(*Item) {}) }, ""},
+		"underfoot": {func(g *Game) { put(g, func(it *Item) { it.Relic, it.Pos = RelicBlue, g.Player }) }, ""},
+		"unseen": {func(g *Game) {
+			put(g, func(it *Item) { it.Relic = RelicBlue })
+			g.Seen[at.Y*g.Level.W+at.X] = false
+		}, ""},
+		"blind": {func(g *Game) { put(g, func(it *Item) { it.Relic = RelicBlue }); g.Blind = 5 }, ""},
+		"pillar": {func(g *Game) {
+			g.Level.set(at, TileRock)
+			g.Level.Hidden = map[Point]*Hidden{at: {Kind: HiddenPillar}}
+		}, hlSparkle},
+		"wall, from a doorway": {func(g *Game) {
+			r := g.Level.Rooms[g.Level.RoomAt(at)]
+			g.Level.Hidden = map[Point]*Hidden{{at.X, r.Y - 1}: {Kind: HiddenSparkle}}
+			g.Player = Point{r.X - 1, at.Y}
+			g.Level.set(g.Player, TileCorridor)
+			g.look()
+		}, hlSparkle},
+	} {
+		g, _ := fxGame(t, "kani1", Point{7, 5})
+		g.Monsters = nil
+		c.set(g)
+		g.glint(nil)
+		if c.group == "" {
+			if len(g.stage.frames) > 0 {
+				t.Errorf("%s: glints", name)
+			}
+			continue
+		}
+		if n := len(g.stage.frames); n != glintSteps {
+			t.Errorf("%s: %d frames", name, n)
+			continue
+		}
+		dots[name] = count(g.stage.frames[1], c.group)
+		if dots[name] == 0 {
+			t.Errorf("%s: no rays", name)
+		}
+		if g.glint(g.shiny()); len(g.stage.frames) != glintSteps {
+			t.Errorf("%s: twice", name)
+		}
+	}
+	if dots["money"] >= dots["gold"] {
+		t.Errorf("money %d dots, a relic %d", dots["money"], dots["gold"])
 	}
 }

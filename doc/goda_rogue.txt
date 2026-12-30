@@ -995,8 +995,7 @@ braille
                                                    *goda-rogue-option-effects*
 effects
 		|v:false|: no traces of what flies and burns, nor of a monster
-		defeated
-		(|goda-rogue-effects|).  Default: |v:true|.
+		defeated, and no glints (|goda-rogue-effects|).  Default: |v:true|.
 
                                                      *goda-rogue-option-debug*
 debug
@@ -2526,10 +2525,11 @@ characters: where they come from, and where they stop.  Who rushes up (突進),
 is pulled (引き寄せ) or blown away (吹き飛ばし) at once, a monster, an ally or
 the player, is seen on its way, with a wake behind it.  A monster defeated
 falls to pieces on its tile, in dots of the color of its rank; several at once
-do so together.  Only what the player sees shows; nothing blind, and nothing of
-a monster unseen.  It takes about a tenth of a second; a key typed meanwhile
-skips it.  A replay, and a run played by a bot, show none.  The option
-"effects" turns them off
+do so together.  Money, relics (神器), pillars and sparkling walls glint as
+they come in sight, once: a hint of what may be broken.  Only what the player
+sees shows; nothing blind, and nothing of a monster unseen.  It takes about a
+tenth of a second; a key typed meanwhile skips it.  A replay, and a run played
+by a bot, show none.  The option "effects" turns them off
 (|goda-rogue-option-effects|).
 
 ==============================================================================
