@@ -19,10 +19,17 @@ import (
 // only 修羅 has.
 var zukanDungeons = []string{"far", "shura"}
 
-const (
-	zukanGap     = 2
-	zukanMinText = 40
-)
+// zukanMinText is the least cells for the text beside the pictures.
+const zukanMinText = 40
+
+// zukanBook is a page of the book: its lines, where its pictures are, and
+// the highlights beside them, by line, for the pictures to move
+// (pictureanim.go).
+type zukanBook struct {
+	Screen
+	pictures []zukanPictures
+	beside   map[int][]groupSpan
+}
 
 // zukanEntry is a family of the book: g is a game of its dungeon.
 type zukanEntry struct {
@@ -32,7 +39,7 @@ type zukanEntry struct {
 
 // zukanPage is the book of the run g, or of the menus (nil), for a window
 // width cells wide: its lines and their highlights.
-func zukanPage(g *Game, width int) (Screen, error) {
+func zukanPage(g *Game, width int) (*zukanBook, error) {
 	var families []*zukanEntry
 	var notes []string
 	if g != nil {
@@ -45,7 +52,7 @@ func zukanPage(g *Game, width int) (Screen, error) {
 		for _, id := range zukanDungeons {
 			d, err := loadDungeon(id)
 			if err != nil {
-				return Screen{}, fmt.Errorf("dungeon %q: %w", id, err)
+				return nil, fmt.Errorf("dungeon %q: %w", id, err)
 			}
 			for _, f := range newGame(d, "zukan").zukanFamilies() {
 				if !slices.ContainsFunc(families, func(o *zukanEntry) bool { return o.ranks[0].Glyph == f.ranks[0].Glyph }) {
@@ -55,7 +62,7 @@ func zukanPage(g *Game, width int) (Screen, error) {
 		}
 		notes = append(notes, tr("数値は補正のないもの。冒険中に開くと、そのダンジョンでの数値と出る階が分かる。"))
 	}
-	s := Screen{Highlights: map[string][]Span{}}
+	s := &zukanBook{Screen: Screen{Highlights: map[string][]Span{}}}
 	title := trf("モンスター図鑑（%d 系統）", len(families))
 	addSpan(s.Highlights, hlTitle, Span{1, 1, len(title) + 1})
 	s.Lines = append(s.Lines, title)
@@ -65,7 +72,19 @@ func zukanPage(g *Game, width int) (Screen, error) {
 	}
 	s.Lines = append(s.Lines, "")
 	for _, f := range families {
-		s.zukanFamily(f.g, f.ranks, g != nil, width)
+		s.addFamily(f.g, f.ranks, g != nil, width)
+	}
+	s.beside = s.byLine()
+	for _, pics := range s.pictures {
+		for i, r := range s.rows(pics, -1) {
+			line := pics.first + i
+			s.Lines[line-1] = r.text
+			for _, sp := range r.spans {
+				if !slices.Contains(s.beside[line], sp) {
+					addSpan(s.Highlights, sp.group, sp.Span)
+				}
+			}
+		}
 	}
 	return s, nil
 }
@@ -92,10 +111,10 @@ func (g *Game) zukanFamilies() []*zukanEntry {
 	return families
 }
 
-// zukanFamily adds a family to the page: the pictures of its first and its
+// addFamily adds a family to the page: the pictures of its first and its
 // last rank, and beside them (under them in a narrow window) its ranks, as
 // they are in the run of g with inRun.
-func (s *Screen) zukanFamily(g *Game, ranks []*MonsterDef, inRun bool, width int) {
+func (s *zukanBook) addFamily(g *Game, ranks []*MonsterDef, inRun bool, width int) {
 	names := make([]string, len(ranks))
 	for i, def := range ranks {
 		names[i] = def.Name
@@ -104,45 +123,32 @@ func (s *Screen) zukanFamily(g *Game, ranks []*MonsterDef, inRun bool, width int
 	s.Lines = append(s.Lines, head)
 	addSpan(s.Highlights, hlTitle, Span{len(s.Lines), 1, len(head) + 1})
 
-	var pics []*Picture
+	var pics []pictureKey
 	for _, def := range []*MonsterDef{ranks[0], ranks[len(ranks)-1]} {
-		p := def.picture()
-		if p != nil && (len(pics) == 0 || !slices.Equal(p.Lines, pics[0].Lines)) {
-			pics = append(pics, p)
+		if k, ok := def.pictureKey(); ok && (len(pics) == 0 || k.name != pics[0].name) {
+			pics = append(pics, k)
 		}
 	}
 	// As many pictures as leave room for the text.
-	beside := true
-	for len(pics) > 1 && len(pics)*(pictureWidth+zukanGap)+zukanMinText > width {
+	for len(pics) > 1 && len(pics)*pictureBox+zukanMinText > width {
 		pics = pics[:len(pics)-1]
 	}
-	if len(pics)*(pictureWidth+zukanGap)+zukanMinText > width {
-		beside = false
-	}
+	beside := len(pics)*pictureBox+zukanMinText <= width
 	indent := 0
 	if beside {
-		indent = len(pics) * (pictureWidth + zukanGap)
+		indent = len(pics) * pictureBox
 	}
 
 	first := len(s.Lines)
-	for n, p := range pics {
-		col := n * (pictureWidth + zukanGap)
-		for y, l := range p.Lines {
-			for first+y >= len(s.Lines) {
-				s.Lines = append(s.Lines, "")
-			}
-			s.Lines[first+y] = padCells(s.Lines[first+y], col)
-			off := len(s.Lines[first+y])
-			s.Lines[first+y] += l
-			for group, spans := range p.Highlights {
-				for _, sp := range spans {
-					if sp.Line == y+1 {
-						addSpan(s.Highlights, group, Span{first + y + 1, off + sp.Col, off + sp.End})
-					}
-				}
-			}
+	if len(pics) > 0 {
+		s.pictures = append(s.pictures, zukanPictures{first + 1, pics})
+	}
+	for _, k := range pics {
+		for len(s.Lines) < first+len(pictures()[k.name]) {
+			s.Lines = append(s.Lines, "")
 		}
 	}
+	last := len(s.Lines)
 	at := first
 	if !beside {
 		at = len(s.Lines)
@@ -159,7 +165,11 @@ func (s *Screen) zukanFamily(g *Game, ranks []*MonsterDef, inRun bool, width int
 				for at >= len(s.Lines) {
 					s.Lines = append(s.Lines, "")
 				}
-				s.Lines[at] = padCells(s.Lines[at], indent)
+				blank := " "
+				if at < last {
+					blank = pictureBlank
+				}
+				s.Lines[at] = strings.Repeat(blank, indent)
 				if i == 0 && j == 0 {
 					off := len(s.Lines[at])
 					hl := hlRank + fmt.Sprint(def.Rank)

@@ -170,6 +170,8 @@ augroup goda-rogue
   autocmd ColorScheme * if s:highlighted | call s:highlights() | endif
   autocmd OptionSet background if s:highlighted | call s:highlights() | endif
   autocmd VimResized,WinResized * call s:redraw_all()
+  " Shown again (CTRL-^).
+  autocmd BufWinEnter goda-rogue://zukan call s:zukan_start()
 augroup END
 
 " ---------------------------------------------------------------------------
@@ -264,16 +266,22 @@ function! s:title_tick() abort
     return
   endtry
   let s:title_step = next
-  call setbufvar(bufnr, '&modifiable', 1)
-  for line in change.lines
-    if getbufline(bufnr, line.line) !=# [line.text]
-      call setbufline(bufnr, line.line, line.text)
-    endif
-    call s:clear_highlights(bufnr, line.line)
-  endfor
-  call setbufvar(bufnr, '&modifiable', 0)
-  call s:add_highlights(bufnr, change.highlights)
+  call s:apply_change(bufnr, change)
   redraw
+endfunction
+
+" Show what {change} changes ({lines: [{line, text}], highlights}) in the
+" buffer {bufnr}.
+function! s:apply_change(bufnr, change) abort
+  call setbufvar(a:bufnr, '&modifiable', 1)
+  for line in a:change.lines
+    if getbufline(a:bufnr, line.line) !=# [line.text]
+      call setbufline(a:bufnr, line.line, line.text)
+    endif
+    call s:clear_highlights(a:bufnr, line.line)
+  endfor
+  call setbufvar(a:bufnr, '&modifiable', 0)
+  call s:add_highlights(a:bufnr, a:change.highlights)
 endfunction
 
 function! s:title_stop() abort
@@ -665,7 +673,51 @@ function! s:zukan(bare) abort
   nnoremap <buffer><silent><nowait> q <Cmd>call <SID>leave_zukan()<CR>
   call s:show_lines('zukan', page.lines, 'goda-rogue-zukan')
   call s:highlight_buffer(bufnr('%'), page.highlights)
+  setlocal undolevels=-1
   call cursor(1, 1)
+  call s:zukan_start()
+endfunction
+
+" The pictures of the book move (pictureanim.go), those in sight only: the
+" timer, the step, the lines shown at it, and the time between the steps
+" (ms), also of the picture of a prompt.
+let s:zukan_timer = -1
+let s:zukan_shown = #{step: -1, lines: []}
+let s:picture_wait = 100
+
+function! s:zukan_start() abort
+  call timer_stop(s:zukan_timer)
+  let s:zukan_shown = #{step: -1, lines: []}
+  if s:option('effects') && s:option('braille')
+    let s:zukan_timer = timer_start(s:picture_wait, {-> s:zukan_tick()}, #{repeat: -1})
+  endif
+endfunction
+
+function! s:zukan_tick() abort
+  let bufnr = bufnr('goda-rogue://zukan')
+  if bufnr < 0 || empty(win_findbuf(bufnr))
+    call timer_stop(s:zukan_timer)
+    return
+  endif
+  " Not while something is typed on the command line or selected.
+  let winid = bufwinid(bufnr)
+  if winid < 0 || mode(1) !=# 'n'
+    return
+  endif
+  let lines = [line('w0', winid), line('w$', winid)]
+  let from = lines == s:zukan_shown.lines ? s:zukan_shown.step : -1
+  let step = s:zukan_shown.step + 1
+  try
+    let change = s:request('zukan_step', lines[0], lines[1], from, step)
+  catch
+    call timer_stop(s:zukan_timer)
+    return
+  endtry
+  let s:zukan_shown = #{step: step, lines: lines}
+  if !empty(change.lines)
+    call s:apply_change(bufnr, change)
+    redraw
+  endif
 endfunction
 
 " Compare the replay {file} (default: the last run) with a bot of {style}
@@ -1107,19 +1159,48 @@ endfunction
 
 " The window of the picture of the prompt shown (a popup in Vim, a floating
 " window in Neovim), -1 for none, and the size of its lines.
-let s:picture = #{win: -1, width: 0, height: 0}
+let s:picture = #{win: -1, width: 0, height: 0, step: 0, timer: -1}
+
+" What changes of {picture} from the step {from} (-1: all of it) to {to}.
+function! s:picture_step(picture, from, to) abort
+  return s:request('picture_step', a:picture.name, a:picture.element,
+        \ a:picture.group, a:from, a:to)
+endfunction
+
+" Show the next step of {picture} in the buffer {bufnr} of its window.
+function! s:picture_tick(picture, bufnr) abort
+  if mode() ==# 'r'
+    return
+  endif
+  try
+    let change = s:picture_step(a:picture, s:picture.step, s:picture.step + 1)
+    let s:picture.step += 1
+    if !empty(change.lines)
+      call s:apply_change(a:bufnr, change)
+      redraw
+    endif
+  catch
+    call timer_stop(s:picture.timer)
+  endtry
+endfunction
 
 " Show {picture} ({lines, group, highlights}) of a prompt, over the map: in its middle
 " until the window of the menus places it above itself (s:over_map_place).
 function! s:show_picture(picture) abort
   call s:close_picture()
+  let picture = a:picture
+  let moves = s:option('effects') && has_key(picture, 'name')
+  if moves
+    let picture = extend(s:picture_step(picture, -1, 0), picture, 'keep')
+    let picture.lines = map(copy(picture.lines), 'v:val.text')
+  endif
   " (It covers whole tiles of the map, as the windows of s:draw_float.)
-  let width = max(map(copy(a:picture.lines), 'strwidth(v:val)'))
+  let width = max(map(copy(picture.lines), 'strwidth(v:val)'))
   let width += width % 2
-  let height = len(a:picture.lines)
+  let height = len(picture.lines)
   if has('nvim')
     let buf = nvim_create_buf(v:false, v:true)
-    call nvim_buf_set_lines(buf, 0, -1, v:true, a:picture.lines)
+    call nvim_buf_set_lines(buf, 0, -1, v:true, picture.lines)
     let win = nvim_open_win(buf, v:false, #{relative: 'editor',
           \ row: 0, col: 0, width: width, height: height, style: 'minimal',
           \ border: 'single', focusable: v:false, zindex: 60,
@@ -1127,13 +1208,17 @@ function! s:show_picture(picture) abort
     call nvim_set_option_value('bufhidden', 'wipe', #{buf: buf})
     call nvim_set_option_value('winblend', 0, #{win: win})
     call nvim_set_option_value('winhighlight',
-          \ 'NormalFloat:' . a:picture.group, #{win: win})
+          \ 'NormalFloat:' . picture.group, #{win: win})
   else
-    let win = popup_create(a:picture.lines, #{border: [], zindex: 60,
-          \ highlight: a:picture.group, borderhighlight: ['Normal']})
+    let win = popup_create(picture.lines, #{border: [], zindex: 60,
+          \ highlight: picture.group, borderhighlight: ['Normal']})
   endif
-  call s:highlight_buffer(winbufnr(win), get(a:picture, 'highlights', {}))
-  let s:picture = #{win: win, width: width, height: height}
+  call s:highlight_buffer(winbufnr(win), get(picture, 'highlights', {}))
+  let s:picture = #{win: win, width: width, height: height, step: 0, timer: -1}
+  if moves
+    let s:picture.timer = timer_start(s:picture_wait,
+          \ {-> s:picture_tick(a:picture, winbufnr(win))}, #{repeat: -1})
+  endif
   let place = s:picture_place(0, 0)
   if empty(place)
     call s:close_picture()
@@ -1177,6 +1262,7 @@ endfunction
 function! s:close_picture() abort
   let win = s:picture.win
   let s:picture.win = -1
+  call timer_stop(s:picture.timer)
   if win < 0
     return
   endif

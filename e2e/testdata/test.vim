@@ -945,7 +945,17 @@ function! s:records() abort
   call s:check('records buffer options', [&buftype, &modifiable, &filetype], ['nofile', 0, 'goda-rogue-records'])
   call s:check('records', getline(1), '自己ベスト')
   call s:check('all records', search('^すべての記録（\d\+回', 'n') > 0, 1)
+  call goda_rogue#set_option('effects', v:true)
   call goda_rogue#zukan()
+  " Its pictures move, those in sight.  (Vim is in Ex mode here, as if a
+  " command were typed: they wait.)
+  let [shown, wait] = [getline(1, '$'), 0]
+  while getline(1, '$') ==# shown && wait < (has('nvim') ? 100 : 10)
+    sleep 50m
+    let wait += 1
+  endwhile
+  call s:check('zukan moves', getline(1, '$') !=# shown, has('nvim'))
+  call goda_rogue#set_option('effects', has('nvim'))
   call s:check('zukan buffer', [bufname('%'), &buftype, &modifiable, &filetype],
         \ ['goda-rogue://zukan', 'nofile', 0, 'goda-rogue-zukan'])
   call s:check('zukan', [getline(1) =~# '^モンスター図鑑（', search('龍帝  ランク4', 'n') > 0], [1, 1])

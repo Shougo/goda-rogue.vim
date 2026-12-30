@@ -363,29 +363,33 @@ func (s titleStep) corridor() []titleCell {
 // picture of blocks.txt has, defined as they come (title_highlights).
 var titleGroup = regexp.MustCompile("^" + hlBlocks + "([0-9a-f]{6})?(_[0-9a-f]{6})?$")
 
-// titleChange is what a step of the title screen changes: the lines, by
+// screenChange is what a step of a screen that moves changes: the lines, by
 // their numbers from 1, and all the highlights on them.
-type titleChange struct {
-	Lines      []titleLine       `json:"lines"`
+type screenChange struct {
+	Lines      []changedLine     `json:"lines"`
 	Highlights map[string][]Span `json:"highlights"`
 }
 
-type titleLine struct {
+type changedLine struct {
 	Line int    `json:"line"`
 	Text string `json:"text"`
 }
 
+func newScreenChange() screenChange {
+	return screenChange{Lines: []changedLine{}, Highlights: map[string][]Span{}}
+}
+
 // titleChanges is what changes on the title screen for a window of size from
 // the step from (titleStill too) to the step to.
-func titleChanges(size Size, from, to int) titleChange {
+func titleChanges(size Size, from, to int) screenChange {
 	old, now := titleScreen(size, from), titleScreen(size, to)
 	was, is := old.byLine(), now.byLine()
-	change := titleChange{Lines: []titleLine{}, Highlights: map[string][]Span{}}
+	change := newScreenChange()
 	for i, l := range now.Lines {
 		if i < len(old.Lines) && old.Lines[i] == l && slices.Equal(was[i+1], is[i+1]) {
 			continue
 		}
-		change.Lines = append(change.Lines, titleLine{i + 1, l})
+		change.Lines = append(change.Lines, changedLine{i + 1, l})
 		for _, h := range is[i+1] {
 			change.Highlights[h.group] = append(change.Highlights[h.group], h.Span)
 		}

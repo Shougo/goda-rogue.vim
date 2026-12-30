@@ -46,22 +46,30 @@ type Picture struct {
 	// Highlights are all its colors: those of its body, filled with the
 	// color of its element, and its gloss (glow.go), and Group elsewhere.
 	Highlights map[string][]Span `json:"highlights"`
+	// Name and Element are for its steps as it moves (pictureanim.go).
+	Name    string `json:"name"`
+	Element string `json:"element"`
 }
 
-// picture returns the picture of the rank of def, or of its family; nil for
+// pictureKey is the picture of the rank of def, or of its family; false for
 // none, or without braille.
-func (def *MonsterDef) picture() *Picture {
+func (def *MonsterDef) pictureKey() (pictureKey, bool) {
 	name := fmt.Sprintf("%s %d", def.Glyph, def.Rank)
 	if pictures()[name] == nil {
 		name = def.Glyph
 	}
-	lines := pictures()[name]
-	if noBraille || lines == nil {
+	return pictureKey{name, def.element(), hlRank + string(rune('0'+def.Rank))}, !noBraille && pictures()[name] != nil
+}
+
+// picture returns the picture of def, still; nil for none, or without
+// braille.
+func (def *MonsterDef) picture() *Picture {
+	k, ok := def.pictureKey()
+	if !ok {
 		return nil
 	}
-	group := hlRank + string(rune('0'+def.Rank))
-	lines, hl := glow(name, def.element(), group)
-	return &Picture{Lines: lines, Group: group, Highlights: hl}
+	lines, hl := glow(k.name, k.element, k.group)
+	return &Picture{Lines: lines, Group: k.group, Highlights: hl, Name: k.name, Element: k.element}
 }
 
 // slain ends the run, the player's HP gone by m (unless it is brought back).

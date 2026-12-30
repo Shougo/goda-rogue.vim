@@ -996,7 +996,8 @@ braille
 effects
 		|v:false|: no traces of what flies and burns, nor of a monster
 		defeated, no glints and no flashes (|goda-rogue-effects|), and
-		a title screen that does not move (|goda-rogue-pictures|).
+		a title screen and pictures of the monsters that do not move
+		(|goda-rogue-pictures|).
 		Default: |v:true|.
 
                                                      *goda-rogue-option-debug*
@@ -1155,6 +1156,8 @@ GodaRogueGlowFire1	The body of a monster's picture
 			bottom) to 3 (its top), of Fire, Cold, Venom, Water,
 			Plant, Undead, Metal and Plain (none of them).
 GodaRogueGlowFireGloss	The dots of its gloss, of the same.
+GodaRogueGlowFireMote1	The sparks and the like around it as it moves, from 1
+			(first) to 3 (last), of the same but Plain.
 GodaRogueFacing		The tile the player faces: its background, over the
 			highlight of what is there.  After turning, the
 			whole line the player faces (|goda-rogue-turn|),
@@ -2577,6 +2580,13 @@ metal, by its abilities and else its attributes in monsters.txt; gray for the
 others.  Fine dots give it a gloss, as lit from the top left; a picture with
 no room for them (some of rank 4, 影) has the lighter shades there instead.
 See GodaRogueGlowFire1 in |goda-rogue-highlights| for the colors.
+
+Looked up and in the book of the monsters (|goda_rogue#zukan()|), it moves:
+it breathes, sways (蛇, 龍, ...), hovers (霊, 鷲, ...) or, a thing, shakes
+now and then (砲, 鏡, ...); a light passes over the color of its element, and
+sparks, bubbles, drops, leaves and the like rise or fall around it.  In the
+book, only the pictures in sight move, and not while a command is typed or
+text is selected.  The option "effects" keeps them still.
 
 A run cleared has a color picture beside its result, one of several; one that
 a monster ended has the player fallen beside the monster (in a window some 80

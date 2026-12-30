@@ -817,7 +817,34 @@ func (p *Plugin) handleZukan(ctx context.Context, h sdk.Host, params []any) (any
 	if err != nil {
 		return nil, err
 	}
+	p.zukan = s
 	return sdk.Generic(map[string]any{"lines": s.Lines, "highlights": s.Highlights})
+}
+
+// handleZukanStep serves the request zukan_step (Handlers).
+func (p *Plugin) handleZukanStep(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var first, last, from, to int
+	if err := sdk.DecodeArgs(params, &first, &last, &from, &to); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.zukan == nil {
+		return nil, errors.New("no book of the monsters is shown")
+	}
+	return sdk.Generic(p.zukan.changes(first, last, from, to))
+}
+
+// handlePictureStep serves the request picture_step (Handlers).
+func (p *Plugin) handlePictureStep(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var k pictureKey
+	var from, to int
+	if err := sdk.DecodeArgs(params, &k.name, &k.element, &k.group, &from, &to); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return sdk.Generic(pictureChanges(k, from, to))
 }
 
 // handleStep serves the request step (Handlers).

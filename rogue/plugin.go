@@ -56,6 +56,8 @@ type Plugin struct {
 	retryLocked bool
 	// menu is the menus before a run being shown, if any (menu.go).
 	menu *menu
+	// zukan is the page of the book of the monsters last shown, if any.
+	zukan *zukanBook
 
 	// The clock (clock.go): its generation (a stop makes it old), whether
 	// it goes, its Vim and interval (to go again after a pause), and the
@@ -706,6 +708,11 @@ func (p *Plugin) watchScreen(size Size) Screen {
 //	zukan(width, [bare]): the book of the monsters for a window width
 //	cells wide, {lines, highlights}: of the dungeon of the run, if there
 //	is one and not bare.
+//	zukan_step(first, last, from, to): what changes in the lines first to
+//	last of that book as its pictures move from a step to another (from -1:
+//	all their lines), as title_step (pictureanim.go).
+//	picture_step(name, element, group, from, to): the same of a picture of
+//	a prompt.
 //	problems([dir]): the sets of problems, and those solved (of the data
 //	directory dir).
 func (p *Plugin) Handlers() map[string]sdk.Handler {
@@ -747,5 +754,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 		"records":          p.handleRecords,
 		"step":             p.handleStep,
 		"zukan":            p.handleZukan,
+		"zukan_step":       p.handleZukanStep,
+		"picture_step":     p.handlePictureStep,
 	}
 }

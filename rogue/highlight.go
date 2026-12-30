@@ -44,6 +44,9 @@ type hlPalette struct {
 	glow map[string][3]hlColor
 	// gloss are the dots of light on them.
 	gloss map[string]hlColor
+	// motes are those around them as they move (pictureanim.go), from the
+	// first to the last of its colors.
+	motes map[string][moteColors]hlColor
 }
 
 // palettes are the colors for a dark and a light background.
@@ -99,6 +102,15 @@ var palettes = map[string]hlPalette{
 			"Metal":  {"244", "#7c8390"},
 			"Plain":  {"242", "#616c8a"},
 		},
+		motes: map[string][moteColors]hlColor{
+			"Fire":   {{"221", "#ffd24a"}, {"208", "#ff8a2a"}, {"130", "#a83a26"}},
+			"Cold":   {{"195", "#e8fbff"}, {"74", "#6fb7d8"}, {"67", "#4a7ea0"}},
+			"Venom":  {{"114", "#7ee08a"}, {"71", "#58b868"}, {"65", "#3c7a4a"}},
+			"Water":  {{"117", "#8fd0ff"}, {"74", "#5a9ed8"}, {"67", "#3a78b8"}},
+			"Plant":  {{"149", "#b0e07a"}, {"107", "#86b85a"}, {"65", "#5a8045"}},
+			"Undead": {{"183", "#c9b8f0"}, {"103", "#8f7fc0"}, {"60", "#5e5488"}},
+			"Metal":  {{"231", "#ffffff"}, {"250", "#b8c0cc"}, {"243", "#747c88"}},
+		},
 	},
 	"light": {
 		wall: hlColor{"30", "#008787"}, floor: hlColor{"250", "#bcbcbc"},
@@ -151,6 +163,15 @@ var palettes = map[string]hlPalette{
 			"Metal":  {"231", "#ffffff"},
 			"Plain":  {"231", "#ffffff"},
 		},
+		motes: map[string][moteColors]hlColor{
+			"Fire":   {{"166", "#d75f00"}, {"160", "#d03a10"}, {"173", "#d8906a"}},
+			"Cold":   {{"25", "#005faf"}, {"31", "#2a86b8"}, {"110", "#7ab0d0"}},
+			"Venom":  {{"28", "#1f7a30"}, {"65", "#4a8f58"}, {"108", "#86b890"}},
+			"Water":  {{"25", "#005faf"}, {"32", "#2a7fcf"}, {"110", "#7aaad8"}},
+			"Plant":  {{"64", "#4a7a1a"}, {"65", "#5a8f45"}, {"108", "#90b880"}},
+			"Undead": {{"60", "#5e4a90"}, {"97", "#8068b0"}, {"146", "#aaa0c8"}},
+			"Metal":  {{"238", "#444a54"}, {"243", "#747c88"}, {"248", "#a4acb8"}},
+		},
 	},
 }
 
@@ -195,6 +216,11 @@ func highlightCommands(background string) []string {
 			define(hlGlow+e+fmt.Sprint(i+1), color, "", "bg")
 		}
 		define(hlGlow+e+"Gloss", c.gloss[e], "", "fg")
+		if of, ok := c.motes[e]; ok {
+			for i, color := range of {
+				define(hlGlow+e+"Mote"+fmt.Sprint(i+1), color, "", "fg")
+			}
+		}
 	}
 	define(hlFacing, c.facing, "", "bg")
 	define(hlFacingFar, c.facingFar, "", "bg")
