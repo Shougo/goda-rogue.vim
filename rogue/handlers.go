@@ -767,6 +767,19 @@ func (p *Plugin) handleRecords(ctx context.Context, h sdk.Host, params []any) (a
 	return sdk.Generic(recordLines(rs, names))
 }
 
+// handleZukan serves the request zukan (Handlers).
+func (p *Plugin) handleZukan(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var width int
+	if err := sdk.DecodeArgs(params, &width); err != nil {
+		return nil, err
+	}
+	s, err := zukanPage(width)
+	if err != nil {
+		return nil, err
+	}
+	return sdk.Generic(map[string]any{"lines": s.Lines, "highlights": s.Highlights})
+}
+
 // handleStep serves the request step (Handlers).
 func (p *Plugin) handleStep(ctx context.Context, h sdk.Host, params []any) (any, error) {
 	var n int

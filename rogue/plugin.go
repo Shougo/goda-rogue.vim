@@ -699,6 +699,8 @@ func (p *Plugin) watchScreen(size Size) Screen {
 //	step(n, size): watch n more actions of the replay or of the bot (-1:
 //	to the end), and return {screen, done}.
 //	records([path]): the lines that show the records of the file path.
+//	zukan(width): the book of the monsters for a window width cells
+//	wide, {lines, highlights}.
 //	problems([dir]): the sets of problems, and those solved (of the data
 //	directory dir).
 func (p *Plugin) Handlers() map[string]sdk.Handler {
@@ -737,5 +739,6 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 		"bots":        p.handleBots,
 		"records":     p.handleRecords,
 		"step":        p.handleStep,
+		"zukan":       p.handleZukan,
 	}
 }

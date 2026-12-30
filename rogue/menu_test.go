@@ -28,7 +28,7 @@ func TestMenuDungeons(t *testing.T) {
 		t.Fatalf("dungeons %+v", r)
 	}
 	if c := r.Prompt.Choices; !strings.HasPrefix(c[0], "はじまりの洞窟（30F） ") || !strings.HasSuffix(c[0], "  "+starText(difficulty("cave", ""))) ||
-		!strings.HasPrefix(c[1], "果ての洞窟（99F） ") || !strings.Contains(c[1], "〜★") || c[len(c)-1] != "問題を解く" {
+		!strings.HasPrefix(c[1], "果ての洞窟（99F） ") || !strings.Contains(c[1], "〜★") || !slices.Equal(c[len(c)-2:], []string{"問題を解く", "モンスター図鑑を見る"}) {
 		t.Errorf("choices %q", c)
 	}
 	r = menuStep(t, m, 1)
@@ -135,14 +135,14 @@ func TestMenuBotsProblems(t *testing.T) {
 	}
 
 	m, r, _ = newMenu(MenuOptions{Mode: "start", DataDir: t.TempDir()}, LastRun{State: "none"})
-	r = menuStep(t, m, len(r.Prompt.Choices))
+	r = menuStep(t, m, len(r.Prompt.Choices)-1)
 	if r.Prompt.Title != "問題集" || r.Prompt.Choices[0] != "はじめての問題（0/8）" {
 		t.Fatalf("problem sets %+v", r.Prompt)
 	}
 	if r = menuStep(t, m, len(r.Prompt.Choices)); !strings.HasPrefix(r.Prompt.Title, "ダンジョン（") {
 		t.Fatalf("back from the problem sets %+v", r.Prompt)
 	}
-	menuStep(t, m, len(r.Prompt.Choices))
+	menuStep(t, m, len(r.Prompt.Choices)-1)
 	r = menuStep(t, m, 1)
 	if c := r.Prompt.Choices; c[len(c)-1] != "戻る" {
 		t.Fatalf("problems %q", c)
@@ -215,5 +215,16 @@ func TestMenuAnswer(t *testing.T) {
 		if choice != c.choice || text != c.text || ok != c.ok {
 			t.Errorf("%#v: %d %q %v", c.a, choice, text, ok)
 		}
+	}
+}
+
+// TestMenuZukan: the book of the monsters, after the problems.
+func TestMenuZukan(t *testing.T) {
+	m, r, err := newMenu(MenuOptions{Mode: "start"}, LastRun{State: "none"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r = menuStep(t, m, len(r.Prompt.Choices)); r.Call != menuZukan || r.Prompt != nil {
+		t.Errorf("%+v", r)
 	}
 }

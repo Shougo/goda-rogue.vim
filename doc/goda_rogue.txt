@@ -684,6 +684,19 @@ goda_rogue#records()
 		milliseconds, debug, continued, bot, challenge).  Records are
 		only a record: nothing of them goes into a run.
 
+                                                          *goda_rogue#zukan()*
+goda_rogue#zukan()
+		Show the book of the monsters (モンスター図鑑) in the buffer
+		"goda-rogue://zukan" (|'filetype'| "goda-rogue-zukan"): every
+		family, met or not, with its pictures
+		(|goda-rogue-pictures|), and the numbers, the floors and the
+		abilities of its ranks.  The numbers are those of 果ての洞窟
+		(or 修羅の洞窟, for the families only there), before the
+		correction by the depth.  It is laid out for the width of the
+		window: call it again after a change.  The menu of the
+		dungeons has it too (モンスター図鑑を見る).  A run is not
+		touched.
+
                                                     *goda_rogue#last_replay()*
 goda_rogue#last_replay()
 		The path of the replay file of the last run.

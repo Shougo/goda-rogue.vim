@@ -895,6 +895,11 @@ HPが%d%%以下になると、1ターンおいて爆発する。周りのHPを%d
 ・調整中	, tuning
 ・ユーザー	, user
 問題を解く	Solve problems
+  ランク%d  %s  HP %d  攻撃 %d  防御 %d  経験値 %d	  Rank %d  %s  HP %d  Atk %d  Def %d  EXP %d
+モンスター図鑑を見る	See the book of the monsters
+モンスター図鑑（%d 系統）	The monsters (%d families)
+/ で名前や能力を検索、CTRL-^ で前のバッファに戻る。	/ searches a name or an ability, CTRL-^ goes back.
+数値と出る階は%sのもの（深さ補正は含まない）。	The numbers and floors are those of %s (not corrected by the depth).
 ダンジョン（goda-rogue %s）	Dungeons (goda-rogue %s)
 冒険に出る	Go on a run
 縛りを選んで冒険に出る	Go on a run with a challenge

@@ -310,6 +310,9 @@ function! s:menu_do(reply) abort
     call s:continue(reply.options)
   elseif call ==# 'watch_bot'
     call goda_rogue#watch_bot(reply.options)
+  elseif call ==# 'zukan'
+    call s:leave_title()
+    call goda_rogue#zukan()
   elseif call ==# 'save_replay'
     if !empty(goda_rogue#save_replay())
       call s:menu_answer(v:true)
@@ -537,6 +540,23 @@ function! goda_rogue#records() abort
     return
   endtry
   call s:show_lines('records', lines, 'goda-rogue-records')
+endfunction
+
+" Show the book of the monsters (モンスター図鑑) in the buffer
+" "goda-rogue://zukan": the pictures of every family and what its ranks do.
+function! goda_rogue#zukan() abort
+  if !s:highlighted
+    call s:highlights()
+  endif
+  try
+    let page = s:request('zukan', s:size().width)
+  catch
+    call s:print_error(v:exception)
+    return
+  endtry
+  call s:show_lines('zukan', page.lines, 'goda-rogue-zukan')
+  call s:highlight_buffer(bufnr('%'), page.highlights)
+  call cursor(1, 1)
 endfunction
 
 " Compare the replay {file} (default: the last run) with a bot of {style}

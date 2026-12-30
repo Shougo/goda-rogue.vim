@@ -114,6 +114,8 @@ call goda_rogue#watch_bot(#{dungeon: 'cave'})
 call goda_rogue#compare_bot()
 " The records of the finished runs, the best first.
 call goda_rogue#records()
+" The book of the monsters: their pictures, numbers and abilities.
+call goda_rogue#zukan()
 ```
 
 The binary is built on the first start (it takes a while), into a cache

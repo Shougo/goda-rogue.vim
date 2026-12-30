@@ -294,8 +294,8 @@ function! s:start() abort
   if get(s:asked, 'title', '') !~# '^ダンジョン'
     call s:answer(2)
   endif
-  call s:check('problems choice', get(s:asked, 'choices', [''])[-1], '問題を解く')
-  call s:answer(len(s:asked.choices))
+  call s:check('problems choice', get(s:asked, 'choices', ['', ''])[-2], '問題を解く')
+  call s:answer(len(s:asked.choices) - 1)
   call s:check('problem sets', get(s:asked, 'choices', [''])[0], 'はじめての問題（0/8）')
   call s:answer(1)
   call s:answer(2)
@@ -928,6 +928,10 @@ function! s:records() abort
   call s:check('records buffer options', [&buftype, &modifiable, &filetype], ['nofile', 0, 'goda-rogue-records'])
   call s:check('records', getline(1), '自己ベスト')
   call s:check('all records', search('^すべての記録（\d\+回', 'n') > 0, 1)
+  call goda_rogue#zukan()
+  call s:check('zukan buffer', [bufname('%'), &buftype, &modifiable, &filetype],
+        \ ['goda-rogue://zukan', 'nofile', 0, 'goda-rogue-zukan'])
+  call s:check('zukan', [getline(1) =~# '^モンスター図鑑（', search('龍帝  ランク4', 'n') > 0], [1, 1])
 endfunction
 
 " A run that this version cannot resume: a short reason in Japanese, the
