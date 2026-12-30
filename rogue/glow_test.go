@@ -144,7 +144,8 @@ func TestResultGlow(t *testing.T) {
 	for group, spans := range hl {
 		for _, want := range spans {
 			n++
-			off := len(s.Lines[at+want.Line-1]) - len(art[want.Line-1])
+			// (The player fallen may lie to the right of the picture.)
+			off := strings.Index(s.Lines[at+want.Line-1], strings.TrimRight(art[want.Line-1], " "))
 			if !slices.Contains(s.Highlights[group], Span{at + want.Line, off + want.Col, off + want.End}) {
 				t.Errorf("%s: no %+v", group, want)
 			}
