@@ -705,6 +705,8 @@ func (p *Plugin) watchScreen(size Size) Screen {
 //	step(n, size): watch n more actions of the replay or of the bot (-1:
 //	to the end), and return {screen, done}.
 //	records([path]): the lines that show the records of the file path.
+//	share_seed(): the seed of the run to share (Game.SharedSeed), "" with
+//	none.
 //	zukan(width, [bare]): the book of the monsters for a window width
 //	cells wide, {lines, highlights}: of the dungeon of the run, if there
 //	is one and not bare.
@@ -726,6 +728,7 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 		"read_state":       p.handleReadState,
 		"dump_state":       p.handleDumpState,
 		"version":          p.handleVersion,
+		"share_seed":       p.handleShareSeed,
 		"title":            p.handleTitle,
 		"title_step":       p.handleTitleStep,
 		"title_highlights": p.handleTitleHighlights,

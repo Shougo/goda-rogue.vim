@@ -33,7 +33,7 @@ func TestMenuDungeons(t *testing.T) {
 	}
 	r = menuStep(t, m, 1)
 	want := []string{"冒険に出る", "縛りを選んで冒険に出る", "シードを指定する", "説明を見る", "Bot の冒険を見る", "戻る"}
-	if r.Prompt.Title != "はじまりの洞窟（30F）  シード s" || !slices.Equal(r.Prompt.Choices, want) {
+	if r.Prompt.Title != "はじまりの洞窟（30F）  シード s（版の照合なし）" || !slices.Equal(r.Prompt.Choices, want) {
 		t.Fatalf("dungeon menu %+v", r.Prompt)
 	}
 	// Back to the dungeons, by 戻る or no choice (Shougo 2026-12-06:
@@ -97,7 +97,7 @@ func TestMenuSeed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const plain, seeded = "はじまりの洞窟（30F）", "はじまりの洞窟（30F）  シード 12345"
+	const plain, seeded = "はじまりの洞窟（30F）", "はじまりの洞窟（30F）  シード 12345（版の照合なし）"
 	menuStep(t, m, 1)
 	r := menuStep(t, m, 3)
 	if r.Prompt == nil || !r.Prompt.Input || r.Prompt.Title != "シード（空ならランダム）" || r.Prompt.Default != "" {
@@ -143,7 +143,7 @@ func TestMenuSeed(t *testing.T) {
 	m.dungeonMenu(menuDungeonOf(t, "far"))
 	menuStep(t, m, 3)
 	menuStep(t, m, "12345")
-	if r = menuStep(t, m, 1); r.Prompt == nil || !strings.HasSuffix(r.Prompt.Title, "  シード 12345のコース") {
+	if r = menuStep(t, m, 1); r.Prompt == nil || !strings.HasSuffix(r.Prompt.Title, "  シード 12345（版の照合なし）のコース") {
 		t.Errorf("courses %+v", r)
 	}
 	if r = menuStep(t, m, 1); r.Call != menuStart || r.Options["seed"] != "12345" || r.Options["course"] == nil {

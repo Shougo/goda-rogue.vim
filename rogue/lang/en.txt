@@ -906,7 +906,18 @@ HPが%d%%以下になると、1ターンおいて爆発する。周りのHPを%d
 縛りを選んで冒険に出る	Go on a run with a challenge
 シードを指定する	Choose the seed
 シード（空ならランダム）	Seed (empty: a random one)
-%s  シード %s	%s  seed %s
+%s  シード %s（版の照合なし）	%s  seed %s (version not checked)
+%s  シード %s（照合済み）	%s  seed %s (checked)
+%s・%s  シード %s（照合済み）	%s, %s  seed %s (checked)
+このシードでは遊べない（%s）	This seed cannot be played (%s)
+共有用のシードの一部が欠けている	a part of the shared seed is missing
+階が変わる。版はどちらも %s だが、中身が違う	the floors would differ: both are version %s, but not the same
+階が変わる。シードの版は %s、こちらは %s	the floors would differ: the seed is of version %s, this is %s
+階は同じだが、版が違う（シードは %s、こちらは %s）	The same floors, but another version (the seed is of %s, this is %s)
+このまま続ける	Go on
+シードは別の版のもの（%s、こちらは %s）。階は同じだが、ほかは違うかもしれない。	The seed is of another version (%s, this is %s): the floors are the same, but the rest may differ.
+  共有用のシード  %s	  Seed to share  %s
+共有するシードがない。	There is no seed to share.
 説明を見る	Read the description
 Bot の冒険を見る	Watch a bot run
 %sの縛り	Challenges of %s

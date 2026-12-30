@@ -74,7 +74,9 @@ func TestGolden(t *testing.T) {
 			// The play time, which the result shows.
 			start := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
 			g.Played, g.Started, g.Ended = 83*time.Second, start, start
-			golden(t, filepath.Join("testdata", "golden", c.name+".txt"), screenText(g.Render(c.size)))
+			golden(t, filepath.Join("testdata", "golden", c.name+".txt"),
+				// (A release does not change them.)
+				strings.ReplaceAll(screenText(g.Render(c.size)), "#"+Version()+"#", "#version#"))
 		})
 	}
 }

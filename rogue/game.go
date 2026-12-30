@@ -20,14 +20,16 @@ type Game struct {
 	starting bool
 	// Seed is the text the run was started from: the same seed makes the
 	// same floors.
-	Seed     string
-	Depth    int
-	Turn     int
-	Level    *Level
-	Player   Point
-	Facing   string
-	Stairs   Point
-	Monsters []*Monster
+	Seed string
+	// sharedSeed is SharedSeed, once asked for.
+	sharedSeed string
+	Depth      int
+	Turn       int
+	Level      *Level
+	Player     Point
+	Facing     string
+	Stairs     Point
+	Monsters   []*Monster
 	// Items are the items on the floor, Inventory those the player
 	// carries (sorted), and Gold its money.
 	Items     []*Item

@@ -107,6 +107,8 @@ Then:
 call goda_rogue#start()
 " The same seed makes the same floors (also from the menu of a dungeon).
 call goda_rogue#start(#{dungeon: 'cave', seed: 'vim'})
+" The seed of the run, to share: another version that makes other floors tells.
+call goda_rogue#share_seed()
 " Keep the replay of the last run, and watch it.
 call goda_rogue#replay(goda_rogue#save_replay())
 " Watch a bot play (also from the menu of a dungeon).

@@ -168,7 +168,7 @@ function! s:start() abort
   call s:check('dungeon prompt cancel', get(s:asked, 'cancel', ''), 'quit')
   call s:answer(1)
   " Then what to do with it: its description, and back.
-  call s:check('dungeon menu', get(s:asked, 'title', ''), 'はじまりの洞窟（30F）  シード e2e')
+  call s:check('dungeon menu', get(s:asked, 'title', ''), 'はじまりの洞窟（30F）  シード e2e（版の照合なし）')
   call s:check('dungeon menu choices', get(s:asked, 'choices', []),
         \ ['冒険に出る', '縛りを選んで冒険に出る', 'シードを指定する', '説明を見る', 'Bot の冒険を見る', '戻る'])
   " No choice goes back to the dungeons (Shougo 2026-12-06).
@@ -194,6 +194,11 @@ function! s:start() abort
   call s:answer(3)
   call s:check('seed prompt', [get(s:asked, 'title', ''), get(s:asked, 'input', v:false), get(s:asked, 'default', '')],
         \ ['シード（空ならランダム）', v:true, 'given'])
+  " (One shared of a game of other floors: refused.)
+  call s:answer('e2e#cave#0.1.0#00000000')
+  call s:check('seed of other floors', get(s:asked, 'title', '') =~# '^このシードでは遊べない（階が変わる。シードの版は 0\.1\.0、こちらは ', 1)
+  call s:answer(1)
+  call s:answer(3)
   call s:answer('e2e')
   " The challenges, and back.
   call s:answer(2)
@@ -464,6 +469,13 @@ endfunction
 function! s:actions() abort
   call goda_rogue#start(#{dungeon: 'cave', seed: 42, debug: v:true})
   call s:check('number seed', s:status() =~# 'シード 42$', 1)
+  " The seed to share: the same dungeon from it alone.
+  let shared = goda_rogue#share_seed()
+  call s:check('shared seed', shared =~# '^42#cave#[0-9.]\+[^#]*#\x\{8}$', 1)
+  let tiles = getline(2, 10)
+  call goda_rogue#start(#{dungeon: 'cave', seed: 'other'})
+  call goda_rogue#start(#{dungeon: 'cave', seed: shared})
+  call s:check('start of a shared seed', [s:status() =~# 'シード 42$', getline(2, 10)], [1, tiles])
   " The checks below must not depend on the floors: the player cannot
   " fall.
   call goda_rogue#do('debug', 'invincible')

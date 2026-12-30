@@ -59,6 +59,13 @@ func (p *Plugin) handleStart(ctx context.Context, h sdk.Host, params []any) (any
 	if opts.Seed = cell(opts.Seed); opts.Seed == "" {
 		opts.Seed = fmt.Sprint(rand.N(100000000))
 	}
+	version := ""
+	if opts.State == "" && opts.Problem == "" {
+		var err error
+		if version, err = takeSharedSeed(&opts.Dungeon, &opts.Course, &opts.Seed); err != nil {
+			return nil, err
+		}
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if opts.State != "" {
@@ -100,6 +107,7 @@ func (p *Plugin) handleStart(ctx context.Context, h sdk.Host, params []any) (any
 	if g == nil {
 		g = NewGame(d, opts.Seed)
 	}
+	g.tellVersion(version)
 	g.DebugMode = opts.Debug
 	if opts.State != "" {
 		// (Tried first: a state that cannot be read leaves the run there
@@ -212,6 +220,16 @@ func (p *Plugin) handleDumpState(ctx context.Context, h sdk.Host, params []any) 
 		return nil, fmt.Errorf("no game: start one with goda_rogue#start()")
 	}
 	return writeState(stateDir(), name, p.game.DumpState(), time.Now())
+}
+
+// handleShareSeed serves the request share_seed (Handlers).
+func (p *Plugin) handleShareSeed(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.game == nil {
+		return "", nil
+	}
+	return p.game.SharedSeed(), nil
 }
 
 // handleVersion serves the request version (Handlers).
@@ -711,6 +729,10 @@ func (p *Plugin) handleBot(ctx context.Context, h sdk.Host, params []any) (any, 
 	if opts.Seed = cell(opts.Seed); opts.Seed == "" {
 		opts.Seed = fmt.Sprint(rand.N(100000000))
 	}
+	version, err := takeSharedSeed(&opts.Dungeon, &opts.Course, &opts.Seed)
+	if err != nil {
+		return nil, err
+	}
 	if opts.Dungeon == "" {
 		opts.Dungeon = DefaultDungeon
 	}
@@ -734,6 +756,7 @@ func (p *Plugin) handleBot(ctx context.Context, h sdk.Host, params []any) (any, 
 	// bot's, not the player's.
 	p.stop()
 	g := NewGame(d, opts.Seed)
+	g.tellVersion(version)
 	if opts.Replay != "" {
 		dir := filepath.Join(filepath.Dir(opts.Replay), keptBots)
 		if err := keepReplayIn(opts.Replay, dir, opts.Keep); err != nil {

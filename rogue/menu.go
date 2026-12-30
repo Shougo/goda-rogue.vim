@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"path/filepath"
@@ -59,8 +60,14 @@ const (
 type menu struct {
 	opts MenuOptions
 	// seed is the seed of the run (askSeed, or the options'), of whatever
-	// is chosen of the dungeon; empty for a random one.
-	seed string
+	// is chosen of the dungeon; empty for a random one. shared says that
+	// it was one shared (sharedseed.go), its floors checked: then course is
+	// the course it is of, if any, the only one played.
+	seed   string
+	shared bool
+	course *Course
+	// given says that the seed of the options was taken, if a shared one.
+	given bool
 	// answer takes the answer: a choice from 0 (-1: none, cancelled),
 	// or the text of an Input prompt (ok false: cancelled), or true
 	// after save_replay and zukan.
@@ -188,8 +195,29 @@ func (e menuDungeon) label() string {
 	return fmt.Sprintf("%s（%dF%s）", e.d.Name, e.d.Floors, more)
 }
 
-// givenSeed makes the seed that of the options (goda_rogue#start()).
-func (m *menu) givenSeed() { m.seed, _ = m.opts.Options["seed"].(string) }
+// givenSeed makes the seed that of the options (goda_rogue#start()); a
+// shared one is taken once (dungeons).
+func (m *menu) givenSeed() {
+	m.plainSeed("")
+	if s, _ := m.opts.Options["seed"].(string); !isShared(s) {
+		m.plainSeed(s)
+	}
+}
+
+// plainSeed makes the seed s, not a shared one.
+func (m *menu) plainSeed(s string) { m.seed, m.shared, m.course = s, false, nil }
+
+// coursesOf are the courses of the dungeon e to choose of: that of a seed
+// shared (none for the dungeon itself), else all.
+func (m *menu) coursesOf(e menuDungeon) []*Course {
+	switch {
+	case e.d == nil || m.shared && m.course == nil:
+		return nil
+	case m.shared:
+		return []*Course{m.course}
+	}
+	return e.d.Courses
+}
 
 // title is the title of the menus of the dungeon e: its name, and the seed
 // if one is given.
@@ -197,7 +225,13 @@ func (m *menu) title(e menuDungeon) string {
 	if m.seed == "" {
 		return e.label()
 	}
-	return trf("%s  シード %s", e.label(), m.seed)
+	if !m.shared {
+		return trf("%s  シード %s（版の照合なし）", e.label(), m.seed)
+	}
+	if m.course != nil {
+		return trf("%s・%s  シード %s（照合済み）", e.label(), m.course.Name, m.seed)
+	}
+	return trf("%s  シード %s（照合済み）", e.label(), m.seed)
 }
 
 // askSeed asks for the seed of the runs of the dungeon e, to play the
@@ -207,12 +241,59 @@ func (m *menu) title(e menuDungeon) string {
 // would make other floors.)
 func (m *menu) askSeed(e menuDungeon) MenuReply {
 	m.answer = func(_ int, text string, ok bool) (MenuReply, error) {
-		if ok {
-			m.seed = strings.TrimSpace(cell(text))
+		text = strings.TrimSpace(cell(text))
+		switch {
+		case !ok:
+		case isShared(text):
+			return m.takeShared(text, func() (MenuReply, error) { return m.dungeonMenu(e), nil }), nil
+		default:
+			m.plainSeed(text)
 		}
 		return m.dungeonMenu(e), nil
 	}
 	return MenuReply{Prompt: &Prompt{Title: tr("シード（空ならランダム）"), Input: true, Default: m.seed}}
+}
+
+// takeShared takes the shared seed text, and shows the menu of its dungeon.
+// One whose floors this game does not make is refused, and one of another
+// version told of (Shougo 2026-12-31), before back.
+func (m *menu) takeShared(text string, back func() (MenuReply, error)) MenuReply {
+	refuse := func(why string, detail error) MenuReply {
+		r := m.ask(trf("このシードでは遊べない（%s）", why), []string{tr("戻る")},
+			func(int) (MenuReply, error) { return back() })
+		r.Message = detail.Error()
+		return r
+	}
+	s, err := parseSharedSeed(text)
+	if err != nil {
+		return refuse(tr("共有用のシードの一部が欠けている"), err)
+	}
+	d, course, err := s.find()
+	switch {
+	case errors.Is(err, errSeedFloors) && s.version == Version():
+		return refuse(trf("階が変わる。版はどちらも %s だが、中身が違う", s.version), err)
+	case errors.Is(err, errSeedFloors):
+		return refuse(trf("階が変わる。シードの版は %s、こちらは %s", s.version, Version()), err)
+	case errors.Is(err, ErrNoDungeon):
+		return refuse(tr(reasonNoDungeon), err)
+	case err != nil:
+		return refuse(tr(reasonBadDungeon), err)
+	}
+	take := func() (MenuReply, error) {
+		m.seed, m.shared, m.course = s.seed, true, course
+		return m.dungeonMenu(menuDungeon{id: s.dungeon, d: d}), nil
+	}
+	if s.version == Version() {
+		r, _ := take()
+		return r
+	}
+	return m.ask(trf("階は同じだが、版が違う（シードは %s、こちらは %s）", s.version, Version()),
+		[]string{tr("このまま続ける"), tr("戻る")}, func(i int) (MenuReply, error) {
+			if i == 0 {
+				return take()
+			}
+			return back()
+		})
 }
 
 // dungeons asks which dungeon, or to solve problems, or to play on from a
@@ -220,9 +301,14 @@ func (m *menu) askSeed(e menuDungeon) MenuReply {
 // the options, it starts at once. (A seed typed is for one dungeon: it is
 // forgotten here.)
 func (m *menu) dungeons() (MenuReply, error) {
-	m.givenSeed()
 	if _, ok := m.opts.Options["dungeon"]; ok {
-		return m.call(menuStart, nil), nil
+		// (Its seed as it was given: start reads a shared one.)
+		return MenuReply{Call: menuStart, Options: maps.Clone(m.opts.Options)}, nil
+	}
+	m.givenSeed()
+	if s, _ := m.opts.Options["seed"].(string); isShared(s) && !m.given {
+		m.given = true
+		return m.takeShared(s, m.dungeons), nil
 	}
 	var list []menuDungeon
 	for _, id := range allDungeons() {
@@ -275,8 +361,7 @@ func (m *menu) dungeonMenu(e menuDungeon) MenuReply {
 	play := func() MenuReply { return m.call(menuStart, map[string]any{"dungeon": e.id}) }
 	challenge := func() MenuReply { return m.challenges(e, nil) }
 	watch := func() MenuReply { return m.bots(e, nil) }
-	if e.d != nil && len(e.d.Courses) > 0 {
-		cs := e.d.Courses
+	if cs := m.coursesOf(e); len(cs) > 0 {
 		play = func() MenuReply {
 			if len(cs) == 1 {
 				return m.call(menuStart, map[string]any{"dungeon": e.id, "course": cs[0].ID})
@@ -358,7 +443,7 @@ func (m *menu) challenges(e menuDungeon, course *Course) MenuReply {
 		choices = append(choices, tr("縛りなし"))
 		cs = append([]*Challenge{nil}, cs...)
 		title = fmt.Sprintf(tr("%sの縛り"), e.d.Name+"・"+course.Name)
-		if len(e.d.Courses) > 1 {
+		if len(m.coursesOf(e)) > 1 {
 			back = func() MenuReply { return m.courses(e, func(c *Course) MenuReply { return m.challenges(e, c) }) }
 		}
 	}

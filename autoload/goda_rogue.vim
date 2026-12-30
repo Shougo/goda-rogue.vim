@@ -187,10 +187,30 @@ function! goda_rogue#version() abort
   return goda#request('rogue', 'version')
 endfunction
 
+" The seed of the run (played, over or watched) to share: with the dungeon,
+" the version and a check of its floors, which another game is to make the
+" same.  It is shown too.  '' with no run, or for a problem.
+function! goda_rogue#share_seed() abort
+  try
+    let seed = s:request('share_seed')
+  catch
+    call s:print_error(v:exception)
+    return ''
+  endtry
+  if seed ==# ''
+    call s:print_error(s:tr('共有するシードがない。'))
+  else
+    echomsg seed
+  endif
+  return seed
+endfunction
+
 " Start a new game in the current window. {options}:
 "   dungeon	The ID of the dungeon (goda_rogue#dungeons()).  Default: ask
 "		which one, with the selection UI.
-"   seed	The same seed makes the same floors (a string or a number).
+"   seed	The same seed makes the same floors (a string or a number), or
+"		one shared (goda_rogue#share_seed()): refused if this game
+"		makes other floors of it.
 "		Default: a random one.
 "   debug	Enables the debug mode.  Default: the option debug.
 "   challenge	The ID of a challenge (縛り) of the dungeon

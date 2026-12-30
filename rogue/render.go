@@ -359,6 +359,7 @@ func (g *Game) result(s *Screen, width int) {
 	s.Lines = append(s.Lines,
 		"",
 		"  "+g.Summary(),
+		trf("  共有用のシード  %s", g.SharedSeed()),
 		"",
 		tr("  新しい冒険は goda_rogue#start() で。"),
 		tr("  リプレイの保存は goda_rogue#save_replay() で。"),

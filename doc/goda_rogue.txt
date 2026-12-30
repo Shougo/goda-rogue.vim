@@ -420,7 +420,8 @@ goda_rogue#start([{options}])
 				makes the same floors in the same
 				dungeon, whatever the player does on
 				them.  Default: a random one, shown in
-				the status line.  |goda-rogue-seeds|
+				the status line.  Or one shared
+				(|goda-rogue-seeds|).
 		  debug		|v:true| enables the debug mode
 				(|goda-rogue-debug|).  Default:
 				|goda-rogue-option-debug|.
@@ -623,6 +624,12 @@ goda_rogue#retry_floor([{who} [, {before}]])
 		|goda_rogue#continue()|, and its record shows [続き] ([Bot]
 		too, a bot playing it, not for the run's); the
 		replay of the run lost is kept, as before a new run.
+
+                                                     *goda_rogue#share_seed()*
+goda_rogue#share_seed()
+		The seed of the run (being played, over or watched) to share
+		with other players (|goda-rogue-seeds|), a |String|, shown
+		too.  "" with no run, or for a problem.
 
                                                        *goda_rogue#continue()*
 goda_rogue#continue({file} [, {turn}])
@@ -2720,18 +2727,27 @@ and the menu says why.
 ==============================================================================
 SEEDS                                                       *goda-rogue-seeds*
 
-The same seed makes the same floors, whoever plays them: tell yours (the end
-of the status line, the result screen, |goda_rogue#records()|) for others to
-play the same dungeon.  They choose the dungeon, シードを指定する in its menu
-and type the seed.  The menu then shows it in its title, and what is chosen
-there has it: 冒険に出る, a challenge or a bot.  An empty text makes it
-random again, and so does going back to the dungeons.  In a script, it is
-"seed" of |goda_rogue#start()|.
-
-The floors are the same only with the same dungeon, the same course and the
-same files of the dungeon: an update of goda-rogue.vim that changes them
-changes the floors too, without saying so.  Play the same version (the menu
-of the dungeons shows it).
+The same seed makes the same floors, whoever plays them, with the same
+dungeon, course and version of the game.  To play the same dungeon as another
+player, share the seed with what tells these (|goda_rogue#share_seed()|; the
+result screen has it too): >
+	12345#far:99f#0.5.0#3f9a2c1b
+<	the seed, the dungeon and its course, the version of the game, and a
+	check of all the floors.
+The other chooses シードを指定する in the menu of any dungeon and types (or
+pastes) it: the menu of its dungeon shows, with the seed in its title, and
+冒険に出る, a challenge or a bot chosen there has it.
+- When this game makes other floors of it, it cannot be played: the menu says
+  why, with both versions.  Play the same version.
+- When only the versions differ, the floors being the same, the menu tells
+  it, and asks whether to go on.
+- One with a part missing cannot be played either.
+A seed without the rest, "12345" or a word chosen together, can be typed too:
+there is nothing to check it against, and the title says 版の照合なし.  Such
+a seed has no "#".  An empty text makes the seed random again, and so
+does going back to the dungeons.
+"seed" of |goda_rogue#start()| and |goda_rogue#watch_bot()| takes a shared
+seed as well: an error when the floors differ.
 
 Such a run is as any other, or one of 同じシードでもう一度 at the end of a
 run: it starts from the first floor, and counts in the records and for the
