@@ -1011,8 +1011,8 @@ braille
 effects
 		|v:false|: no traces of what flies and burns, nor of a monster
 		defeated, no glints and no flashes (|goda-rogue-effects|), and
-		a title screen and pictures of the monsters that do not move
-		(|goda-rogue-pictures|).
+		a title screen, pictures of the monsters and pictures of the
+		result of a run that do not move (|goda-rogue-pictures|).
 		Default: |v:true|.
 
                                                      *goda-rogue-option-debug*
@@ -2606,6 +2606,11 @@ text is selected.  The option "effects" keeps them still.
 A run cleared has a color picture beside its result, one of several; one that
 a monster ended has the player fallen beside the monster (in a window some 80
 cells wide), and the other ends (hunger, the wind, a pit, ...) a picture each.
+They move: first how it came to it (the sun rises, the chest opens, the player
+is struck and falls), for some two or three seconds, then small motions over
+and over.  They do not wait for a key, nor a key for them, and rest while a
+command is typed or something is selected.
+
 The title screen has one of the name of the game (in a window under 76 cells
 wide or 37 lines high, the letters alone).  It moves while the menus wait: the
 torches are lit, the letters are forged, and the player under them sets out

@@ -90,44 +90,46 @@ const fallenGap = 2
 // addPicture adds to s, to the right of the lines from the line first (from
 // 0) on, the picture of how the run ended, if width cells hold both: that of
 // the monster that ended it, and the player fallen beside it (Shougo
-// 2026-12-30) where there is room for it too, or one of blocks.txt.
-func (g *Game) addPicture(s *Screen, first, width int) {
-	var monster *Picture
+// 2026-12-30) where there is room for it too, or one of blocks.txt.  It is
+// as it is at the step (resultanim.go).
+func (g *Game) addPicture(s *Screen, first, width, step int) {
+	var lines []string
+	var highlights map[string][]Span
+	margin := 0 // of the lines of the monster, on both sides
 	if g.slayer != nil {
-		monster = g.slayer.picture()
+		if k, ok := g.slayer.pictureKey(); ok && step >= 0 {
+			lines, highlights = joinRows(pictureStep(k, step))
+			margin = pictureMargin
+		} else if monster := g.slayer.picture(); monster != nil {
+			lines, highlights = monster.Lines, monster.Highlights
+		}
 	}
-	if monster == nil {
-		if p := g.endPicture(); p != nil {
-			s.addBeside(p.lines, p.highlights, first, p.width, width)
+	if lines == nil {
+		if p := resultPicture(g.endPicture(), step); p != nil {
+			s.addBeside(p.lines, p.highlights, first, p.width, width, 0)
 		}
 		return
 	}
 	if !noBlocks {
 		// (On the same ground: the last line.)
-		p := blocks()[blocksFallen]
+		p := resultPicture(blocksFallen, step)
 		pair := Screen{Lines: make([]string, pictureHeight), Highlights: map[string][]Span{}}
-		top := pictureHeight - len(monster.Lines)
-		copy(pair.Lines[top:], monster.Lines)
-		for group, spans := range monster.Highlights {
-			for _, sp := range spans {
-				addSpan(pair.Highlights, group, Span{top + sp.Line, sp.Col, sp.End})
-			}
-		}
-		pair.join(p.lines, p.highlights, 0, pictureWidth+fallenGap)
-		if s.addBeside(pair.Lines, pair.Highlights, first, pictureWidth+fallenGap+p.width, width) {
+		pair.join(lines, highlights, pictureHeight-len(lines), 0)
+		pair.join(p.lines, p.highlights, 0, margin+pictureWidth+fallenGap)
+		if s.addBeside(pair.Lines, pair.Highlights, first, pictureWidth+fallenGap+p.width, width, margin) {
 			return
 		}
 	}
-	s.addBeside(monster.Lines, monster.Highlights, first, pictureWidth, width)
+	s.addBeside(lines, highlights, first, pictureWidth, width, margin)
 }
 
-// endPicture is the picture of blocks.txt for how the run ended: cleared, or
-// the player's end; nil without half blocks.
-func (g *Game) endPicture() *blockPicture {
+// endPicture is the name of the picture of blocks.txt for how the run ended:
+// cleared, or the player's end; "" without half blocks.
+func (g *Game) endPicture() string {
 	name := blocksGrave
 	switch {
 	case noBlocks:
-		return nil
+		return ""
 	case g.Cleared:
 		return g.clearPicture()
 	case g.slayer != nil:
@@ -140,5 +142,5 @@ func (g *Game) endPicture() *blockPicture {
 	case strings.HasPrefix(g.Over, "落とし穴"):
 		name = "end pit"
 	}
-	return blocks()[name]
+	return name
 }

@@ -1121,6 +1121,7 @@ function! s:draw(screen) abort
   if &l:sidescrolloff != 0
     setlocal sidescrolloff=0
   endif
+  call s:result_start(get(a:screen, 'picture_moves', v:false))
   call cursor(a:screen.cursor[0], a:screen.cursor[1])
   " From its first line too: the screen is made for the window's height,
   " and a window made smaller (the log under it) and back kept it
@@ -1141,6 +1142,59 @@ function! s:draw(screen) abort
     call s:ask(a:screen.prompt)
   else
     call s:close_prompt()
+  endif
+endfunction
+
+" The picture beside the result of a run moves (resultanim.go): the step
+" shown (-1 for none yet), its timer, and the size of the window that the
+" screen was drawn for.
+let s:result = #{step: -1, timer: -1, size: {}}
+
+" The screen drawn in the current buffer has such a picture, or not ({moves}).
+" Drawn again (resized, say), the picture goes on from its step.
+function! s:result_start(moves) abort
+  call timer_stop(s:result.timer)
+  if !a:moves || !s:option('effects')
+    let s:result = #{step: -1, timer: -1, size: {}}
+    return
+  endif
+  let s:result.size = s:size()
+  let step = max([s:result.step, 0])
+  if s:result_show(bufnr('%'), -1, step)
+    let s:result.timer = timer_start(s:picture_wait, {-> s:result_tick()}, #{repeat: -1})
+  endif
+endfunction
+
+" Show the step {to} of the picture in the buffer {bufnr}, which shows the
+" step {from} (-1: the still one); whether it could.
+function! s:result_show(bufnr, from, to) abort
+  try
+    let change = s:request('result_step', s:result.size, a:from, a:to)
+    call s:title_groups(change.highlights)
+    let s:result.step = a:to
+    if !empty(change.lines)
+      call s:apply_change(a:bufnr, change)
+    endif
+  catch
+    call timer_stop(s:result.timer)
+    return v:false
+  endtry
+  return v:true
+endfunction
+
+function! s:result_tick() abort
+  let bufnr = bufnr('goda-rogue://game')
+  if bufnr < 0 || empty(win_findbuf(bufnr))
+    call timer_stop(s:result.timer)
+    return
+  endif
+  " While a menu waits (input() in Neovim), but not while something else is
+  " typed on the command line or selected.
+  if bufwinid(bufnr) < 0 || mode(1) !=# 'n' && getcmdtype() !=# '@'
+    return
+  endif
+  if s:result_show(bufnr, s:result.step, s:result.step + 1)
+    redraw
   endif
 endfunction
 

@@ -1,11 +1,13 @@
 package rogue
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 )
 
 // The title screen moves (Shougo 2026-12-30: "the title screen is the face of
@@ -412,7 +414,10 @@ func (s Screen) byLine() map[int][]groupSpan {
 		}
 	}
 	for _, l := range lines {
-		slices.SortFunc(l, func(a, b groupSpan) int { return a.Col - b.Col })
+		// (Two may start together: always in the same order.)
+		slices.SortFunc(l, func(a, b groupSpan) int {
+			return cmp.Or(a.Col-b.Col, strings.Compare(a.group, b.group))
+		})
 	}
 	return lines
 }

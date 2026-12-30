@@ -870,6 +870,21 @@ func (p *Plugin) handlePictureStep(ctx context.Context, h sdk.Host, params []any
 	return sdk.Generic(pictureChanges(k, from, to))
 }
 
+// handleResultStep serves the request result_step (Handlers).
+func (p *Plugin) handleResultStep(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var size Size
+	var from, to int
+	if err := sdk.DecodeArgs(params, &size, &from, &to); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.game == nil {
+		return sdk.Generic(newScreenChange())
+	}
+	return sdk.Generic(p.game.resultChanges(size, max(from, resultStill), max(to, resultStill)))
+}
+
 // handleStep serves the request step (Handlers).
 func (p *Plugin) handleStep(ctx context.Context, h sdk.Host, params []any) (any, error) {
 	var n int

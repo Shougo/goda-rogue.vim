@@ -103,11 +103,11 @@ func (p *blockPicture) draw(rows [][]string) {
 	}
 }
 
-// clearPicture is the picture of the run g, cleared: one of several
+// clearPicture is the name of the picture of the run g, cleared: one of several
 // (Shougo 2026-12-30), another each run. It is of the seed and the length of
 // the run, so that it stays as the screen is drawn again, and takes no
 // random number of the game.
-func (g *Game) clearPicture() *blockPicture {
+func (g *Game) clearPicture() string {
 	var names []string
 	for name := range blocks() {
 		if strings.HasPrefix(name, blocksClear) {
@@ -117,7 +117,7 @@ func (g *Game) clearPicture() *blockPicture {
 	slices.Sort(names)
 	h := fnv.New32a()
 	fmt.Fprintf(h, "%s %d %d", g.Seed, g.Turn, g.Kills)
-	return blocks()[names[h.Sum32()%uint32(len(names))]]
+	return names[h.Sum32()%uint32(len(names))]
 }
 
 // blockGroup is the group of a character with the pixels top and bottom.
@@ -133,10 +133,14 @@ func blockGroup(top, bottom string) string {
 	return hlBlocks + top + "_" + bottom
 }
 
-// blockCommands define the groups of all the pictures.
+// blockCommands define the groups of all the still pictures; those of the
+// steps of the ones that move are defined as they come (title_highlights).
 var blockCommands = sync.OnceValue(func() []string {
 	var cmds []string
-	for _, p := range blocks() {
+	for name, p := range blocks() {
+		if isPart(name) {
+			continue
+		}
 		for group := range p.highlights {
 			cmds = append(cmds, blockCommand(group))
 		}
@@ -189,8 +193,9 @@ func termColor(rgb string) int {
 
 // addBeside adds lines, width cells wide, and their highlights to the right
 // of the lines of s from the line first (from 0) on, if a window of window
-// cells holds both; it says whether it did.
-func (s *Screen) addBeside(lines []string, highlights map[string][]Span, first, width, window int) bool {
+// cells holds both; it says whether it did.  The lines may start with margin
+// cells more, which go into the gap before them.
+func (s *Screen) addBeside(lines []string, highlights map[string][]Span, first, width, window, margin int) bool {
 	if first < 0 || first+len(lines) > len(s.Lines) {
 		return false
 	}
@@ -202,7 +207,7 @@ func (s *Screen) addBeside(lines []string, highlights map[string][]Span, first, 
 		return false
 	}
 	s.PictureEnd = first + len(lines)
-	s.join(lines, highlights, first, col)
+	s.join(lines, highlights, first, col-margin)
 	return true
 }
 

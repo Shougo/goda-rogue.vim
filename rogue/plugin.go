@@ -713,6 +713,8 @@ func (p *Plugin) watchScreen(size Size) Screen {
 //	zukan_step(first, last, from, to): what changes in the lines first to
 //	last of that book as its pictures move from a step to another (from -1:
 //	all their lines), as title_step (pictureanim.go).
+//	result_step(size, from, to): the same of the picture beside the result
+//	  of the run (resultanim.go).
 //	picture_step(name, element, group, from, to): the same of a picture of
 //	a prompt.
 //	problems([dir]): the sets of problems, and those solved (of the data
@@ -759,5 +761,6 @@ func (p *Plugin) Handlers() map[string]sdk.Handler {
 		"zukan":            p.handleZukan,
 		"zukan_step":       p.handleZukanStep,
 		"picture_step":     p.handlePictureStep,
+		"result_step":      p.handleResultStep,
 	}
 }

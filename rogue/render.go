@@ -121,6 +121,8 @@ type Screen struct {
 	// PictureEnd is the last line of the picture beside the result (0 for
 	// none): the window of a prompt goes under it, if there is room.
 	PictureEnd int `json:"picture_end,omitempty"`
+	// PictureMoves says that this picture has steps (resultanim.go).
+	PictureMoves bool `json:"picture_moves,omitempty"`
 	// Log is all the messages, for the "log" action.
 	Log []string `json:"log,omitempty"`
 	// Serial numbers the screens of what is watched or driven (clock.go),
@@ -186,11 +188,16 @@ const hpBarWidth = 10
 // of the floor around the player that fits, then the status line and the
 // messages. At the end of a run, the result comes under the top line, and
 // the floor as it was at the end under it, to see what happened.
-func (g *Game) Render(size Size) Screen {
+func (g *Game) Render(size Size) Screen { return g.render(size, resultStill) }
+
+// render is Render with the picture beside the result at the step
+// (resultanim.go).
+func (g *Game) render(size Size, step int) Screen {
 	s := Screen{Highlights: map[string][]Span{}}
 	s.Lines = append(s.Lines, g.topLine(s.Highlights))
 	if g.Over != "" {
-		g.result(&s, size.Width)
+		g.result(&s, size.Width, step)
+		s.PictureMoves = s.PictureEnd > 0 && g.moves()
 	}
 	// (Folded where the map keeps foldRows rows at least.)
 	status := foldStatus(g.statusItems(), size.Width, size.Height-len(s.Lines)-messageLines-foldRows)
@@ -322,7 +329,7 @@ func (g *Game) lamp(p Point) string {
 
 // result adds to s the result of the run: how it ended, the player, and
 // what it carried (in two columns, if width cells hold them).
-func (g *Game) result(s *Screen, width int) {
+func (g *Game) result(s *Screen, width, step int) {
 	if g.Problem != nil {
 		g.problemResult(s)
 		return
@@ -347,7 +354,7 @@ func (g *Game) result(s *Screen, width int) {
 		trf("  所持金    %dG", g.Gold),
 		"",
 	)
-	g.addPicture(s, len(s.Lines)-pictureHeight, width)
+	g.addPicture(s, len(s.Lines)-pictureHeight, width, step)
 	s.Lines = append(s.Lines,
 		trf("  持ち物 %d/%d", len(g.Inventory), g.Dungeon.Rules.Capacity),
 	)

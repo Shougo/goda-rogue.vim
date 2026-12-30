@@ -46,7 +46,7 @@ func TestBlocks(t *testing.T) {
 	defined := strings.Join(blockCommands(), "\n") + "\n"
 	for name, p := range blocks() {
 		for group := range p.highlights {
-			if !strings.Contains(defined, "highlight default "+group+" cterm") {
+			if !isPart(name) && !strings.Contains(defined, "highlight default "+group+" cterm") {
 				t.Errorf("%s: %s is not defined", name, group)
 			}
 		}
@@ -96,7 +96,7 @@ func TestClearPicture(t *testing.T) {
 	for i := range 200 {
 		g := NewGame(d, fmt.Sprint(i))
 		g.end(true, "%dF を踏破した", g.Depth)
-		came[g.clearPicture()] = true
+		came[blocks()[g.clearPicture()]] = true
 		if i > 0 {
 			continue
 		}

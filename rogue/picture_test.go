@@ -150,7 +150,7 @@ func TestFallenPicture(t *testing.T) {
 		}
 	}
 	noBraille = true
-	if p := g.endPicture(); p != fallen {
+	if p := blocks()[g.endPicture()]; p != fallen {
 		t.Error("no braille: not the player")
 	}
 	noBraille = false
@@ -158,7 +158,7 @@ func TestFallenPicture(t *testing.T) {
 	for _, why := range []string{"飢え死にした", "風に吹き飛ばされた", "落とし穴で倒れた", "毒で倒れた"} {
 		g, _ := roomGame(t, 6, 3)
 		g.end(false, "%s", why)
-		p := g.endPicture()
+		p := blocks()[g.endPicture()]
 		if p == nil || seen[p] {
 			t.Errorf("%s: %v", why, p)
 			continue

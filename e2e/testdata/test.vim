@@ -951,6 +951,22 @@ function! s:records() abort
         \ ['同じダンジョンに再挑戦する', 'この階を Bot でやりなおす', '同じシードでもう一度', 'ダンジョンを選ぶ', '結果を見る'])
   call s:answer(5)
   call s:check('the result stays', search('冒険の結果', 'nw') > 0, 1)
+  " Its picture moves (but in Vim, in Ex mode here, as the book of the
+  " monsters below), and is still again without the option.
+  call goda_rogue#set_option('effects', v:true)
+  call goda_rogue#do('redraw')
+  let [shown, wait] = [getline(1, '$'), 0]
+  while getline(1, '$') ==# shown && wait < (has('nvim') ? 100 : 10)
+    sleep 50m
+    let wait += 1
+  endwhile
+  call s:check('result moves', getline(1, '$') !=# shown, has('nvim'))
+  call goda_rogue#set_option('effects', v:false)
+  call goda_rogue#do('redraw')
+  let shown = getline(1, '$')
+  sleep 300m
+  call s:check('result still', getline(1, '$') ==# shown, 1)
+  call goda_rogue#set_option('effects', has('nvim'))
   call goda_rogue#do('wait')
   call s:answer(1)
   call s:check('retried', getline(1) =~# '^1F ', 1)

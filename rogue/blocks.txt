@@ -5,7 +5,8 @@
 # A run cleared has one of the pictures "clear ...", picked by its seed: one
 # more here is one more of them (48 pixels wide at most, 24 rows).
 # "fallen" is the player beside the monster that ended the run, and
-# "end ..." are the other ends.
+# "end ..." are the other ends.  "part ..." are what those move with
+# (resultanim.go).
 
 = clear sunrise
 a #33281f
@@ -546,3 +547,706 @@ jjc....cii...ciiiiii.cc..ciiiiii.cc..ciiiiii.cc.jjiiiiiiii..
 jjc.....jjc...jjjjjjc.....jjjjjjc.....jjjjjjc...jjjjjjjjjjc.
 .cc......cc....cccccc......cccccc......cccccc....cccccccccc.
 ............................................................
+
+= part dawn
+a #33281f
+b #5b4431
+c #8a6238
+d #6a4a8c
+e #33407f
+f #b5567f
+g #ec7a55
+h #fbb35a
+i #7c4a78
+j #ffdf8a
+k #4b3560
+l #5c8f45
+m #8fb04e
+n #ffe79a
+o #3a6b3f
+p #e0b46a
+q #284b38
+r #a9824f
+..................aa..aaa.......................
+.............a...aaaaabcbacbba..a...............
+...........abcaacbbaabcbbcdecbbcba..............
+...........acaacedededddcdddbbedecbbca..........
+......aaaabcbbcdfdfdfdfdfdfdfdfdcbbdbbaaaa......
+......aaabdddddfdfdfdfdfffdfdfdfdfddbaabca......
+.....aaaacfdfdffffffffgfffgffffffdfdfbbca.......
+....bcbbdfdfdffffffgfgfgfgfgffffffffdfdfbaaa....
+....abbcffffgfgfgggggggggggggggfgfgfgfffcbbca...
+..acbbcbfffgfgfgggggghghghggggggggfgfgffbbdba.aa
+..abfcgfgfgggghghghhhhhhhhhhhghghggggfgfgfga..a.
+..abcbfgfgggggghghhhhhhhhhhhhhghgiggggggfgfcaaa.
+.abcbbgghghghhhhjhjhjjjhjjjhjhhiiiighghggggbbcb.
+.bcbbiigghghhhhhhjhjjjjiiiiihiiiiiiighggggbbcba.
+.aaaciiihhhhihjhjjjjjjkkkkkiiiiiiiiiihhhhghcbb..
+aaaabiiiiiiikkkjjjjkkkkkkkkkkiiiiiiiiihhghgiica.
+abablllmlmlmlmlmlmlmlmmnnmmmlmlmlmlmlmlmlllmcaaa
+..abllllllmlmlmlmlmlmlnnnnmlmlmlmlmlmlmlllllb...
+..acololololllllllllllpnpnllllllllllllolololbaaa
+.acolclolololllolllllpnpnpnllllolllololololocbba
+.aboqoooooooooooooolopppppplooooooooooooooocaaa.
+.abcbqoooqooooooooooppppppppoooooooooqoooqobbca.
+abcbbqqqqoqqqoqoqoqorprprprpqoqoqoqqqoqqqqqbqqb.
+acbbqqqqqqqqqqqqoqorprprprprpqoqoqqqqqqqqqbcbba.
+
+= part chest
+a #d9a441
+b #3a2114
+c #5c3018
+d #2a150d
+e #b97a17
+f #e6a92a
+g #4cd07d
+h #b6f5c8
+i #ffd34d
+j #fff2a8
+k #3fb5e8
+l #b5ecff
+m #e0455e
+n #ff8fa0
+o #f1c75b
+p #7a4320
+q #9c7026
+r #54290f
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+.......abbbbbbbbbbbbbbbbbbbba.......
+.......acccccccccccccccccccca.......
+.......acddddddddedddddddddca.......
+.......acdddddefdghdijddiddca.......
+.......accjefijefijefklefccca.......
+.......ae.ijmnijefijefijefija.......
+........jefijefijefijefijefi........
+........ijefijefijefijefijef........
+......oooooooooooooooooooooooo......
+......aappppapppoooopppappppaq......
+......aappppapppobbopppappppaq......
+......aappppapppobbopppappppaq......
+......aarrrrarrrobborrrarrrraq......
+......aappppapppoooopppappppaq......
+......aappppappppppppppappppaq......
+......aappppappppppppppappppaq......
+......aappppappppppppppappppaq......
+......aabbbbabbbbbbbbbbabbbbaq......
+
+= part chest shut
+a #54290f
+b #d9a441
+c #a8622d
+d #8f5226
+e #f1c75b
+f #7a4320
+g #9c7026
+h #3a2114
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+........aaaaaaaaaaaaaaaaaaaa........
+.......bccccbccccccccccbccccb.......
+......bbddddbddddddddddbddddbb......
+......bbddddbddddddddddbddddbb......
+......bbddddbddddddddddbddddbb......
+......bbaaaabaaaaaaaaaabaaaabb......
+......eeeeeeeeeeeeeeeeeeeeeeee......
+......bbffffbfffeeeefffbffffbg......
+......bbffffbfffehhefffbffffbg......
+......bbffffbfffehhefffbffffbg......
+......bbaaaabaaaehheaaabaaaabg......
+......bbffffbfffeeeefffbffffbg......
+......bbffffbffffffffffbffffbg......
+......bbffffbffffffffffbffffbg......
+......bbffffbffffffffffbffffbg......
+......bbhhhhbhhhhhhhhhhbhhhhbg......
+
+= part stairs
+a #4b515f
+b #ffd976
+c #fff0b0
+d #6b7488
+e #fffbe6
+f #d8c9a0
+g #8a8372
+h #5b6275
+i #474d5e
+.....................aabbbbcbcbcbcbbbaa.
+.....................abbcbcccccccccbcba.
+....................aabbbcbcccccccbcbbad
+....................abcbccccecececcccbba
+....................abbcbccecececcccbbba
+....................dbcbcceceeeeeccccbca
+....................abbcbccecececcccbcba
+....................abcbcccceeececcccbbd
+....................abbcbcccccceccccbbba
+....................aacbcccccceccccbcbda
+.....................abbbcbcccccccbcbba.
+.....................affffffffffffffffff
+......................ghhhhihhhhhhihhhhh
+...................fffffffffffffffffffff
+...................ghihhhhhhihhhhhhihhhh
+................ffffffffffffffffffffffff
+................ghhhhhihhhhhhihhhhhhihhh
+.............fffffffffffffffffffffffffff
+.............ghhihhhhhhihhhhhhihhhhhhihh
+..........ffffffffffffffffffffffffffffff
+..........ghhhhhhihhhhhhihhhhhhihhhhhhih
+.......fffffffffffffffffffffffffffffffff
+.......ghhhihhhhhhihhhhhhihhhhhhihhhhhhi
+....ffffffffffffffffffffffffffffffffffff
+
+= part camp
+a #0c1230
+b #8fa0d8
+c #fffbe0
+d #16204a
+e #fff3c0
+f #26336b
+g #4a4250
+h #5f5564
+i #141a2e
+j #0d0b12
+k #3b2417
+l #3f4a86
+m #6d4226
+n #6a4a8c
+o #f0c090
+p #8f6fb4
+q #2f6bd0
+r #c0392b
+s #8a5a2c
+t #18281f
+u #7a4a28
+v #2a1c18
+w #4a2c18
+x #ffd34d
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaacaaaaaaaaaaaaaa
+dadcdadadadadadadadadadabadadadadadadaeeeadadaca
+adadadadadadadadadadadadadadadadadadaeedadadadad
+ddddddddddddddddddcdddddddddddddddddeedddddddddd
+ddadddaddbadddadddadddadddadddadddadeeadddadddad
+dddddddddddddddddddddddddddddbddddddeedddddddddd
+dddddddddddddddddddddddddddddddddddddeedddedbddd
+fdfdfdfdfdfdfdfdfdfdfbfdfdfdfdfdfdfdfdeeeefdfdfd
+dfdfdfbfdfdfdfdfdfdfdfdfdfdfdfdfdfdfdbdfdfdfdfdf
+fdfffdfffdfffdfffdfffdfffdfffdfffdfffdfffdfffdff
+dfdgggghggdfdfdfdfdfdfdfdfdfdfdfdfdfdfdfdfdfdfdf
+fggghgggghggffffffffffffffffffffffffffffffffffff
+ghgggghgggghgiiiiiiiiiffffffffffffffffffffffffff
+ggghjjjjjgggghiiiikkkiiilflflflflflflflflflflflf
+hggjjjjjjjhgggiiiikmmkiiiiflflflflflflnnflflflfl
+ggjjjjjjjjjghggiiikoooiiiiillllllllllnnpllllllll
+ggjjjjjjjjjggghiiqqqrriiiiiiilflllfisnnniiilllfl
+gjjjjjjjjjjjgggttqqqrrootttutttttttssssstttttttt
+gjjjjjjjjjjjghgttqqvvvttwutwtuwttttsxxxstttttttt
+ttttttttttttttttttvvtvvttwuwuwtttttssssstttttttt
+tttttttttttttttttttttttttttttttttttttttttttttttt
+tttttttttttttttttttttttttttttttttttttttttttttttt
+tttttttttttttttttttttttttttttttttttttttttttttttt
+
+= part camp lit
+a #0c1230
+b #8fa0d8
+c #fffbe0
+d #16204a
+e #fff3c0
+f #26336b
+g #4a4250
+h #5f5564
+i #1c2438
+j #3a3040
+k #0d0b12
+l #3b2417
+m #3f4a86
+n #6d4226
+o #5d4038
+p #6a4a8c
+q #f0c090
+r #8f6fb4
+s #2f6bd0
+t #c0392b
+u #8a5a2c
+v #4a4a2a
+w #c9913f
+x #7a4a28
+y #8a6a34
+z #22392a
+A #18281f
+B #2a1c18
+C #4a2c18
+D #ffd34d
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaacaaaaaaaaaaaaaa
+dadcdadadadadadadadadadabadadadadadadaeeeadadaca
+adadadadadadadadadadadadadadadadadadaeedadadadad
+ddddddddddddddddddcdddddddddddddddddeedddddddddd
+ddadddaddbadddadddadddadddadddadddadeeadddadddad
+dddddddddddddddddddddddddddddbddddddeedddddddddd
+dddddddddddddddddddddddddddddddddddddeedddedbddd
+fdfdfdfdfdfdfdfdfdfdfbfdfdfdfdfdfdfdfdeeeefdfdfd
+dfdfdfbfdfdfdfdfdfdfdfdfdfdfdfdfdfdfdbdfdfdfdfdf
+fdfffdfffdfffdfffdfffdfffdfffdfffdfffdfffdfffdff
+dfdgggghggdfdfdfdfdfdfdfdfdfdfdfdfdfdfdfdfdfdfdf
+fggghgggghggffffffffffffffffffffffffffffffffffff
+ghgggghgggghgiiiijijijffffffffffffffffffffffffff
+ggghkkkkkgggghjijillljjjmfmfmfmfmfmfmfmfmfmfmfmf
+hggkkkkkkkhgggijijlnnljojofmfmfmfmfmfmppfmfmfmfm
+ggkkkkkkkkkghggijjlqqqojooommmmmmmmmmpprmmmmmmmm
+ggkkkkkkkkkggghjisssttjoooooomfmmmfjupppiiimmmfm
+gkkkkkkkkkkkgggvvsssttqqwwwxwywyyyyuuuuuvzvzzAzA
+gkkkkkkkkkkkghgvvssBBBywCxwCyxCyyyvuDDDuzzzzAzAA
+AAAAAAzAzzzzvvvvyvBByBBywCxCxCwywyyuuuuuvzvzzzzA
+AAAAAAAzAzzzzvzvvvvyvyyyywywywyyyyvyvvzvzvzzzzAA
+AAAAAAzAzAzzvzvvvvyvyyyyyywyyyyyyvyvvvvvvzzzzAzA
+AAAAAAAAAzAzzzzvzvvvvyvyvyyyvyvyvvvvvvzvzzzzAAAA
+
+= part sword
+a #ffd34d
+b #e0455e
+c #8a4a2a
+d #ffe79a
+e #3fb5e8
+f #b97a17
+g #f5fbff
+h #dbe7f2
+i #9fb2c8
+j #6f829c
+k #c9d2de
+l #353a4a
+m #666f84
+n #8d98ab
+o #4a5164
+p #5c8f45
+................aaaa................
+.................bb.................
+.................cc.................
+............d....cc....d............
+............daaaaeeaaaad............
+............ffffffffffff............
+................ghij................
+................ghij................
+................ghij................
+................ghij................
+................ghij................
+................ghij................
+................ghij................
+................ghij................
+................ghij................
+................ghij................
+................ghij................
+.............klliiiillm.............
+..........nknknnnnmmmmomom..........
+........knknknnnnmnmnmmmmomo........
+........nnnnmnmnmmmmomomoooo........
+......knnnpnnmnmmmmmmomopomooo......
+....nnmnmpmmmmmmmmomomooopoooolo....
+....nnnmnmnmpmmmmmmomomomopooool....
+
+= part hunger
+a #b06a3a
+b #4a4038
+c #7a4320
+d #2a150d
+e #3a332f
+f #2a2628
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+......................aaaaaaaaaa....
+bbbbbbbbbbbbbbbbbbbbbbcddddddddcbbbb
+bbbbbbbbbbbbbbbbbbbbbbbcaaaaaacbbbbb
+eeeeeeeeeeeeeeeeeeeeeeeecccccceeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+fefefefefefefefefefefefefefefefefefe
+efefefefefefefefefefefefefefefefefef
+
+= part pit
+a #3c4252
+b #5b6275
+c #23222c
+d #17161d
+e #0d0c11
+f #c9d2de
+g #8d98ab
+aaaaa..........................aaaaa
+abbbbb.........................bbbbb
+abbbbb.........................bbbbb
+abbbbcccccccccccccccccccccccccccbbbb
+aaaaacdcdcdcdcdcdcdcdcdcdcdcdcdcaaaa
+bbbabbcdcdcdcdcdcdcdcdcdcdcdcdcbbabb
+bbbabbdcdcdcdcdcdcdcdcdcdcdcdcdbbabb
+bbbabbcdcdcdcdcdcdcdcdcdcdcdcdcbbabb
+aaaaadddddddddddddddddddddddddddaaaa
+abbbbdcdcdcdcdcdcdcdcdcdcdcdcdcdbbbb
+abbbbbdddddddddddddddddddddddddbbbbb
+abbbbbddcdddcdddcdddcdddcdddcddbbbbb
+aaaaaadddddddddddddddddddddddddaaaaa
+bbbabdddddddddddddddddddddddddddbabb
+bbbabdedddedddedddedddedddedddedbabb
+bbbabbdddddddddddddddddddddddddbbabb
+aaaaaaededededededededededededeaaaaa
+abbbbedededededededededededededebbbb
+abbbbdefedefedefedefedefedefededbbbb
+abbbbedfdedfdedfdedfdedfdedfdedebbbb
+aaaaaaffgeffgeffgeffgeffgeffgefaaaaa
+bbbabbffgeffgeffgeffgeffgeffgefbbabb
+bbbabgffggffggffggffggffggffggfebabb
+bbbabgffggffggffggffggffggffggfebabb
+
+= part grave
+a #0e1020
+b #171a34
+c #8f98c8
+d #232549
+e #6b7286
+f #949cb0
+g #4a5062
+h #33305a
+i #26342c
+j #4f7a4a
+k #d8586a
+l #1c2a24
+m #e8c04a
+n #2f6bd0
+o #141d1a
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+babababababababcbabababababababababababababa
+ababcbababababababababababababababababababab
+bbbbbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbb
+bbabbbabbbabbbabbbabbbabbbabbbabbbabbbabbbab
+bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+bbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+dbdbdbdbdbdbdbdbeeeeeedbdbdbdbdbdbdbdbdbdbdb
+bdbdbdbdbdbdbdbefffffegdbdbdcdbdbdbdbdbdbdbd
+ddddddddddddddeffffffeegdddddddddddddddddddd
+bdddbddcbdddbdefggggfeegbdddbdddbdddbdddbcdd
+hdddhdddhdddhdeffffffeeghdddhdddhdddhdddhddd
+dhdddhdddhdddheffgggfeegdhdddhdddhdddhdddhdd
+hdhdhdhdhdhdhdeffffffeeghdhdhdhdhdhdhdhdhdhd
+dhdhdhdhdhdhdheffgggfeegdhdhdhdhdhdhdhdhdhdh
+hhhhhhhhhhhhhheffffffeeghhhhhhhhhhhhhhhhhhhh
+iiiiiiiiiiiijijfkffffeegiiiiiiiiiiiiiiiiiiii
+lilililililijjkjfffffeegmijilililililililili
+ililililililjjjjjlilililjjjlililililnnililil
+llllllllllllllllllllllllllllllllllnnnnllllll
+lllllllllllllllllllllllllllllllllnnnnnnlllll
+olololololololololololololololololololololol
+lolololololololololololololololololololololo
+
+= part walk 1
+a #3b2417
+b #6d4226
+c #f0c090
+d #2f6bd0
+e #c0392b
+f #2a1c18
+..aa..
+.abba.
+.acca.
+ddeed.
+ddeed.
+.deed.
+.dffd.
+.f..f.
+.f..f.
+......
+
+= part walk 2
+a #3b2417
+b #6d4226
+c #f0c090
+d #2f6bd0
+e #c0392b
+f #2a1c18
+..aa..
+.abba.
+.acca.
+ddeed.
+ddeed.
+.deed.
+.dffd.
+..ff..
+..ff..
+......
+
+= part stand 1
+a #3b2417
+b #6d4226
+c #f0c090
+d #2f6bd0
+e #c0392b
+f #e8eef5
+g #2a1c18
+..aa..
+.abba.
+.acca.
+ddeedf
+ddeedf
+.deed.
+.dggd.
+.g..g.
+.g..g.
+......
+
+= part stand 2
+a #3b2417
+b #6d4226
+c #f0c090
+d #2f6bd0
+e #c0392b
+f #e8eef5
+g #2a1c18
+..aa..
+.abba.
+.acca.
+.deedf
+ddeedf
+ddeed.
+ddggd.
+.g..g.
+.g..g.
+......
+
+= part climb 1
+a #3b2417
+b #6d4226
+c #d99c6a
+d #2f6bd0
+e #c0392b
+f #2a1c18
+.aaa....
+.abba...
+.acca...
+ddeee...
+ddeeec..
+ddeee...
+.dfff...
+.f..f...
+.f..f...
+.f..f...
+
+= part climb 2
+a #3b2417
+b #6d4226
+c #d99c6a
+d #2f6bd0
+e #c0392b
+f #2a1c18
+.aaa....
+.abba...
+.acca...
+ddeee...
+ddeeec..
+ddeee...
+.dfff...
+..ff....
+..ff....
+..ff....
+
+= part drawn
+a #e8eef5
+b #3b2417
+c #6d4226
+d #f0c090
+e #2f6bd0
+f #c0392b
+g #2a1c18
+a...bb..
+.a.bccb.
+..abddb.
+..deffee
+...effee
+...effe.
+...egge.
+...g..g.
+...g..g.
+........
+
+= part empty hand
+a #3b2417
+b #6d4226
+c #f0c090
+d #2f6bd0
+e #c0392b
+f #2a1c18
+....aa..
+...abba.
+...acca.
+..cdeedd
+...deedd
+...deed.
+...dffd.
+...f..f.
+...f..f.
+........
+
+= part knees
+a #3b2417
+b #6d4226
+c #d9b090
+d #2f6bd0
+e #a83226
+f #3a2a26
+..aaa...
+.abba...
+.acca...
+..deedd.
+.cdeeddd
+..fffddd
+.fffff..
+........
+
+= part lie 1
+a #3b2417
+b #6d4226
+c #2f6bd0
+d #d9b090
+e #a83226
+f #3a2a26
+.aaa.............
+.abbaccccccc.....
+.adddceeeeecffff.
+..ddcceeeeeefffff
+..d....cccc....ff
+.................
+
+= part lie 2
+a #3b2417
+b #6d4226
+c #2f6bd0
+d #d9b090
+e #a83226
+f #3a2a26
+.aaa.............
+.abba.ccccc......
+.adddceeeeecffff.
+..ddcceeeeeefffff
+..d...ccccc....ff
+.................
+
+= part blown 1
+a #3b2417
+b #6d4226
+c #f0c090
+d #2f6bd0
+e #c0392b
+f #2a1c18
+..aaa....
+.abbaa...
+.ccca.dd.
+c.ddeeddd
+..ddeedd.
+...eee..c
+..fff.f..
+.ff...ff.
+ff.......
+.........
+
+= part blown 2
+a #3b2417
+b #6d4226
+c #f0c090
+d #2f6bd0
+e #c0392b
+f #2a1c18
+..aaa....
+.abbaa...
+.ccca..dd
+c.ddeedd.
+..ddeeddd
+...eee.c.
+...fff...
+..ff.ff..
+.ff...ff.
+.........
+
+= part rat 1
+a #d8a8a0
+b #a39a94
+c #e8b0b0
+d #1c1a1e
+e #c08a8a
+.aa.bbb...
+cdbbbbbbe.
+.bbbbbbbee
+..b...b...
+
+= part rat 2
+a #d8a8a0
+b #a39a94
+c #1c1a1e
+d #c08a8a
+e #e8b0b0
+..aabbb...
+.cbbbbbbd.
+ebbbbbbb.d
+...b.b....
+
+= part rat back 1
+a #a39a94
+b #d8a8a0
+c #c08a8a
+d #1c1a1e
+e #e8b0b0
+...aaa.bb.
+.caaaaaade
+ccaaaaaaa.
+...a...a..
+
+= part rat back 2
+a #a39a94
+b #d8a8a0
+c #c08a8a
+d #1c1a1e
+e #e8b0b0
+...aaa.bb.
+.caaaaaade
+ccaaaaaaa.
+....a.a...
+
+= part blade
+a #d9a441
+b #dfe8f2
+c #8fa3ba
+..a..
+..a..
+aaaaa
+..b..
+..b..
+..b..
+..c..
+.....
+
+= part blade side
+a #d9a441
+b #dfe8f2
+.a.....
+aaabbbb
+.a.....
+.......

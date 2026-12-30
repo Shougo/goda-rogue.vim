@@ -14,8 +14,8 @@ import (
 // s:picture_wait): the dots of the picture are shifted by one or two, as the
 // body of the family is (motions), a light passes over the color of its
 // element, and motes of it rise or fall around.  All of it is worked out from
-// the still picture: a new one moves too.  Without the option effects, and
-// beside the result of a run, they are still.
+// the still picture: a new one moves too.  Beside the result of a run
+// too (resultanim.go).  Without the option effects they are still.
 
 // pictureSteps are the steps of a picture, again and again.
 const pictureSteps = 24
@@ -354,6 +354,23 @@ func (c *screenChange) addRows(rows, was []pictureRow, first int) {
 			c.Highlights[sp.group] = append(c.Highlights[sp.group], Span{first + i, sp.Col, sp.End})
 		}
 	}
+}
+
+// joinRows are rows as lines and their highlights by group, without the margin
+// to the right, which a window may have no room for.
+func joinRows(rows []pictureRow) ([]string, map[string][]Span) {
+	lines := make([]string, len(rows))
+	highlights := map[string][]Span{}
+	const end = (pictureBox - pictureMargin) * len(pictureBlank)
+	for i, r := range rows {
+		lines[i] = r.text[:end]
+		for _, sp := range r.spans {
+			if sp.Col <= end {
+				addSpan(highlights, sp.group, Span{sp.Line, sp.Col, min(sp.End, end+1)})
+			}
+		}
+	}
+	return lines, highlights
 }
 
 // pictureChanges is what changes of the picture k from the step from (below 0:
