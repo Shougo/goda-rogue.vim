@@ -1191,7 +1191,9 @@ function! s:show_picture(picture) abort
   let picture = a:picture
   let moves = s:option('effects') && has_key(picture, 'name')
   if moves
-    let picture = extend(s:picture_step(picture, -1, 0), picture, 'keep')
+    " (A copy: the items of msgpackparse() may be read-only by chance in
+    " Neovim, which leaves their flags unset.)
+    let picture = extend(copy(s:picture_step(picture, -1, 0)), picture, 'keep')
     let picture.lines = map(copy(picture.lines), 'v:val.text')
   endif
   " (It covers whole tiles of the map, as the windows of s:draw_float.)
