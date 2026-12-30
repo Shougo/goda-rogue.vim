@@ -175,6 +175,20 @@ function! s:start() abort
   call s:check('dungeon menu cancel', get(s:asked, 'cancel', ''), 'back')
   call s:answer(0)
   call s:check('dungeons again', get(s:asked, 'cancel', ''), 'quit')
+  " The book of the monsters, and back to the dungeons over the title screen,
+  " by both keys (Shougo 2026-12-30: it went to the buffer before them).
+  for key in ['q', "\<Esc>"]
+    let dungeons = s:asked
+    call s:answer(len(dungeons.choices))
+    call s:check('zukan of the menu', bufname('%'), 'goda-rogue://zukan')
+    let s:asked = {}
+    call feedkeys(key, 'x')
+    call s:check('title after the zukan', bufname('%'), 'goda-rogue://title')
+    call s:check('dungeons after the zukan', get(s:asked, 'choices', []), dungeons.choices)
+  endfor
+  call s:answer(0)
+  call s:check('left after the zukan', bufnr('%'), before)
+  call goda_rogue#start(#{seed: 'e2e'})
   call s:answer(1)
   " The challenges, and back.
   call s:answer(2)

@@ -340,7 +340,7 @@ func (p *Plugin) lastRun(path string) LastRun {
 
 // menuReply is r, the menus left once there is nothing more to ask.
 func (p *Plugin) menuReply(r MenuReply) MenuReply {
-	if r.Prompt == nil && r.Call != menuSaveReplay {
+	if r.Prompt == nil && r.Call != menuSaveReplay && r.Call != menuZukan {
 		p.menu = nil
 	}
 	return r

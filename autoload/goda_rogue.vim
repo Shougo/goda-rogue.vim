@@ -209,8 +209,9 @@ function! goda_rogue#start(options = {}) abort
 endfunction
 
 " Show the title screen in the current window, under the menus: the
-" buffer it replaces comes back if the menus are left (s:menu_do).
-function! s:show_title() abort
+" buffer it replaces comes back if the menus are left (s:menu_do).  It
+" moves from {step} on: s:title_intro leaves out its start.
+function! s:show_title(step = 0) abort
   if !s:highlighted
     call s:highlights()
   endif
@@ -223,7 +224,7 @@ function! s:show_title() abort
   setlocal nocursorline nocursorcolumn signcolumn=no foldcolumn=0 colorcolumn=
   " (No undo of its steps.)
   setlocal undolevels=-1
-  let s:title_step = s:option('effects') ? 0 : -1
+  let s:title_step = s:option('effects') ? a:step : -1
   let s:title_skip = v:false
   call s:draw_title()
   call timer_stop(s:title_timer)
@@ -643,14 +644,24 @@ function! goda_rogue#zukan() abort
   call s:zukan(v:false)
 endfunction
 
-" Leave the book for the buffer it replaced.
+" Leave the book for the buffer it replaced, and for the menus over the title
+" screen if it was opened from them.
 function! s:leave_zukan() abort
+  let from_menu = s:zukan_from_menu
+  let s:zukan_from_menu = v:false
   if bufexists(s:before_zukan)
     execute 'buffer' s:before_zukan
   else
     enew
   endif
+  if from_menu
+    call s:show_title(s:title_intro)
+    call s:menu_answer(v:true)
+  endif
 endfunction
+
+" Whether the book was opened from the menus.
+let s:zukan_from_menu = v:false
 
 " {bare}: not of the run (from the menus).
 function! s:zukan(bare) abort
@@ -665,6 +676,7 @@ function! s:zukan(bare) abort
   endtry
   if bufname('%') !=# 'goda-rogue://zukan'
     let s:before_zukan = bufnr('%')
+    let s:zukan_from_menu = a:bare
   endif
   execute 'buffer' s:scratch('zukan')
   " The way back (Shougo 2026-12-30), before the 'filetype': the user's

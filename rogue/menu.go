@@ -34,8 +34,8 @@ type MenuOptions struct {
 
 // MenuReply is what the Vim script does after a step of the menus: shows
 // Prompt, or calls Call with Options ("start", "resume", "continue",
-// "watch_bot", "zukan"; "save_replay" saves the replay of the last run, then
-// answers true to go on), with Message in the messages first. An empty
+// "watch_bot"; "save_replay" saves the replay of the last run, "zukan" shows
+// the book of the monsters until it is left, then answers true to go on), with Message in the messages first. An empty
 // one: the menus are left.
 type MenuReply struct {
 	Prompt  *Prompt        `json:"prompt,omitempty"`
@@ -60,7 +60,7 @@ type menu struct {
 	opts MenuOptions
 	// answer takes the answer: a choice from 0 (-1: none, cancelled),
 	// or the text of an Input prompt (ok false: cancelled), or true
-	// after save_replay.
+	// after save_replay and zukan.
 	answer func(choice int, text string, ok bool) (MenuReply, error)
 }
 
@@ -210,6 +210,7 @@ func (m *menu) dungeons() (MenuReply, error) {
 			case i == len(list):
 				return m.problemSets()
 			case i == len(list)+1:
+				m.answer = func(int, string, bool) (MenuReply, error) { return m.dungeons() }
 				return MenuReply{Call: menuZukan}, nil
 			case i >= 0:
 				return m.dungeonMenu(list[i]), nil

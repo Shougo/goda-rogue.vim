@@ -227,4 +227,8 @@ func TestMenuZukan(t *testing.T) {
 	if r = menuStep(t, m, len(r.Prompt.Choices)); r.Call != menuZukan || r.Prompt != nil {
 		t.Errorf("%+v", r)
 	}
+	// Left, the dungeons again (Shougo 2026-12-30).
+	if r = menuStep(t, m, true); r.Prompt == nil || !strings.HasPrefix(r.Prompt.Title, "ダンジョン") {
+		t.Errorf("after the book %+v", r)
+	}
 }

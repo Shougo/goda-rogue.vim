@@ -700,9 +700,9 @@ goda_rogue#zukan()
 		With no run, or from the menu of the dungeons
 		(モンスター図鑑を見る), the numbers have no correction, and
 		there are no floors.
-		<Esc> and q go back to the buffer before it (only these are
-		mapped, in this buffer; a mapping of yours, by its
-		'filetype', wins).
+		<Esc> and q go back to the buffer before it, or to the menu it
+		was opened from (only these are mapped, in this buffer; a
+		mapping of yours, by its 'filetype', wins).
 		It is laid out for the width of the window: call it again
 		after a change.  A run is not touched.
 
