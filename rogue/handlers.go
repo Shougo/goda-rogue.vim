@@ -330,6 +330,7 @@ func (p *Plugin) handleDo(ctx context.Context, h sdk.Host, params []any) (any, e
 		acting.stage = st
 	}
 	err := p.do(action, atKeys(action, args))
+	acting.crumble()
 	acting.stage = nil
 	if err != nil {
 		return nil, err

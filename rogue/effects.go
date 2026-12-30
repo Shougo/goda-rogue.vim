@@ -62,6 +62,10 @@ type Frame struct {
 type stage struct {
 	size   Size
 	frames []Frame
+	// fallen are the monsters defeated since the last frame, by the tile
+	// they were on, on the floor depth (crumble).
+	fallen map[Point]string
+	depth  int
 }
 
 // maxFrames is how many frames an action makes at most: in a room full of
@@ -82,6 +86,7 @@ func (g *Game) showTrace(kind fxKind, by *Monster, from, to Point) {
 	if g.stage == nil || from == to || by != nil && g.hidden(by) {
 		return
 	}
+	g.crumble()
 	v := to.Sub(from)
 	dist := math.Hypot(float64(v.X), float64(v.Y))
 	ux, uy := float64(v.X)/dist, float64(v.Y)/dist
@@ -135,6 +140,7 @@ func (g *Game) showBlast(c Point) {
 	if g.stage == nil {
 		return
 	}
+	g.crumble()
 	radii := []float64{2.5, 4.5, 6.5, 6.5}
 	for f, r := range radii {
 		tiles := map[Point]fxTile{}
@@ -202,6 +208,7 @@ func (g *Game) showMove(m *Monster, from, to Point) {
 	if g.stage == nil || from == to || g.Blind > 0 || m != nil && g.hidden(m) {
 		return
 	}
+	g.crumble()
 	at := &g.Player
 	if m != nil {
 		at = &m.Pos
@@ -236,6 +243,60 @@ func (g *Game) showMove(m *Monster, from, to Point) {
 			g.takeFrame(tiles)
 		}
 	}
+}
+
+// crumbleSteps is in how many frames a monster defeated is gone.
+const crumbleSteps = 4
+
+// falls notes the monster m, about to leave the floor defeated, for
+// crumble.
+func (g *Game) falls(m *Monster) {
+	if g.stage == nil || g.hidden(m) || !g.Visible(m.Pos) {
+		return
+	}
+	if g.stage.fallen == nil || g.stage.depth != g.Depth {
+		g.stage.fallen, g.stage.depth = map[Point]string{}, g.Depth
+	}
+	g.stage.fallen[m.Pos] = hlRank + string(rune('0'+m.Rank))
+}
+
+// crumble adds the frames of the monsters defeated since the last frame:
+// each falls to pieces on its tile, in dots of the color of its rank
+// (Shougo 2026-12-30). All at once, so that many of them take no longer than
+// one: it is called as another trace begins, and at the end of the action.
+func (g *Game) crumble() {
+	if g.stage == nil || len(g.stage.fallen) == 0 {
+		return
+	}
+	fallen := g.stage.fallen
+	g.stage.fallen = nil
+	if g.stage.depth != g.Depth || g.Over != "" {
+		// (Another floor, or the result of the run, is shown.)
+		return
+	}
+	for f := range crumbleSteps {
+		tiles := map[Point]fxTile{}
+		for p, group := range fallen {
+			text := dotTile(func(dx, dy int) bool {
+				return dotNoise(4*p.X+dx, 4*p.Y+dy, f) < crumbleDense(f, dy)
+			})
+			if text != "" {
+				tiles[p] = fxTile{text, group}
+			}
+		}
+		g.addFrame(tiles, false, false)
+	}
+}
+
+// crumbleDense is the share of the dots left in the row dy (from the top) of
+// a tile in the frame f: they go from the top down.
+func crumbleDense(f, dy int) float64 {
+	return [crumbleSteps][4]float64{
+		{0.95, 0.95, 0.95, 0.95},
+		{0.35, 0.55, 0.75, 0.95},
+		{0.05, 0.3, 0.55, 0.75},
+		{0, 0, 0.2, 0.45},
+	}[f][dy]
 }
 
 // showsMonster says whether the map shows a monster at p.

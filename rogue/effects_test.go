@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"fmt"
+	"math/bits"
 	"math/rand/v2"
 	"strings"
 	"testing"
@@ -256,5 +257,71 @@ func TestMoves(t *testing.T) {
 	g.fling(m, Point{1, 0}, true)
 	if len(g.stage.frames) != 0 {
 		t.Errorf("unseen: %d frames", len(g.stage.frames))
+	}
+}
+
+// TestCrumble: monsters defeated fall to pieces, all in the same frames, in
+// the color of their rank; before the trace that comes next.
+func TestCrumble(t *testing.T) {
+	dots := func(f Frame, group string) int {
+		n := 0
+		for _, s := range f.Highlights[group] {
+			for _, r := range f.Lines[s.Line-1][s.Col-1 : s.End-1] {
+				if r > 0x2800 && r < 0x2900 {
+					n += bits.OnesCount(uint(r - 0x2800))
+				}
+			}
+		}
+		return n
+	}
+	g, m := fxGame(t, "kani1", Point{7, 4})
+	o := *m
+	o.Pos, o.Rank = Point{7, 5}, 3
+	g.Monsters = append(g.Monsters, &o)
+	g.kill(m, nil, true, true)
+	g.kill(&o, nil, true, true)
+	g.crumble()
+	if n := len(g.stage.frames); n != crumbleSteps {
+		t.Fatalf("%d frames", n)
+	}
+	for _, group := range []string{hlRank + "1", hlRank + "3"} {
+		last := 17
+		for i, f := range g.stage.frames {
+			n := dots(f, group)
+			if n > last || i == 0 && n < 12 || i == crumbleSteps-1 && n > 5 {
+				t.Errorf("%s: %d dots in the frame %d, %d before", group, n, i, last)
+			}
+			last = n
+		}
+	}
+	if g.crumble(); len(g.stage.frames) != crumbleSteps {
+		t.Error("twice")
+	}
+
+	g, m = fxGame(t, "kani1", Point{7, 4})
+	g.kill(m, nil, true, true)
+	g.showTrace(fxArrow, nil, g.Player, Point{7, 4})
+	if n := len(g.stage.frames); n != crumbleSteps+traceSteps+1 || dots(g.stage.frames[0], hlRank+"1") == 0 {
+		t.Errorf("%d frames, not first", n)
+	}
+
+	for name, set := range map[string]func(g *Game, m *Monster){
+		"blind":     func(g *Game, _ *Monster) { g.Blind = 5 },
+		"invisible": func(_ *Game, m *Monster) { m.Invisible = true },
+		"no stage":  func(g *Game, _ *Monster) { g.stage = nil },
+	} {
+		g, m := fxGame(t, "kani1", Point{7, 4})
+		set(g, m)
+		g.kill(m, nil, true, true)
+		if g.crumble(); g.stage != nil && len(g.stage.frames) > 0 {
+			t.Errorf("%s: %d frames", name, len(g.stage.frames))
+		}
+	}
+	// On another floor, or with the run over: none.
+	g, m = fxGame(t, "kani1", Point{7, 4})
+	g.kill(m, nil, true, true)
+	g.Depth++
+	if g.crumble(); len(g.stage.frames) > 0 {
+		t.Error("on another floor")
 	}
 }
