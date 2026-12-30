@@ -537,6 +537,9 @@ func (g *Game) criticalOn(m *Monster, n int) int {
 		n, crit = n*critTakenRate/100, true
 	}
 	if crit {
+		if g.stage != nil {
+			g.stage.flash.heavy = true
+		}
 		if s := g.sealShare(SealCritGuard); s > 0 && n > 0 {
 			n = max(int(math.Round(float64(n)*(1-s))), 1)
 		}
@@ -749,6 +752,7 @@ func (g *Game) pull(m *Monster, a Ability) bool {
 func (g *Game) playerHurt(n int, m *Monster) bool {
 	n = g.weakened(n)
 	g.HP -= n
+	g.flashHurt(n)
 	m.struckOn = g.Turn + 1
 	g.sayf("%dのダメージ。", n)
 	g.event("hurt %d %s", n, m.Def.ID)

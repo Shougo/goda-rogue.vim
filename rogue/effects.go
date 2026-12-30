@@ -71,6 +71,8 @@ type stage struct {
 	// they were on, on the floor depth (crumble).
 	fallen map[Point]string
 	depth  int
+	// flash is the blows of the action, shown at its end (flash.go).
+	flash flash
 }
 
 // maxFrames is how many frames an action makes at most: in a room full of

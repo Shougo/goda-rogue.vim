@@ -864,6 +864,7 @@ func (g *Game) hitPlayer(m *Monster) {
 	}
 	n := g.cushioned(g.weakened(g.criticalOn(m, base)))
 	g.HP -= n
+	g.flashHurt(n)
 	g.blows++
 	g.blowHP += min(n, n+g.HP)
 	g.sayf("%sの攻撃。%dのダメージ。", name, n)
@@ -890,6 +891,7 @@ func (g *Game) hitPlayer(m *Monster) {
 func (g *Game) drainPlayer(m *Monster, name string, n int) {
 	n = min(g.weakened(n), g.HP)
 	g.HP -= n
+	g.flashHurt(n)
 	m.HP = min(m.HP+n, m.MaxHP)
 	g.sayf("%sにHPを%d吸い取られた。", name, n)
 	g.event("hurt %d %s", n, m.Def.ID)

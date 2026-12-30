@@ -22,6 +22,9 @@ type hlPalette struct {
 	// lamp and lampDim are backgrounds: what is seen in the dark, and
 	// around it.
 	lamp, lampDim hlColor
+	// hurt and crit are backgrounds: the flashes of a blow taken, and of
+	// a critical one dealt, from the brightest.
+	hurt, crit [flashSteps]hlColor
 	// lethal is the background of an enemy that could kill the player in
 	// its next turn.
 	lethal hlColor
@@ -50,6 +53,8 @@ var palettes = map[string]hlPalette{
 		pillar: hlColor{"37", "#00afaf"}, sparkle: hlColor{"226", "#ffff00"},
 		facing: hlColor{"238", "#444444"}, facingFar: hlColor{"235", "#262626"},
 		lamp: hlColor{"236", "#40351f"}, lampDim: hlColor{"235", "#2d281e"},
+		hurt:   [flashSteps]hlColor{{"124", "#a61e1e"}, {"88", "#7a1c22"}, {"52", "#4e1d26"}, {"235", "#301f2a"}},
+		crit:   [flashSteps]hlColor{{"136", "#b0821e"}, {"94", "#7c5c22"}, {"58", "#504128"}, {"235", "#322e2b"}},
 		lethal: hlColor{"52", "#5f0000"},
 		hp:     hlColor{"34", "#00af00"}, hpLow: hlColor{"160", "#d70000"},
 		hpEmpty:   hlColor{"238", "#444444"},
@@ -89,6 +94,8 @@ var palettes = map[string]hlPalette{
 		pillar: hlColor{"23", "#005f5f"}, sparkle: hlColor{"136", "#af8700"},
 		facing: hlColor{"253", "#dadada"}, facingFar: hlColor{"255", "#eeeeee"},
 		lamp: hlColor{"229", "#ffecb8"}, lampDim: hlColor{"230", "#fff7e0"},
+		hurt:   [flashSteps]hlColor{{"210", "#ff8787"}, {"217", "#ffafaf"}, {"224", "#ffd7d7"}, {"255", "#fbeaea"}},
+		crit:   [flashSteps]hlColor{{"221", "#ffd24d"}, {"222", "#ffe08a"}, {"229", "#ffedb8"}, {"230", "#fff7e0"}},
 		lethal: hlColor{"217", "#ffafaf"},
 		hp:     hlColor{"71", "#5faf5f"}, hpLow: hlColor{"160", "#d70000"},
 		hpEmpty:   hlColor{"252", "#d0d0d0"},
@@ -166,6 +173,10 @@ func highlightCommands(background string) []string {
 	define(hlFacingFar, c.facingFar, "", "bg")
 	define(hlLamp, c.lamp, "", "bg")
 	define(hlLampDim, c.lampDim, "", "bg")
+	for i := range flashSteps {
+		define(hlHurt+fmt.Sprint(i+1), c.hurt[i], "", "bg")
+		define(hlCrit+fmt.Sprint(i+1), c.crit[i], "", "bg")
+	}
 	define(hlLethal, c.lethal, "", "bg")
 	cmds = append(cmds,
 		"highlight default link "+hlOldMessage+" Comment",

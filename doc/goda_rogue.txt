@@ -995,7 +995,8 @@ braille
                                                    *goda-rogue-option-effects*
 effects
 		|v:false|: no traces of what flies and burns, nor of a monster
-		defeated, and no glints (|goda-rogue-effects|).  Default: |v:true|.
+		defeated, no glints and no flashes (|goda-rogue-effects|).
+		Default: |v:true|.
 
                                                      *goda-rogue-option-debug*
 debug
@@ -1151,6 +1152,12 @@ GodaRogueLamp		The tiles in sight where one sees no farther than the
 			next tile, on a dark floor or in the fog: a
 			background, under the others.
 GodaRogueLampDim	The tiles around those: no enemy shows there.
+GodaRogueHurt1		The flash of a blow the player takes: backgrounds,
+...			from the brightest, as it fades
+GodaRogueHurt4		(|goda-rogue-effects|).
+GodaRogueCrit1		The same, of a critical blow the player deals.
+...
+GodaRogueCrit4
 GodaRogueOldMessage	The messages of the actions before the last one.
 GodaRogueTitle		The title of the result screen.
 GodaRogueHP		The HP bar of the top line (a background): its
@@ -2530,7 +2537,10 @@ is pulled (引き寄せ) or blown away (吹き飛ばし) at once, a monster, an 
 the player, is seen on its way, with a wake behind it.  A monster defeated
 falls to pieces on its tile, in dots of the color of its rank; several at once
 do so together.  Money, relics (神器), pillars and sparkling walls glint as
-they come in sight, once: a hint of what may be broken.  Only what the player
+they come in sight, once: a hint of what may be broken.  The tile of the
+player flashes red as it is hurt, that of an enemy gold as it takes a critical
+blow (会心); the edge of the map flashes too as a quarter of the maximum HP is
+lost at once, or by a critical blow (痛恨, 会心).  Only what the player
 sees shows; nothing blind, and nothing of a monster unseen.  It takes about a
 tenth of a second; a key typed meanwhile skips it.  A replay, and a run played
 by a bot, show none.  The option "effects" turns them off
@@ -2552,9 +2562,9 @@ the option "prompt_func", the plugin shows it in the middle of the map.
 Its body is filled with the color of its element, lighter at the top: fire
 (its breath, burning, exploding), cold, venom, water, plants, the undead and
 metal, by its abilities and else its attributes in monsters.txt; gray for the
-others.  Fine dots give it a gloss, as lit from the top left; a picture with no
-room for them (some of rank 4, 影) has the lighter shades there instead.  See
-GodaRogueGlowFire1 in |goda-rogue-highlights| for the colors.
+others.  Fine dots give it a gloss, as lit from the top left; a picture with
+no room for them (some of rank 4, 影) has the lighter shades there instead.
+See GodaRogueGlowFire1 in |goda-rogue-highlights| for the colors.
 
 A run cleared has a color picture beside its result, one of several; one that
 a monster ended has the player fallen beside the monster (in a window some 80

@@ -105,7 +105,9 @@ func (g *Game) magicOnPlayer(e MagicEffect, d Point, m *Monster) {
 		g.poisoned(m)
 	case MagicHalf, MagicQuarter:
 		if g.Unhurt == 0 {
-			g.HP = max(g.HP/fraction(e), 1)
+			left := max(g.HP/fraction(e), 1)
+			g.flashHurt(g.HP - left)
+			g.HP = left
 		}
 		g.sayf("HPが%dになった。", g.HP)
 	case MagicLevel1, MagicLevel3:

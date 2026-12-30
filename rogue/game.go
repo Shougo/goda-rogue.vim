@@ -1312,7 +1312,8 @@ func (g *Game) blow(m *Monster, share float64, ahead bool) {
 	if share < 1 {
 		n = max(int(math.Round(float64(n)*share)), 1)
 	}
-	if g.sealChance(SealCrit) {
+	crit := g.sealChance(SealCrit)
+	if crit {
 		n *= 2
 		g.say("会心の一撃！")
 	}
@@ -1335,6 +1336,9 @@ func (g *Game) blow(m *Monster, share float64, ahead bool) {
 	}
 	n = g.harm(m, g.weakening(n))
 	m.lose(n)
+	if crit {
+		g.flashCrit(m)
+	}
 	g.sayf("%sに%dのダメージ。", m.called(), n)
 	if m.HP > 0 {
 		g.wounded(m)

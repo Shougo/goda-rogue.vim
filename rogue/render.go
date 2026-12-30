@@ -67,6 +67,11 @@ const (
 	// background under all else, and hlLampDim the tiles around it (lamp).
 	hlLamp    = "GodaRogueLamp"
 	hlLampDim = "GodaRogueLampDim"
+	// hlHurt and hlCrit, with 1 (the brightest) to 4, are the flashes of
+	// a blow the player takes and of its critical blow, backgrounds over
+	// all else (flash.go).
+	hlHurt = "GodaRogueHurt"
+	hlCrit = "GodaRogueCrit"
 	// hlLethal is an enemy that could kill the player in its next turn
 	// (lethal.go): a background over its glyph; hlLethalText, 危険！ on
 	// the top line.
@@ -266,6 +271,9 @@ func (g *Game) renderMap(s *Screen, viewW, viewH int) {
 				s.Highlights[group] = append(s.Highlights[group], span(p))
 			}
 		}
+	}
+	if g.stage != nil {
+		g.drawFlash(s, spans, w, Point{x0, y0})
 	}
 	d := Directions[g.Facing]
 	if f := g.Player.Add(d); in(f) {

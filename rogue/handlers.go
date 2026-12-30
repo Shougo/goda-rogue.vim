@@ -331,11 +331,10 @@ func (p *Plugin) handleDo(ctx context.Context, h sdk.Host, params []any) (any, e
 	}
 	shiny, level := acting.shiny(), acting.Level
 	err := p.do(action, atKeys(action, args))
-	acting.crumble()
 	if acting.Level != level {
 		shiny = nil
 	}
-	acting.glint(shiny)
+	acting.finish(shiny)
 	acting.stage = nil
 	if err != nil {
 		return nil, err

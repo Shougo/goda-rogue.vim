@@ -282,6 +282,7 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		// (1 left at least, under 攻めの香 too: twice the half was all.)
 		lost := min(g.blastDamage(g.HP-mineLeft(t.Def.Effect, g.HP)), g.HP-1)
 		g.HP -= lost
+		g.flashHurt(lost)
 		g.sayf("%dのダメージを受けた。", lost)
 		g.grillCarried()
 	case TrapWeb:
@@ -563,6 +564,7 @@ func mineLeft(e TrapEffect, hp int) int {
 func (g *Game) trapDamage(n int, why string) bool {
 	n = g.weakened(n)
 	g.HP -= n
+	g.flashHurt(n)
 	g.sayf("%dのダメージ。", n)
 	g.event("hurt %d %s", n, why)
 	if g.HP <= 0 {
