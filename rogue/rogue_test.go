@@ -996,6 +996,8 @@ func TestResultShowsMap(t *testing.T) {
 // TestResultItems: the result screen lists what the player carried,
 // identified, in two columns when the window is wide enough.
 func TestResultItems(t *testing.T) {
+	noBlocks = true // (No picture beside the lines.)
+	defer func() { noBlocks = false }()
 	g, _ := roomGame(t, 4, 3)
 	g.Gold = 120
 	for range g.Dungeon.Rules.Capacity {

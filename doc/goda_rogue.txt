@@ -2549,13 +2549,15 @@ others.  Fine dots give it a gloss, as lit from the top left; a picture with no
 room for them (some of rank 4, 影) has the lighter shades there instead.  See
 GodaRogueGlowFire1 in |goda-rogue-highlights| for the colors.
 
-A run cleared has a color picture beside its result, one of several, and the
-title screen one of the name of the game (in a window under 76 cells wide or
-37 lines high, the letters alone).  They are drawn in half blocks (▀): where
-that character is two cells wide ('ambiwidth' "double"), there is no picture,
-and the title is in letters of walls.  Their colors are the groups
-GodaRogueBlock..., one for each two colors of a character; they are nicer
-with 'termguicolors'.
+A run cleared has a color picture beside its result, one of several; one that
+a monster ended has the player fallen beside the monster (in a window some 80
+cells wide), and the other ends (hunger, the wind, a pit, ...) a picture each.
+The title screen has one of the name of the game (in a window under 76 cells
+wide or 37 lines high, the letters alone). They are drawn in half blocks (▀):
+where that character is two cells wide ('ambiwidth' "double"), there is no
+picture, and the title is in letters of walls. Their colors are the groups
+GodaRogueBlock..., one for each two colors of a character; they are nicer with
+'termguicolors'.
 
 ==============================================================================
 MINI-MAP                                                 *goda-rogue-mini-map*

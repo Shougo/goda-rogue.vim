@@ -81,8 +81,11 @@ func TestBestiaryPicture(t *testing.T) {
 }
 
 // TestResultPicture: the result of a run a monster ended has its picture
-// beside it, where the window is wide enough; one that starved has none.
+// beside it, where the window is wide enough; one that starved has that of
+// it, or none with no half blocks.
 func TestResultPicture(t *testing.T) {
+	noBlocks = true
+	defer func() { noBlocks = false }()
 	g, r := roomGame(t, 6, 3)
 	m := place(g, kind("nezumi2"), Point{r.X + 1, r.Y})
 	g.HP = 1
@@ -119,5 +122,53 @@ func TestResultPicture(t *testing.T) {
 	g.end(false, "飢え死にした")
 	if g.slayer != nil || drawn(g.Render(Size{Width: 100, Height: 40})) {
 		t.Error("a picture of no monster")
+	}
+}
+
+// TestFallenPicture: with half blocks, the player lies beside the monster,
+// where there is room for both; the other ends have pictures of their own.
+func TestFallenPicture(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	m := place(g, kind("nezumi4"), Point{r.X + 1, r.Y})
+	g.HP = 1
+	g.playerHurt(5, m)
+	fallen := blocks()[blocksFallen]
+	last := func(s Screen) string { return s.Lines[max(s.PictureEnd, 1)-1] }
+	art := g.slayer.picture().Lines
+	wide, narrow := g.Render(Size{Width: 100, Height: 40}), g.Render(Size{Width: 70, Height: 40})
+	if l := last(wide); !strings.Contains(l, art[len(art)-1]) || !strings.HasSuffix(l, fallen.lines[len(fallen.lines)-1]) {
+		t.Errorf("wide: %q", l)
+	}
+	if l := last(narrow); !strings.HasSuffix(l, art[len(art)-1]) {
+		t.Errorf("narrow: %q", l)
+	}
+	for group, spans := range wide.Highlights {
+		for _, sp := range spans {
+			if sp.Col < 1 || sp.End > len(wide.Lines[sp.Line-1])+1 {
+				t.Fatalf("%s %+v", group, sp)
+			}
+		}
+	}
+	noBraille = true
+	if p := g.endPicture(); p != fallen {
+		t.Error("no braille: not the player")
+	}
+	noBraille = false
+	seen := map[*blockPicture]bool{}
+	for _, why := range []string{"飢え死にした", "風に吹き飛ばされた", "落とし穴で倒れた", "毒で倒れた"} {
+		g, _ := roomGame(t, 6, 3)
+		g.end(false, "%s", why)
+		p := g.endPicture()
+		if p == nil || seen[p] {
+			t.Errorf("%s: %v", why, p)
+			continue
+		}
+		seen[p] = true
+		if s := g.Render(Size{Width: 100, Height: 40}); !strings.HasSuffix(last(s), p.lines[len(p.lines)-1]) {
+			t.Errorf("%s: %q", why, last(s))
+		}
+	}
+	if !seen[blocks()[blocksGrave]] {
+		t.Error("no grave")
 	}
 }

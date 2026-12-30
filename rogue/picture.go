@@ -76,19 +76,61 @@ func (g *Game) slain(m *Monster) {
 // title on, pictureGap cells after the longest line.
 const pictureGap = 4
 
+// fallenGap is between the monster and the player it felled.
+const fallenGap = 2
+
 // addPicture adds to s, to the right of the lines from the line first (from
-// 0) on, the picture of the monster that ended the run, or that of a run
-// cleared (blocks.go), if width cells hold both.
+// 0) on, the picture of how the run ended, if width cells hold both: that of
+// the monster that ended it, and the player fallen beside it (Shougo
+// 2026-12-30) where there is room for it too, or one of blocks.txt.
 func (g *Game) addPicture(s *Screen, first, width int) {
-	if g.Cleared && !noBlocks {
-		p := g.clearPicture()
-		s.addBeside(p.lines, p.highlights, first, p.width, width)
+	var monster *Picture
+	if g.slayer != nil {
+		monster = g.slayer.picture()
+	}
+	if monster == nil {
+		if p := g.endPicture(); p != nil {
+			s.addBeside(p.lines, p.highlights, first, p.width, width)
+		}
 		return
 	}
-	if g.slayer == nil {
-		return
+	if !noBlocks {
+		// (On the same ground: the last line.)
+		p := blocks()[blocksFallen]
+		pair := Screen{Lines: make([]string, pictureHeight), Highlights: map[string][]Span{}}
+		top := pictureHeight - len(monster.Lines)
+		copy(pair.Lines[top:], monster.Lines)
+		for group, spans := range monster.Highlights {
+			for _, sp := range spans {
+				addSpan(pair.Highlights, group, Span{top + sp.Line, sp.Col, sp.End})
+			}
+		}
+		pair.join(p.lines, p.highlights, 0, pictureWidth+fallenGap)
+		if s.addBeside(pair.Lines, pair.Highlights, first, pictureWidth+fallenGap+p.width, width) {
+			return
+		}
 	}
-	if p := g.slayer.picture(); p != nil {
-		s.addBeside(p.Lines, p.Highlights, first, pictureWidth, width)
+	s.addBeside(monster.Lines, monster.Highlights, first, pictureWidth, width)
+}
+
+// endPicture is the picture of blocks.txt for how the run ended: cleared, or
+// the player's end; nil without half blocks.
+func (g *Game) endPicture() *blockPicture {
+	name := blocksGrave
+	switch {
+	case noBlocks:
+		return nil
+	case g.Cleared:
+		return g.clearPicture()
+	case g.slayer != nil:
+		// (Its picture is in braille, and there is none.)
+		name = blocksFallen
+	case strings.HasPrefix(g.Over, "飢え死に"):
+		name = "end hunger"
+	case strings.HasPrefix(g.Over, "風に"):
+		name = "end wind"
+	case strings.HasPrefix(g.Over, "落とし穴"):
+		name = "end pit"
 	}
+	return blocks()[name]
 }

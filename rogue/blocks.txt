@@ -4,6 +4,8 @@
 #
 # A run cleared has one of the pictures "clear ...", picked by its seed: one
 # more here is one more of them (48 pixels wide at most, 24 rows).
+# "fallen" is the player beside the monster that ended the run, and
+# "end ..." are the other ends.
 
 = clear sunrise
 a #33281f
@@ -250,6 +252,203 @@ u #5c8f45
 ......psssussrsrrrrrrtrtutrttt......
 ....ssrsrurrrrrrrrtrtrtttuttttqt....
 ....sssrsrsrurrrrrrtrtrtrtuttttq....
+
+= fallen
+a #d9a441
+b #3b2417
+c #6d4226
+d #2f6bd0
+e #dfe8f2
+f #d9b090
+g #a83226
+h #3a2a26
+i #8fa3ba
+j #525b73
+k #3c4356
+......................
+......................
+......................
+......................
+......................
+......................
+......................
+......................
+......................
+......................
+......................
+......................
+......................
+......................
+......................
+......................
+...................a..
+...................a..
+.bbb.............aaaaa
+.bccbddddddd.......e..
+.bfffdgggggdhhhh...e..
+..ffddgggggghhhhh..e..
+..f....dddd....hh..i..
+jkkkkjkkkkjkkkkjkkkkjk
+
+= end hunger
+a #e8e2cf
+b #b3ab93
+c #1c1a1e
+d #b06a3a
+e #4a4038
+f #7a4320
+g #2a150d
+h #3a332f
+i #2a2628
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+....................................
+.......aaaaaa.......................
+......aaaaaaaa......................
+.....aaaaaaaaab.....................
+.....accaaccaab.....................
+.....accaaccaab.....................
+......aaccaaab......................
+.......aaaaab.........dddddddddd....
+eeeeeeeaeaeabeeeeeeeeefggggggggfeeee
+eeeeeeeeeeeeeeeeeeeeeeefddddddfeeeee
+hhhbbhaaaaaaaaaaahbbhhhhffffffhhhhhh
+hhhhaabhhhhhhhhhbaahhhhhhhhhhhhhhhhh
+ihibbhihihihihihihbbihihihihihihihih
+hihihihihihihihihihihihihihihihihihi
+
+= end wind
+a #5f86b4
+b #a9cbe8
+c #e8f4ff
+d #38506f
+e #d9a441
+f #dfe8f2
+g #3b2417
+h #6d4226
+i #f0c090
+j #2f6bd0
+k #c0392b
+l #3a2a26
+m #8a5a2c
+........................................
+.............aaaababa...................
+..........aaa........abbb.......cc......
+....ddddda...............bbbbcbc........
+.......daaaaaaa...............ceccccc...
+....dad........aaba.......bbbc.ff.......
+.ddd...............ababbbb......f.......
+..................ggg...................
+.................ghhgg..babbbbbb........
+.................iiigajj........bcb.....
+............ddadidjjkkjjj..........ccc..
+ddd...............jjkkjja...............
+...dad........aaba.kkk..ibbbc........c..
+......dadadaaa....lll.l......cbcbcbcc...
+.................ll...ll................
+............daaalla.....................
+........mmaa.......abbb........cc.......
+...dddddmm.............bbbbbbcb.........
+.....dddadada...............bbcbcbcc....
+.............adaa........bbb........bcc.
+.................aaababab...............
+......................ababbbbc..........
+..........d.......aaba........ccc.......
+...........ddddada...............c......
+
+= end pit
+a #3c4252
+b #5b6275
+c #23222c
+d #17161d
+e #3b2417
+f #0d0c11
+g #6d4226
+h #2f6bd0
+i #d9b090
+j #a83226
+k #3a2a26
+l #c9d2de
+m #8d98ab
+aaaaa..........................aaaaa
+abbbbb.........................bbbbb
+abbbbb.........................bbbbb
+abbbbcccccccccccccccccccccccccccbbbb
+aaaaacdcdcdcdcdcdcdcdcdcdcdcdcdcaaaa
+bbbabbcdcdcdcdcdcdcdcdcdcdcdcdcbbabb
+bbbabbdcdcdcdcdcdcdcdcdcdcdcdcdbbabb
+bbbabbcdcdcdcdcdcdcdcdcdcdcdcdcbbabb
+aaaaadddddddddddddddddddddddddddaaaa
+abbbbdcdcdcdcdcdcdcdcdcdcdcdcdcdbbbb
+abbbbbdddddddddddddddddddddddddbbbbb
+abbbbbddcdddcdddcdddcdddcdddcddbbbbb
+aaaaaadddddddddddddddddddddddddaaaaa
+bbbabddddddeeeddddddddddddddddddbabb
+bbbabdfdddfeggehhhhhhhfdddfdddfdbabb
+bbbabbdddddeiiihjjjjjhkkkkdddddbbabb
+aaaaaafdfdfdiihhjjjjjjkkkkkdfdfaaaaa
+abbbbfdfdfdfdfdfdfdfdfdfdfdfdfdfbbbb
+abbbbdflfdflfdflfdflfdflfdflfdfdbbbb
+abbbbfdldfdldfdldfdldfdldfdldfdfbbbb
+aaaaaallmfllmfllmfllmfllmfllmflaaaaa
+bbbabbllmfllmfllmfllmfllmfllmflbbabb
+bbbabmllmmllmmllmmllmmllmmllmmlfbabb
+bbbabmllmmllmmllmmllmmllmmllmmlfbabb
+
+= end grave
+a #0e1020
+b #4a4a72
+c #171a34
+d #8f98c8
+e #e8e2c8
+f #c9c2a4
+g #232549
+h #6b7286
+i #949cb0
+j #4a5062
+k #d9a441
+l #33305a
+m #dfe8f2
+n #26342c
+o #4f7a4a
+p #d8586a
+q #1c2a24
+r #e8c04a
+s #8fa3ba
+t #2f6bd0
+u #141d1a
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabababaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaabaaaaaa
+cacacacacacacacdcacacacacacacababefebabacaca
+acacdcacacacacacacacacacacacacabeeeeecabacac
+ccccccccccccccccccccccccdcccccbeefeeeebccccc
+ccacccacccacccacccacccacccaccbaeeeeefeacccac
+ccccccccccccccccccccccccccccccbefeeeeebccccc
+ccccccccccdccccccccccccccccccccbeeefeccbcccc
+gcgcgcgcgcgcgcgchhhhhhgcgcgcgcbcbeeebcbcgcgc
+cgcgcgcgcgcgcgchiiiiihjgcgcgdgcgcbcgcbcgcgcg
+gggggggggggggghiiiiiihhjggggggggbgbgbggggggg
+cgggcggdcgggcghijjjjihhjcgggcgkgcgggcgggcdgg
+lggglggglggglghiiiiiihhjlggglkkklggglggglggg
+glggglggglggglhiijjjihhjglggglkgglggglggglgg
+lglglglglglglghiiiiiihhjlglgkkkkkglglglglglg
+glglglglglglglhiijjjihhjglglglmlglglglglglgl
+llllllllllllllhiiiiiihhjllllllmlllllllllllll
+nnnnnnnnnnnnonoipiiiihhjnnnnnnmnnnnnnnnnnnnn
+qnqnqnqnqnqnoopoiiiiihhjrnonqnsnqnqnqnqnqnqn
+nqnqnqnqnqnqoooooqnqnqnqoooqnqsqnqnqttnqnqnq
+qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqttttqqqqqq
+qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqttttttqqqqq
+uquququququququququququququququququququququq
+ququququququququququququququququququququququ
 
 = title
 a #5d3f38

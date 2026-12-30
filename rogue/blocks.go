@@ -10,7 +10,7 @@ import (
 	"sync"
 )
 
-// The color pictures of the title screen and of a run cleared, in half
+// The color pictures of the title screen and of the end of a run, in half
 // blocks (Shougo 2026-12-30: "the colors are very good"): a character is two
 // pixels, one over the other, each of a color of its own, the character's
 // and its background. So a character has a highlight group of its two
@@ -25,6 +25,8 @@ var blocksText string
 // The names of the pictures in blocks.txt.
 const (
 	blocksClear      = "clear " // (the start of several: clearPicture)
+	blocksFallen     = "fallen"
+	blocksGrave      = "end grave"
 	blocksTitle      = "title"
 	blocksTitleSmall = "title small"
 )
@@ -180,25 +182,31 @@ func termColor(rgb string) int {
 
 // addBeside adds lines, width cells wide, and their highlights to the right
 // of the lines of s from the line first (from 0) on, if a window of window
-// cells holds both.
-func (s *Screen) addBeside(lines []string, highlights map[string][]Span, first, width, window int) {
+// cells holds both; it says whether it did.
+func (s *Screen) addBeside(lines []string, highlights map[string][]Span, first, width, window int) bool {
 	if first < 0 || first+len(lines) > len(s.Lines) {
-		return
+		return false
 	}
-	beside := s.Lines[first : first+len(lines)]
 	col := 0
-	for _, l := range beside {
+	for _, l := range s.Lines[first : first+len(lines)] {
 		col = max(col, cells(l)+pictureGap)
 	}
 	if col+width > window {
-		return
+		return false
 	}
 	s.PictureEnd = first + len(lines)
+	s.join(lines, highlights, first, col)
+	return true
+}
+
+// join adds lines and their highlights at the column col (from 0) of the
+// lines of s from the line first on, which end before it.
+func (s *Screen) join(lines []string, highlights map[string][]Span, first, col int) {
 	starts := make([]int, len(lines))
 	for i, l := range lines {
-		text := padCells(beside[i], col)
+		text := padCells(s.Lines[first+i], col)
 		starts[i] = len(text)
-		beside[i] = text + l
+		s.Lines[first+i] = text + l
 	}
 	for group, spans := range highlights {
 		for _, sp := range spans {
