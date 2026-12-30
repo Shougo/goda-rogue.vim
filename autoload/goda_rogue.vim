@@ -19,8 +19,10 @@ let s:root = expand('<sfile>:p:h:h', 1)
 let s:ns = has('nvim') ? nvim_create_namespace('goda-rogue') : 0
 
 " Highlights over the others, by their level: the background of the tile the
-" player faces, and over it that of an enemy that could kill the player.
-let s:over = #{GodaRogueFacing: 1, GodaRogueFacingFar: 1, GodaRogueLethal: 2}
+" player faces, and over it that of an enemy that could kill the player.  The
+" light in the dark is under all of them.
+let s:over = #{GodaRogueFacing: 1, GodaRogueFacingFar: 1, GodaRogueLethal: 2,
+      \ GodaRogueLamp: -1, GodaRogueLampDim: -1}
 
 " The windows beside the game (a popup in Vim, a floating window in Neovim):
 " the mini-map ("map") and the items carried ("items"), by name, and their

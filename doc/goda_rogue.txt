@@ -1147,6 +1147,10 @@ GodaRogueFacing		The tile the player faces: its background, over the
 			whole line the player faces (|goda-rogue-turn|),
 			as far as a throw or an arrow flies (10 tiles).
 GodaRogueFacingFar	The rest of that line, past the 10 tiles.
+GodaRogueLamp		The tiles in sight where one sees no farther than the
+			next tile, on a dark floor or in the fog: a
+			background, under the others.
+GodaRogueLampDim	The tiles around those: no enemy shows there.
 GodaRogueOldMessage	The messages of the actions before the last one.
 GodaRogueTitle		The title of the result screen.
 GodaRogueHP		The HP bar of the top line (a background): its

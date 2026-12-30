@@ -63,6 +63,10 @@ const (
 	hlHP      = "GodaRogueHP"
 	hlHPLow   = "GodaRogueHPLow"
 	hlHPEmpty = "GodaRogueHPEmpty"
+	// hlLamp is what the player sees on a dark floor or in the fog, a
+	// background under all else, and hlLampDim the tiles around it (lamp).
+	hlLamp    = "GodaRogueLamp"
+	hlLampDim = "GodaRogueLampDim"
 	// hlLethal is an enemy that could kill the player in its next turn
 	// (lethal.go): a background over its glyph; hlLethalText, 危険！ on
 	// the top line.
@@ -255,6 +259,14 @@ func (g *Game) renderMap(s *Screen, viewW, viewH int) {
 	}
 	in := func(p Point) bool { return p.X >= x0 && p.X < x0+w && p.Y >= y0 && p.Y < y0+h }
 	span := func(p Point) Span { return spans[(p.Y-y0)*w+p.X-x0] }
+	for y := -2; y <= 2; y++ {
+		for x := -2; x <= 2; x++ {
+			p := g.Player.Add(Point{x, y})
+			if group := g.lamp(p); group != "" && in(p) {
+				s.Highlights[group] = append(s.Highlights[group], span(p))
+			}
+		}
+	}
 	d := Directions[g.Facing]
 	if f := g.Player.Add(d); in(f) {
 		s.Highlights[hlFacing] = []Span{span(f)}
@@ -275,6 +287,26 @@ func (g *Game) renderMap(s *Screen, viewW, viewH int) {
 			s.Highlights[hlFacingFar] = append(s.Highlights[hlFacingFar], span(p))
 		}
 	}
+}
+
+// lamp is the group of the light on p where the player sees no farther than
+// next to it, on a dark floor or in the fog, or "" for none (Shougo
+// 2026-12-30: how far one sees did not show). The tiles next to those it
+// reaches are dim: enemies there do not show.
+func (g *Game) lamp(p Point) string {
+	if !g.Dark && !g.fogged() || g.Blind > 0 || !g.Knows(p) || !g.Level.At(p).Open() {
+		return ""
+	}
+	if g.Visible(p) {
+		return hlLamp
+	}
+	for _, d := range Directions {
+		// (Not behind a wall.)
+		if q := p.Add(d); chebyshev(q, g.Player) == 1 && g.Level.At(q).Open() {
+			return hlLampDim
+		}
+	}
+	return ""
 }
 
 // result adds to s the result of the run: how it ended, the player, and
