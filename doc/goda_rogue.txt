@@ -1116,7 +1116,18 @@ whose colors follow 'background'.  They are defined when a game is first
 shown, and again after a |:colorscheme| or a new 'background'.
 
 GodaRoguePlayer		The player.
-GodaRogueWall		Walls.
+GodaRogueWall		Walls.  Their color, and what is drawn in the rock,
+			change every five floors: these are 1F to 5F, and
+			the first again after the last, on 51F.
+GodaRogueWallMoss	The walls of 6F to 10F,
+GodaRogueWallEarth	of 11F to 15F,
+GodaRogueWallIce	of 16F to 20F,
+GodaRogueWallBrick	of 21F to 25F,
+GodaRogueWallLava	of 26F to 30F,
+GodaRogueWallTomb	of 31F to 35F,
+GodaRogueWallIron	of 36F to 40F,
+GodaRogueWallAbyss	of 41F to 45F,
+GodaRogueWallGold	and of 46F to 50F.
 GodaRogueFloor		The floor of rooms and corridors.
 GodaRogueFloorSafe	The floor known to have no trap: where the player
 			has walked, and no trap was laid since.

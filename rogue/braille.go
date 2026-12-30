@@ -142,27 +142,6 @@ func addSpan(hl map[string][]Span, group string, s Span) {
 	hl[group] = append(spans, s)
 }
 
-// wallText is the wall at p, known: a line on its sides toward the floor (or
-// water) known, two braille characters of 4 x 4 dots together; so the lines
-// of the walls join around the rooms and the corridors (Shougo
-// 2026-12-23). A wall with no floor known next to it is blank.
-func (g *Game) wallText(p Point) string {
-	open := func(dx, dy int) bool {
-		q := p.Add(Point{dx, dy})
-		return g.Knows(q) && g.Level.At(q).Open()
-	}
-	// The side a dot is on, of 0 to 3: -1, 1, or 0 between them.
-	side := func(i int) int { return i/3 - (3-i)/3 }
-	text := dotTile(func(x, y int) bool {
-		dx, dy := side(x), side(y)
-		return dx != 0 && open(dx, 0) || dy != 0 && open(0, dy) || dx != 0 && dy != 0 && open(dx, dy)
-	})
-	if text == "" {
-		return glyphUnknown
-	}
-	return text
-}
-
 // dotTile is the two braille characters of a tile with the dots that on
 // says, of 4 x 4 from its top left; "" for none.
 func dotTile(on func(x, y int) bool) string {

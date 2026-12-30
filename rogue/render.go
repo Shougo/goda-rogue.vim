@@ -235,8 +235,11 @@ func (g *Game) renderMap(s *Screen, viewW, viewH int) {
 			glyph, group := g.glyph(p)
 			if t, ok := g.overlay[p]; ok {
 				glyph, group = t.text, t.group
-			} else if glyph == glyphWall && !noBraille {
-				glyph = g.wallText(p)
+			} else if glyph == glyphWall {
+				group = hlWall + g.walls().name
+				if !noBraille {
+					glyph = g.wallText(p)
+				}
 			}
 			start := b.Len() + 1
 			b.WriteString(glyph)

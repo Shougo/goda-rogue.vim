@@ -16,6 +16,8 @@ type hlColor struct{ cterm, gui string }
 // hlPalette is the colors for a background.
 type hlPalette struct {
 	wall, floor, safe, unseen, stairs, trap, water, pillar, sparkle hlColor
+	// walls are the walls of the deeper floors, by wallKind.name.
+	walls map[string]hlColor
 	// facing and facingFar are backgrounds: the tile the player faces,
 	// and the axis past the reach of a throw.
 	facing, facingFar hlColor
@@ -51,6 +53,17 @@ var palettes = map[string]hlPalette{
 		safe: hlColor{"180", "#d7af87"}, unseen: hlColor{"61", "#5f5faf"}, stairs: hlColor{"220", "#ffd700"},
 		trap: hlColor{"208", "#ff8700"}, water: hlColor{"33", "#0087ff"},
 		pillar: hlColor{"37", "#00afaf"}, sparkle: hlColor{"226", "#ffff00"},
+		walls: map[string]hlColor{
+			"Moss":  {"107", "#6e9655"},
+			"Earth": {"137", "#aa825a"},
+			"Ice":   {"153", "#a5c8e1"},
+			"Brick": {"131", "#af7369"},
+			"Lava":  {"166", "#cd5f32"},
+			"Tomb":  {"103", "#8c82a5"},
+			"Iron":  {"247", "#969ea8"},
+			"Abyss": {"97", "#7d62aa"},
+			"Gold":  {"179", "#c3a550"},
+		},
 		facing: hlColor{"238", "#444444"}, facingFar: hlColor{"235", "#262626"},
 		lamp: hlColor{"236", "#40351f"}, lampDim: hlColor{"235", "#2d281e"},
 		hurt:   [flashSteps]hlColor{{"124", "#a61e1e"}, {"88", "#7a1c22"}, {"52", "#4e1d26"}, {"235", "#301f2a"}},
@@ -92,6 +105,17 @@ var palettes = map[string]hlPalette{
 		safe: hlColor{"130", "#af5f00"}, unseen: hlColor{"146", "#afafd7"}, stairs: hlColor{"136", "#af8700"},
 		trap: hlColor{"166", "#d75f00"}, water: hlColor{"25", "#005faf"},
 		pillar: hlColor{"23", "#005f5f"}, sparkle: hlColor{"136", "#af8700"},
+		walls: map[string]hlColor{
+			"Moss":  {"64", "#5c7f3c"},
+			"Earth": {"94", "#80603a"},
+			"Ice":   {"67", "#4f86ad"},
+			"Brick": {"131", "#9c4f45"},
+			"Lava":  {"130", "#b5451f"},
+			"Tomb":  {"60", "#6a6088"},
+			"Iron":  {"243", "#6f7780"},
+			"Abyss": {"54", "#5a3d86"},
+			"Gold":  {"136", "#9a7a1c"},
+		},
 		facing: hlColor{"253", "#dadada"}, facingFar: hlColor{"255", "#eeeeee"},
 		lamp: hlColor{"229", "#ffecb8"}, lampDim: hlColor{"230", "#fff7e0"},
 		hurt:   [flashSteps]hlColor{{"210", "#ff8787"}, {"217", "#ffafaf"}, {"224", "#ffd7d7"}, {"255", "#fbeaea"}},
@@ -162,6 +186,9 @@ func highlightCommands(background string) []string {
 		{hlFxFlame, c.flame, ""}, {hlFxCold, c.cold, ""}, {hlFxVenom, c.venom, ""},
 	} {
 		define(g.group, g.color, g.attr, "fg")
+	}
+	for _, k := range wallKinds[1:] {
+		define(hlWall+k.name, c.walls[k.name], "", "fg")
 	}
 	for _, e := range elements {
 		for i, color := range c.glow[e] {
