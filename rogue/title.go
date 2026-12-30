@@ -43,10 +43,20 @@ const titleMenuRoom = 16
 // TitleScreen is the title screen for a window of size: in the middle of
 // it, the title in a picture or in letters of walls where it fits, else in
 // a line; as high as leaves room for the menus under it.
-func TitleScreen(size Size) Screen {
+func TitleScreen(size Size) Screen { return titleScreen(size, titleStill) }
+
+// titleScreen is the title screen at the step tick (titleanim.go).
+func titleScreen(size Size, tick int) Screen {
+	var step titleStep
+	if tick != titleStill {
+		step = titleAt(tick)
+	}
 	s := Screen{Highlights: map[string][]Span{}}
 	var rows [][]titleCell
 	if p := titlePicture(size); p != nil {
+		if tick != titleStill {
+			p = p.animate(step)
+		}
 		rows = p.titleRows()
 	} else if titleWidth()*2 <= size.Width {
 		for i, word := range titleWords {
@@ -74,11 +84,7 @@ func TitleScreen(size Size) Screen {
 		rows = append(rows, []titleCell{{"goda-rogue", ""}})
 	}
 	rows = append(rows, nil)
-	var corridor []titleCell
-	for _, c := range titleCorridor {
-		corridor = append(corridor, titleCell{c.glyph, c.group})
-	}
-	rows = append(rows, corridor, nil,
+	rows = append(rows, step.corridor(), nil,
 		[]titleCell{{"goda-rogue.vim v" + Version(), ""}},
 		[]titleCell{{tr("Vim と Neovim で遊ぶローグライク"), ""}})
 
@@ -151,18 +157,21 @@ func titlePicture(size Size) *blockPicture {
 // titleRows are the lines of p as rows of the title screen, a cell for each
 // span.
 func (p *blockPicture) titleRows() [][]titleCell {
-	rows := make([][]titleCell, len(p.lines))
-	for i, l := range p.lines {
-		groups := map[int]string{}
-		for group, spans := range p.highlights {
-			for _, sp := range spans {
-				for c := sp.Col; sp.Line == i+1 && c < sp.End; c++ {
-					groups[c] = group
-				}
+	groups := make([]map[int]string, len(p.lines))
+	for group, spans := range p.highlights {
+		for _, sp := range spans {
+			if groups[sp.Line-1] == nil {
+				groups[sp.Line-1] = map[int]string{}
+			}
+			for c := sp.Col; c < sp.End; c++ {
+				groups[sp.Line-1][c] = group
 			}
 		}
+	}
+	rows := make([][]titleCell, len(p.lines))
+	for i, l := range p.lines {
 		for at, r := range l {
-			rows[i] = append(rows[i], titleCell{string(r), groups[at+1]})
+			rows[i] = append(rows[i], titleCell{string(r), groups[i][at+1]})
 		}
 	}
 	return rows

@@ -695,7 +695,11 @@ func (p *Plugin) watchScreen(size Size) Screen {
 //	bots(): the bots there are: style, name.
 //	compare(path, style): the lines of the comparison of the replay
 //	file with a bot (compare.go).
-//	title(size): the title screen for a window of size (title.go).
+//	title(size, step): the title screen for a window of size, as it is at
+//	  the step (from 0; -1 the one that does not move) (title.go).
+//	title_step(size, from, to): what changes on it from a step to another:
+//	  {lines: [{line, text}], highlights} (titleanim.go).
+//	title_highlights(groups): the commands that define groups of its colors.
 //	step(n, size): watch n more actions of the replay or of the bot (-1:
 //	to the end), and return {screen, done}.
 //	records([path]): the lines that show the records of the file path.
@@ -706,40 +710,42 @@ func (p *Plugin) watchScreen(size Size) Screen {
 //	directory dir).
 func (p *Plugin) Handlers() map[string]sdk.Handler {
 	return map[string]sdk.Handler{
-		"start":       p.handleStart,
-		"retry_floor": p.handleRetryFloor,
-		"problems":    p.handleProblems,
-		"problem":     p.handleProblem,
-		"save_replay": p.handleSaveReplay,
-		"states":      p.handleStates,
-		"read_state":  p.handleReadState,
-		"dump_state":  p.handleDumpState,
-		"version":     p.handleVersion,
-		"title":       p.handleTitle,
-		"dungeons":    p.handleDungeons,
-		"do":          p.handleDo,
-		"last":        p.handleLast,
-		"setup":       p.handleSetup,
-		"paths":       p.handlePaths,
-		"highlights":  p.handleHighlights,
-		"tr":          p.handleTr,
-		"menu":        p.handleMenu,
-		"menu_answer": p.handleMenuAnswer,
-		"resume":      p.handleResume,
-		"continue":    p.handleContinue,
-		"play":        p.handlePlay,
-		"pause":       p.handlePause,
-		"interval":    p.handleInterval,
-		"halt":        p.handleHalt,
-		"bot_play":    p.handleBotPlay,
-		"drive":       p.handleDrive,
-		"drive_step":  p.handleDriveStep,
-		"watch":       p.handleWatch,
-		"bot":         p.handleBot,
-		"compare":     p.handleCompare,
-		"bots":        p.handleBots,
-		"records":     p.handleRecords,
-		"step":        p.handleStep,
-		"zukan":       p.handleZukan,
+		"start":            p.handleStart,
+		"retry_floor":      p.handleRetryFloor,
+		"problems":         p.handleProblems,
+		"problem":          p.handleProblem,
+		"save_replay":      p.handleSaveReplay,
+		"states":           p.handleStates,
+		"read_state":       p.handleReadState,
+		"dump_state":       p.handleDumpState,
+		"version":          p.handleVersion,
+		"title":            p.handleTitle,
+		"title_step":       p.handleTitleStep,
+		"title_highlights": p.handleTitleHighlights,
+		"dungeons":         p.handleDungeons,
+		"do":               p.handleDo,
+		"last":             p.handleLast,
+		"setup":            p.handleSetup,
+		"paths":            p.handlePaths,
+		"highlights":       p.handleHighlights,
+		"tr":               p.handleTr,
+		"menu":             p.handleMenu,
+		"menu_answer":      p.handleMenuAnswer,
+		"resume":           p.handleResume,
+		"continue":         p.handleContinue,
+		"play":             p.handlePlay,
+		"pause":            p.handlePause,
+		"interval":         p.handleInterval,
+		"halt":             p.handleHalt,
+		"bot_play":         p.handleBotPlay,
+		"drive":            p.handleDrive,
+		"drive_step":       p.handleDriveStep,
+		"watch":            p.handleWatch,
+		"bot":              p.handleBot,
+		"compare":          p.handleCompare,
+		"bots":             p.handleBots,
+		"records":          p.handleRecords,
+		"step":             p.handleStep,
+		"zukan":            p.handleZukan,
 	}
 }

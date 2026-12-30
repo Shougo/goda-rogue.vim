@@ -162,6 +162,7 @@ function! s:highlights() abort
     execute cmd
   endfor
   let s:highlighted = v:true
+  let s:title_defined = {}
 endfunction
 
 augroup goda-rogue
@@ -218,7 +219,84 @@ function! s:show_title() abort
   execute 'buffer' bufnr
   setlocal nowrap nolist nonumber norelativenumber nospell
   setlocal nocursorline nocursorcolumn signcolumn=no foldcolumn=0 colorcolumn=
+  " (No undo of its steps.)
+  setlocal undolevels=-1
+  let s:title_step = s:option('effects') ? 0 : -1
+  let s:title_skip = v:false
   call s:draw_title()
+  call timer_stop(s:title_timer)
+  if s:title_step >= 0
+    let s:title_timer = timer_start(s:title_wait, {-> s:title_tick()}, #{repeat: -1})
+  endif
+endfunction
+
+" The title screen moves (titleanim.go): the step shown, from 0 (-1 for the
+" one that does not move, without the option effects), the timer of the
+" steps and the time between them (ms).
+let s:title_step = -1
+let s:title_timer = -1
+let s:title_wait = 80
+
+" The steps of the start of it (titleIntro), and whether to skip the rest of
+" them: a menu is answered.
+let s:title_intro = 34
+let s:title_skip = v:false
+
+" Show the next step of the title screen, while the menus over it wait: what
+" it changes only.  Its window need not be the current one.
+function! s:title_tick() abort
+  let bufnr = bufnr('goda-rogue://title')
+  if bufnr < 0 || empty(win_findbuf(bufnr))
+    call s:title_stop()
+    return
+  endif
+  " In another tab page, or under a message to be read: later.
+  if bufwinid(bufnr) < 0 || mode() ==# 'r'
+    return
+  endif
+  let next = max([s:title_step + 1, s:title_skip ? s:title_intro : 0])
+  try
+    let change = s:request('title_step', getbufvar(bufnr, 'goda_rogue_title_size'),
+          \ s:title_step, next)
+    call s:title_groups(change.highlights)
+  catch
+    call s:title_stop()
+    return
+  endtry
+  let s:title_step = next
+  call setbufvar(bufnr, '&modifiable', 1)
+  for line in change.lines
+    if getbufline(bufnr, line.line) !=# [line.text]
+      call setbufline(bufnr, line.line, line.text)
+    endif
+    call s:clear_highlights(bufnr, line.line)
+  endfor
+  call setbufvar(bufnr, '&modifiable', 0)
+  call s:add_highlights(bufnr, change.highlights)
+  redraw
+endfunction
+
+function! s:title_stop() abort
+  call timer_stop(s:title_timer)
+  let s:title_timer = -1
+endfunction
+
+" The groups defined since the last s:highlights() (a color scheme clears
+" them, though hlexists() still finds them).
+let s:title_defined = {}
+
+" Define the groups of {highlights} that are not yet: the title screen has
+" pairs of colors as it moves that no still picture has.
+function! s:title_groups(highlights) abort
+  let new = filter(keys(a:highlights), {_, group -> !has_key(s:title_defined, group)})
+  if !empty(new)
+    for group in new
+      let s:title_defined[group] = 1
+    endfor
+    for cmd in s:request('title_highlights', new)
+      execute cmd
+    endfor
+  endif
 endfunction
 
 " Draw the title screen in the current window, for its size: again when
@@ -226,7 +304,8 @@ endfunction
 function! s:draw_title() abort
   let size = s:size()
   try
-    let screen = s:request('title', size)
+    let screen = s:request('title', size, s:title_step)
+    call s:title_groups(screen.highlights)
   catch
     call s:print_error(v:exception)
     return
@@ -292,6 +371,7 @@ endfunction
 " Answer the prompt of the menus with {answer}: a choice from 1 (0 or less
 " for none), a text (v:null when cancelled), or v:true.
 function! s:menu_answer(answer) abort
+  let s:title_skip = v:true
   try
     let reply = s:request('menu_answer', a:answer)
   catch
@@ -1451,8 +1531,24 @@ endfunction
 
 " Set {highlights} ({group: spans}) of the Go side in the buffer {bufnr}.
 function! s:highlight_buffer(bufnr, highlights) abort
+  call s:clear_highlights(a:bufnr)
+  call s:add_highlights(a:bufnr, a:highlights)
+endfunction
+
+" Clear the highlights of the line {line} (0: all the lines) of the buffer.
+function! s:clear_highlights(bufnr, line = 0) abort
   if has('nvim')
-    call nvim_buf_clear_namespace(a:bufnr, s:ns, 0, -1)
+    call nvim_buf_clear_namespace(a:bufnr, s:ns, max([a:line - 1, 0]),
+          \ a:line > 0 ? a:line : -1)
+  elseif a:line > 0
+    call prop_clear(a:line, a:line, #{bufnr: a:bufnr})
+  else
+    call prop_clear(1, getbufinfo(a:bufnr)[0].linecount, #{bufnr: a:bufnr})
+  endif
+endfunction
+
+function! s:add_highlights(bufnr, highlights) abort
+  if has('nvim')
     for [group, spans] in items(a:highlights)
       for s in spans
         call nvim_buf_set_extmark(a:bufnr, s:ns, s.line - 1, s.col - 1,
@@ -1462,7 +1558,6 @@ function! s:highlight_buffer(bufnr, highlights) abort
     endfor
     return
   endif
-  call prop_clear(1, getbufinfo(a:bufnr)[0].linecount, #{bufnr: a:bufnr})
   for [group, spans] in items(a:highlights)
     if empty(prop_type_get(group))
       call prop_type_add(group, #{highlight: group, combine: v:true,

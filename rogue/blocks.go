@@ -71,6 +71,7 @@ var blocks = sync.OnceValue(func() map[string]*blockPicture {
 // blockPicture is a picture in half blocks: its lines, width cells wide, and
 // their highlights.
 type blockPicture struct {
+	rows       [][]string // the pixels: rrggbb, "" for none
 	lines      []string
 	width      int
 	highlights map[string][]Span
@@ -79,6 +80,7 @@ type blockPicture struct {
 // draw makes the lines of the picture of its rows of pixels, their colors
 // as rrggbb ("" for none).
 func (p *blockPicture) draw(rows [][]string) {
+	p.rows = rows
 	for y := 0; y+1 < len(rows); y += 2 {
 		var b strings.Builder
 		for x, top := range rows[y] {
@@ -136,20 +138,25 @@ var blockCommands = sync.OnceValue(func() []string {
 	var cmds []string
 	for _, p := range blocks() {
 		for group := range p.highlights {
-			fg, bg, _ := strings.Cut(strings.TrimPrefix(group, hlBlocks), "_")
-			cmd := "highlight default " + group
-			if fg != "" {
-				cmd += fmt.Sprintf(" ctermfg=%d guifg=#%s", termColor(fg), fg)
-			}
-			if bg != "" {
-				cmd += fmt.Sprintf(" ctermbg=%d guibg=#%s", termColor(bg), bg)
-			}
-			cmds = append(cmds, cmd)
+			cmds = append(cmds, blockCommand(group))
 		}
 	}
 	slices.Sort(cmds)
 	return slices.Compact(cmds)
 })
+
+// blockCommand defines group, one of blockGroup.
+func blockCommand(group string) string {
+	fg, bg, _ := strings.Cut(strings.TrimPrefix(group, hlBlocks), "_")
+	cmd := "highlight default " + group
+	if fg != "" {
+		cmd += fmt.Sprintf(" ctermfg=%d guifg=#%s", termColor(fg), fg)
+	}
+	if bg != "" {
+		cmd += fmt.Sprintf(" ctermbg=%d guibg=#%s", termColor(bg), bg)
+	}
+	return cmd
+}
 
 // termColor is the color of the 256 of a terminal nearest to rrggbb: of its
 // cube or its grays, the first 16 being whatever the user made them.

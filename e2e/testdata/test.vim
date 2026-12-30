@@ -116,13 +116,20 @@ function! s:messages() abort
   return filter(getline(line('$') - 2, '$'), {_, l -> l !=# ''})
 endfunction
 
+" The timers of the title screen (s:title_wait).
+function! s:title_timers() abort
+  return len(filter(timer_info(), {_, t -> t.time == 80 && t.repeat == -1}))
+endfunction
+
 function! s:start() abort
   " Without a dungeon, the game asks which, over the title screen; the
   " menus left, the buffer before it is back.
   let g:goda_rogue#prompt_func = function('s:fake_prompt')
   let before = bufnr('%')
   let s:asked = {}
+  call goda_rogue#set_option('effects', v:true)
   call goda_rogue#start(#{seed: 'e2e'})
+  call goda_rogue#set_option('effects', has('nvim'))
   call s:check('title', bufname('%'), 'goda-rogue://title')
   call s:check('title version', match(getline(1, '$'), 'goda-rogue\.vim v' . goda_rogue#version()) >= 0, 1)
   call s:check('title corridor', match(getline(1, '$'), '主．．鼠') >= 0, 1)
@@ -139,8 +146,18 @@ function! s:start() abort
   let &lines = lines
   let &columns = columns
   doautocmd VimResized
+  " It moves while the menus wait, and no more once they are left.
+  let [shown, wait] = [getline(1, '$'), 0]
+  while getline(1, '$') ==# shown && wait < 100
+    sleep 50m
+    let wait += 1
+  endwhile
+  call s:check('title moves', getline(1, '$') !=# shown, 1)
+  call s:check('title timer', s:title_timers(), 1)
   call s:answer(0)
   call s:check('title left', bufnr('%'), before)
+  sleep 300m
+  call s:check('title timer stopped', s:title_timers(), 0)
   let s:asked = {}
   call goda_rogue#start(#{seed: 'e2e'})
   call s:check('dungeon prompt', get(s:asked, 'title', ''),

@@ -222,12 +222,40 @@ func (p *Plugin) handleVersion(ctx context.Context, h sdk.Host, params []any) (a
 // handleTitle serves the request title (Handlers).
 func (p *Plugin) handleTitle(ctx context.Context, h sdk.Host, params []any) (any, error) {
 	var size Size
-	if err := sdk.DecodeArgs(params, &size); err != nil {
+	var step int
+	if err := sdk.DecodeArgs(params, &size, &step); err != nil {
 		return nil, err
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return sdk.Generic(TitleScreen(size))
+	return sdk.Generic(titleScreen(size, max(step, titleStill)))
+}
+
+// handleTitleStep serves the request title_step (Handlers).
+func (p *Plugin) handleTitleStep(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var size Size
+	var from, to int
+	if err := sdk.DecodeArgs(params, &size, &from, &to); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return sdk.Generic(titleChanges(size, max(from, titleStill), max(to, titleStill)))
+}
+
+// handleTitleHighlights serves the request title_highlights (Handlers).
+func (p *Plugin) handleTitleHighlights(ctx context.Context, h sdk.Host, params []any) (any, error) {
+	var groups []string
+	if err := sdk.DecodeArgs(params, &groups); err != nil {
+		return nil, err
+	}
+	cmds := []string{}
+	for _, group := range groups {
+		if titleGroup.MatchString(group) {
+			cmds = append(cmds, blockCommand(group))
+		}
+	}
+	return cmds, nil
 }
 
 // handleDungeons serves the request dungeons (Handlers).
