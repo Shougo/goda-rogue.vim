@@ -43,8 +43,8 @@ var pictures = sync.OnceValue(func() map[string][]string {
 type Picture struct {
 	Lines []string `json:"lines"`
 	Group string   `json:"group"`
-	// Highlights are the backgrounds: its body filled with the color of
-	// its element, if any (glow.go).
+	// Highlights are all its colors: those of its body, filled with the
+	// color of its element, and its gloss (glow.go), and Group elsewhere.
 	Highlights map[string][]Span `json:"highlights"`
 }
 
@@ -59,7 +59,9 @@ func (def *MonsterDef) picture() *Picture {
 	if noBraille || lines == nil {
 		return nil
 	}
-	return &Picture{Lines: lines, Group: hlRank + string(rune('0'+def.Rank)), Highlights: glow(name, def.element())}
+	group := hlRank + string(rune('0'+def.Rank))
+	lines, hl := glow(name, def.element(), group)
+	return &Picture{Lines: lines, Group: group, Highlights: hl}
 }
 
 // slain ends the run, the player's HP gone by m (unless it is brought back).
@@ -99,7 +101,6 @@ func (g *Game) addPicture(s *Screen, first, width int) {
 		text := beside[i] + strings.Repeat(" ", col-cells(beside[i]))
 		starts[i] = len(text)
 		beside[i] = text + l
-		addSpan(s.Highlights, p.Group, Span{first + i + 1, len(text) + 1, len(beside[i]) + 1})
 	}
 	for group, spans := range p.Highlights {
 		for _, sp := range spans {

@@ -34,6 +34,8 @@ type hlPalette struct {
 	// glow are backgrounds: the bodies of the pictures by element
 	// (glow.go), from the bottom of the picture to its top.
 	glow map[string][3]hlColor
+	// gloss are the dots of light on them.
+	gloss map[string]hlColor
 }
 
 // palettes are the colors for a dark and a light background.
@@ -65,6 +67,16 @@ var palettes = map[string]hlPalette{
 			"Metal":  {{"235", "#2c3038"}, {"237", "#353942"}, {"239", "#3f434b"}},
 			"Plain":  {{"235", "#242937"}, {"236", "#2a3040"}, {"237", "#30374a"}},
 		},
+		gloss: map[string]hlColor{
+			"Fire":   {"130", "#af5a3c"},
+			"Cold":   {"67", "#4a7ec0"},
+			"Venom":  {"97", "#9a5fc4"},
+			"Water":  {"66", "#3a8f8c"},
+			"Plant":  {"65", "#5a8f45"},
+			"Undead": {"103", "#8078a0"},
+			"Metal":  {"244", "#7c8390"},
+			"Plain":  {"242", "#616c8a"},
+		},
 	},
 	"light": {
 		wall: hlColor{"30", "#008787"}, floor: hlColor{"250", "#bcbcbc"},
@@ -92,6 +104,16 @@ var palettes = map[string]hlPalette{
 			"Undead": {{"255", "#ebeaf0"}, {"254", "#dcdae5"}, {"252", "#cbc8d8"}},
 			"Metal":  {{"255", "#eceef0"}, {"254", "#dcdfe3"}, {"252", "#c9ced4"}},
 			"Plain":  {{"255", "#f2f2f2"}, {"255", "#ebebeb"}, {"254", "#e2e2e2"}},
+		},
+		gloss: map[string]hlColor{
+			"Fire":   {"231", "#ffffff"},
+			"Cold":   {"231", "#ffffff"},
+			"Venom":  {"231", "#ffffff"},
+			"Water":  {"231", "#ffffff"},
+			"Plant":  {"231", "#ffffff"},
+			"Undead": {"231", "#ffffff"},
+			"Metal":  {"231", "#ffffff"},
+			"Plain":  {"231", "#ffffff"},
 		},
 	},
 }
@@ -133,6 +155,7 @@ func highlightCommands(background string) []string {
 		for i, color := range c.glow[e] {
 			define(hlGlow+e+fmt.Sprint(i+1), color, "", "bg")
 		}
+		define(hlGlow+e+"Gloss", c.gloss[e], "", "fg")
 	}
 	define(hlFacing, c.facing, "", "bg")
 	define(hlFacingFar, c.facingFar, "", "bg")

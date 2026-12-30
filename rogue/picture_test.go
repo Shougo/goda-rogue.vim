@@ -20,7 +20,7 @@ func TestPictures(t *testing.T) {
 			p := m.picture()
 			if p == nil {
 				t.Errorf("%s: no picture", m.Name)
-			} else if own := !slices.Equal(p.Lines, pictures()[m.Glyph]); own != (m.Rank == 4) {
+			} else if own := !sameArt(p.Lines, pictures()[m.Glyph]); own != (m.Rank == 4) {
 				t.Errorf("%s (rank %d): a picture of its own %v", m.Name, m.Rank, own)
 			}
 		}
@@ -41,6 +41,20 @@ func TestPictures(t *testing.T) {
 	}
 }
 
+// sameArt says whether lines are the picture art, but for the gloss: dots
+// in characters it leaves blank.
+func sameArt(lines, art []string) bool {
+	return slices.EqualFunc(lines, art, func(l, a string) bool {
+		rs, as := []rune(l), []rune(a)
+		for i, r := range as {
+			if i >= len(rs) || r != ' ' && r != rs[i] {
+				return false
+			}
+		}
+		return true
+	})
+}
+
 // TestBestiaryPicture: a monster looked up comes with the picture of its
 // family in the color of its rank, not without braille; the list has none.
 func TestBestiaryPicture(t *testing.T) {
@@ -56,7 +70,7 @@ func TestBestiaryPicture(t *testing.T) {
 		g.lookUp(n)
 		return g.Prompt.shown().Picture
 	}
-	if p := look(); p == nil || p.Group != hlRank+"1" || !slices.Equal(p.Lines, pictures()["鼠"]) {
+	if p := look(); p == nil || p.Group != hlRank+"1" || !sameArt(p.Lines, pictures()["鼠"]) {
 		t.Errorf("picture %+v", p)
 	}
 	noBraille = true
@@ -76,7 +90,7 @@ func TestResultPicture(t *testing.T) {
 	if g.Over == "" || g.slayer != m.Def {
 		t.Fatalf("over %q, slayer %+v", g.Over, g.slayer)
 	}
-	art := pictures()["鼠"]
+	art := g.slayer.picture().Lines
 	drawn := func(s Screen) bool { return strings.Contains(strings.Join(s.Lines[:14], "\n"), art[0]) }
 	wide := g.Render(Size{Width: 100, Height: 40})
 	at := slices.IndexFunc(wide.Lines, func(l string) bool { return strings.Contains(l, "冒険の結果") })

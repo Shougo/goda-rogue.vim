@@ -1119,6 +1119,7 @@ GodaRogueGlowFire1	The body of a monster's picture
 			(|goda-rogue-pictures|): backgrounds, from 1 (its
 			bottom) to 3 (its top), of Fire, Cold, Venom, Water,
 			Plant, Undead, Metal and Plain (none of them).
+GodaRogueGlowFireGloss	The dots of its gloss, of the same.
 GodaRogueFacing		The tile the player faces: its background, over the
 			highlight of what is there.  After turning, the
 			whole line the player faces (|goda-rogue-turn|),
@@ -2522,7 +2523,9 @@ the option "prompt_func", the plugin shows it in the middle of the map.
 Its body is filled with the color of its element, lighter at the top: fire
 (its breath, burning, exploding), cold, venom, water, plants, the undead and
 metal, by its abilities and else its attributes in monsters.txt; gray for the
-others.  See GodaRogueGlowFire1 in |goda-rogue-highlights| for the colors.
+others.  Fine dots give it a gloss, as lit from the top left; a picture with no
+room for them (some of rank 4, 影) has the lighter shades there instead.  See
+GodaRogueGlowFire1 in |goda-rogue-highlights| for the colors.
 
 ==============================================================================
 MINI-MAP                                                 *goda-rogue-mini-map*
