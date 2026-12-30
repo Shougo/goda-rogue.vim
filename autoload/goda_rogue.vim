@@ -980,7 +980,7 @@ endfunction
 " window in Neovim), -1 for none, and the size of its lines.
 let s:picture = #{win: -1, width: 0, height: 0}
 
-" Show {picture} ({lines, group}) of a prompt, over the map: in its middle
+" Show {picture} ({lines, group, highlights}) of a prompt, over the map: in its middle
 " until the window of the menus places it above itself (s:over_map_place).
 function! s:show_picture(picture) abort
   call s:close_picture()
@@ -1003,6 +1003,7 @@ function! s:show_picture(picture) abort
     let win = popup_create(a:picture.lines, #{border: [], zindex: 60,
           \ highlight: a:picture.group, borderhighlight: ['Normal']})
   endif
+  call s:highlight_buffer(winbufnr(win), get(a:picture, 'highlights', {}))
   let s:picture = #{win: win, width: width, height: height}
   let place = s:picture_place(0, 0)
   if empty(place)

@@ -43,19 +43,23 @@ var pictures = sync.OnceValue(func() map[string][]string {
 type Picture struct {
 	Lines []string `json:"lines"`
 	Group string   `json:"group"`
+	// Highlights are the backgrounds: its body filled with the color of
+	// its element, if any (glow.go).
+	Highlights map[string][]Span `json:"highlights"`
 }
 
 // picture returns the picture of the rank of def, or of its family; nil for
 // none, or without braille.
 func (def *MonsterDef) picture() *Picture {
-	lines := pictures()[fmt.Sprintf("%s %d", def.Glyph, def.Rank)]
-	if lines == nil {
-		lines = pictures()[def.Glyph]
+	name := fmt.Sprintf("%s %d", def.Glyph, def.Rank)
+	if pictures()[name] == nil {
+		name = def.Glyph
 	}
+	lines := pictures()[name]
 	if noBraille || lines == nil {
 		return nil
 	}
-	return &Picture{Lines: lines, Group: hlRank + string(rune('0'+def.Rank))}
+	return &Picture{Lines: lines, Group: hlRank + string(rune('0'+def.Rank)), Highlights: glow(name, def.element())}
 }
 
 // slain ends the run, the player's HP gone by m (unless it is brought back).
@@ -90,9 +94,17 @@ func (g *Game) addPicture(s *Screen, first, width int) {
 		return
 	}
 	s.PictureEnd = first + len(p.Lines)
+	starts := make([]int, len(p.Lines))
 	for i, l := range p.Lines {
 		text := beside[i] + strings.Repeat(" ", col-cells(beside[i]))
+		starts[i] = len(text)
 		beside[i] = text + l
 		addSpan(s.Highlights, p.Group, Span{first + i + 1, len(text) + 1, len(beside[i]) + 1})
+	}
+	for group, spans := range p.Highlights {
+		for _, sp := range spans {
+			off := starts[sp.Line-1]
+			addSpan(s.Highlights, group, Span{first + sp.Line, off + sp.Col, off + sp.End})
+		}
 	}
 }

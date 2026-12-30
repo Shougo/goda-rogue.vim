@@ -31,6 +31,9 @@ type hlPalette struct {
 	ranks                                  [4]hlColor
 	// asleep are the colors of the ranks for an enemy asleep: dimmer.
 	asleep [4]hlColor
+	// glow are backgrounds: the bodies of the pictures by element
+	// (glow.go), from the bottom of the picture to its top.
+	glow map[string][3]hlColor
 }
 
 // palettes are the colors for a dark and a light background.
@@ -52,6 +55,16 @@ var palettes = map[string]hlPalette{
 			{"170", "#d75fd7"}, {"203", "#ff5f5f"}},
 		asleep: [4]hlColor{{"28", "#008700"}, {"25", "#005faf"},
 			{"90", "#870087"}, {"124", "#af0000"}},
+		glow: map[string][3]hlColor{
+			"Fire":   {{"52", "#3b1f1f"}, {"52", "#4b201a"}, {"88", "#661e0f"}},
+			"Cold":   {{"17", "#1f3049"}, {"17", "#1e395f"}, {"24", "#1e4374"}},
+			"Venom":  {{"53", "#2e2440"}, {"53", "#41275c"}, {"54", "#562b78"}},
+			"Water":  {{"236", "#1a333b"}, {"23", "#163f43"}, {"23", "#124b4a"}},
+			"Plant":  {{"236", "#27341f"}, {"22", "#253f1d"}, {"22", "#284b1d"}},
+			"Undead": {{"236", "#2b2a38"}, {"237", "#39364b"}, {"239", "#443f5a"}},
+			"Metal":  {{"235", "#2c3038"}, {"237", "#353942"}, {"239", "#3f434b"}},
+			"Plain":  {{"235", "#242937"}, {"236", "#2a3040"}, {"237", "#30374a"}},
+		},
 	},
 	"light": {
 		wall: hlColor{"30", "#008787"}, floor: hlColor{"250", "#bcbcbc"},
@@ -70,6 +83,16 @@ var palettes = map[string]hlPalette{
 			{"90", "#870087"}, {"160", "#d70000"}},
 		asleep: [4]hlColor{{"114", "#87d787"}, {"111", "#87afff"},
 			{"176", "#d787d7"}, {"210", "#ff8787"}},
+		glow: map[string][3]hlColor{
+			"Fire":   {{"224", "#fbe6df"}, {"224", "#f8d3c6"}, {"217", "#f5bda9"}},
+			"Cold":   {{"195", "#e2eefb"}, {"153", "#cbe0f8"}, {"153", "#b0d1f5"}},
+			"Venom":  {{"225", "#f0e4f7"}, {"225", "#e4cef1"}, {"183", "#d6b6ea"}},
+			"Water":  {{"195", "#dcf1f0"}, {"195", "#c2e6e4"}, {"152", "#a5d9d6"}},
+			"Plant":  {{"194", "#e6f1dc"}, {"194", "#d3e7c2"}, {"151", "#bddba5"}},
+			"Undead": {{"255", "#ebeaf0"}, {"254", "#dcdae5"}, {"252", "#cbc8d8"}},
+			"Metal":  {{"255", "#eceef0"}, {"254", "#dcdfe3"}, {"252", "#c9ced4"}},
+			"Plain":  {{"255", "#f2f2f2"}, {"255", "#ebebeb"}, {"254", "#e2e2e2"}},
+		},
 	},
 }
 
@@ -105,6 +128,11 @@ func highlightCommands(background string) []string {
 		{hlFxFlame, c.flame, ""}, {hlFxCold, c.cold, ""}, {hlFxVenom, c.venom, ""},
 	} {
 		define(g.group, g.color, g.attr, "fg")
+	}
+	for _, e := range elements {
+		for i, color := range c.glow[e] {
+			define(hlGlow+e+fmt.Sprint(i+1), color, "", "bg")
+		}
 	}
 	define(hlFacing, c.facing, "", "bg")
 	define(hlFacingFar, c.facingFar, "", "bg")

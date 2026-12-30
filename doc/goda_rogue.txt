@@ -1115,6 +1115,10 @@ GodaRogueFxFire		their brighter parts, of the breaths of cold and of
 GodaRogueFxFlame	venom.
 GodaRogueFxCold
 GodaRogueFxVenom
+GodaRogueGlowFire1	The body of a monster's picture
+			(|goda-rogue-pictures|): backgrounds, from 1 (its
+			bottom) to 3 (its top), of Fire, Cold, Venom, Water,
+			Plant, Undead, Metal and Plain (none of them).
 GodaRogueFacing		The tile the player faces: its background, over the
 			highlight of what is there.  After turning, the
 			whole line the player faces (|goda-rogue-turn|),
@@ -2514,6 +2518,11 @@ wear a crown, or have one of their own (九尾, 玄武, 八咫烏, ...).  None i
 shown where there is no room for it (the result needs a window some 60 cells
 wide), nor without the option "braille" (|goda-rogue-option-braille|).  With
 the option "prompt_func", the plugin shows it in the middle of the map.
+
+Its body is filled with the color of its element, lighter at the top: fire
+(its breath, burning, exploding), cold, venom, water, plants, the undead and
+metal, by its abilities and else its attributes in monsters.txt; gray for the
+others.  See GodaRogueGlowFire1 in |goda-rogue-highlights| for the colors.
 
 ==============================================================================
 MINI-MAP                                                 *goda-rogue-mini-map*
