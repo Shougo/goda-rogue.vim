@@ -898,8 +898,9 @@ HPが%d%%以下になると、1ターンおいて爆発する。周りのHPを%d
   ランク%d  %s  HP %d  攻撃 %d  防御 %d  経験値 %d	  Rank %d  %s  HP %d  Atk %d  Def %d  EXP %d
 モンスター図鑑を見る	See the book of the monsters
 モンスター図鑑（%d 系統）	The monsters (%d families)
-/ で名前や能力を検索、CTRL-^ で前のバッファに戻る。	/ searches a name or an ability, CTRL-^ goes back.
-数値と出る階は%sのもの（深さ補正は含まない）。	The numbers and floors are those of %s (not corrected by the depth).
+/ で名前や能力を検索、ESC か q で前の画面に戻る。	/ searches a name or an ability, ESC or q goes back.
+%s %dF での数値（補正を含む）と、出る階。出る階のないものは、ふつうは出ない。	The numbers in %s on %dF, corrections included, and the floors each comes on. One without floors does not usually come.
+数値は補正のないもの。冒険中に開くと、そのダンジョンでの数値と出る階が分かる。	The numbers are without corrections. Opened during a run, it shows the numbers and the floors of that dungeon.
 ダンジョン（goda-rogue %s）	Dungeons (goda-rogue %s)
 冒険に出る	Go on a run
 縛りを選んで冒険に出る	Go on a run with a challenge

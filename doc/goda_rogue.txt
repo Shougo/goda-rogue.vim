@@ -358,6 +358,7 @@ resumes tells where these examples are.
 	  nnoremap <buffer> x <Cmd>call goda_rogue#do('look')<CR>
 	  nnoremap <buffer> c <Cmd>call goda_rogue#do('catalog')<CR>
 	  nnoremap <buffer> e <Cmd>call goda_rogue#do('monsters')<CR>
+	  nnoremap <buffer> E <Cmd>call goda_rogue#zukan()<CR>
 	  nnoremap <buffer> o <Cmd>call goda_rogue#do('order')<CR>
 	  nnoremap <buffer> w <Cmd>call goda_rogue#memo()<CR>
 	  nnoremap <buffer> W <Cmd>call goda_rogue#memo('all')<CR>
@@ -689,13 +690,21 @@ goda_rogue#zukan()
 		Show the book of the monsters (モンスター図鑑) in the buffer
 		"goda-rogue://zukan" (|'filetype'| "goda-rogue-zukan"): every
 		family, met or not, with its pictures
-		(|goda-rogue-pictures|), and the numbers, the floors and the
-		abilities of its ranks.  The numbers are those of 果ての洞窟
-		(or 修羅の洞窟, for the families only there), before the
-		correction by the depth.  It is laid out for the width of the
-		window: call it again after a change.  The menu of the
-		dungeons has it too (モンスター図鑑を見る).  A run is not
-		touched.
+		(|goda-rogue-pictures|), and the numbers and the abilities of
+		its ranks.
+		In a run (also one watched, or just over), the book is of its
+		dungeon: the numbers are those a monster has on this floor,
+		corrected by the rates of the dungeon and by the depth, and
+		the floors it comes on follow.  One with no floors does not
+		come by itself (it may as another ranks up).
+		With no run, or from the menu of the dungeons
+		(モンスター図鑑を見る), the numbers have no correction, and
+		there are no floors.
+		<Esc> and q go back to the buffer before it (only these are
+		mapped, in this buffer; a mapping of yours, by its
+		'filetype', wins).
+		It is laid out for the width of the window: call it again
+		after a change.  A run is not touched.
 
                                                     *goda_rogue#last_replay()*
 goda_rogue#last_replay()

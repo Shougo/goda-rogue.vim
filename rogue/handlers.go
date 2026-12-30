@@ -770,10 +770,17 @@ func (p *Plugin) handleRecords(ctx context.Context, h sdk.Host, params []any) (a
 // handleZukan serves the request zukan (Handlers).
 func (p *Plugin) handleZukan(ctx context.Context, h sdk.Host, params []any) (any, error) {
 	var width int
-	if err := sdk.DecodeArgs(params, &width); err != nil {
+	var bare bool
+	if err := sdk.DecodeArgs(params, &width, sdk.Optional(&bare)); err != nil {
 		return nil, err
 	}
-	s, err := zukanPage(width)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	g := p.game
+	if bare {
+		g = nil
+	}
+	s, err := zukanPage(g, width)
 	if err != nil {
 		return nil, err
 	}

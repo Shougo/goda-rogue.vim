@@ -7,12 +7,16 @@ import (
 )
 
 // The book of the monsters (モンスター図鑑, Shougo 2026-12-30): all the
-// families on a page, their pictures and what their ranks do, outside of a
-// run. It is a buffer of text, so that it is scrolled and searched as any.
-// The numbers are those of zukanDungeons, the first that has the family.
+// families on a page, their pictures and what their ranks do. It is a
+// buffer of text, so that it is scrolled and searched as any.
+//
+// Opened in a run, it is of its dungeon: the numbers as its monsters have
+// them on this floor, corrected (corrections.go), and the floors they come
+// on. From the menus it has the numbers of monsters.txt, and no floors.
 
-// zukanDungeons are whose monsters the book shows: the deep dungeon has all
-// four ranks of a family on its floors, and 修羅 two more families.
+// zukanDungeons are whose monsters the book of the menus shows, neither
+// with a strengths.txt: the deep dungeon has every family but the two that
+// only 修羅 has.
 var zukanDungeons = []string{"far", "shura"}
 
 const (
@@ -20,47 +24,78 @@ const (
 	zukanMinText = 40
 )
 
-// zukanPage is the book for a window width cells wide: its lines and their
-// highlights.
-func zukanPage(width int) (Screen, error) {
-	s := Screen{Highlights: map[string][]Span{}}
-	type family struct {
-		glyph string
-		g     *Game
-		ranks []*MonsterDef
-	}
-	var families []*family
-	for _, id := range zukanDungeons {
-		d, err := loadDungeon(id)
-		if err != nil {
-			return Screen{}, fmt.Errorf("dungeon %q: %w", id, err)
+// zukanEntry is a family of the book: g is a game of its dungeon.
+type zukanEntry struct {
+	g     *Game
+	ranks []*MonsterDef
+}
+
+// zukanPage is the book of the run g, or of the menus (nil), for a window
+// width cells wide: its lines and their highlights.
+func zukanPage(g *Game, width int) (Screen, error) {
+	var families []*zukanEntry
+	var notes []string
+	if g != nil {
+		families = g.zukanFamilies()
+		notes = append(notes, trf("%s %dF での数値（補正を含む）と、出る階。出る階のないものは、ふつうは出ない。", g.Dungeon.Name, g.Depth))
+		if t := g.Dungeon.corrections(); len(t) > 0 {
+			notes = append(notes, strings.Join(t, "  "))
 		}
-		g := newGame(d, "zukan")
-		known := len(families)
-		for _, def := range d.Monsters {
-			i := slices.IndexFunc(families, func(f *family) bool { return f.glyph == def.Glyph })
-			switch {
-			case i < 0:
-				families = append(families, &family{def.Glyph, g, []*MonsterDef{def}})
-			case i >= known && !slices.ContainsFunc(families[i].ranks, func(o *MonsterDef) bool { return o.Rank == def.Rank }):
-				families[i].ranks = append(families[i].ranks, def)
+	} else {
+		for _, id := range zukanDungeons {
+			d, err := loadDungeon(id)
+			if err != nil {
+				return Screen{}, fmt.Errorf("dungeon %q: %w", id, err)
+			}
+			for _, f := range newGame(d, "zukan").zukanFamilies() {
+				if !slices.ContainsFunc(families, func(o *zukanEntry) bool { return o.ranks[0].Glyph == f.ranks[0].Glyph }) {
+					families = append(families, f)
+				}
 			}
 		}
+		notes = append(notes, tr("数値は補正のないもの。冒険中に開くと、そのダンジョンでの数値と出る階が分かる。"))
 	}
+	s := Screen{Highlights: map[string][]Span{}}
 	title := trf("モンスター図鑑（%d 系統）", len(families))
-	s.Lines = append(s.Lines, title,
-		tr("/ で名前や能力を検索、CTRL-^ で前のバッファに戻る。"),
-		trf("数値と出る階は%sのもの（深さ補正は含まない）。", families[0].g.Dungeon.Name), "")
 	addSpan(s.Highlights, hlTitle, Span{1, 1, len(title) + 1})
+	s.Lines = append(s.Lines, title)
+	for _, l := range append([]string{tr("/ で名前や能力を検索、ESC か q で前の画面に戻る。")}, notes...) {
+		// (Room for two closing marks: wrapCells.)
+		s.Lines = append(s.Lines, wrapCells(l, max(width-4, zukanMinText/2))...)
+	}
+	s.Lines = append(s.Lines, "")
 	for _, f := range families {
-		s.zukanFamily(f.g, f.ranks, width)
+		s.zukanFamily(f.g, f.ranks, g != nil, width)
 	}
 	return s, nil
 }
 
+// zukanFamilies are the families of the dungeon of g, their ranks in order,
+// with those beyond the last rank that come on its floors.
+func (g *Game) zukanFamilies() []*zukanEntry {
+	d := g.Dungeon
+	defs := slices.Clone(d.Monsters)
+	for _, def := range d.overKinds {
+		if d.floorsOf(def.ID) != "" {
+			defs = append(defs, def)
+		}
+	}
+	var families []*zukanEntry
+	for _, def := range defs {
+		i := slices.IndexFunc(families, func(f *zukanEntry) bool { return f.ranks[0].Glyph == def.Glyph })
+		if i < 0 {
+			families = append(families, &zukanEntry{g, []*MonsterDef{def}})
+		} else {
+			families[i].ranks = append(families[i].ranks, def)
+		}
+	}
+	return families
+}
+
 // zukanFamily adds a family to the page: the pictures of its first and its
-// last rank, and beside them (under them in a narrow window) its ranks.
-func (s *Screen) zukanFamily(g *Game, ranks []*MonsterDef, width int) {
+// last rank, and beside them (under them in a narrow window) its ranks, as
+// they are in the run of g with inRun.
+func (s *Screen) zukanFamily(g *Game, ranks []*MonsterDef, inRun bool, width int) {
 	names := make([]string, len(ranks))
 	for i, def := range ranks {
 		names[i] = def.Name
@@ -113,7 +148,7 @@ func (s *Screen) zukanFamily(g *Game, ranks []*MonsterDef, width int) {
 		at = len(s.Lines)
 	}
 	for _, def := range ranks {
-		lines, name := g.zukanRank(def)
+		lines, name := g.zukanRank(def, inRun)
 		for i, l := range lines {
 			wrap := wrapCells
 			if i == 0 {
@@ -127,7 +162,11 @@ func (s *Screen) zukanFamily(g *Game, ranks []*MonsterDef, width int) {
 				s.Lines[at] = padCells(s.Lines[at], indent)
 				if i == 0 && j == 0 {
 					off := len(s.Lines[at])
-					addSpan(s.Highlights, hlRank+fmt.Sprint(def.Rank), Span{at + 1, off + 1, off + len(name) + 1})
+					hl := hlRank + fmt.Sprint(def.Rank)
+					if def.Over > 0 {
+						hl = hlOver
+					}
+					addSpan(s.Highlights, hl, Span{at + 1, off + 1, off + len(name) + 1})
 				}
 				s.Lines[at] += w
 				at++
@@ -138,15 +177,16 @@ func (s *Screen) zukanFamily(g *Game, ranks []*MonsterDef, width int) {
 }
 
 // zukanRank are the lines on def, and its name, which they start with: its
-// numbers, the floors it comes on, and its abilities.
-func (g *Game) zukanRank(def *MonsterDef) (lines []string, name string) {
-	l := def.Name + trf("  ランク%d  %s  HP %d  攻撃 %d  防御 %d  経験値 %d", def.Rank, tr(speedNames[def.Speed]), def.HP, def.Attack, def.Defense, def.EXP)
-	if f := g.Dungeon.floorsOf(def.ID); f != "" {
-		// (The page says of the first dungeon that the floors are its.)
-		if g.Dungeon.ID != zukanDungeons[0] {
-			f = g.Dungeon.Name + " " + f
-		}
-		l += "  " + f
+// numbers and its abilities; with inRun, the numbers as it comes on this
+// floor, and the floors it comes on.
+func (g *Game) zukanRank(def *MonsterDef, inRun bool) (lines []string, name string) {
+	m, floors := newMonster(def), ""
+	if inRun {
+		m, floors = g.deepen(m), g.Dungeon.floorsOf(def.ID)
+	}
+	l := def.Name + trf("  ランク%d  %s  HP %d  攻撃 %d  防御 %d  経験値 %d", def.Rank, tr(speedNames[def.Speed]), m.MaxHP, m.Attack, m.Defense, def.EXP)
+	if floors != "" {
+		l += "  " + floors
 	}
 	if len(def.Attrs) > 0 {
 		l += "  " + strings.Join(def.Attrs, "  ")
@@ -165,15 +205,27 @@ func (g *Game) zukanRank(def *MonsterDef) (lines []string, name string) {
 	return lines, def.Name
 }
 
-// floorsOf are the floors the monster id appears on, as "1〜9F 30〜40F".
+// floorsOf are the floors the monster id comes on by itself, by the
+// monster table or in a set of enemies, as "1〜9F 30〜40F".
 func (d *Dungeon) floorsOf(id string) string {
+	first := 1
+	if d.course != nil {
+		first = d.course.Start
+	}
+	sets, setFloor := d.enemySets()
 	on := map[int]bool{}
-	for _, r := range d.MonsterRows {
-		if r.ID != id || r.Weight <= 0 {
+	for f := first; f <= d.Floors; f++ {
+		t := d.monsterFloor(f)
+		on[f] = slices.ContainsFunc(d.MonsterRows, func(r FloorRow) bool {
+			return r.ID == id && r.Weight > 0 && r.First <= t && t <= r.Last
+		})
+		if on[f] || sets == nil {
 			continue
 		}
-		for f := r.First; f <= min(r.Last, d.Floors); f++ {
-			on[f] = true
+		if _, most := sets.setCountOn(setFloor(f)); most > 0 {
+			on[f] = slices.ContainsFunc(sets.setsOn(setFloor(f)), func(s EnemySet) bool {
+				return s.Weight > 0 && slices.Contains(s.IDs, id)
+			})
 		}
 	}
 	var spans []string

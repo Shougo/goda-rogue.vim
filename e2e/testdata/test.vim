@@ -932,6 +932,14 @@ function! s:records() abort
   call s:check('zukan buffer', [bufname('%'), &buftype, &modifiable, &filetype],
         \ ['goda-rogue://zukan', 'nofile', 0, 'goda-rogue-zukan'])
   call s:check('zukan', [getline(1) =~# '^モンスター図鑑（', search('龍帝  ランク4', 'n') > 0], [1, 1])
+  call s:check('zukan of the run', search('F での数値', 'n') > 0, 1)
+  " (Opened again over itself, it still goes back to the one before.)
+  call goda_rogue#zukan()
+  call feedkeys('q', 'x')
+  call s:check('zukan q', bufname('%'), 'goda-rogue://records')
+  call goda_rogue#zukan()
+  call feedkeys("\<Esc>", 'x')
+  call s:check('zukan <Esc>', bufname('%'), 'goda-rogue://records')
 endfunction
 
 " A run that this version cannot resume: a short reason in Japanese, the

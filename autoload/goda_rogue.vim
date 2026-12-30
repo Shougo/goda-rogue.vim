@@ -312,7 +312,7 @@ function! s:menu_do(reply) abort
     call goda_rogue#watch_bot(reply.options)
   elseif call ==# 'zukan'
     call s:leave_title()
-    call goda_rogue#zukan()
+    call s:zukan(v:true)
   elseif call ==# 'save_replay'
     if !empty(goda_rogue#save_replay())
       call s:menu_answer(v:true)
@@ -543,17 +543,40 @@ function! goda_rogue#records() abort
 endfunction
 
 " Show the book of the monsters (モンスター図鑑) in the buffer
-" "goda-rogue://zukan": the pictures of every family and what its ranks do.
+" "goda-rogue://zukan": the pictures of every family and what its ranks do;
+" in a run, with the numbers and the floors of its dungeon.
 function! goda_rogue#zukan() abort
+  call s:zukan(v:false)
+endfunction
+
+" Leave the book for the buffer it replaced.
+function! s:leave_zukan() abort
+  if bufexists(s:before_zukan)
+    execute 'buffer' s:before_zukan
+  else
+    enew
+  endif
+endfunction
+
+" {bare}: not of the run (from the menus).
+function! s:zukan(bare) abort
   if !s:highlighted
     call s:highlights()
   endif
   try
-    let page = s:request('zukan', s:size().width)
+    let page = s:request('zukan', s:size().width, a:bare)
   catch
     call s:print_error(v:exception)
     return
   endtry
+  if bufname('%') !=# 'goda-rogue://zukan'
+    let s:before_zukan = bufnr('%')
+  endif
+  execute 'buffer' s:scratch('zukan')
+  " The way back (Shougo 2026-12-30), before the 'filetype': the user's
+  " mappings win.
+  nnoremap <buffer><silent><nowait> <Esc> <Cmd>call <SID>leave_zukan()<CR>
+  nnoremap <buffer><silent><nowait> q <Cmd>call <SID>leave_zukan()<CR>
   call s:show_lines('zukan', page.lines, 'goda-rogue-zukan')
   call s:highlight_buffer(bufnr('%'), page.highlights)
   call cursor(1, 1)
