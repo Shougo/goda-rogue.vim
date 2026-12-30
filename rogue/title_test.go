@@ -5,10 +5,12 @@ import (
 	"testing"
 )
 
-// TestTitleScreen: the title in letters of walls where it fits, in a line
-// where it does not; each highlight on what it colors.
+// TestTitleScreen: the title in letters of walls where it fits (with no half
+// blocks), in a line where it does not; each highlight on what it colors.
 func TestTitleScreen(t *testing.T) {
 	text := func(s Screen, sp Span) string { return s.Lines[sp.Line-1][sp.Col-1 : sp.End-1] }
+	noBlocks = true
+	t.Cleanup(func() { noBlocks = false })
 	wide := TitleScreen(Size{Width: 120, Height: 30})
 	walls := wide.Highlights[hlWall]
 	if len(walls) == 0 {

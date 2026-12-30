@@ -1,0 +1,349 @@
+# The color pictures of the screens (blocks.go): "= name", its colors (a key
+# and #rrggbb), then its rows of pixels, "." for none.  Two rows are a line
+# of the screen, so there is an even number of them.
+#
+# A run cleared has one of the pictures "clear ...", picked by its seed: one
+# more here is one more of them (48 pixels wide at most, 24 rows).
+
+= clear sunrise
+a #33281f
+b #5b4431
+c #8a6238
+d #6a4a8c
+e #33407f
+f #b5567f
+g #ec7a55
+h #fbb35a
+i #ffe79a
+j #fff6cf
+k #7c4a78
+l #ffdf8a
+m #3b2417
+n #4b3560
+o #6d4226
+p #5c8f45
+q #8fb04e
+r #f0c090
+s #2f6bd0
+t #c0392b
+u #e8eef5
+v #3a6b3f
+w #e0b46a
+x #284b38
+y #2a1c18
+z #a9824f
+..................aa..aaa.......................
+.............a...aaaaabcbacbba..a...............
+...........abcaacbbaabcbbcdecbbcba..............
+...........acaacedededddcdddbbedecbbca..........
+......aaaabcbbcdfdfdfdfdfdfdfdfdcbbdbbaaaa......
+......aaabdddddfdfdfdfdfffdfdfdfdfddbaabca......
+.....aaaacfdfdffffffffgfffgffffffdfdfbbca.......
+....bcbbdfdfdffffffgfgfgfgfgffffffffdfdfbaaa....
+....abbcffffgfgfgggggggggggggggfgfgfgfffcbbca...
+..acbbcbfffgfgfgggggghghghggggggggfgfgffbbdba.aa
+..abfcgfgfgggghghghhhiiiiiihhghghggggfgfgfga..a.
+..abcbfgfgggggghghhhiijjjjiihhghgkggggggfgfcaaa.
+.abcbbgghghghhhhlhliijjjjjjiihhkkkkghghggggbbcb.
+.bcbbkkgghghhhhhhliijjjjjjjjiikkkkkkghggggbbcba.
+.aaackkkhhhhkhlhmmijjjjjjjjjjikkkkkkkhhhhghcbb..
+aaaabkkkkkkknnnmoomjjjjjjjjjjikkkkkkkkhhghgkkca.
+ababpppqpqpqpqpmrrmqpqqiiqqqpqpqpqpqpqpqpppqcaaa
+..abppppppqpqpssttsuqpiiiiqpqpqpqpqpqpqpppppb...
+..acvpvpvpvpppssttsuppwiwippppppppppppvpvpvpbaaa
+.acvpcpvpvpvpppsttsppwiwiwippppvpppvpvpvpvpvcbba
+.abvxvvvvvvvvvvsyyspvwwwwwwpvvvvvvvvvvvvvvvcaaa.
+.abcbxvvvxvvvvvyvvyvwwwwwwwwvvvvvvvvvxvvvxvbbca.
+abcbbxxxxvxxxvxyxvyvzwzwzwzwxvxvxvxxxvxxxxxbxxb.
+acbbxxxxxxxxxxxxvxvzwzwzwzwzwxvxvxxxxxxxxxbcbba.
+
+= clear chest
+a #d9b45a
+b #fffbe0
+c #d9a441
+d #3a2114
+e #5c3018
+f #2a150d
+g #b97a17
+h #e6a92a
+i #4cd07d
+j #b6f5c8
+k #ffd34d
+l #fff2a8
+m #3fb5e8
+n #b5ecff
+o #e0455e
+p #ff8fa0
+q #f1c75b
+r #7a4320
+s #9c7026
+t #54290f
+.................aba................
+..................a...........a.....
+.....a.......................aba....
+....aba.......................a.....
+.....a..............................
+....................................
+.......cddddddddddddddddddddc.......
+.......ceeeeeeeeeeeeeeeeeeeec.......
+.......ceffffffffgfffffffffec....a..
+..a....cefffffghfijfklffkffec...aba.
+.aba...ceelghklghklghmngheeec....a..
+..a....cg.klopklghklghklghklc.......
+........lghklghklghklghklghk........
+........klghklghklghklghklgh........
+......qqqqqqqqqqqqqqqqqqqqqqqq......
+......ccrrrrcrrrqqqqrrrcrrrrcs......
+......ccrrrrcrrrqddqrrrcrrrrcs......
+......ccrrrrcrrrqddqrrrcrrrrcs......
+......ccttttctttqddqtttcttttcs......
+......ccrrrrcrrrqqqqrrrcrrrrcs......
+......ccrrrrcrrrrrrrrrrcrrrrcs......
+......ccrrrrcrrrrrrrrrrcrrrrcs......
+......ccrrrrcrrrrrrrrrrcrrrrcs......
+......ccddddcddddddddddcddddcs......
+
+= clear stairs
+a #4b515f
+b #ffd976
+c #fff0b0
+d #7f8fae
+e #3b2417
+f #6b7488
+g #6d4226
+h #fffbe6
+i #d99c6a
+j #2f6bd0
+k #c0392b
+l #2a1c18
+m #d8c9a0
+n #8a8372
+o #5b6275
+p #474d5e
+.....................aabbbbcbcbcbcbbbaa.
+.....................abbcbcccccccdcbcba.
+....................aabbbcbeeecccdbcbbaf
+....................abcbccceggechdcccbba
+....................abbcbcceiiehddccbbba
+....................fbcbccjjkkkiiccccbca
+....................abbcbcjjkkkhccccbcba
+....................abcbccjjkkkchccccbbf
+....................abbcbccjlllhccccbbba
+....................aacbccclcclccccbcbfa
+.....................abbbcblcclcccbcbba.
+.....................ammmmmmmmmmmmmmmmmm
+......................noooopoooooopooooo
+...................mmmmmmmmmmmmmmmmmmmmm
+...................nopoooooopoooooopoooo
+................mmmmmmmmmmmmmmmmmmmmmmmm
+................nooooopoooooopoooooopooo
+.............mmmmmmmmmmmmmmmmmmmmmmmmmmm
+.............noopoooooopoooooopoooooopoo
+..........mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+..........noooooopoooooopoooooopoooooopo
+.......mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+.......nooopoooooopoooooopoooooopoooooop
+....mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+
+= clear camp
+a #0c1230
+b #8fa0d8
+c #fffbe0
+d #16204a
+e #fff3c0
+f #26336b
+g #4a4250
+h #5f5564
+i #1c2438
+j #3a3040
+k #0d0b12
+l #3b2417
+m #3f4a86
+n #d8432a
+o #6d4226
+p #5d4038
+q #ff8a2a
+r #6a4a8c
+s #f0c090
+t #ffd24a
+u #8f6fb4
+v #2f6bd0
+w #c0392b
+x #8a5a2c
+y #4a4a2a
+z #c9913f
+A #8a6a34
+B #22392a
+C #18281f
+D #2a1c18
+E #4a2c18
+F #7a4a28
+G #ffd34d
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaacaaaaaaaaaaaaaa
+dadcdadadadadadadadadadabadadadadadadaeeeadadaca
+adadadadadadadadadadadadadadadadadadaeedadadadad
+ddddddddddddddddddcdddddddddddddddddeedddddddddd
+ddadddaddbadddadddadddadddadddadddadeeadddadddad
+dddddddddddddddddddddddddddddbddddddeedddddddddd
+dddddddddddddddddddddddddddddddddddddeedddedbddd
+fdfdfdfdfdfdfdfdfdfdfbfdfdfdfdfdfdfdfdeeeefdfdfd
+dfdfdfbfdfdfdfdfdfdfdfdfdfdfdfdfdfdfdbdfdfdfdfdf
+fdfffdfffdfffdfffdfffdfffdfffdfffdfffdfffdfffdff
+dfdgggghggdfdfdfdfdfdfdfdfdfdfdfdfdfdfdfdfdfdfdf
+fggghgggghggffffffffffffffffffffffffffffffffffff
+ghgggghgggghgiiiijijijffffffffffffffffffffffffff
+ggghkkkkkgggghjijillljjjmfmnmfmfmfmfmfmfmfmfmfmf
+hggkkkkkkkhgggijijlooljpjpnqnmfmfmfmfmrrfmfmfmfm
+ggkkkkkkkkkghggijjlssspjppqtnmmmmmmmmrrummmmmmmm
+ggkkkkkkkkkggghjivvvwwjppnqtqnfmmmfjxrrriiimmmfm
+gkkkkkkkkkkkgggyyvvvwwsszqtctqzAAAAxxxxxyByBBCBC
+gkkkkkkkkkkkghgyyvvDDDAzEFqtqFEAAAyxGGGxBBBBCBCC
+CCCCCCBCBBBByyyyAyDDADDAzEFEFEzAzAAxxxxxyByBBBBC
+CCCCCCCBCBBBByByyyyAyAAAAzAzAzAAAAyAyyByByBBBBCC
+CCCCCCBCBCBByByyyyAyAAAAAAzAAAAAAyAyyyyyyBBBBCBC
+CCCCCCCCCBCBBBByByyyyAyAyAAAyAyAyyyyyyByBBBBCCCC
+
+= clear sword
+a #ffd34d
+b #5f86b4
+c #a9cbe8
+d #e0455e
+e #38506f
+f #8a4a2a
+g #ffe79a
+h #3fb5e8
+i #b97a17
+j #f5fbff
+k #dbe7f2
+l #9fb2c8
+m #6f829c
+n #ffffff
+o #e8f4ff
+p #c9d2de
+q #353a4a
+r #666f84
+s #8d98ab
+t #4a5164
+u #5c8f45
+................aaaab...............
+...............bcddc................
+..............e.cffcb...............
+............g..b.ffc...g............
+............gaaaahhaaaag............
+............iiiiiiiiiiii...c........
+..............bcjklmc.b...cnc.......
+........c......cjklm.b.....c........
+.......cnc..e.bcjklmbcb.e...........
+........c....b.cjklmcb..............
+............b.bcjklmccb.............
+.............b.cjklm.c.b............
+..........e.bbbcjklmccb.e...........
+.............b.cjklmcc.b.....c......
+......c...e.bcbcjklmccb.b.e.cnc.....
+.....cnc...b.cccjklmoc.b.....c......
+......c.e.e.bcccjklmccb.b.e.........
+...........b.pqqllllqqrb.b..........
+..........spspssssrrrrtrtre.........
+........pspspssssrsrsrrrrtrt........
+........ssssrsrsrrrrtrtrtttte.......
+......psssussrsrrrrrrtrtutrttt......
+....ssrsrurrrrrrrrtrtrtttuttttqt....
+....sssrsrsrurrrrrrtrtrtrtuttttq....
+
+= title
+a #5d3f38
+b #3a2a30
+c #221d2a
+d #14131c
+e #150d14
+f #fff6c6
+g #fff0a0
+h #3a1015
+i #ffe392
+j #ffd04a
+k #8a5b3c
+l #ff9d2e
+m #ffc482
+n #f0602a
+o #d98580
+p #c0342c
+q #d8432a
+r #b98048
+s #ff8a2a
+t #ffd24a
+u #fffbe0
+v #a9824f
+w #6d4226
+x #4a3d3a
+y #2c2a30
+z #1a1a22
+A #745640
+abbbacbbbbbcbbbcbcbcbccdcccdcdddddddddddddddddddcdcccdccbcbcbbbbbcbbabbcabbb
+bbbbbbbbbbbcbbceeeeeeeeddcdeeeeeeeeddeeeeeeeeeeddcdeeeeeeeeccbcbbbbbbbbbbabb
+bcbbbcbcbcbcbcbeffffffeddddeffffffeddeffffffffeddddeffffffecccbcbcbcbcbbbcbb
+bacababacbbbbeeegggggghcceeeggggggheeeggggggggheeeeeggggggheebcbbbbacababaca
+aabaaaaabaabaeiiehhhhhhcbeiiehhhhhiieejjhhhhhhiieeiiehhhhhiiebbbababbaaaaaba
+bbbbbbbbbbcbcejjheeeeeeeeejjhddddejjhejjhddddejjhejjheeeeejjhbcbbbbbbbbbbbbb
+aakaabaaaaabaellhemmmmmmeellhdcddellhellhdddcellhellmmmmmmllhbaaabaaaaabaaaa
+aaaaabaaaaabbellhellllllhellhddddellhellhddddellhellllllllllhababbaaaaaaaaaa
+aaabaaabababaennheehhhnnhennhddddennhennhddddennhennhhhhhhnnhbbbababaaabaaab
+akbkakakbkaaaennheeeeennhennheeeeennhennheeeeennhennhbcbcennhabaaaaabkakakbk
+kkakkkkkaakaaeehooooooehheehooooooehheppooooooehhepphbbbbepphaaaaakaaakkkkak
+aaaaaaaabababbbepppppphcdcdepppppphddepppppppphddepphccccepphbbabababaaaaaaa
+kkkqrakkkkkbkaaeehhhhhhcbcbeehhhhhhddeehhhhhhhhdbeehhcbbaeehhaaakakkkkkaqkkk
+kkqsqkkeeeeeeeeeebbbbeeeeeeeeddcdeeeeeeeeddeeeedcbceeeeeeeeeeeeeeeekkkkqsqkk
+kastsakeffffffffebbcbeffffffeddddeffffffeddeffedcdceffeeffffffffffeakakstska
+kqstsqkeggggggggheeeeeggggggheeeeegggggghddegghcccdegghegggggggggghkakqstsqk
+rktutkrejjhhhhhhiieeiiehhhhhiieeiiehhhhhhdcejjhcbccejjhejjhhhhhhhhhkkkrtutkk
+akstskaejjheeeeejjhejjhcccdejjhejjheeeeeeeeejjhddcdejjhejjheeeeeeaaaakastsak
+kkvvvarellmmmmmmehhellhcbcbellhellhemmmmmmeellhdccbellhellmmmmmmeakkkkrvvvrk
+kkkwkakellllllllhbbellhccccellhellhellllllhellhdcccellhellllllllhaakkkkkwkkk
+kakwkakennhhhhnnhbbennhccccennhennheehhhnnhennhdcdcennhennhhhhhhhaaakakawaka
+kkawkkaennhaaennheeennheeeeennhennheeeeennhennheeeeennhennheeeeeeeekakakwkak
+kkawkkkepphaaeehooeeehooooooehheehooooooehheehooooooehheppooooooooeaaakkwkak
+babababepphbbbbepphccepppppphddddepppppphddddepppppphccepppppppppphababababa
+kakakakeehhbaaaeehhbbeehhhhhhdcdceehhhhhhdddceehhhhhhcbeehhhhhhhhhhakakbkaka
+aaaaaaaaaaabbababbbbbbccccccdddddddddddddddddcddcccccccbbbbbbabaabaaaaaaaaaa
+ababababbbbbbbbcbcbccccdcdcdddddddddddddddddddddddcdcdccccbcbcbbbbbbbbababab
+xxxxxxxxxxxxyxyxyxyyyyyyzzzyzzzzzzzzzzzzzzzzzzzzzyzyzyyyyyzxyxyxyxxxxyxxxxxx
+AxxxAxxxxxxxxxxyxyxzxyyyyyyzyzzzzzzzzzzzzzzzyzyzyyyyyyyyxyxyxxxyxxxxAxxxAxxx
+xxyxxxxxxxyxyyyxyxyyyyyyzyzyzzzzzzzzzzzzzzzzzzzzzyzyyyyyyyyxyxyxyxyxyxxxxxxx
+xxxxxxxyxxxxxyxyxyyyyyyyyzyzyzyzzzzzzzzzzzzzzzyzyzyzyyyyyyxyxyyyxyxxxxxxxyxx
+yyyxyxyxyxyxzyyyyyyyzyzzzyzzzzzzzzzzzzzzzzzzzzzzzzzyzyyyzyyyyyyxyxyyyxyxyxyx
+
+= title small
+a #fff6c6
+b #fff0a0
+c #5a1f22
+d #ffe392
+e #ffd04a
+f #ff9d2e
+g #ffc482
+h #f0602a
+i #d98580
+j #c0342c
+........aaaaaa......aaaaaa....aaaaaaaa......aaaaaa..........
+........bbbbbbc.....bbbbbbc...bbbbbbbbc.....bbbbbbc.........
+......dd.cccccc...dd.cccccdd..eeccccccdd..dd.cccccdd........
+......eec.........eec.....eec.eec.....eec.eec.....eec.......
+......ffc.gggggg..ffc.....ffc.ffc.....ffc.ffggggggffc.......
+......ffc.ffffffc.ffc.....ffc.ffc.....ffc.ffffffffffc.......
+......hhc..ccchhc.hhc.....hhc.hhc.....hhc.hhcccccchhc.......
+......hhc.....hhc.hhc.....hhc.hhc.....hhc.hhc.....hhc.......
+.......ciiiiii.cc..ciiiiii.cc.jjiiiiii.cc.jjc.....jjc.......
+........jjjjjjc.....jjjjjjc...jjjjjjjjc...jjc.....jjc.......
+.........cccccc......cccccc....cccccccc....cc......cc.......
+............................................................
+aaaaaaaa......aaaaaa......aaaaaa....aa......aa..aaaaaaaaaa..
+bbbbbbbbc.....bbbbbbc.....bbbbbbc...bbc.....bbc.bbbbbbbbbbc.
+eeccccccdd..dd.cccccdd..dd.cccccc...eec.....eec.eeccccccccc.
+eec.....eec.eec.....eec.eec.........eec.....eec.eec.........
+ffgggggg.cc.ffc.....ffc.ffc.gggggg..ffc.....ffc.ffgggggg....
+ffffffffc...ffc.....ffc.ffc.ffffffc.ffc.....ffc.ffffffffc...
+hhcccchhc...hhc.....hhc.hhc..ccchhc.hhc.....hhc.hhccccccc...
+hhc...hhc...hhc.....hhc.hhc.....hhc.hhc.....hhc.hhc.........
+jjc....cii...ciiiiii.cc..ciiiiii.cc..ciiiiii.cc.jjiiiiiiii..
+jjc.....jjc...jjjjjjc.....jjjjjjc.....jjjjjjc...jjjjjjjjjjc.
+.cc......cc....cccccc......cccccc......cccccc....cccccccccc.
+............................................................

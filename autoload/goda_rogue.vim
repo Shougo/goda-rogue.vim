@@ -81,7 +81,8 @@ function! s:setup() abort
         \ nvim_data: has('nvim') ? stdpath('data') : '',
         \ language: s:option('language'),
         \ no_braille: s:option('braille') ? v:false : v:true,
-        \ no_effects: s:option('effects') ? v:false : v:true})
+        \ no_effects: s:option('effects') ? v:false : v:true,
+        \ no_blocks: strdisplaywidth('▀') == 1 ? v:false : v:true})
 endfunction
 
 " goda#request() of the plugin for {method}, after s:setup().

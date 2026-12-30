@@ -76,36 +76,19 @@ func (g *Game) slain(m *Monster) {
 // title on, pictureGap cells after the longest line.
 const pictureGap = 4
 
-// addPicture adds to s the picture of the monster that ended the run, to
-// the right of the lines from the line first (from 0) on, if width cells
-// hold both.
+// addPicture adds to s, to the right of the lines from the line first (from
+// 0) on, the picture of the monster that ended the run, or that of a run
+// cleared (blocks.go), if width cells hold both.
 func (g *Game) addPicture(s *Screen, first, width int) {
+	if g.Cleared && !noBlocks {
+		p := g.clearPicture()
+		s.addBeside(p.lines, p.highlights, first, p.width, width)
+		return
+	}
 	if g.slayer == nil {
 		return
 	}
-	p := g.slayer.picture()
-	if p == nil || first+len(p.Lines) > len(s.Lines) {
-		return
-	}
-	beside := s.Lines[first : first+len(p.Lines)]
-	col := 0
-	for _, l := range beside {
-		col = max(col, cells(l)+pictureGap)
-	}
-	if col+pictureWidth > width {
-		return
-	}
-	s.PictureEnd = first + len(p.Lines)
-	starts := make([]int, len(p.Lines))
-	for i, l := range p.Lines {
-		text := beside[i] + strings.Repeat(" ", col-cells(beside[i]))
-		starts[i] = len(text)
-		beside[i] = text + l
-	}
-	for group, spans := range p.Highlights {
-		for _, sp := range spans {
-			off := starts[sp.Line-1]
-			addSpan(s.Highlights, group, Span{first + sp.Line, off + sp.Col, off + sp.End})
-		}
+	if p := g.slayer.picture(); p != nil {
+		s.addBeside(p.Lines, p.Highlights, first, pictureWidth, width)
 	}
 }

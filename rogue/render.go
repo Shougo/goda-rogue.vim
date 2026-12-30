@@ -825,11 +825,12 @@ func foldItems(items []statusItem, width int) []string {
 }
 
 // cells is the width of s on the screen: two cells for a character
-// outside ASCII (the game's text is Japanese), one for ASCII and braille.
+// outside ASCII (the game's text is Japanese), one for ASCII, braille and
+// the half blocks (blocks.go).
 func cells(s string) int {
 	n := 0
 	for _, r := range s {
-		if r < 0x80 || r >= 0x2800 && r < 0x2900 {
+		if r < 0x80 || r >= 0x2800 && r < 0x2900 || r == '▀' || r == '▄' {
 			n++
 		} else {
 			n += 2

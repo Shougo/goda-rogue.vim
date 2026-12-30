@@ -5,7 +5,10 @@ import "strings"
 // The title screen, shown by goda_rogue#start() under the menus before a
 // run (Shougo, 2026-12-06: "a title screen at least"): the name in
 // letters of walls, a corridor from the player to the stairs with a
-// monster of each rank on the way, the version.
+// monster of each rank on the way, the version. Since 2026-12-30 the name
+// is a color picture (blocks.go): in a cave with torches, or the letters
+// alone in a smaller window; those of walls stay where there are no half
+// blocks.
 
 // titleFont is the letters of the title, five rows of five: # a wall.
 var titleFont = map[rune][5]string{
@@ -33,17 +36,19 @@ var titleCorridor = []struct{ glyph, group string }{
 }
 
 // titleMenuRoom is the rows left under the title screen for the menus:
-// the window of the first menu (seven choices and its borders) and a
-// blank line (Shougo 2026-12-06: the menu covered the title).
-const titleMenuRoom = 10
+// the window of the first menu (13 choices and its borders) and a blank
+// line (Shougo 2026-12-06: the menu covered the title).
+const titleMenuRoom = 16
 
 // TitleScreen is the title screen for a window of size: in the middle of
-// it, the title in letters of walls where it fits, else in a line; as
-// high as leaves room for the menus under it.
+// it, the title in a picture or in letters of walls where it fits, else in
+// a line; as high as leaves room for the menus under it.
 func TitleScreen(size Size) Screen {
 	s := Screen{Highlights: map[string][]Span{}}
 	var rows [][]titleCell
-	if titleWidth()*2 <= size.Width {
+	if p := titlePicture(size); p != nil {
+		rows = p.titleRows()
+	} else if titleWidth()*2 <= size.Width {
 		for i, word := range titleWords {
 			if i > 0 {
 				rows = append(rows, nil)
@@ -96,11 +101,15 @@ func TitleScreen(size Size) Screen {
 		var b strings.Builder
 		b.WriteString(strings.Repeat(" ", max((size.Width-width)/2, 0)))
 		lnum := len(s.Lines) + 1
+		text := 0 // the end of what is not blank, or has a color
 		var last *Span
 		lastGroup := ""
 		for _, c := range row {
 			start := b.Len() + 1
 			b.WriteString(c.text)
+			if c.group != "" || strings.Trim(c.text, " 　") != "" {
+				text = b.Len()
+			}
 			if c.group == "" {
 				last = nil
 				continue
@@ -114,10 +123,49 @@ func TitleScreen(size Size) Screen {
 			spans := s.Highlights[c.group]
 			last, lastGroup = &spans[len(spans)-1], c.group
 		}
-		s.Lines = append(s.Lines, strings.TrimRight(b.String(), " 　"))
+		s.Lines = append(s.Lines, b.String()[:text])
 	}
 	s.Cursor = [2]int{1, 1}
 	return s
+}
+
+// titleUnder is the rows of the title screen under the title.
+const titleUnder = 5
+
+// titlePicture is the picture of the title for a window of size: the
+// larger one with room for the menus under it, or nil for none.
+func titlePicture(size Size) *blockPicture {
+	if noBlocks {
+		return nil
+	}
+	p := blocks()[blocksTitle]
+	if p.width <= size.Width && len(p.lines)+titleUnder+titleMenuRoom <= size.Height {
+		return p
+	}
+	if p = blocks()[blocksTitleSmall]; p.width <= size.Width {
+		return p
+	}
+	return nil
+}
+
+// titleRows are the lines of p as rows of the title screen, a cell for each
+// span.
+func (p *blockPicture) titleRows() [][]titleCell {
+	rows := make([][]titleCell, len(p.lines))
+	for i, l := range p.lines {
+		groups := map[int]string{}
+		for group, spans := range p.highlights {
+			for _, sp := range spans {
+				for c := sp.Col; sp.Line == i+1 && c < sp.End; c++ {
+					groups[c] = group
+				}
+			}
+		}
+		for at, r := range l {
+			rows[i] = append(rows[i], titleCell{string(r), groups[at+1]})
+		}
+	}
+	return rows
 }
 
 // titleCell is a part of a row of the title screen, and its highlight

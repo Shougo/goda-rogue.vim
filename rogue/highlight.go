@@ -184,5 +184,5 @@ func highlightCommands(background string) []string {
 	define(hlOver, c.ranks[3], "reverse,bold", "fg")
 	// A shopkeeper angry: the red of rank 4 behind it, bold.
 	define(hlKeeperAngry, c.ranks[3], "bold", "bg")
-	return cmds
+	return append(cmds, blockCommands()...)
 }

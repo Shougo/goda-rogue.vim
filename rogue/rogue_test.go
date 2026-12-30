@@ -958,7 +958,7 @@ func TestClear(t *testing.T) {
 	if !g.Cleared || !strings.Contains(g.Over, "踏破") {
 		t.Fatalf("cleared %v, %q", g.Cleared, g.Over)
 	}
-	s := g.Render(Size{80, 24})
+	s := g.Render(Size{50, 24}) // (No room for the picture.)
 	if !slices.Contains(s.Lines, "  踏破！") || !slices.Contains(s.Lines, fmt.Sprintf("  到達      %dF", g.Dungeon.Floors)) {
 		t.Errorf("result %q", s.Lines)
 	}

@@ -29,6 +29,9 @@ type Setup struct {
 	// no traces of what flies and burns.
 	NoBraille bool `json:"no_braille"`
 	NoEffects bool `json:"no_effects"`
+	// NoBlocks is set where ▀ is not one cell wide ('ambiwidth'): no
+	// pictures of them (blocks.go).
+	NoBlocks bool `json:"no_blocks"`
 }
 
 // apply sets the data directory, the user's dungeons and the language.
@@ -36,7 +39,7 @@ func (s Setup) apply() {
 	dataDir = dataDirOf(s.DataDir, s.NvimData, os.Getenv, runtime.GOOS == "windows")
 	userDungeonDir = filepath.Join(dataDir, "dungeons")
 	Language = s.Language
-	noBraille, noEffects = s.NoBraille, s.NoEffects
+	noBraille, noEffects, noBlocks = s.NoBraille, s.NoEffects, s.NoBlocks
 }
 
 // dataDirOf is the data directory: the one set, or goda-rogue in the data
