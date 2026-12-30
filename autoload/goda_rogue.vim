@@ -402,7 +402,7 @@ function! s:menu_do(reply) abort
   elseif call ==# 'resume'
     call s:resume()
   elseif call ==# 'continue'
-    call s:continue(reply.options)
+    call s:continue(extend(#{keep: s:option('kept_replays')}, reply.options))
   elseif call ==# 'watch_bot'
     call goda_rogue#watch_bot(reply.options)
   elseif call ==# 'zukan'
@@ -422,7 +422,10 @@ endfunction
 
 function! s:menu_ask(prompt) abort
   if get(a:prompt, 'input', v:false)
-    call s:ask_text(a:prompt, {text -> s:menu_answer(text)})
+    " (A path as the user writes it: "~", relative to the current directory.)
+    let file = get(a:prompt, 'file', v:false)
+    call s:ask_text(a:prompt, {text -> s:menu_answer(
+          \ file && !empty(text) ? fnamemodify(expand(text, 1), ':p') : text)})
     return
   endif
   call s:select(a:prompt.title, a:prompt.choices, {idx -> s:menu_answer(idx)},
@@ -1299,30 +1302,36 @@ function! s:input_text(prompt, winid) abort
   call s:ask_text(a:prompt, {text -> goda_rogue#_answer_text(a:winid, text)})
 endfunction
 
-" Ask for a text with {prompt} (its title, default and complete): with
+" Ask for a text with {prompt} (its title, default, complete and file): with
 " the option prompt_func, else on the command line.  {callback} gets the
 " text, or v:null when cancelled.  (For the game and for the menus.)
 function! s:ask_text(prompt, callback) abort
   let default = get(a:prompt, 'default', '')
   let complete = get(a:prompt, 'complete', [])
+  let file = get(a:prompt, 'file', v:false)
   if !empty(s:option('prompt_func'))
     call call(s:option('prompt_func'),
           \ [#{title: a:prompt.title, input: v:true, default: default,
-          \    complete: complete}, a:callback])
+          \    complete: complete, file: file}, a:callback])
     return
   endif
   let Callback = a:callback
-  call s:later({-> Callback(s:read_text(a:prompt.title, default, complete))})
+  call s:later({-> Callback(s:read_text(a:prompt.title, default, complete, file))})
 endfunction
 
 " The texts the command line completes (s:read_text).
 let s:complete = []
 
 " The text typed after {title} (v:null when cancelled with <Esc>), with
-" <Tab> completing {complete} if not empty (then an empty text cancels
-" too: input() does not tell <Esc>).
-function! s:read_text(title, default, complete = []) abort
+" <Tab> completing {complete} if not empty, or the names of files if {file}
+" (then an empty text cancels too: input() does not tell <Esc>).
+function! s:read_text(title, default, complete = [], file = v:false) abort
   redraw
+  if a:file
+    let text = input(a:title . ': ', a:default, 'file')
+    call s:clear_cmdline()
+    return empty(text) ? v:null : text
+  endif
   if !empty(a:complete)
     let s:complete = a:complete
     let text = input(a:title . ': ', a:default,

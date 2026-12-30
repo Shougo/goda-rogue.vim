@@ -75,10 +75,14 @@ func dataPath(name ...string) string {
 	return filepath.Join(append([]string{dataDir}, name...)...)
 }
 
+// botReplayFile is the name of the replay of the last run of a bot, in the
+// directory of the replays.
+const botReplayFile = "bot.replay"
+
 // The paths of the data directory.
 func lastReplayPath() string { return dataPath("last.replay") }
 func replayDir() string      { return dataPath("replays") }
-func botReplayPath() string  { return dataPath("replays", "bot.replay") }
+func botReplayPath() string  { return dataPath("replays", botReplayFile) }
 func stateDir() string       { return dataPath("states") }
 
 // orPath is path, or def if it is empty.

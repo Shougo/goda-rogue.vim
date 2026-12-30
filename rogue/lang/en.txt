@@ -1355,3 +1355,18 @@ HP %d/%d  与 %s  受 %s	HP %d/%d  deal %s  take %s
 30F まで。吹き飛ばしの杖（5 回）と罠の巻物を持って始まる。	To 30F. You start with a staff of 吹き飛ばし (5 charges) and a scroll of 罠.
 罠がすべて見えていて、敵もかかる30階のダンジョン。武器と盾は少ない。敵を罠へ誘い、杖で罠の上へ送って進む。	A dungeon of 30 floors where every trap is seen, and catches the enemies too. Weapons and shields are few: lure the enemies onto the traps, and send them there with staffs.
 フロアに罠が増えた！	There are more traps on the floor!
+ファイルがない	no such file
+最後の冒険のリプレイは、先に保存する	it is that of the last run: save it first
+続けられるターンがない	no turn to go on from
+%s（%s  %s）	%s (%s  %s)
+リプレイの続きを遊ぶ	Play on from a replay
+ファイルのパスを入力する	Type the path of a file
+リプレイのファイルのパス	Path of the replay file
+このリプレイの続きは遊べない（%s）	This replay cannot be played on from (%s)
+%s %dF：続きのターン数（1〜%d、空なら最後から）	%s %dF: play on from turn (1 to %d, empty: the last)
+ゲームが更新された	the game was updated
+再生が記録と食い違った	it does not replay as recorded
+ダンジョンがない	no such dungeon
+ダンジョンが読み込めない	the dungeon cannot be read
+ダンジョンが変わった	the dungeon changed
+リプレイが読めない	the replay cannot be read

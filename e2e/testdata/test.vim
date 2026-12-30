@@ -330,8 +330,8 @@ function! s:start() abort
   if get(s:asked, 'title', '') !~# '^ダンジョン'
     call s:answer(2)
   endif
-  call s:check('problems choice', get(s:asked, 'choices', ['', ''])[-2], '問題を解く')
-  call s:answer(len(s:asked.choices) - 1)
+  call s:check('problems choice', get(s:asked, 'choices', ['', ''])[-3], '問題を解く')
+  call s:answer(len(s:asked.choices) - 2)
   call s:check('problem sets', get(s:asked, 'choices', [''])[0], 'はじめての問題（0/8）')
   call s:answer(1)
   call s:answer(2)
@@ -794,6 +794,22 @@ function! s:replays() abort
   call s:answer(1)
   unlet g:goda_rogue#prompt_func
   call s:check('continued', s:messages()[-1], '冒険の続きを始めた（1F、2ターン）。')
+  " The same from the menu, by the path of the file as the user writes it.
+  call goda_rogue#suspend()
+  let g:goda_rogue#prompt_func = function('s:fake_prompt')
+  let s:asked = {}
+  call goda_rogue#start()
+  call s:answer(2)
+  call s:answer(index(s:asked.choices, 'リプレイの続きを遊ぶ') + 1)
+  call s:check('replays', len(filter(copy(s:asked.choices), {_, c -> c =~# '^e2e（はじまりの洞窟  '})), 1)
+  call s:answer(index(s:asked.choices, 'ファイルのパスを入力する') + 1)
+  call s:check('replay path', [s:asked.input, s:asked.file], [v:true, v:true])
+  let $GODA_ROGUE_SHARED = fnamemodify(saved, ':h')
+  call s:answer('$GODA_ROGUE_SHARED/e2e.replay')
+  call s:check('replay turn', s:asked.title =~# '^はじまりの洞窟 \d\+F：続きのターン数（1〜\d\+、空なら最後から）$', 1)
+  call s:answer('2')
+  unlet g:goda_rogue#prompt_func
+  call s:check('continued from the menu', s:messages()[-1], '冒険の続きを始めた（1F、2ターン）。')
   call goda_rogue#bot_play()
   call s:check('bot plays', getline('$'), 'Bot（慎重）が遊んでいる  0 手')
   call goda_rogue#bot_play()

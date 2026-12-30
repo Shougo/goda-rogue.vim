@@ -215,7 +215,8 @@ func (m *menu) askSeed(e menuDungeon) MenuReply {
 	return MenuReply{Prompt: &Prompt{Title: tr("シード（空ならランダム）"), Input: true, Default: m.seed}}
 }
 
-// dungeons asks which dungeon, or to solve problems; with a dungeon in
+// dungeons asks which dungeon, or to solve problems, or to play on from a
+// replay; with a dungeon in
 // the options, it starts at once. (A seed typed is for one dungeon: it is
 // forgotten here.)
 func (m *menu) dungeons() (MenuReply, error) {
@@ -241,13 +242,15 @@ func (m *menu) dungeons() (MenuReply, error) {
 		}
 		labels, stars = append(labels, e.label()), append(stars, span)
 	}
-	choices := append(withStars(labels, stars), tr("問題を解く"), tr("モンスター図鑑を見る"))
+	choices := append(withStars(labels, stars), tr("問題を解く"), tr("リプレイの続きを遊ぶ"), tr("モンスター図鑑を見る"))
 	return m.askFirst(fmt.Sprintf(tr("ダンジョン（goda-rogue %s）"), Version()), choices,
 		func(i int) (MenuReply, error) {
 			switch {
 			case i == len(list):
 				return m.problemSets()
 			case i == len(list)+1:
+				return m.replays(), nil
+			case i == len(list)+2:
 				m.answer = func(int, string, bool) (MenuReply, error) { return m.dungeons() }
 				return MenuReply{Call: menuZukan}, nil
 			case i >= 0:

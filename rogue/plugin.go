@@ -280,16 +280,16 @@ type LastRun struct {
 }
 
 // The reasons a run cannot be resumed (LastRun.Reason).
-const (
-	reasonUpdated = "ゲームが更新された"
+var (
+	reasonUpdated = phrase("ゲームが更新された")
 	// (The same version and revision: a bug of the game, not an update;
 	// Muse's report, 2026-12-05.)
-	reasonMismatch  = "再生が記録と食い違った"
-	reasonNoDungeon = "ダンジョンがない"
+	reasonMismatch  = phrase("再生が記録と食い違った")
+	reasonNoDungeon = phrase("ダンジョンがない")
 	// (A user's dungeon: one that its maker broke, or changed.)
-	reasonBadDungeon     = "ダンジョンが読み込めない"
-	reasonChangedDungeon = "ダンジョンが変わった"
-	reasonUnreadable     = "リプレイが読めない"
+	reasonBadDungeon     = phrase("ダンジョンが読み込めない")
+	reasonChangedDungeon = phrase("ダンジョンが変わった")
+	reasonUnreadable     = phrase("リプレイが読めない")
 )
 
 // userDungeonDir is the directory of the user's dungeons (dungeons in the

@@ -266,6 +266,9 @@ type Prompt struct {
 	// Complete are the texts an Input prompt completes (the scroll of
 	// 白紙: the names of the scrolls known).
 	Complete []string `json:"complete,omitempty"`
+	// File says that the text of an Input prompt is the path of a file:
+	// the command line completes it, and the answer is a full path.
+	File bool `json:"file,omitempty"`
 	// Cancel is what no choice does (the prompt says it): "quit" leaves
 	// the menus before a run (the dungeons), "back" goes back a menu
 	// (those after it; in a run, a prompt opened from the inventory, the

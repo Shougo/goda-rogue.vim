@@ -411,6 +411,11 @@ goda_rogue#start([{options}])
 				|goda_rogue#watch_bot()|) or 戻る (back
 				to the dungeons).  The menus after
 				it have 戻る as their last choice.
+				After the dungeons, the menu has
+				問題を解く (|goda-rogue-problems|),
+				リプレイの続きを遊ぶ (play on from a
+				replay, |goda-rogue-share|) and
+				モンスター図鑑を見る (|goda_rogue#zukan()|).
 		  seed		A string or a number.  The same seed
 				makes the same floors in the same
 				dungeon, whatever the player does on
@@ -628,6 +633,7 @@ goda_rogue#continue({file} [, {turn}])
 		replay (|goda_rogue#last_replay()|) starts with the actions
 		of {file}, so it replays whole, and its record shows
 		[続き].  With a suspended run, it asks whether to leave it.
+		The menu has it too: |goda-rogue-share|.
 
                                                      *goda_rogue#bot_replay()*
 goda_rogue#bot_replay()
@@ -1091,7 +1097,7 @@ prompt_func
 		text, or |v:null| to cancel.  It may have "complete": the
 		texts to complete (the scroll of 白紙: the names of the
 		scrolls known, which the command line completes with
-		<Tab>).
+		<Tab>), and "file" true when the text is the path of a file.
 
 ==============================================================================
 VARIABLES                                               *goda-rogue-variables*
@@ -2695,6 +2701,21 @@ to attach it to a bug report: it reproduces the run.  A replay holds no
 personal data.  The last runs are kept by themselves too, for a while: when
 a run went wrong, its replay is in "replays/auto"
 (|goda-rogue-option-kept_replays|).
+
+                                                            *goda-rogue-share*
+To hand a run over to another player, who plays on from the same place:
+1. Suspend it (|goda_rogue#suspend()|), and save its replay under a name:
+   ":call goda_rogue#save_replay('share')" tells where the file is.
+2. The other puts the file in "replays" of |goda-rogue-option-data_dir| (or
+   anywhere), and chooses リプレイの続きを遊ぶ in the menu of the dungeons
+   (|goda_rogue#start()|): the replays there are listed, the newest first,
+   then ファイルのパスを入力する takes the path of one elsewhere.
+3. It asks for the turn to play on from; an empty text is the last one, or
+   the last before the end of a run that is over.  Watching the replay
+   (|goda_rogue#replay()|) shows the turns.
+The run is marked [続き] in the records, and is not counted for the best.
+Both need the same version of the game: another one may not replay the run,
+and the menu says why.
 
 ==============================================================================
 SEEDS                                                       *goda-rogue-seeds*
