@@ -1533,7 +1533,7 @@ func TestBotStaffWorse(t *testing.T) {
 	for _, c := range []struct {
 		id     string
 		better bool
-	}{{"kasokuzue", false}, {"ikarizue", false}, {"kyuushuuzue", true}} {
+	}{{"kasokuzue", false}, {"ikarizue", false}, {"shiawasezue", false}, {"kyuushuuzue", true}} {
 		d := waveDeath(g, ms, m, g.Dungeon.Item(c.id))
 		if c.better && d >= none || !c.better && d <= none {
 			t.Errorf("%s: death %.3f, %.3f waving nothing", c.id, d, none)

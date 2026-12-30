@@ -28,24 +28,25 @@
 # (2026-12-29), on the seeds above.
 # All that have 巫 again with its prayer ranking those of rank 4 up beyond it
 # (2026-12-30), on the seeds above.
+# All again with the staff of しあわせ (2026-12-30), on the seeds above.
 #dungeon	course	cleared	runs
-cave	-	346	400
-far	50f	160	400
-far	99f	86	400
-far	from31	22	400
-far	to30	352	400
-far	yarikuri	177	400
-forget	-	197	400
-gogo	10f	279	400
-gogo	5f	242	400
-gogofar	10f	135	400
-gogofar	20f	180	400
-gogofar5	20f	126	400
-kurayami	-	113	400
-nakama	30f	303	400
-nakama	50f	207	400
-nakama	99f	76	400
-udewa	30f	329	400
-udewa	50f	214	400
-shura	-	25	400
-wana	30f	165	400
+cave	-	340	400
+far	50f	152	400
+far	99f	68	400
+far	from31	38	400
+far	to30	347	400
+far	yarikuri	194	400
+forget	-	179	400
+gogo	10f	286	400
+gogo	5f	237	400
+gogofar	10f	127	400
+gogofar	20f	192	400
+gogofar5	20f	116	400
+kurayami	-	117	400
+nakama	30f	305	400
+nakama	50f	206	400
+nakama	99f	92	400
+udewa	30f	323	400
+udewa	50f	242	400
+shura	-	23	400
+wana	30f	173	400

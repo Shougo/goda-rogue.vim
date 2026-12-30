@@ -250,7 +250,8 @@ const (
 	MagicLevel3  MagicEffect = "レベル-3"
 	MagicBlind   MagicEffect = "目つぶし"
 	// The bolts of the items that came later (2026-11-28): the staff of
-	// かなしばり, しあわせ草, 無敵草, 毒草.
+	// かなしばり, しあわせ草 (2026-12-30: the staff of しあわせ too), 無敵草,
+	// 毒草.
 	MagicBind    MagicEffect = "かなしばり"
 	MagicLevelUp MagicEffect = "レベル+1"
 	MagicUnhurt  MagicEffect = "無敵"

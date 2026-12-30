@@ -593,8 +593,10 @@
 よろず	1	30	kyuushuuzue	1
 床	1	30	michibikizue	1
 床	1	30	korobizue	1
+床	1	30	shiawasezue	1
 よろず	1	30	michibikizue	1
 よろず	1	30	korobizue	1
+よろず	1	30	shiawasezue	1
 # The pots of incense (extra_items.txt).
 床	3	30	mamorikou	1
 床	3	30	semekou	1

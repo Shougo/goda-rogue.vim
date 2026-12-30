@@ -41,6 +41,7 @@
 床	kaifukuzue	0
 床	toumeizue	0
 床	ikarizue	0
+床	shiawasezue	0
 床	tekikasoku	0
 床	hiroezu	0
 床	kuchinashi	0
@@ -52,6 +53,7 @@
 よろず	kaifukuzue	0
 よろず	toumeizue	0
 よろず	ikarizue	0
+よろず	shiawasezue	0
 よろず	tekikasoku	0
 よろず	hiroezu	0
 よろず	kuchinashi	0

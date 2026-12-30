@@ -30,6 +30,14 @@ func TestBotSupports(t *testing.T) {
 	}
 	b.plan = nil
 
+	// レベル+1 before 倍速, while the ally has a level to go.
+	happy := carry(g, "shiawasezue", 0)
+	happy.Known, happy.Charges, a.HP = true, 1, a.MaxHP
+	if act, _ := b.support(g); act != "inventory" || b.plan[0].item != happy {
+		t.Fatalf("support: %s %+v, want レベル+1 waved", act, b.plan)
+	}
+	b.plan = nil
+
 	// Pressed itself: no staff for the ally.
 	e.Pos = Point{r.X + 1, r.Y + 2}
 	place(g, kind("nezumi1"), Point{r.X + 5, r.Y + 1})

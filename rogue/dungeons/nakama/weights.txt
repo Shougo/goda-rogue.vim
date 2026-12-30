@@ -9,7 +9,8 @@
 よろず	nakama	3
 # The items that help an ally, thrown or waved at it (Shougo 2026-12-21:
 # more of them): the grasses of healing, max HP, 元気, speed and 無敵,
-# the staffs of 回復, 加速, 透明, 怒り and 復活, twice as likely.
+# the staffs of 回復, 加速, 透明, 怒り, 復活 and
+# しあわせ, twice as likely.
 床	yakusou	2
 床	otogiri	2
 床	inochi	2
@@ -41,5 +42,7 @@
 # しあわせ草 too: thrown at an ally, it raises its level (Shougo
 # 2026-12-21: not its rank).
 床	shiawasesou	2
+床	shiawasezue	2
 よろず	shiawasesou	2
+よろず	shiawasezue	2
 草	shiawasesou	2

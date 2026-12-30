@@ -77,9 +77,10 @@ func TestShopTellsUpgrade(t *testing.T) {
 	}
 	var goods *Item
 	for _, it := range g.Items {
-		if it.ForSale && it.upgradable() {
+		if it.ForSale {
+			// (The shop of this seed may have no weapon nor shield.)
 			goods = it
-			it.Known = false
+			it.Def, it.Known = g.Dungeon.Item("katana"), false
 			break
 		}
 	}
@@ -94,7 +95,7 @@ func TestShopTellsUpgrade(t *testing.T) {
 		t.Errorf("in the shop: sword %v, staff %v, staff of a kind not known %v", sword.Known, staff.Known, odd.Known)
 	}
 	if goods == nil {
-		t.Fatal("no weapon nor shield for sale")
+		t.Fatal("nothing for sale")
 	}
 	if !goods.Known {
 		t.Errorf("%s for sale not known", goods.Def.ID)

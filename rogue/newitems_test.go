@@ -26,6 +26,41 @@ func TestHappyGrass(t *testing.T) {
 	}
 }
 
+// TestHappyStaff: the staff of しあわせ ranks up the enemy its bolt hits,
+// one of rank 4 beyond its rank, and an ally goes up a level, no more nor
+// less than by しあわせ草 thrown at it (Shougo 2026-12-30).
+func TestHappyStaff(t *testing.T) {
+	g, r := roomGame(t, 8, 3)
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.PlayerThrowRate = 100 })
+	g.Facing = "right"
+	wave := func() {
+		staff := carry(g, "shiawasezue", 0)
+		staff.Charges = 1
+		command(t, g, staff, commandWave)
+	}
+	for id, want := range map[string]string{"nezumi1": "大鼠", "nezumi4": g.Dungeon.Monster("nezumi4").Name + "2"} {
+		m := place(g, kind(id), Point{r.X + 2, r.Y})
+		m.Dozing = true
+		if wave(); m.Name != want {
+			t.Errorf("%s: %s, want %s", id, m.Name, want)
+		}
+		g.remove(m)
+	}
+
+	var grown []Monster
+	for _, up := range []func(){wave, func() { command(t, g, carry(g, "shiawasesou", 0), commandThrow) }} {
+		a := place(g, kind("oni1"), Point{r.X + 2, r.Y})
+		a.Ally = true
+		up()
+		grown = append(grown, *a)
+		g.remove(a)
+	}
+	if s, h := grown[0], grown[1]; s.Def.ID != "oni1" || s.Level != 2 || s.Level != h.Level || s.Gained != h.Gained || s.MaxHP != h.MaxHP || s.Attack != h.Attack {
+		t.Errorf("ally by the staff: %s level %d EXP %d max HP %d attack %d; by the grass: level %d EXP %d max HP %d attack %d",
+			s.Def.ID, s.Level, s.Gained, s.MaxHP, s.Attack, h.Level, h.Gained, h.MaxHP, h.Attack)
+	}
+}
+
 // TestPoisonGrass: 毒草 takes 5 HP and a point of strength of who drinks
 // it; thrown, 5 HP and half the attack of the monster, which is slowed.
 func TestPoisonGrass(t *testing.T) {
