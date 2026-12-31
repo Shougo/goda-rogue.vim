@@ -59,3 +59,20 @@ func TestNeovim(t *testing.T) {
 	env := setup(t)
 	run(t, env, nvim, "--headless", "--clean", "-n", "-S", script(t, "test.vim"))
 }
+
+// TestMappings: no key of the examples of README.md and of the help waits
+// for a longer global mapping of the user's (<nowait>).
+func TestMappings(t *testing.T) {
+	for _, e := range []struct {
+		env, name string
+		args      []string
+	}{
+		{"GODA_VIM", "vim", []string{"-N", "-u", "NONE", "-i", "NONE", "-n", "-es"}},
+		{"GODA_NVIM", "nvim", []string{"--headless", "--clean", "-n"}},
+	} {
+		t.Run(e.name, func(t *testing.T) {
+			editor := e2etest.Editor(t, e.env, e.name)
+			run(t, setup(t), editor, append(e.args, "-S", script(t, "mappings.vim"))...)
+		})
+	}
+}

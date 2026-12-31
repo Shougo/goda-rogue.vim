@@ -50,7 +50,8 @@ dungeons, challenges and problems can be added as data files.
 There are no default mappings: map the actions in the game buffer (its
 filetype is `goda-rogue`). `:help goda-rogue-actions` lists the actions;
 with none mapped, the game tells where the examples are when it starts.
-For example:
+`<nowait>` keeps a key from waiting for a longer mapping of yours that begins
+with it (`<Space>` is often one). For example:
 
 ```vim
 autocmd FileType goda-rogue call s:goda_rogue_settings()
@@ -58,45 +59,45 @@ function s:goda_rogue_settings() abort
   const dirs = #{h: 'left', j: 'down', k: 'up', l: 'right',
         \ y: 'upleft', u: 'upright', b: 'downleft', n: 'downright'}
   for [key, dir] in items(dirs)
-    execute $'nnoremap <buffer> {key} <Cmd>call goda_rogue#do("move", "{dir}")<CR>'
-    execute $'nnoremap <buffer> g{key} <Cmd>call goda_rogue#do("turn", "{dir}")<CR>'
-    execute $'nnoremap <buffer> {key->toupper()} <Cmd>call goda_rogue#do("dash", "{dir}")<CR>'
+    execute $'nnoremap <buffer><nowait> {key} <Cmd>call goda_rogue#do("move", "{dir}")<CR>'
+    execute $'nnoremap <buffer><nowait> g{key} <Cmd>call goda_rogue#do("turn", "{dir}")<CR>'
+    execute $'nnoremap <buffer><nowait> {key->toupper()} <Cmd>call goda_rogue#do("dash", "{dir}")<CR>'
   endfor
-  nnoremap <buffer> <Space> <Cmd>call goda_rogue#do('attack')<CR>
+  nnoremap <buffer><nowait> <Space> <Cmd>call goda_rogue#do('attack')<CR>
   " Face an enemy next to the player (again: the next one).
-  nnoremap <buffer> t <Cmd>call goda_rogue#do('turn')<CR>
-  nnoremap <buffer> . <Cmd>call goda_rogue#do('wait')<CR>
-  nnoremap <buffer> > <Cmd>call goda_rogue#do('stairs')<CR>
-  nnoremap <buffer> i <Cmd>call goda_rogue#do('inventory')<CR>
+  nnoremap <buffer><nowait> t <Cmd>call goda_rogue#do('turn')<CR>
+  nnoremap <buffer><nowait> . <Cmd>call goda_rogue#do('wait')<CR>
+  nnoremap <buffer><nowait> > <Cmd>call goda_rogue#do('stairs')<CR>
+  nnoremap <buffer><nowait> i <Cmd>call goda_rogue#do('inventory')<CR>
   " What is under the player: the item, else a found trap.
-  nnoremap <buffer> ; <Cmd>call goda_rogue#do('foot')<CR>
-  nnoremap <buffer> , <Cmd>call goda_rogue#do('pickup')<CR>
-  nnoremap <buffer> f <Cmd>call goda_rogue#do('shoot')<CR>
-  nnoremap <buffer> x <Cmd>call goda_rogue#do('look')<CR>
-  nnoremap <buffer> c <Cmd>call goda_rogue#do('catalog')<CR>
-  nnoremap <buffer> e <Cmd>call goda_rogue#do('monsters')<CR>
-  nnoremap <buffer> E <Cmd>call goda_rogue#zukan()<CR>
-  nnoremap <buffer> o <Cmd>call goda_rogue#do('order')<CR>
-  nnoremap <buffer> w <Cmd>call goda_rogue#memo()<CR>
-  nnoremap <buffer> W <Cmd>call goda_rogue#memo('all')<CR>
-  nnoremap <buffer> m <Cmd>call goda_rogue#do('map')<CR>
-  nnoremap <buffer> ) <Cmd>call goda_rogue#do('map', '+')<CR>
-  nnoremap <buffer> ( <Cmd>call goda_rogue#do('map', '-')<CR>
-  nnoremap <buffer> I <Cmd>call goda_rogue#do('items')<CR>
-  nnoremap <buffer> v <Cmd>call goda_rogue#do('messages')<CR>
-  nnoremap <buffer> X <Cmd>call goda_rogue#do('sights')<CR>
-  nnoremap <buffer> M <Cmd>call goda_rogue#do('log')<CR>
-  nnoremap <buffer> S <Cmd>call goda_rogue#suspend()<CR>
+  nnoremap <buffer><nowait> ; <Cmd>call goda_rogue#do('foot')<CR>
+  nnoremap <buffer><nowait> , <Cmd>call goda_rogue#do('pickup')<CR>
+  nnoremap <buffer><nowait> f <Cmd>call goda_rogue#do('shoot')<CR>
+  nnoremap <buffer><nowait> x <Cmd>call goda_rogue#do('look')<CR>
+  nnoremap <buffer><nowait> c <Cmd>call goda_rogue#do('catalog')<CR>
+  nnoremap <buffer><nowait> e <Cmd>call goda_rogue#do('monsters')<CR>
+  nnoremap <buffer><nowait> E <Cmd>call goda_rogue#zukan()<CR>
+  nnoremap <buffer><nowait> o <Cmd>call goda_rogue#do('order')<CR>
+  nnoremap <buffer><nowait> w <Cmd>call goda_rogue#memo()<CR>
+  nnoremap <buffer><nowait> W <Cmd>call goda_rogue#memo('all')<CR>
+  nnoremap <buffer><nowait> m <Cmd>call goda_rogue#do('map')<CR>
+  nnoremap <buffer><nowait> ) <Cmd>call goda_rogue#do('map', '+')<CR>
+  nnoremap <buffer><nowait> ( <Cmd>call goda_rogue#do('map', '-')<CR>
+  nnoremap <buffer><nowait> I <Cmd>call goda_rogue#do('items')<CR>
+  nnoremap <buffer><nowait> v <Cmd>call goda_rogue#do('messages')<CR>
+  nnoremap <buffer><nowait> X <Cmd>call goda_rogue#do('sights')<CR>
+  nnoremap <buffer><nowait> M <Cmd>call goda_rogue#do('log')<CR>
+  nnoremap <buffer><nowait> S <Cmd>call goda_rogue#suspend()<CR>
   " A bot plays the run on; again (or any key), the player again.
-  nnoremap <buffer> a <Cmd>call goda_rogue#bot_play()<CR>
+  nnoremap <buffer><nowait> a <Cmd>call goda_rogue#bot_play()<CR>
   " Watching a replay or a bot: pause, step, ten steps, to the end.
-  nnoremap <buffer> p <Cmd>call goda_rogue#replay_pause()<CR>
-  nnoremap <buffer> ] <Cmd>call goda_rogue#replay_step()<CR>
-  nnoremap <buffer> } <Cmd>call goda_rogue#replay_step(10)<CR>
-  nnoremap <buffer> G <Cmd>call goda_rogue#replay_step(-1)<CR>
+  nnoremap <buffer><nowait> p <Cmd>call goda_rogue#replay_pause()<CR>
+  nnoremap <buffer><nowait> ] <Cmd>call goda_rogue#replay_step()<CR>
+  nnoremap <buffer><nowait> } <Cmd>call goda_rogue#replay_step(10)<CR>
+  nnoremap <buffer><nowait> G <Cmd>call goda_rogue#replay_step(-1)<CR>
   " Twice as fast, half as fast (the bot playing the run too).
-  nnoremap <buffer> + <Cmd>call goda_rogue#replay_speed('*2')<CR>
-  nnoremap <buffer> - <Cmd>call goda_rogue#replay_speed('/2')<CR>
+  nnoremap <buffer><nowait> + <Cmd>call goda_rogue#replay_speed('*2')<CR>
+  nnoremap <buffer><nowait> - <Cmd>call goda_rogue#replay_speed('/2')<CR>
 endfunction
 ```
 
