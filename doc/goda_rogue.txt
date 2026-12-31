@@ -785,7 +785,8 @@ dash {direction}                                             *goda-rogue-dash*
 		Step to {direction} until something stops the player: a
 		wall, a monster, the stairs under it, entering or leaving a
 		room, a fork of a corridor, or, along a wall of a room, an
-		entrance at its side.  It stops before an item (money
+		entrance at its side, and as an enemy comes into sight or,
+		in sight, wakes up.  It stops before an item (money
 		too): a step from there picks it up.  A dash from next to an
 		item goes onto it, and does not pick it up.  It stops on the
 		goods of a shop, which a step does not pick up either.

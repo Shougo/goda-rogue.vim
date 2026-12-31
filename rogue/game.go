@@ -1934,7 +1934,8 @@ func (g *Game) itemAhead(d Point) bool {
 
 // dashStep is a step of a dash by d, with its turn; it says whether the
 // dash goes on: not with something ahead or under the player that stops
-// it, an enemy come into sight, or the player hurt.
+// it, an enemy come into sight or, in sight, awake now (Shougo
+// 2026-12-31), or the player hurt.
 func (g *Game) dashStep(d Point) bool {
 	ahead := g.MonsterAt(g.Player.Add(d))
 	if ahead != nil && (ahead.Ally || g.keeperGoesBy(ahead)) {
@@ -1949,6 +1950,12 @@ func (g *Game) dashStep(d Point) bool {
 		return false
 	}
 	seen := g.visibleEnemies()
+	var dozed []*Monster
+	for _, m := range seen {
+		if m.asleep() {
+			dozed = append(dozed, m)
+		}
+	}
 	hp := g.HP
 	g.sprung = false
 	if !g.step(d, false) {
@@ -1961,7 +1968,9 @@ func (g *Game) dashStep(d Point) bool {
 	if _, ok := g.ItemAt(g.Player); ok || g.Player == g.Stairs {
 		return false
 	}
-	return !slices.ContainsFunc(g.visibleEnemies(), func(m *Monster) bool { return !slices.Contains(seen, m) })
+	return !slices.ContainsFunc(g.visibleEnemies(), func(m *Monster) bool {
+		return !slices.Contains(seen, m) || !m.asleep() && slices.Contains(dozed, m)
+	})
 }
 
 // visibleEnemies returns the enemies the player sees.

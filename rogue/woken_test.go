@@ -81,3 +81,43 @@ func TestWokenSaid(t *testing.T) {
 		}
 	})
 }
+
+// TestDashStopsAtWoken: a dash, and a rush, stops as a monster asleep in
+// sight wakes, and not by one that sleeps on.
+func TestDashStopsAtWoken(t *testing.T) {
+	for _, action := range []string{"dash", "rush"} {
+		for _, c := range []struct {
+			name   string
+			asleep func(m *Monster)
+			steps  int
+		}{
+			{"dozing on", func(m *Monster) { m.Dozing = true }, 0},
+			{"woken", func(m *Monster) { m.Dozing, m.House = true, true }, 2},
+			{"slept off", func(m *Monster) { m.Asleep = 3 }, 3},
+		} {
+			t.Run(action+" "+c.name, func(t *testing.T) {
+				g, r := roomGame(t, 12, 6)
+				// (Off the wall: a dash stops beside an entrance.)
+				g.Player = Point{r.X, r.Y + 2}
+				turn := g.Turn
+				m := place(g, kind("nezumi1"), Point{r.X + 11, r.Y + 5})
+				def := *m.Def
+				def.WakeEnter, def.WakeNear = 0, 0
+				m.Def = &def
+				c.asleep(m)
+				if m.House {
+					// (Within 2 tiles: a monster of a house wakes.)
+					g.House, g.houseFound = g.Level.RoomAt(g.Player), true
+					m.Pos = Point{r.X + 4, r.Y + 2}
+				}
+				if err := g.Do(action, []string{"right"}); err != nil {
+					t.Fatal(err)
+				}
+				n := g.Turn - turn
+				if c.steps == 0 && n < 8 || c.steps > 0 && n != c.steps {
+					t.Errorf("%d steps, asleep %v: %q", n, m.asleep(), g.Message)
+				}
+			})
+		}
+	}
+}
