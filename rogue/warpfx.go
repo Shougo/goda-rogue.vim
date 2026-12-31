@@ -39,7 +39,7 @@ func (g *Game) leaves(m *Monster, how leavingHow) {
 		return
 	}
 	if g.stage.left == nil || g.stage.depth != g.Depth {
-		g.stage.left, g.stage.came, g.stage.depth = map[Point]leaving{}, nil, g.Depth
+		g.stage.left, g.stage.came, g.stage.weak, g.stage.depth = map[Point]leaving{}, nil, nil, g.Depth
 	}
 	g.stage.left[m.Pos] = leaving{hlRank + string(rune('0'+m.Rank)), m.Glyph, monsterGroup(m), how}
 }
@@ -52,11 +52,28 @@ func (g *Game) warpMonster(m *Monster, p Point) {
 	if g.stage == nil {
 		return
 	}
-	if g.stage.depth != g.Depth {
-		g.stage.left, g.stage.came, g.stage.depth = nil, nil, g.Depth
-	}
+	g.stageHere()
 	if !slices.Contains(g.stage.came, m) {
 		g.stage.came = append(g.stage.came, m)
+	}
+}
+
+// stageHere forgets the monsters noted for crumble on another floor.
+func (g *Game) stageHere() {
+	if g.stage.depth != g.Depth {
+		g.stage.left, g.stage.came, g.stage.weak, g.stage.depth = nil, nil, nil, g.Depth
+	}
+}
+
+// weakenMonster notes that the monster m is poisoned, for crumble: it is
+// shown as weakenPlayer.
+func (g *Game) weakenMonster(m *Monster) {
+	if g.stage == nil {
+		return
+	}
+	g.stageHere()
+	if !slices.Contains(g.stage.weak, m) {
+		g.stage.weak = append(g.stage.weak, m)
 	}
 }
 
@@ -118,7 +135,8 @@ func (g *Game) showDart(to Point) {
 // dartTiles is from how far the arrow of a trap comes, at most.
 const dartTiles = 5
 
-// weakenPlayer shows the player losing strength to a poison: itself in the
+// weakenPlayer shows the player losing strength to a poison (Shougo
+// 2026-12-31, whatever brought it): itself in the
 // color of venom, and drops falling around it.
 func (g *Game) weakenPlayer() {
 	g.playerFrames(weakDot, hlFxVenom, func(int) string { return hlFxVenom }, false)
@@ -228,22 +246,24 @@ func weakDot(f int, ex, ey, noise float64) bool {
 // crumble adds the frames of the monsters gone from their tiles, and come to
 // others, since the last frame: one defeated falls to pieces, in dots of the
 // color of its rank (Shougo 2026-12-30), one warped goes and comes in a
-// column of light, one down a pit shrinks away. All at once, so that many of
+// column of light, one down a pit shrinks away, one poisoned turns to the color
+// of venom. All at once, so that many of
 // them take no longer than one: it is called as another trace begins, and at
 // the end of the action.
 func (g *Game) crumble() {
-	if g.stage == nil || len(g.stage.left)+len(g.stage.came) == 0 {
+	if g.stage == nil || len(g.stage.left)+len(g.stage.came)+len(g.stage.weak) == 0 {
 		return
 	}
-	left, came := g.stage.left, g.stage.came
-	g.stage.left, g.stage.came = nil, nil
+	left, came, weak := g.stage.left, g.stage.came, g.stage.weak
+	g.stage.left, g.stage.came, g.stage.weak = nil, nil, nil
 	if g.stage.depth != g.Depth || g.Over != "" {
 		// (Another floor, or the result of the run, is shown.)
 		return
 	}
-	came = slices.DeleteFunc(came, func(m *Monster) bool {
+	unseen := func(m *Monster) bool {
 		return !slices.Contains(g.Monsters, m) || !g.shown(m) || !g.Visible(m.Pos)
-	})
+	}
+	came, weak = slices.DeleteFunc(came, unseen), slices.DeleteFunc(weak, unseen)
 	// (In order: where two of them meet, the frames are always the same.)
 	from := make([]Point, 0, len(left))
 	for p := range left {
@@ -275,6 +295,10 @@ func (g *Game) crumble() {
 					tiles[p] = fxTile{l.glyph, l.glyphGroup}
 				}
 			}
+		}
+		for _, m := range weak {
+			g.dotsAround(tiles, m.Pos, f, weakDot, hlFxVenom)
+			tiles[m.Pos] = fxTile{m.Glyph, hlFxVenom}
 		}
 		for _, m := range came {
 			back := crumbleSteps - 1 - f

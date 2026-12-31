@@ -44,6 +44,11 @@ func (g *Game) throwItem(it *Item) {
 	d := Directions[g.Facing]
 	r := g.Dungeon.Rules
 	p := g.Player
+	kind := fxArrow
+	if thrown.Def.Effect == Effect(MagicPoison) && (thrown.Known || g.identified[thrown.Def.ID]) {
+		// (Not one unknown: its color would tell what it is.)
+		kind = fxDart
+	}
 	// With a bracelet of 遠投 it flies through the monsters it hits, on to
 	// the next (what it does, it does to each); used up, it is gone at
 	// the end.
@@ -60,7 +65,7 @@ func (g *Game) throwItem(it *Item) {
 		if m == nil {
 			continue
 		}
-		g.showTrace(fxArrow, nil, last, p)
+		g.showTrace(kind, nil, last, p)
 		last = p
 		m.Dozing = false
 		if g.wears(EffectClumsy) {
@@ -104,7 +109,7 @@ func (g *Game) throwItem(it *Item) {
 		}
 		break
 	}
-	g.showTrace(fxArrow, nil, last, p)
+	g.showTrace(kind, nil, last, p)
 	if usedUp {
 		return
 	}

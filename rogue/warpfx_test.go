@@ -21,6 +21,9 @@ func TestWarpPlayer(t *testing.T) {
 		"a scroll":    func(g *Game, _ *Monster) { g.warpAway() },
 		"a bolt":      func(g *Game, m *Monster) { g.magicOnPlayer(MagicWarp, Point{-1, 0}, m) },
 		"an ability":  func(g *Game, m *Monster) { g.warpBy(m, Ability{Name: AbilityWarp, Values: []int{100, 0}}) },
+		"a swap":      func(g *Game, m *Monster) { g.swapWith(m) },
+		"a bracelet":  func(g *Game, _ *Monster) { g.leapNow() },
+		"a scroll 迷子": func(g *Game, _ *Monster) { g.lost() },
 		"many before": func(g *Game, _ *Monster) { g.stageFull(); g.warp() },
 	} {
 		g, m := fxGame(t, "kani1", Point{9, 4})
@@ -60,6 +63,13 @@ func TestWarpPlayer(t *testing.T) {
 	if len(g.stage.frames) != 0 {
 		t.Errorf("blind: %d frames", len(g.stage.frames))
 	}
+}
+
+// leapNow is the bracelet of 転移 going off.
+func (g *Game) leapNow() {
+	it := &Item{Def: &ItemDef{ID: "leap", Name: "転移の腕輪", Category: CategoryBracelet, Effect: EffectLeap, Strength: 100}, Equipped: true, Known: true}
+	g.Inventory = append(g.Inventory, it)
+	g.leap()
 }
 
 // stageFull fills the stage to maxFrames.
@@ -185,4 +195,57 @@ func TestPoisonTrap(t *testing.T) {
 	if n := len(g.stage.frames); n != 0 {
 		t.Errorf("a monster unseen: %d frames", n)
 	}
+}
+
+// TestPoison: whatever poison takes strength from the player is shown, and a
+// monster poisoned; 毒草 thrown flies in the color of venom once known only.
+func TestPoison(t *testing.T) {
+	venom := func(g *Game) int {
+		n := 0
+		for _, f := range g.stage.frames {
+			n += min(len(f.Highlights[hlFxVenom]), 1)
+		}
+		return n
+	}
+	g, _ := fxGame(t, "kani1", Point{9, 4})
+	g.HP, g.MaxHP = 50, 50
+	if g.poisoned(nil); venom(g) != warpSteps {
+		t.Errorf("drunk: %d frames of venom", venom(g))
+	}
+	d, err := LoadBuiltin("far")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, known := range []bool{false, true} {
+		g, m := fxGame(t, "kani1", Point{6, 4})
+		g.Facing = "right"
+		g.Player = Point{3, 4}
+		m.Attack = 10
+		it := &Item{Def: d.Item("dokusou"), Known: known, Count: 1}
+		g.Inventory = []*Item{it}
+		g.Dungeon.Rules.PlayerThrowRate = 100
+		g.throwItem(it)
+		g.finish(nil)
+		if g.poisonedCount() != 1 {
+			t.Fatalf("known %v: it did not hit", known)
+		}
+		want := warpSteps
+		if known {
+			want += traceSteps + 1
+		}
+		if n := venom(g); n != want {
+			t.Errorf("known %v: %d frames of venom, want %d", known, n, want)
+		}
+	}
+}
+
+// poisonedCount is how many monsters a poison has slowed.
+func (g *Game) poisonedCount() int {
+	n := 0
+	for _, m := range g.Monsters {
+		if m.Slowed > 0 {
+			n++
+		}
+	}
+	return n
 }

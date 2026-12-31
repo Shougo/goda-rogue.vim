@@ -300,10 +300,8 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		if g.trapDamage(n, "毒矢") {
 			return true
 		}
-		if had := g.Strength; !g.poisonWarded() {
-			if g.loseStrength(1); g.Strength < had {
-				g.weakenPlayer()
-			}
+		if !g.poisonWarded() {
+			g.loseStrength(1)
 		}
 	case TrapSleep:
 		if g.wards(MagicSleep) {

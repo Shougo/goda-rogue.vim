@@ -420,9 +420,11 @@ func (g *Game) swapWith(m *Monster) {
 		return
 	}
 	to := m.Pos
-	m.Pos = g.Player
 	g.sayf("%sと場所が入れ替わった。", m.called())
-	g.shove(to)
+	g.warpPlayer(func(there func()) {
+		m.Pos = g.Player
+		g.shoveThen(to, there)
+	})
 	g.landsOnTrap(m)
 }
 

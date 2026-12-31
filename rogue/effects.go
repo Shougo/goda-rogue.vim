@@ -27,7 +27,7 @@ const (
 	fxCold                 // The breath of cold.
 	fxVenom                // The breath of venom.
 	fxRush                 // The wake of who rushes or flies (showMove).
-	fxDart                 // The poisoned arrow of a trap.
+	fxDart                 // The arrow of a trap of 毒矢, and 毒草 thrown.
 	fxKindsN               // (How many there are.)
 )
 
@@ -71,8 +71,10 @@ type stage struct {
 	frames []Frame
 	// left are the monsters gone since the last frame, by the tile they
 	// were on, and came those that warped, on the floor depth (crumble).
-	left  map[Point]leaving
-	came  []*Monster
+	left map[Point]leaving
+	came []*Monster
+	// weak are the monsters poisoned since the last frame, there too.
+	weak  []*Monster
 	depth int
 	// flash is the blows of the action, shown at its end (flash.go).
 	flash flash

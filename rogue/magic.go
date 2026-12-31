@@ -239,6 +239,7 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point, by *Monster) {
 		n := g.harm(f, poisonDamage)
 		f.lose(n)
 		f.poison()
+		g.weakenMonster(f)
 		// (Slowed too: Shougo, 2026-11-28.)
 		f.Slowed, f.Hasted = slowTurns, 0
 		say("%sに%dのダメージ。攻撃力が下がり、遅くなった。", n)
@@ -289,6 +290,7 @@ func (g *Game) loseStrength(n int) {
 	n = min(n, g.Strength-1)
 	g.Strength -= n
 	g.sayf("ちからが%d下がった。", n)
+	g.weakenPlayer()
 }
 
 // loseMaxStrength takes n of the max strength of the player away (not
