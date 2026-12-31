@@ -321,9 +321,7 @@ func (g *Game) doInPot(i, n int, c string) bool {
 		return true
 	case commandDrink, commandRead, commandWave, commandEat:
 		g.learn(pot)
-		g.owe(pot)
-		g.useItem(it)
-		return true
+		return g.useItem(it)
 	}
 	return false
 }

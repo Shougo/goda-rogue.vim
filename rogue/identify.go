@@ -104,28 +104,6 @@ func (g *Game) curses(it *Item) bool {
 	return r.CurseItem > 0
 }
 
-// askIdentify asks which item to identify (a scroll): any carried, and
-// the one under the player (one known already: nothing happens). It says
-// whether there is any.
-func (g *Game) askIdentify() bool {
-	p := &Prompt{Title: phrase("何を識別する？"), kind: promptIdentify}
-	for i, it := range g.Inventory {
-		p.Choices = append(p.Choices, g.Entry(it))
-		p.items = append(p.items, i)
-		p.targets = append(p.targets, it)
-	}
-	if foot := g.foot(); foot != nil {
-		p.Choices = append(p.Choices, g.footEntry(foot))
-		p.items = append(p.items, footIndex)
-		p.targets = append(p.targets, foot)
-	}
-	if len(p.Choices) == 0 {
-		return false
-	}
-	g.Prompt = p
-	return true
-}
-
 // unidentified says whether the kind def is not identified: its items
 // show their fake name.
 func (g *Game) unidentified(def *ItemDef) bool { return !g.identified[def.ID] }

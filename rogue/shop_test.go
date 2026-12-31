@@ -506,6 +506,39 @@ func TestUseGoods(t *testing.T) {
 	}
 }
 
+// TestUseGoodsCancelled: a scroll not paid for that asks for an item is
+// owed once one is chosen, not when the choice is cancelled; in a pot not
+// paid for, the pot too.
+func TestUseGoodsCancelled(t *testing.T) {
+	g, it := goodsGame(t, "ten", 0)
+	sword := carry(g, "bokutou", 0)
+	n := price(it)
+	command(t, g, it, commandRead)
+	if g.Do("cancel", nil); g.Shop.Owed != 0 || !it.ForSale || !slices.Contains(g.Inventory, it) {
+		t.Fatalf("cancelled: owed %d, for sale %v", g.Shop.Owed, it.ForSale)
+	}
+	command(t, g, it, commandRead)
+	if choose(t, g, sword); g.Shop.Owed != n || sword.Upgrade != 1 {
+		t.Errorf("chosen: owed %d of %d, %+d", g.Shop.Owed, n, sword.Upgrade)
+	}
+
+	g.Shop.Owed = 0
+	p := pot(g, "hozon", 2)
+	p.ForSale = true
+	n = price(p)
+	in := &Item{Def: g.Dungeon.Item("ten"), Glyph: "巻"}
+	p.Contents = []*Item{in}
+	i := slices.Index(g.Inventory, p)
+	g.doInPot(i, 0, commandRead)
+	if g.Do("cancel", nil); g.Shop.Owed != 0 || len(p.Contents) != 1 {
+		t.Fatalf("in a pot, cancelled: owed %d, contents %v", g.Shop.Owed, p.Contents)
+	}
+	g.doInPot(i, 0, commandRead)
+	if choose(t, g, sword); g.Shop.Owed < n || len(p.Contents) != 0 {
+		t.Errorf("in a pot: owed %d of %d, contents %v", g.Shop.Owed, n, p.Contents)
+	}
+}
+
 // TestUseGoodsStaff: a staff waved once is bought at its price with all its
 // charges, and is the player's.
 func TestUseGoodsStaff(t *testing.T) {

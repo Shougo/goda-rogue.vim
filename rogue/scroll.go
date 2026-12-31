@@ -154,16 +154,16 @@ func (g *Game) lost() {
 }
 
 // A scroll that chooses (Shougo, 2026-11-27) lists every item carried,
-// whatever it does: unknown, the scroll must not tell by its choices.
+// whatever it does, while it is unknown: it must not tell by its choices.
 // One it cannot work on (nor the goods of a shop) does nothing, but the
 // scroll is known then too (Shougo 2026-12-24: it was gone, and the player
-// none the wiser). Known, it lists the kinds of items it works on
-// (Claude's playtest, 2026-12-24: 17 items to choose the one weapon
-// from).
+// none the wiser). Known, it lists only the items it works on, by what the
+// player knows of them (Shougo 2026-12-31: gear it did nothing to could be
+// chosen); with none, it is not read (pointless).
 type chooser struct {
 	title string
-	// fits says whether it works on items of the kind of it, by what the
-	// player sees: not what is not known of the item.
+	// fits says whether it works on it as far as the player knows: valid
+	// (nil), unless that would tell what is not known of the item.
 	fits func(it *Item) bool
 	// valid says whether it works on the item.
 	valid func(g *Game, it *Item) bool
@@ -191,81 +191,143 @@ var choosesOnly = map[string]string{
 const promptEraseItem = "erase item"
 
 var choosers = map[string]chooser{
-	promptOnigiri: {phrase("どれをおにぎりにする？"), func(it *Item) bool { return !it.Equipped }, func(g *Game, it *Item) bool { return !it.Equipped && g.Dungeon.plainOnigiri() != nil }, (*Game).toOnigiri},
-	promptPotUp:   {phrase("どの壺を大きくする？"), isPot, func(g *Game, it *Item) bool { return it.Def.Category == CategoryPot }, (*Game).potUp},
-	promptSuck: {phrase("どの壺の中身を出す？"), isPot, func(g *Game, it *Item) bool {
+	promptOnigiri: {phrase("どれをおにぎりにする？"), nil, func(g *Game, it *Item) bool { return !it.Equipped && g.Dungeon.plainOnigiri() != nil }, (*Game).toOnigiri},
+	promptPotUp:   {phrase("どの壺を大きくする？"), nil, func(g *Game, it *Item) bool { return it.Def.Category == CategoryPot }, (*Game).potUp},
+	promptSuck: {phrase("どの壺の中身を出す？"), nil, func(g *Game, it *Item) bool {
 		return it.Def.Category == CategoryPot && len(it.Contents) > 0
 	}, (*Game).suckOut},
-	promptBless: {phrase("どれを祝福する？"), (*Item).cursable, func(g *Game, it *Item) bool { return it.cursable() && !it.Blessed }, (*Game).bless},
-	promptPlate: {phrase("どれをメッキする？"), func(it *Item) bool { return it.upgradable() || it.Def.Category == CategoryBracelet }, func(g *Game, it *Item) bool {
+	promptBless: {phrase("どれを祝福する？"), func(it *Item) bool { return it.cursable() && !it.blessKnown() }, func(g *Game, it *Item) bool { return it.cursable() && !it.Blessed }, (*Game).bless},
+	promptPlate: {phrase("どれをメッキする？"), nil, func(g *Game, it *Item) bool {
 		if it.Def.Category == CategoryBracelet {
 			return it.Cracks > 0
 		}
 		return it.upgradable() && len(it.Seals) < it.slots() && !g.hasNoRust(it)
 	}, (*Game).plate},
-	promptSlot: {phrase("どれの印の枠を増やす？"), (*Item).upgradable, func(g *Game, it *Item) bool {
+	promptSlot: {phrase("どれの印の枠を増やす？"), nil, func(g *Game, it *Item) bool {
 		return it.upgradable() && it.slots() < maxSlots
 	}, (*Game).addSlot},
-	// (Any that can be cursed: not cursed, it says so.)
-	promptUncurse:   {phrase("どれの呪いを解く？"), (*Item).cursable, func(g *Game, it *Item) bool { return it.cursable() }, (*Game).uncurseOne},
-	promptEraseItem: {phrase("どれの印を消す？"), (*Item).upgradable, func(g *Game, it *Item) bool { return it.upgradable() && len(it.Seals) > 0 }, nil},
-	promptUpWeapon:  {phrase("どの武器を強化する？"), func(it *Item) bool { return it.Def.Category == CategoryWeapon }, func(g *Game, it *Item) bool { return it.Def.Category == CategoryWeapon }, nil},
-	promptUpShield:  {phrase("どの盾を強化する？"), func(it *Item) bool { return it.Def.Category == CategoryShield }, func(g *Game, it *Item) bool { return it.Def.Category == CategoryShield }, nil},
+	// (Any that can be cursed: not cursed, it says so. What is in a pot
+	// may be.)
+	promptUncurse: {phrase("どれの呪いを解く？"), func(it *Item) bool {
+		return it.cursable() && (it.Cursed || !it.curseTold() || len(it.Contents) > 0)
+	}, func(g *Game, it *Item) bool { return it.cursable() }, (*Game).uncurseOne},
+	promptEraseItem: {phrase("どれの印を消す？"), nil, func(g *Game, it *Item) bool { return it.upgradable() && len(it.Seals) > 0 }, nil},
+	promptUpWeapon:  {phrase("どの武器を強化する？"), nil, func(g *Game, it *Item) bool { return it.Def.Category == CategoryWeapon }, nil},
+	promptUpShield:  {phrase("どの盾を強化する？"), nil, func(g *Game, it *Item) bool { return it.Def.Category == CategoryShield }, nil},
 }
 
-// isPot says whether it is a pot.
-func isPot(it *Item) bool { return it.Def.Category == CategoryPot }
-
-// ask asks for an item carried, for the scroll read that chooses, of
-// kind; it says whether there is any.
-func (g *Game) ask(scroll *Item, kind string) bool {
-	c := choosers[kind]
-	p := &Prompt{Title: c.title, kind: kind}
-	known := g.identified[scroll.Def.ID]
-	for i, it := range g.Inventory {
-		if known && (it.ForSale || !c.fits(it)) {
-			continue
+// choices are the items the scroll, read as one of def, that chooses, may
+// be read on, other than itself, with their indexes in the inventory
+// (footIndex: 識別 works on the one under the player too; offered once it
+// is known, as it would tell what the scroll is).
+func (g *Game) choices(scroll *Item, def *ItemDef) (its []*Item, indexes []int) {
+	kind := choosingEffects[def.Effect]
+	c, known := choosers[kind], g.identified[def.ID]
+	add := func(i int, it *Item) {
+		ok := it != scroll
+		switch {
+		case !ok || !known:
+		case kind == promptIdentify:
+			ok = g.unknown(it)
+		case c.fits != nil:
+			ok = !it.ForSale && c.fits(it)
+		default:
+			ok = !it.ForSale && c.valid(g, it)
 		}
-		p.Choices = append(p.Choices, g.Entry(it))
-		p.items = append(p.items, i)
-		p.targets = append(p.targets, it)
+		if ok {
+			its, indexes = append(its, it), append(indexes, i)
+		}
 	}
-	if len(p.Choices) == 0 {
+	for i, it := range g.Inventory {
+		add(i, it)
+	}
+	if foot := g.foot(); foot != nil && known && kind == promptIdentify {
+		add(footIndex, foot)
+	}
+	return its, indexes
+}
+
+// pointless says whether the scroll, read as one of def, is known to do
+// nothing now: it asks for an item, and there is none it works on (nor a
+// monster for おはらい to destroy).
+func (g *Game) pointless(scroll *Item, def *ItemDef) bool {
+	if choosingEffects[def.Effect] == "" || !g.identified[def.ID] {
 		return false
+	}
+	if def.Effect == EffectUncurse && g.cursersAround() != nil {
+		return false
+	}
+	its, _ := g.choices(scroll, def)
+	return len(its) == 0
+}
+
+// pointlessName is pointless of the kind of the name.
+func (g *Game) pointlessName(name string) bool {
+	return slices.ContainsFunc(g.Dungeon.Items, func(d *ItemDef) bool {
+		return d.Category == CategoryScroll && d.Name == name && g.pointless(nil, d)
+	})
+}
+
+// ask asks for the item to read the scroll on, read as one of def, that
+// chooses; it says whether there is any.
+func (g *Game) ask(scroll *Item, def *ItemDef) bool {
+	its, indexes := g.choices(scroll, def)
+	if len(its) == 0 {
+		return false
+	}
+	kind := choosingEffects[def.Effect]
+	p := &Prompt{Title: choosers[kind].title, kind: kind, items: indexes, targets: its, scroll: scroll}
+	switch {
+	case !g.identified[def.ID]:
+		p.Title = phrase("どれに使う？")
+	case kind == promptIdentify:
+		p.Title = phrase("何を識別する？")
+	}
+	for i, it := range its {
+		if indexes[i] == footIndex {
+			p.Choices = append(p.Choices, g.footEntry(it))
+		} else {
+			p.Choices = append(p.Choices, g.Entry(it))
+		}
 	}
 	g.Prompt = p
 	return true
 }
 
-// chosen is it chosen for the scroll of the prompt p: its effect, if it
-// works on it; the scroll is known then.
-func (g *Game) chosen(p *Prompt, it *Item) {
+// chosen is it chosen for the scroll of the prompt p: the scroll is read,
+// and has its effect if it works on it. It says whether the turn passes:
+// not for 印消し, which asks for the seal then.
+func (g *Game) chosen(p *Prompt, it *Item) bool {
 	c := choosers[p.kind]
-	if !slices.Contains(g.Inventory, it) {
-		g.say("それはもう手元にない。")
-		return
+	valid := !it.ForSale && c.valid(g, it)
+	if valid && p.kind == promptEraseItem {
+		g.askSeal(p, it)
+		return false
 	}
-	if it.ForSale || !c.valid(g, it) {
-		g.used(p)
-		g.say("何も起こらなかった。")
-		if it.ForSale {
-			g.say("店の品には効かない。")
-		} else {
-			g.say(choosesOnly[p.kind])
+	g.readOn(p, func(lucky bool) {
+		gone := p.kind == promptUncurse && g.exorcise()
+		switch {
+		case lucky && p.kind == promptUncurse:
+			g.say(sayLucky)
+			g.uncurse()
+		case !valid && gone:
+			// (It did something.)
+		case !valid:
+			g.say("何も起こらなかった。")
+			if it.ForSale {
+				g.say("店の品には効かない。")
+			} else {
+				g.say(choosesOnly[p.kind])
+			}
+		case p.kind == promptUpWeapon || p.kind == promptUpShield:
+			// The weapon or the shield chosen (Shougo 2026-12-06: the
+			// one equipped only, before).
+			g.upgradeItem(it, p.scroll.Def.Strength+luckyUpgrade*boolInt(lucky), lucky)
+		default:
+			c.apply(g, it)
 		}
-		return
-	}
-	if p.kind == promptEraseItem {
-		g.askSeal(it, p.scroll)
-		return
-	}
-	if p.kind == promptUpWeapon || p.kind == promptUpShield {
-		g.upgradeItem(it, p.upgrade, p.lucky)
-		g.used(p)
-		return
-	}
-	c.apply(g, it)
-	g.used(p)
+	})
+	return true
 }
 
 // plainOnigiri returns the kind of the onigiri: the food of the effect

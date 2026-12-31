@@ -247,7 +247,6 @@ Bot から交代した。	You took over from the bot.
 持ち物	Items
 %sを置いて、%sを拾った。	You put down %s and picked up %s.
 どれと交換する？	Which one do you swap with?
-それはもう手元にない。	It is not at hand any more.
 %sを識別した。	You identified %s.
 ここには置けない。	You cannot put it down here.
 %sを置いた。	You put down %s.
@@ -539,6 +538,7 @@ HPが全回復した。	Your HP came all back.
 ちからが%d上がった。	Your strength went up by %d.
 フロアが明るくなった。	The floor is lit.
 フロアの水路の水がかれた。	The waterways of the floor dried up.
+%sを使える物を持っていない。	You carry nothing %s works on.
 識別するものはなかった。	There was nothing to identify.
 お腹がふくれた。	You are full.
 お腹がふくれて、HPが%d回復した。	You are full, and recovered %d HP.
@@ -1180,8 +1180,6 @@ HP %d/%d	HP %d/%d
 ＋吸収 %d	 + drain %d
 %sは呪われていて、効果がなかった。	%s was cursed: it had no effect.
 どれに使う？	Use it on which?
-%s（やめても巻物はなくなる）	%s (the scroll is gone even if you leave)
-何も選ばず、%sを無駄にした。	You chose nothing: %s is wasted.
 後から湧いた敵なので、経験値も落とし物もない。	It came after the floor began: no EXP, and it drops nothing.
 ここには落とし穴ができない。	No pit can open here.
 続けては眠らなかった。	You did not fall asleep again right away.

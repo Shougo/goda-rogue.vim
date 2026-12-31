@@ -117,14 +117,15 @@ but a monster of rust that takes seals (ranks 3 and 4) takes it away
 instead.
 
 A scroll that asks for an item (識別, おはらい, 印増大, 印消し, 武器強化,
-盾強化, おにぎり, 壺増大, 吸い出し, 祝福, メッキ) offers every item
-carried (識別, the one under the player too), and tells what it is once an
-item is chosen: unknown, it asks "どれに使う？".  Known, it offers
-only the kinds of items it works on (識別, all).  An item it cannot work on
-(or the goods of a shop, but for 識別) does nothing.  When the choice
-is cancelled, the scroll stays unknown, and is gone all the same (the prompt
-says so), unless its blessing kept it.  A seal of サビよけ does not add up:
-never twice on one item.
+盾強化, おにぎり, 壺増大, 吸い出し, 祝福, メッキ) offers every item carried
+(識別, once known, the one under the player too), and tells what it is once
+an item is chosen: unknown, it asks "どれに使う？".  Known, it offers only
+the items it works on, as far as you know them; with none, it is not read.
+Unknown, an item it cannot work on (or the goods of a shop, but for 識別) may
+be chosen, and nothing happens to it.  When the choice is cancelled, nothing
+is done: the scroll is not used up and stays unknown, and no turn passes.
+(印消し, an item chosen, asks for the seal: it is known from then on.)  A
+seal of サビよけ does not add up: never twice on one item.
 
 An item of the dungeon, but arrows and money, may be cursed.  A cursed
 weapon, shield or bracelet does not come off once equipped (木刀-1（呪）):

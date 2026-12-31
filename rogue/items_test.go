@@ -97,10 +97,11 @@ func TestScrolls(t *testing.T) {
 	}
 
 	g, _ = roomGame(t, 8, 3)
-	used(t, g, "ten")
-	if !strings.Contains(g.Message, "何も起こらなかった。") {
-		t.Errorf("with no weapon: %q", g.Message)
+	turn := g.Turn
+	if it := used(t, g, "ten"); !strings.Contains(g.Message, "使える物を持っていない。") || !slices.Contains(g.Inventory, it) || g.Turn != turn {
+		t.Errorf("with no weapon: %q, turn %d -> %d", g.Message, turn, g.Turn)
 	}
+	g.Inventory = nil
 	w, s := carry(g, "bokutou", 0), carry(g, "kitate", 1)
 	w.Known = false
 	command(t, g, w, commandEquip)
@@ -165,7 +166,7 @@ func TestUpgradeChosen(t *testing.T) {
 	worn.Equipped = true
 	g.identified["ten"] = true
 	command(t, g, carry(g, "ten", 0), commandRead)
-	if g.Prompt == nil || g.Prompt.Title != "どの武器を強化する？（やめても巻物はなくなる）" {
+	if g.Prompt == nil || g.Prompt.Title != "どの武器を強化する？" {
 		t.Fatalf("prompt %+v", g.Prompt)
 	}
 	g.Do("choose", []string{fmt.Sprint(slices.Index(g.Prompt.targets, other))})

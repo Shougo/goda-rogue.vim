@@ -169,10 +169,10 @@ func TestPlateScroll(t *testing.T) {
 	gold := carry(g, "kintate", 0)
 	delete(g.identified, "mekki")
 	read(g, "mekki")
-	if g.Prompt == nil || g.Prompt.Title != "どれに使う？（やめても巻物はなくなる）" || g.identified["mekki"] {
+	if g.Prompt == nil || g.Prompt.Title != "どれに使う？" || g.identified["mekki"] {
 		t.Fatalf("prompt %+v, identified %v", g.Prompt, g.identified["mekki"])
 	}
-	if len(g.Prompt.targets) != len(g.Inventory) {
+	if len(g.Prompt.targets) != len(g.Inventory)-1 {
 		t.Fatalf("offered %d of %d", len(g.Prompt.targets), len(g.Inventory))
 	}
 	choose(t, g, gold)
@@ -193,7 +193,9 @@ func TestPlateScroll(t *testing.T) {
 	}
 	// 錆 does not add up: not by 錆止め again, nor merged twice.
 	read(g, "mekki")
-	choose(t, g, sword)
+	if g.Prompt != nil {
+		t.Errorf("offered %q", g.Prompt.Choices)
+	}
 	g.addSeal(sword, "錆")
 	if !slices.Equal(sword.Seals, []string{"錆"}) {
 		t.Errorf("seals %v", sword.Seals)
@@ -203,7 +205,7 @@ func TestPlateScroll(t *testing.T) {
 	b := carry(g, "kehai", 0)
 	b.Cracks = 2
 	read(g, "mekki")
-	if g.Prompt == nil || g.Prompt.Title != "どれをメッキする？（やめても巻物はなくなる）" {
+	if g.Prompt == nil || g.Prompt.Title != "どれをメッキする？" {
 		t.Fatalf("prompt %+v", g.Prompt)
 	}
 	choose(t, g, b)
@@ -212,34 +214,121 @@ func TestPlateScroll(t *testing.T) {
 	}
 }
 
-// TestChoosingScrollUnknown: a scroll that chooses, unknown and
-// cancelled, stays unknown.
-func TestChoosingScrollUnknown(t *testing.T) {
+// TestChoosingScrollCancelled: a scroll that chooses, known or not, is
+// not used up when the choice is cancelled or dropped, no turn passes, and
+// it stays unknown; it is not among its own choices.
+func TestChoosingScrollCancelled(t *testing.T) {
+	for e := range choosingEffects {
+		for _, known := range []bool{false, true} {
+			g, _ := trapGame(t)
+			g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.Lucky = 1 })
+			sword := carry(g, "doutanuki", 0)
+			sword.Known, sword.Seals = false, []string{"会"}
+			carry(g, "kitate", 0)
+			p := carry(g, "hozon", 0)
+			p.Contents = []*Item{{Def: g.Dungeon.Item("yakusou")}}
+			var def *ItemDef
+			for _, d := range g.Dungeon.Items {
+				if d.Category == CategoryScroll && d.Effect == e {
+					def = d
+				}
+			}
+			it := carry(g, def.ID, 0)
+			delete(g.identified, def.ID)
+			if known {
+				g.identified[def.ID] = true
+			}
+			turn, before := g.Turn, len(g.Inventory)
+			for _, leave := range []string{"cancel", "back", "inventory"} {
+				command(t, g, it, commandRead)
+				if g.Prompt == nil || slices.Contains(g.Prompt.targets, it) || !known && g.Prompt.Title != "どれに使う？" {
+					t.Fatalf("%s: prompt %+v", def.Name, g.Prompt)
+				}
+				if err := g.Do(leave, nil); err != nil {
+					t.Fatal(err)
+				}
+				if g.Turn != turn || len(g.Inventory) != before || !slices.Contains(g.Inventory, it) || g.identified[def.ID] != known {
+					t.Errorf("%s, %s: turn %d -> %d, %d items, identified %v", def.Name, leave, turn, g.Turn, len(g.Inventory), g.identified[def.ID])
+				}
+			}
+			command(t, g, it, commandRead)
+			if err := g.Do("choose", []string{"0"}); err != nil {
+				t.Fatal(err)
+			}
+			if e == EffectEraseSeal && g.Prompt != nil {
+				// (It asks which seal; what it is shows then.)
+				if g.Turn != turn || !slices.Contains(g.Inventory, it) || !g.identified[def.ID] {
+					t.Errorf("%s: gone before the seal is chosen", def.Name)
+				}
+				if err := g.Do("choose", []string{"0"}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if g.Turn != turn+1 || slices.Contains(g.Inventory, it) || !g.identified[def.ID] {
+				t.Errorf("%s chosen: turn %d -> %d, identified %v", def.Name, turn, g.Turn, g.identified[def.ID])
+			}
+		}
+	}
+}
+
+// TestChoosingScrollFits: known, a scroll that chooses offers only what it
+// works on, as far as the player knows, and is not read with nothing to
+// offer; unknown, everything carried, and not what lies under the player,
+// which would tell 識別.
+func TestChoosingScrollFits(t *testing.T) {
 	g, _ := trapGame(t)
-	carry(g, "hozon", 0)
-	delete(g.identified, "tsubozoudai")
-	read(g, "tsubozoudai")
-	if g.Prompt == nil || g.Prompt.Title != "どれに使う？（やめても巻物はなくなる）" {
-		t.Fatalf("prompt %+v", g.Prompt)
+	plated := carry(g, "kintate", 0)
+	full := carry(g, "doutanuki", 0)
+	full.Seals = slices.Repeat([]string{"会"}, full.slots())
+	it := carry(g, "mekki", 0)
+	turn := g.Turn
+	command(t, g, it, commandRead)
+	if g.Prompt != nil || g.Turn != turn || !slices.Contains(g.Inventory, it) || !strings.Contains(g.Message, "使える物を持っていない。") {
+		t.Fatalf("nothing to plate: prompt %+v, %q", g.Prompt, g.Message)
 	}
-	if err := g.Do("cancel", nil); err != nil {
-		t.Fatal(err)
+	room := carry(g, "bokutou", 0)
+	command(t, g, it, commandRead)
+	if g.Prompt == nil || !slices.Equal(g.Prompt.targets, []*Item{room}) {
+		t.Fatalf("offered %+v", g.Prompt)
 	}
-	if g.identified["tsubozoudai"] {
-		t.Error("identified, cancelled")
+	// A blessing the player does not know of is not told.
+	plated.Known, plated.Blessed, plated.CurseTold = false, true, false
+	full.Blessed, full.CurseTold = true, true
+	command(t, g, carry(g, "shukufuku", 0), commandRead)
+	if !slices.Contains(g.Prompt.targets, plated) || slices.Contains(g.Prompt.targets, full) {
+		t.Errorf("to bless: %q", g.Prompt.Choices)
 	}
-	if !strings.Contains(g.Message, "を無駄にした。") {
-		t.Errorf("wasted without a word: %q", g.Message)
+	putAtFoot(g, "chikarakusa")
+	delete(g.identified, "shikibetsu")
+	command(t, g, carry(g, "shikibetsu", 0), commandRead)
+	if len(g.Prompt.targets) != len(g.Inventory)-1 {
+		t.Errorf("unknown: %q", g.Prompt.Choices)
 	}
-	// Dropped by another action too; not once chosen, nor kept by its
-	// blessing.
-	read(g, "tsubozoudai")
-	if g.Do("wait", nil); g.Prompt != nil || !strings.Contains(g.Message, "を無駄にした。") {
-		t.Errorf("dropped: %q", g.Message)
+}
+
+// TestBlankCancelled: a scroll of 白紙 written as one that asks for an item
+// stays blank until one is chosen.
+func TestBlankCancelled(t *testing.T) {
+	g, _ := trapGame(t)
+	sword := carry(g, "bokutou", 0)
+	blank := carry(g, "hakushi", 0)
+	turn := g.Turn
+	for _, answer := range []string{"cancel", "choose"} {
+		command(t, g, blank, commandRead)
+		if err := g.Do("name", []string{"武器強化"}); err != nil {
+			t.Fatal(err)
+		}
+		if g.Prompt == nil || g.Prompt.kind != promptUpWeapon || !g.blank(blank) || g.Turn != turn {
+			t.Fatalf("prompt %+v, %s", g.Prompt, blank.Def.Name)
+		}
+		if answer == "cancel" {
+			g.Do("cancel", nil)
+			continue
+		}
+		choose(t, g, sword)
 	}
-	read(g, "tsubozoudai")
-	if g.Do("choose", []string{"0"}); strings.Contains(g.Message, "を無駄にした。") {
-		t.Errorf("chosen: %q", g.Message)
+	if sword.Upgrade != 1 || slices.Contains(g.Inventory, blank) || g.Turn != turn+1 {
+		t.Errorf("%+d, turn %d -> %d", sword.Upgrade, turn, g.Turn)
 	}
 }
 

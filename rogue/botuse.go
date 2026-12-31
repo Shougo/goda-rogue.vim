@@ -133,7 +133,7 @@ func (b *Bot) potToGrow(g *Game) *Item {
 func (b *Bot) toWrite(g *Game) string {
 	for _, e := range []Effect{EffectUpShield, EffectUpWeapon} {
 		for _, def := range g.Dungeon.Items {
-			if def.Category == CategoryScroll && def.Effect == e && g.identified[def.ID] {
+			if def.Category == CategoryScroll && def.Effect == e && g.identified[def.ID] && !g.pointless(nil, def) {
 				return def.Name
 			}
 		}

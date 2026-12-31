@@ -6,10 +6,27 @@ import (
 )
 
 // useItem uses it: drinks a grass, reads a scroll, waves a staff, eats
-// food. All but a staff are used up; goods not paid for are owed (owe).
-func (g *Game) useItem(it *Item) {
+// food. All but a staff are used up; goods not paid for are owed (owe). It
+// says whether the turn passes: not yet for a scroll that asks for an item
+// (asks), which is read once one is chosen (readOn).
+func (g *Game) useItem(it *Item) bool {
 	if g.curseStops(it) {
-		return
+		return true
+	}
+	if g.refuses(it, it.Def) || g.asks(it, it.Def) {
+		return false
+	}
+	g.useUp(it, func(lucky bool) { g.effectOf(it, lucky) })
+	return true
+}
+
+// useUp is it used, bought first if it is goods, or in a pot that is: work
+// is its effect, lucky or not.
+func (g *Game) useUp(it *Item, work func(lucky bool)) {
+	for _, pot := range slices.Concat(g.Inventory, g.Items) {
+		if slices.Contains(pot.Contents, it) {
+			g.owe(pot)
+		}
 	}
 	g.owe(it)
 	name := g.Name(it)
@@ -55,8 +72,8 @@ func (g *Game) useItem(it *Item) {
 	}
 
 	// Using it tells what it is; a scroll that chooses, once its effect
-	// is had (asks).
-	if !slices.Contains(choosingEffects, it.Def.Effect) {
+	// is had (readOn).
+	if choosingEffects[it.Def.Effect] == "" {
 		g.identify(it)
 	}
 
@@ -66,7 +83,7 @@ func (g *Game) useItem(it *Item) {
 	if it.Def.Category == CategoryFood && g.Fullness >= g.MaxFullness && it.Def.Charges[0] > 0 {
 		g.stomach(it.Def.Charges[0])
 	}
-	g.effectOf(it, g.lucky(it, blessed))
+	work(g.lucky(it, blessed))
 	if it.Def.Category == CategoryGrass {
 		// (Not as food: it brings no lost room back.)
 		g.Fullness = min(g.Fullness+g.Dungeon.Rules.GrassFullness, g.fullnessCap())
@@ -77,52 +94,69 @@ func (g *Game) useItem(it *Item) {
 // rules.txt 草の満腹度 (Shougo 2026-12-06).
 const defaultGrassFullness = 5
 
-// choosingEffects are those of the scrolls that ask for an item: the
-// scroll is identified once an item is chosen, not when it is read
-// (Shougo, 2026-11-27; whether it works on it or not, 2026-12-24); with
-// nothing to choose, or the choice cancelled,
-// it stays unknown.
-var choosingEffects = []Effect{EffectIdentify, EffectUncurse, EffectMoreSlots, EffectEraseSeal,
-	EffectOnigiri, EffectPotUp, EffectSuck, EffectBless, EffectPlate, EffectUpWeapon, EffectUpShield}
+// choosingEffects are those of the scrolls that ask for an item, with the
+// kind of their prompt: the scroll is identified once an item is chosen,
+// not when it is read (Shougo, 2026-11-27; whether it works on it or not,
+// 2026-12-24); with nothing to choose, or the choice cancelled, it stays
+// unknown.
+var choosingEffects = map[Effect]string{
+	EffectIdentify:  promptIdentify,
+	EffectUncurse:   promptUncurse,
+	EffectMoreSlots: promptSlot,
+	EffectEraseSeal: promptEraseItem,
+	EffectOnigiri:   promptOnigiri,
+	EffectPotUp:     promptPotUp,
+	EffectSuck:      promptSuck,
+	EffectBless:     promptBless,
+	EffectPlate:     promptPlate,
+	EffectUpWeapon:  promptUpWeapon,
+	EffectUpShield:  promptUpShield,
+}
 
-// asks is the scroll it that asks for an item: whether it opened its
-// prompt (ok), which identifies it once chosen. Unknown, the prompt does
-// not tell what it is for. The scroll is gone already: the prompt says so
-// (Claude's playtests, 2026-12-24: it was gone without a word when the
-// player left the prompt).
-func (g *Game) asks(it *Item, ok bool) bool {
-	if !ok {
+// asks opens the prompt of the scroll it, read as one of def (its own
+// kind, or the one to write on a scroll of 白紙), and says whether it did:
+// not if it chooses nothing, nor with nothing to choose. Unknown, the
+// prompt does not tell what it is for. Nothing is done before an item is
+// chosen: cancelled, the scroll is not used up, and no turn passes (Shougo
+// 2026-12-31: it was gone). So whether it is lucky is not rolled here
+// either: it could be read again and again till it was.
+func (g *Game) asks(it *Item, def *ItemDef) bool {
+	kind := choosingEffects[def.Effect]
+	if kind == "" {
 		return false
 	}
-	g.Prompt.scroll = it
-	if !g.identified[it.Def.ID] {
-		g.Prompt.Title = phrase("どれに使う？")
+	if it.Blessed && (kind == promptUncurse || kind == promptIdentify && slices.ContainsFunc(g.Inventory, func(o *Item) bool {
+		return o != it && o.Mimic == nil && g.unknown(o)
+	})) {
+		// Sure to be lucky: it works on everything carried.
+		return false
 	}
-	if !g.has(it) {
-		g.Prompt.Title = trf("%s（やめても巻物はなくなる）", tr(g.Prompt.Title))
+	return g.ask(it, def)
+}
+
+// refuses says, and tells, that reading the scroll it as one of def would
+// do nothing: it is not read, and no turn passes.
+func (g *Game) refuses(it *Item, def *ItemDef) bool {
+	if !g.pointless(it, def) {
+		return false
 	}
+	if def.Effect == EffectIdentify {
+		g.say("識別するものはなかった。")
+		return true
+	}
+	g.sayf("%sを使える物を持っていない。", def.Name)
+	g.say(choosesOnly[choosingEffects[def.Effect]])
 	return true
 }
 
-// has says whether it is carried, or under the player.
-func (g *Game) has(it *Item) bool {
-	return slices.Contains(g.Inventory, it) || g.foot() == it
-}
-
-// wastes says that the scroll of the prompt p, left with nothing chosen,
-// is wasted (none for the other prompts).
-func (g *Game) wastes(p *Prompt) {
-	if p != nil && p.scroll != nil && !g.has(p.scroll) {
-		g.sayf("何も選ばず、%sを無駄にした。", g.Name(p.scroll))
+// readOn reads the scroll of the prompt p, an item chosen: it is used up,
+// has its effect (work), and is identified.
+func (g *Game) readOn(p *Prompt, work func(lucky bool)) {
+	if p.writing != nil {
+		g.write(p.scroll, p.writing)
 	}
-}
-
-// used is an item chosen for the scroll of the prompt p: the scroll is
-// identified.
-func (g *Game) used(p *Prompt) {
-	if p.scroll != nil {
-		g.identify(p.scroll)
-	}
+	g.useUp(p.scroll, work)
+	g.identify(p.scroll)
 }
 
 // effectOf is the effect of it, used by the player (or a grass thrown at
@@ -166,7 +200,7 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 		switch {
 		case lucky && g.identifyAll():
 			g.identify(it)
-		case !g.asks(it, g.askIdentify()):
+		default:
 			g.say("識別するものはなかった。")
 		}
 	case EffectBlowAway:
@@ -226,14 +260,8 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 	case EffectFire:
 		g.breatheFire(n)
 	case EffectUpWeapon, EffectUpShield:
-		// The weapon or the shield chosen (Shougo 2026-12-06: the one
-		// equipped only, before).
-		kind := map[Effect]string{EffectUpWeapon: promptUpWeapon, EffectUpShield: promptUpShield}[it.Def.Effect]
-		if !g.asks(it, g.ask(it, kind)) {
-			g.say("何も起こらなかった。")
-			break
-		}
-		g.Prompt.upgrade, g.Prompt.lucky = n+luckyUpgrade*boolInt(lucky), lucky
+		// (Here, as the others of choosers, with nothing to choose.)
+		g.say("何も起こらなかった。")
 	case EffectSwap:
 		g.swapPlaces()
 	case EffectTunnel:
@@ -244,16 +272,9 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 		g.leapTo()
 	case EffectGuide:
 		g.guide()
-	case EffectMoreSlots:
-		if !g.asks(it, g.ask(it, promptSlot)) {
-			g.say("何も起こらなかった。")
-		}
-	case EffectEraseSeal:
-		if !g.asks(it, g.ask(it, promptEraseItem)) {
-			g.say("何も起こらなかった。")
-		}
 	case EffectUncurse:
-		if g.exorcise() {
+		gone := g.exorcise()
+		if gone {
 			g.identify(it)
 		}
 		switch {
@@ -261,7 +282,7 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 			g.say(sayLucky)
 			g.uncurse()
 			g.identify(it)
-		case !g.asks(it, g.ask(it, promptUncurse)):
+		case !gone:
 			g.say("何も起こらなかった。")
 		}
 	case EffectSlash:
@@ -309,11 +330,6 @@ func (g *Game) effectOf(it *Item, lucky bool) {
 		// (Read, it does nothing: it works put down. Told:
 		// Claude's playtest, 2026-12-24.)
 		g.say("何も起こらなかった。読まずに床に置くと効く巻物だ。")
-	case EffectOnigiri, EffectPotUp, EffectSuck, EffectBless, EffectPlate:
-		kinds := map[Effect]string{EffectOnigiri: promptOnigiri, EffectPotUp: promptPotUp, EffectSuck: promptSuck, EffectBless: promptBless, EffectPlate: promptPlate}
-		if !g.asks(it, g.ask(it, kinds[it.Def.Effect])) {
-			g.say("何も起こらなかった。")
-		}
 	default:
 		if e := MagicEffect(it.Def.Effect); castable(it.Def.Category, e) {
 			g.cast(it.Def.Category, e)

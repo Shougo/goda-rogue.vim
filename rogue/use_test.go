@@ -85,7 +85,7 @@ func TestLight(t *testing.T) {
 func TestIdentify(t *testing.T) {
 	g, _ := roomGame(t, 4, 3)
 	use(t, g, "shikibetsu")
-	if !strings.Contains(g.Message, "識別するものはなかった。") || len(g.Inventory) != 0 {
+	if !strings.Contains(g.Message, "識別するものはなかった。") || len(g.Inventory) != 1 {
 		t.Errorf("message %q, inventory %v", g.Message, g.Inventory)
 	}
 }

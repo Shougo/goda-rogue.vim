@@ -26,14 +26,13 @@ func TestSealScrolls(t *testing.T) {
 	}
 	sword.MoreSlots = maxSlots - sword.Def.Slots
 	command(t, g, carry(g, "inzoudai", 0), commandRead)
-	choose(t, g, sword)
-	if sword.slots() != maxSlots || !strings.HasPrefix(g.Message, "何も起こらなかった。") {
-		t.Errorf("slots %d: %q", sword.slots(), g.Message)
+	if g.Prompt != nil || !strings.HasPrefix(g.Message, "印増大の巻物を使える物を持っていない。") {
+		t.Errorf("slots %d: prompt %+v, %q", sword.slots(), g.Prompt, g.Message)
 	}
 
 	erase := carry(g, "inkeshi", 0)
 	command(t, g, erase, commandRead)
-	if g.Prompt == nil || g.Prompt.kind != promptEraseItem || len(g.Prompt.Choices) != len(g.Inventory) {
+	if g.Prompt == nil || g.Prompt.kind != promptEraseItem || len(g.Prompt.Choices) != 1 {
 		t.Fatalf("prompt %+v", g.Prompt)
 	}
 	choose(t, g, sword)
@@ -49,7 +48,6 @@ func TestSealScrolls(t *testing.T) {
 	// The ability born with is no seal: nothing to take away.
 	sword.Seals = nil
 	command(t, g, carry(g, "inkeshi", 0), commandRead)
-	choose(t, g, sword)
 	if g.Prompt != nil {
 		t.Error("asked to erase the ability born with")
 	}

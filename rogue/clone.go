@@ -58,6 +58,7 @@ func (g *Game) Clone() *Game {
 		p.Choices = slices.Clone(p.Choices)
 		p.items = slices.Clone(p.items)
 		p.targets = cl.itemList(p.targets)
+		p.scroll = cl.item(p.scroll)
 		c.Prompt = &p
 	}
 	c.Traps = make([]*Trap, len(g.Traps))

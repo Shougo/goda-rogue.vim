@@ -284,7 +284,9 @@ func playerDecision(g *Game, actions []ReplayAction, i int) (decision, int, erro
 // chosen, and the name of the item chosen in the inventory.
 func chosen(g *Game, a ReplayAction) (label, item string) {
 	p := g.Prompt
-	if p == nil || a.Action != "choose" || len(a.Args) != 1 {
+	if p == nil || a.Action != "choose" || len(a.Args) != 1 || p.scroll != nil {
+		// (What a scroll is read on is not told: reading it is the
+		// decision.)
 		return "", ""
 	}
 	var c int

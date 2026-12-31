@@ -21,11 +21,19 @@ func (g *Game) addSlot(it *Item) {
 	g.sayf("%sの印の枠が%dになった。", g.Name(it), it.slots())
 }
 
-// askSeal asks which seal of it (a weapon or shield, chosen for the
-// scroll of 印消し) to take away; the prompt keeps the scroll, to be
-// identified once a seal is gone.
-func (g *Game) askSeal(it *Item, scroll *Item) {
-	p := &Prompt{Title: phrase("どの印を消す？"), kind: promptErase, scroll: scroll}
+// askSeal asks which seal of it (a weapon or shield, chosen in the prompt
+// from of the scroll of 印消し) to take away: the scroll is read once one
+// is chosen. What it asks tells what the scroll is: unknown, it is
+// identified now, an item being chosen, and there is no going back to
+// "どれに使う？".
+func (g *Game) askSeal(from *Prompt, it *Item) {
+	p := &Prompt{Title: phrase("どの印を消す？"), kind: promptErase, scroll: from.scroll, writing: from.writing}
+	if from.writing != nil || g.identified[from.scroll.Def.ID] {
+		p.back, p.Cancel = from, cancelBack
+	}
+	if from.writing == nil {
+		g.identify(from.scroll)
+	}
 	for i, s := range it.Seals {
 		name := s
 		if sd := g.Dungeon.SealOn(s, it.Def.Category); sd != nil {

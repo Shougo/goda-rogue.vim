@@ -93,23 +93,20 @@ func TestStealItems(t *testing.T) {
 	}
 }
 
-// TestStealWhileIdentifying: a thief that takes an item while the prompt
-// of a scroll of identification is open leaves the prompt safe.
-func TestStealWhileIdentifying(t *testing.T) {
-	g, m := thiefGame(t, "touzoku2")
+// TestStealAfterIdentifying: a thief next to the player waits for the
+// choice of a scroll of identification: the turn passes after it.
+func TestStealAfterIdentifying(t *testing.T) {
+	g, _ := thiefGame(t, "touzoku2")
 	grass := carry(g, "yakusou", 0)
 	g.identified["yakusou"] = false
 	use(t, g, "shikibetsu")
-	if g.Prompt == nil || slices.Contains(g.Inventory, grass) {
-		t.Fatalf("prompt %+v, inventory %v: want the grass stolen in the turn", g.Prompt, g.Inventory)
+	if g.Prompt == nil || !slices.Contains(g.Inventory, grass) {
+		t.Fatalf("prompt %+v, inventory %v", g.Prompt, g.Inventory)
 	}
-	if err := g.Do("choose", []string{"0"}); err != nil {
-		t.Fatal(err)
+	choose(t, g, grass)
+	if !g.identified["yakusou"] || slices.Contains(g.Inventory, grass) {
+		t.Errorf("identified %v, inventory %v: want the grass stolen in the turn", g.identified["yakusou"], g.Inventory)
 	}
-	if g.identified["yakusou"] || !strings.Contains(g.Message, "それはもう手元にない。") {
-		t.Errorf("identified %v, %q", g.identified["yakusou"], g.Message)
-	}
-	_ = m
 }
 
 // TestStolenBumped: a thief blown into a wall by no one (a charge's

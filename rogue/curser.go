@@ -78,15 +78,23 @@ func (g *Game) curseTrap(n int) {
 // exorcise is a scroll of おはらい read with monsters that curse around
 // (enemiesAround): they are no more.
 func (g *Game) exorcise() bool {
-	gone := false
+	ms := g.cursersAround()
+	for _, m := range ms {
+		g.sayf("%sは消え去った。", m.called())
+		g.kill(m, nil, true, true)
+	}
+	return ms != nil
+}
+
+// cursersAround are the monsters that curse a scroll of おはらい destroys.
+func (g *Game) cursersAround() []*Monster {
+	var ms []*Monster
 	for _, m := range g.enemiesAround() {
 		if _, ok := m.ability(AbilityCurse); ok {
-			g.sayf("%sは消え去った。", m.called())
-			g.kill(m, nil, true, true)
-			gone = true
+			ms = append(ms, m)
 		}
 	}
-	return gone
+	return ms
 }
 
 // curseText describes the ability.

@@ -283,10 +283,6 @@ type Prompt struct {
 	Picture *Picture `json:"picture,omitempty"`
 	// back is the prompt "back" goes back to (Shougo 2026-12-06).
 	back *Prompt
-	// upgrade is how much a scroll of upgrade that asks gives the one
-	// chosen, lucky whether it was lucky (lucky.go).
-	upgrade int
-	lucky   bool
 
 	// farThrow says that 投げる of an item prompt shows as 遠投
 	// (farThrows), the choice the same.
@@ -297,12 +293,13 @@ type Prompt struct {
 	kind  string
 	item  int
 	items []int
-	// targets are the items of a prompt that stays open while the turn
-	// passes (identify: a thief may take one meanwhile).
+	// targets are the items to choose from, of a scroll that chooses.
 	targets []*Item
-	// scroll is the scroll read that asks (a scroll that chooses): it is
-	// identified once its effect is had (Shougo, 2026-11-27).
-	scroll *Item
+	// scroll is the scroll that asks (a scroll that chooses): it is read,
+	// and identified, once an item is chosen (readOn; Shougo,
+	// 2026-11-27). writing is the kind to write on it first, one of 白紙.
+	scroll  *Item
+	writing *ItemDef
 	// unrecorded says that the prompt was opened by an action not in the
 	// replay (a list: monsters, catalog), and so is the answer to it
 	// (Game.Records).
@@ -778,15 +775,13 @@ func (g *Game) choose(arg string) (bool, error) {
 	case promptInPot:
 		return g.doInPot(p.item, p.items[0], p.Choices[n]), nil
 	case promptOnigiri, promptPotUp, promptSuck, promptBless, promptPlate, promptSlot, promptUncurse, promptEraseItem, promptUpWeapon, promptUpShield:
-		g.chosen(p, p.targets[n])
-		return false, nil
+		return g.chosen(p, p.targets[n]), nil
 	case promptIdentify:
-		g.identifyChosen(p, p.targets[n])
-		return false, nil
+		g.readOn(p, func(lucky bool) { g.identifyChosen(p.targets[n], lucky) })
+		return true, nil
 	case promptErase:
-		g.eraseSeal(p.targets[n], p.items[n])
-		g.used(p)
-		return false, nil
+		g.readOn(p, func(bool) { g.eraseSeal(p.targets[n], p.items[n]) })
+		return true, nil
 	case promptStairs:
 		if n == 0 {
 			// (A turn of its own, as the action.)
@@ -830,22 +825,18 @@ func (g *Game) chooseFromInventory(i int) {
 	}
 }
 
-// identifyChosen identifies it, chosen in the prompt p of a scroll of
-// identifying, which is used up then.
-func (g *Game) identifyChosen(p *Prompt, it *Item) {
+// identifyChosen identifies it, chosen for a scroll of identifying;
+// lucky, everything carried.
+func (g *Game) identifyChosen(it *Item, lucky bool) {
 	switch {
-	case !slices.Contains(g.Inventory, it) && g.foot() != it:
-		g.say("それはもう手元にない。")
+	case lucky && g.identifyAll():
 	case it.Mimic != nil:
 		g.label(it)
-		g.used(p)
 	case !g.unknown(it):
-		g.used(p)
 		g.say("何も起こらなかった。")
 	default:
 		g.learn(it)
 		g.sayf("%sを識別した。", g.describe(it))
-		g.used(p)
 	}
 }
 
@@ -888,8 +879,7 @@ func (g *Game) doCarried(i int, c string) bool {
 		if g.blank(g.Inventory[i]) {
 			return g.askBlank(g.Inventory[i])
 		}
-		g.useItem(g.Inventory[i])
-		return true
+		return g.useItem(g.Inventory[i])
 	}
 	return false
 }
@@ -925,7 +915,7 @@ func (g *Game) doAtFoot(c string) bool {
 		if g.blank(it) {
 			return g.askBlank(it)
 		}
-		g.useItem(it)
+		return g.useItem(it)
 	case commandPutIn:
 		return g.askPutIn(footIndex)
 	case commandLook:

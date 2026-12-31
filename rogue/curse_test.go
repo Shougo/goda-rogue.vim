@@ -83,7 +83,7 @@ func TestUncurse(t *testing.T) {
 	// in it.
 	sc := carry(g, "oharai", 0)
 	command(t, g, sc, commandRead)
-	if g.Prompt == nil || g.Prompt.Title != "どれの呪いを解く？（やめても巻物はなくなる）" {
+	if g.Prompt == nil || g.Prompt.Title != "どれの呪いを解く？" {
 		t.Fatalf("prompt %+v", g.Prompt)
 	}
 	chooseLabel(t, g, g.Entry(p))
@@ -99,6 +99,7 @@ func TestUncurse(t *testing.T) {
 	// Lucky, of everything carried.
 	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.Lucky = 1 })
 	used(t, g, "oharai")
+	chooseLabel(t, g, g.Entry(p))
 	if s.Cursed || b.Cursed || g.Prompt != nil || !strings.Contains(strings.Join(g.Log, ""), "ラッキー！持ち物の呪いが解けた。") {
 		t.Errorf("lucky scroll: cursed %v %v, %q", s.Cursed, b.Cursed, g.Message)
 	}

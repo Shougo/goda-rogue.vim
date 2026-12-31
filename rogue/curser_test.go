@@ -57,7 +57,12 @@ func TestCurser(t *testing.T) {
 	other := place(g, kind("nezumi1"), Point{r.X + 3, r.Y})
 	exp := g.EXP
 	command(t, g, carry(g, "oharai", 0), commandRead)
-	g.Prompt = nil
+	if g.EXP != exp {
+		t.Error("exorcised before an item is chosen")
+	}
+	if err := g.Do("choose", []string{"0"}); err != nil {
+		t.Fatal(err)
+	}
 	if g.MonsterAt(Point{r.X + 1, r.Y}) != nil || g.MonsterAt(other.Pos) == nil || g.EXP <= exp {
 		t.Errorf("exorcised: %v, the other %v, EXP %d to %d", g.MonsterAt(Point{r.X + 1, r.Y}), g.MonsterAt(other.Pos), exp, g.EXP)
 	}

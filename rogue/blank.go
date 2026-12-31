@@ -46,7 +46,7 @@ func (g *Game) askBlank(it *Item) bool {
 }
 
 // writeBlank writes name on the scroll of 白紙 being written, and reads
-// it: it says whether it did (the turn passes). A name it does not know
+// it: it says whether the turn passes. A name it does not know
 // asks again.
 func (g *Game) writeBlank(name string) bool {
 	it := g.blanking
@@ -68,6 +68,23 @@ func (g *Game) writeBlank(name string) bool {
 		g.askBlank(it)
 		return false
 	}
+	// (One that asks for an item: written once it is chosen, so that it
+	// stays blank if none is.)
+	if !it.Cursed {
+		if g.refuses(it, def) {
+			return false
+		}
+		if g.asks(it, def) {
+			g.Prompt.writing = def
+			return false
+		}
+	}
+	g.write(it, def)
+	return g.useItem(it)
+}
+
+// write writes def, a kind of scroll, on the scroll of 白紙 it.
+func (g *Game) write(it *Item, def *ItemDef) {
 	g.identify(it)
 	g.sayf("%sに「%s」と書いた。", g.Name(it), def.Name)
 	// (Owed as the blank it was, not as what was written.)
@@ -76,6 +93,4 @@ func (g *Game) writeBlank(name string) bool {
 	// blessed one read stays, as what was written.)
 	it.Def, it.Glyph, it.CurseTold = def, def.Glyph, true
 	g.sortInventory()
-	g.useItem(it)
-	return true
 }

@@ -175,11 +175,11 @@ func TestIdentifyScroll(t *testing.T) {
 	command(t, g, scroll, commandRead)
 	// Unknown, it tells what it is once it worked, and asks for any item
 	// (Shougo, 2026-11-27).
-	if strings.Contains(g.Message, "識別の巻物") || g.Turn != turn+1 {
+	if strings.Contains(g.Message, "識別の巻物") || g.Turn != turn {
 		t.Errorf("message %q, turn %d", g.Message, g.Turn)
 	}
 	p := g.Prompt
-	if p == nil || p.Title != "どれに使う？（やめても巻物はなくなる）" || len(p.Choices) != 3 {
+	if p == nil || p.Title != "どれに使う？" || len(p.Choices) != 3 {
 		t.Fatalf("prompt %+v", p)
 	}
 	choose(t, g, grass)
@@ -188,20 +188,18 @@ func TestIdentifyScroll(t *testing.T) {
 		t.Errorf("message %q, turn %d", g.Message, g.Turn)
 	}
 
-	// Known already: nothing happens.
+	// Known, it offers only what there is something to identify about.
 	command(t, g, carry(g, "shikibetsu", 0), commandRead)
-	if g.Prompt == nil || g.Prompt.Title != "何を識別する？（やめても巻物はなくなる）" {
+	if g.Prompt == nil || g.Prompt.Title != "何を識別する？" {
 		t.Fatalf("prompt %+v", g.Prompt)
 	}
-	choose(t, g, onigiri)
-	if g.Message != "何も起こらなかった。" {
-		t.Errorf("message %q", g.Message)
+	if slices.Contains(g.Prompt.targets, onigiri) {
+		t.Errorf("offered %q", g.Prompt.Choices)
 	}
 
 	// The sword: its upgrade value.
-	command(t, g, carry(g, "shikibetsu", 0), commandRead)
 	choose(t, g, sword)
-	if g.Message != "木刀+1を識別した。" {
+	if !strings.HasSuffix(g.Message, "木刀+1を識別した。") {
 		t.Errorf("message %q", g.Message)
 	}
 

@@ -777,23 +777,16 @@ func (g *Game) Do(action string, args []string) error {
 	}
 	g.slept = false
 	// Any other action drops the choice the game was waiting for.
-	var dropped *Prompt
 	switch action {
 	case "redraw", "log", "map", "items", "messages", "sights", "choose", "cancel", "back":
 	default:
-		dropped, g.Prompt = g.Prompt, nil
+		g.Prompt = nil
 	}
 	do, ok := actions[action]
 	if !ok {
 		return fmt.Errorf("unknown action %q", action)
 	}
-	if err := do(g, action, args); err != nil {
-		return err
-	}
-	if g.Over == "" {
-		g.wastes(dropped)
-	}
-	return nil
+	return do(g, action, args)
 }
 
 // actions are the actions of the player (Do), by name: each gets the
@@ -832,7 +825,6 @@ var actions = map[string]func(g *Game, action string, args []string) error{
 	},
 	"choose": (*Game).doChoose,
 	"cancel": func(g *Game, _ string, _ []string) error {
-		g.wastes(g.Prompt)
 		g.Prompt, g.blanking, g.debugInput = nil, nil, ""
 		return nil
 	},
@@ -843,7 +835,6 @@ var actions = map[string]func(g *Game, action string, args []string) error{
 		var back *Prompt
 		if g.Prompt != nil {
 			back = g.Prompt.back
-			g.wastes(g.Prompt)
 		}
 		g.Prompt, g.blanking, g.debugInput = back, nil, ""
 		return nil

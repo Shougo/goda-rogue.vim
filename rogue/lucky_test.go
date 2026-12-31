@@ -35,6 +35,7 @@ func TestLucky(t *testing.T) {
 	s := carry(g, "kitate", 0)
 	s.Equipped = true
 	for range 400 {
+		g.HP, g.Fullness = g.MaxHP, g.MaxFullness
 		g.useItem(carry(g, "chi", 0))
 		chooseEquipped(t, g)
 	}
@@ -42,12 +43,13 @@ func TestLucky(t *testing.T) {
 		t.Errorf("lucky %d times of 400", n)
 	}
 
-	// Identification: everything carried, without asking; not when
+	// Identification: everything carried, whatever was chosen; not when
 	// there is nothing to identify.
 	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.Lucky = 1 })
 	a, b := carry(g, "katana", 2), carry(g, "fukitobashi", 0)
 	a.Known, b.Known = false, false
 	used(t, g, "shikibetsu")
+	choose(t, g, a)
 	if g.Prompt != nil || !a.Known || !b.Known || !strings.Contains(g.Message, "持ち物がすべて識別された。") {
 		t.Errorf("lucky identification: prompt %v, known %v %v, %q", g.Prompt, a.Known, b.Known, g.Message)
 	}

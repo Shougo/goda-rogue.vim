@@ -565,7 +565,7 @@ func (b *Bot) reckon(g *Game) bool {
 // again), or it eats, drinks or reads with a sealed mouth (the bots tried
 // again and again, and starved on the floor).
 func (b *Bot) refused(g *Game) bool {
-	if !b.breaksChallenge(g) && !(g.Sealed && b.needsMouth()) && !b.planSpoiled() {
+	if !b.breaksChallenge(g) && !(g.Sealed && b.needsMouth()) && !b.planSpoiled() && !b.planPointless(g) {
 		return false
 	}
 	if it := b.plan[0].item; it != nil && (it.Def.Category == CategoryGrass || it.Def.Category == CategoryScroll) {
@@ -588,6 +588,13 @@ func (b *Bot) planSpoiled() bool {
 		return true
 	}
 	return false
+}
+
+// planPointless says whether the plan of the bot reads a scroll known to
+// do nothing now: it is not read, and no turn passes.
+func (b *Bot) planPointless(g *Game) bool {
+	return len(b.plan) >= 2 && b.plan[0].item != nil && b.plan[1].label == commandRead &&
+		g.pointless(b.plan[0].item, b.plan[0].item.Def)
 }
 
 // shutBehind marks the tile the player steps away from a danger from: it
@@ -741,8 +748,26 @@ func init() {
 	}
 }
 
-// answer answers the prompt of g by the plan, or cancels it.
+// answer answers the prompt of g by the plan, or cancels it: but the one
+// of a scroll read, which would be read again and again, no turn passing.
+// There it chooses an item the scroll does nothing to, or else the last.
 func (b *Bot) answer(g *Game) (string, []string) {
+	action, args := b.answerPrompt(g)
+	p := g.Prompt
+	if action != "cancel" || p.scroll == nil {
+		return action, args
+	}
+	i := len(p.targets) - 1
+	if c, ok := choosers[p.kind]; ok {
+		if j := slices.IndexFunc(p.targets, func(it *Item) bool { return it.ForSale || !c.valid(g, it) }); j >= 0 {
+			i = j
+		}
+	}
+	return "choose", []string{fmt.Sprint(i)}
+}
+
+// answerPrompt is answer, that may cancel any prompt.
+func (b *Bot) answerPrompt(g *Game) (string, []string) {
 	p := g.Prompt
 	// (A scroll that chooses lists every item: it picks one the scroll
 	// works on.)
@@ -761,11 +786,16 @@ func (b *Bot) answer(g *Game) (string, []string) {
 	case promptBlank:
 		// What helps most of what it knows; else the first.
 		for _, want := range []string{"救いの巻物", "全滅の巻物", "武器強化の巻物", "識別の巻物"} {
-			if slices.Contains(p.Complete, want) {
+			if slices.Contains(p.Complete, want) && !g.pointlessName(want) {
 				return "name", []string{want}
 			}
 		}
-		return "name", []string{p.Complete[0]}
+		for _, name := range p.Complete {
+			if !g.pointlessName(name) {
+				return "name", []string{name}
+			}
+		}
+		return "cancel", nil
 	case promptIdentify:
 		// A kind it does not know first; else whether one is cursed.
 		// (A bracelet first: many never tell themselves worn; the
