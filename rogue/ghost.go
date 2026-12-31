@@ -71,11 +71,15 @@ func (g *Game) starve(m *Monster, a Ability) bool {
 	least := g.Dungeon.Rules.Fullness * minMaxFullness / 100
 	switch n, top := a.Values[1], a.Values[2]; {
 	case top > 0 && g.MaxFullness > least:
-		g.MaxFullness = max(g.MaxFullness-top, least)
+		top = min(top, g.MaxFullness-least)
+		g.MaxFullness -= top
+		g.hungers(top)
 		g.Fullness = min(g.Fullness, g.fullnessCap())
 		g.sayf("%sに最大満腹度を吸われた！", m.called())
 	case n > 0 && g.Fullness > 0:
-		g.Fullness = max(g.Fullness-n, 0)
+		n = min(n, g.Fullness)
+		g.Fullness -= n
+		g.hungers(n)
 		g.sayf("%sに満腹度を吸われた！", m.called())
 	default:
 		return false

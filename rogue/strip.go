@@ -34,6 +34,7 @@ func (g *Game) strip(n int, bracelets bool) int {
 	for i := range n {
 		j := i + g.rng.IntN(len(worn)-i)
 		worn[i], worn[j] = worn[j], worn[i]
+		g.suffers(TrapStrip, worn[i].Glyph, worn[i].Glyph)
 		g.unequip(worn[i])
 	}
 	return n

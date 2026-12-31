@@ -79,10 +79,21 @@ func (g *Game) afflictAs(e MagicEffect, own bool) {
 	if g.wards(e) {
 		return
 	}
+	was := g.in(e)
 	told, _ := g.States.takeTold(e, own)
 	g.say(told)
+	if fx, ok := stateTraps[e]; ok && !was {
+		g.suffersState(fx)
+		if e == MagicSleep {
+			// (Before what happens as it sleeps.)
+			g.crumble()
+		}
+	}
 	g.wardHint()
 }
+
+// stateTraps are the traps that bring the state too: it is shown as theirs.
+var stateTraps = map[MagicEffect]TrapEffect{MagicSleep: TrapSleep, MagicSeal: TrapSeal, MagicWhiff: TrapWhiff}
 
 // wardHintChance is the chance (%) that a bracelet of warding (よけ) worn
 // and not known is identified when the player falls into a state one of

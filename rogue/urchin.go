@@ -291,6 +291,7 @@ func (g *Game) rust(cs []Category, n int) bool {
 			continue
 		}
 		it.Upgrade -= n
+		g.suffers(TrapRust, it.Glyph, it.Glyph)
 		g.sayf("%sがさびてしまった。", g.Name(it))
 	}
 	return true

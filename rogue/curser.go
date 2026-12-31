@@ -48,6 +48,7 @@ func (g *Game) curser(m *Monster, a Ability) bool {
 func (g *Game) curseShown(it *Item) {
 	name := g.Name(it)
 	if g.curse(it) {
+		g.suffers(TrapCurse, it.Glyph, it.Glyph)
 		g.sayf("%sが呪われてしまった！", name)
 	}
 	it.CurseTold = true

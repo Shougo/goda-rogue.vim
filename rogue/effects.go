@@ -74,7 +74,9 @@ type stage struct {
 	left map[Point]leaving
 	came []*Monster
 	// weak are the monsters poisoned since the last frame, there too.
-	weak  []*Monster
+	weak []*Monster
+	// lost is what the player suffered since then (suffers).
+	lost  []loss
 	depth int
 	// flash is the blows of the action, shown at its end (flash.go).
 	flash flash

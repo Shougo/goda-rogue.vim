@@ -46,6 +46,7 @@ func (g *Game) webPlayer(turns int) {
 		g.say("予防の力で防いだ。")
 	case g.Webbed == 0:
 		g.Webbed = turns
+		g.suffersState(TrapWeb)
 		g.say("糸に絡まった！移動しかできない！")
 	}
 }

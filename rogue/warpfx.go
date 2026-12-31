@@ -38,8 +38,9 @@ func (g *Game) leaves(m *Monster, how leavingHow) {
 	if g.stage == nil || g.hidden(m) || !g.Visible(m.Pos) {
 		return
 	}
-	if g.stage.left == nil || g.stage.depth != g.Depth {
-		g.stage.left, g.stage.came, g.stage.weak, g.stage.depth = map[Point]leaving{}, nil, nil, g.Depth
+	g.stageHere()
+	if g.stage.left == nil {
+		g.stage.left = map[Point]leaving{}
 	}
 	g.stage.left[m.Pos] = leaving{hlRank + string(rune('0'+m.Rank)), m.Glyph, monsterGroup(m), how}
 }
@@ -61,7 +62,7 @@ func (g *Game) warpMonster(m *Monster, p Point) {
 // stageHere forgets the monsters noted for crumble on another floor.
 func (g *Game) stageHere() {
 	if g.stage.depth != g.Depth {
-		g.stage.left, g.stage.came, g.stage.weak, g.stage.depth = nil, nil, nil, g.Depth
+		g.stage.left, g.stage.came, g.stage.weak, g.stage.lost, g.stage.depth = nil, nil, nil, nil, g.Depth
 	}
 }
 
@@ -251,7 +252,12 @@ func weakDot(f int, ex, ey, noise float64) bool {
 // them take no longer than one: it is called as another trace begins, and at
 // the end of the action.
 func (g *Game) crumble() {
-	if g.stage == nil || len(g.stage.left)+len(g.stage.came)+len(g.stage.weak) == 0 {
+	if g.stage == nil {
+		return
+	}
+	// (What the player suffered comes after what they show.)
+	defer g.showLosses()
+	if len(g.stage.left)+len(g.stage.came)+len(g.stage.weak) == 0 {
 		return
 	}
 	left, came, weak := g.stage.left, g.stage.came, g.stage.weak

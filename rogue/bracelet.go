@@ -315,6 +315,7 @@ func (g *Game) crack(n int) bool {
 	was := b.Cracks
 	for range n {
 		if b.Cracks >= g.Dungeon.Rules.CrackStages {
+			g.suffers(TrapCrack, b.Glyph, "")
 			g.lose(b)
 			g.sayf("%sが壊れた。", g.Name(b))
 			// (Off a bracelet of 水渡り over water, the player falls
@@ -324,6 +325,7 @@ func (g *Game) crack(n int) bool {
 		}
 		b.Cracks++
 	}
+	g.suffers(TrapCrack, b.Glyph, b.Glyph)
 	if was == 0 {
 		g.sayf("%sにひびが入った。", g.Name(b))
 	} else {

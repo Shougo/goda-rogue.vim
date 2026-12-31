@@ -347,6 +347,7 @@ func (d *Dungeon) plainOnigiri() *ItemDef {
 func (g *Game) toOnigiri(it *Item) {
 	o := g.Dungeon.plainOnigiri()
 	name := g.Name(it)
+	g.suffers(TrapOnigiri, it.Glyph, o.Glyph)
 	*it = Item{Def: o, Glyph: o.Glyph}
 	g.sayf("%sがおにぎりになった。", name)
 }

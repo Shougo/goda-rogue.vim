@@ -55,6 +55,7 @@ func (g *Game) rot(it *Item, rotten *ItemDef) {
 		return
 	}
 	name := g.Name(it)
+	g.suffers(TrapRot, it.Glyph, rotten.Glyph)
 	*it = Item{Def: rotten, Glyph: rotten.Glyph, ForSale: it.ForSale}
 	g.sayf("%sが腐ってしまった！", name)
 }

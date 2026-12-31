@@ -143,6 +143,7 @@ func (g *Game) forgetKind(def *ItemDef) {
 	power := g.unknownPower()
 	delete(g.identified, def.ID)
 	g.forgotten[def.ID] = true
+	g.suffers(TrapForget, def.Glyph, glyphSensed)
 	// (Its price too: else it could tell the kind at once, tellByPrice.)
 	delete(g.priced, def.ID)
 	g.event("forget %s", def.ID)

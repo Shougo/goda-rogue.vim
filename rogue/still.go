@@ -22,6 +22,7 @@ func (g *Game) holdBy(m *Monster) {
 		return
 	}
 	g.Stuck, g.heldBy = a.Values[1], m
+	g.suffersState(TrapSnare)
 	g.sayf("%sに捕まった！", m.called())
 }
 

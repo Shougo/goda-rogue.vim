@@ -293,6 +293,7 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		g.webPlayer(n)
 	case TrapSnare:
 		g.Stuck, g.heldBy = n, nil
+		g.suffersState(TrapSnare)
 		g.say("トラばさみにかかった。")
 	case TrapPoison:
 		g.say("毒矢が刺さった。")
@@ -308,6 +309,9 @@ func (g *Game) spring(t *Trap, force bool) bool {
 			break
 		}
 		g.say("眠ってしまった……。")
+		// (Before the turns it sleeps.)
+		g.suffersState(TrapSleep)
+		g.crumble()
 		g.slept = true
 		for i := range n {
 			g.trapSleep, g.waking = i < n-1, i == n-1
@@ -329,7 +333,9 @@ func (g *Game) spring(t *Trap, force bool) bool {
 			g.say("盾が守った。")
 			break
 		}
-		g.Fullness = max(g.Fullness-n, 0)
+		n = min(n, g.Fullness)
+		g.Fullness -= n
+		g.hungers(n)
 		g.say("お腹が減った。")
 	case TrapRust:
 		if !g.rust([]Category{CategoryWeapon, CategoryShield}, 1) {
@@ -351,6 +357,7 @@ func (g *Game) spring(t *Trap, force bool) bool {
 			break
 		}
 		g.Whiff = n
+		g.suffersState(TrapWhiff)
 		g.say(stateTexts[MagicWhiff].player)
 	case TrapForget:
 		if !g.forget(max(n, 1), nil) {
@@ -501,8 +508,10 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		say("毒矢が刺さった。%sに%dのダメージ。", m.called(), n)
 		g.stands(m, nil, true, shown)
 	case TrapWeb:
+		g.showTrap(t.Def.Effect, m)
 		g.web(m, n)
 	case TrapSnare, TrapSleep:
+		g.showTrap(t.Def.Effect, m)
 		if m.Asleep == 0 {
 			m.Asleep, m.snared = n, t.Def.Effect == TrapSnare
 		}
@@ -513,8 +522,10 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 			break
 		}
 		m.Whiff = n
+		g.showTrap(t.Def.Effect, m)
 		say(stateTexts[MagicWhiff].monster, m.called())
 	case TrapForget:
+		g.showTrap(TrapSeal, m)
 		g.magicOn(m, MagicSeal, Point{}, nil)
 	case TrapWarp:
 		if g.scented(EffectIncenseGravity) {
@@ -531,6 +542,7 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 			say("%sはおにぎりになった！", m.called())
 			p := m.Pos
 			g.remove(m)
+			g.showOnigiri(m, o)
 			g.land(&Item{Def: o, Glyph: o.Glyph}, p)
 			g.dropHeld(m)
 		}

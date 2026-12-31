@@ -2626,8 +2626,8 @@ line reseed), and analyze -onpositions has the bot do so, to compare.
 ==============================================================================
 EFFECTS                                                   *goda-rogue-effects*
 
-What the player and the monsters shoot and throw, the magic bolts, the
-breaths and the explosions leave a trace on the map for a moment, in braille
+What the player and the monsters shoot and throw, the magic bolts, the breaths
+and the explosions leave a trace on the map for a moment, in braille
 characters: where they come from, and where they stop.  Who rushes up (突進),
 is pulled (引き寄せ) or blown away (吹き飛ばし) at once, a monster, an ally or
 the player, is seen on its way, with a wake behind it.  A monster defeated
@@ -2637,15 +2637,24 @@ column of light, and comes down in another; who falls down a pit (落とし穴)
 shrinks away in it, and the player drops onto the floor below.  The arrow of a
 trap of 毒矢 is seen to fly, as a 毒草 known and thrown is; the player losing
 strength (ちから) to any poison, and a monster poisoned, turn to the color of
-venom, in falling drops.  Money, relics (神器), pillars and sparkling walls
-glint as they come in sight, once: a hint of what may be broken.  The tile of
-the player flashes red as it is hurt, that of an enemy gold as it takes a
-critical blow (会心); the edge of the map flashes too as a quarter of the
-maximum HP is lost at once, or by a critical blow (痛恨, 会心).  Only what the
-player sees shows; nothing blind, and nothing of a monster unseen.  It takes a
-tenth of a second, a quarter for a warp or a pit; a key typed meanwhile skips
-it.  A replay, and a run played by a bot, show none.  The option "effects"
-turns them off (|goda-rogue-option-effects|).
+venom, in falling drops.  Every other trap shows too, whoever steps on it, and
+what a monster does to the player as a trap would shows the same.  What is
+taken or changed comes up beside the player and turns into what it is now:
+gear rusts (サビ) and comes off (装備外し), onigiri rot (腐り), an item is
+cursed (呪い) or becomes an onigiri (おにぎり), a bracelet cracks (ひび), a
+kind is forgotten (物忘れ), and the fullness lost (腹減り) is onigiri falling
+to pieces.  Jaws close on who cannot step away (トラばさみ, or a monster
+holding it), threads spread around who is in a web (糸), gas around who falls
+asleep (睡眠); a seal shuts the mouth (封印), and a blade sweeps around who
+will miss (空振り).  Money, relics (神器), pillars and sparkling walls glint
+as they come in sight, once: a hint of what may be broken.  The tile of the
+player flashes red as it is hurt, that of an enemy gold as it takes a critical
+blow (会心); the edge of the map flashes too as a quarter of the maximum HP is
+lost at once, or by a critical blow (痛恨, 会心).  Only what the player sees
+shows; nothing blind, and nothing of a monster unseen.  It takes a tenth of a
+second, a quarter for a warp, a pit or such a trap; a key typed meanwhile
+skips it.  A replay, and a run played by a bot, show none.  The option
+"effects" turns them off (|goda-rogue-option-effects|).
 
 ==============================================================================
 PICTURES                                                 *goda-rogue-pictures*
