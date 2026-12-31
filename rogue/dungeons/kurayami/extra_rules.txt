@@ -5,8 +5,10 @@
 視界	隣
 # The floors take longer to walk in the dark (the careful bot: about 420
 # turns a floor, 250 in the light): the wind comes half as late again,
-# and the monsters spawn half as often.
+# and the monsters spawn half as often; they give their EXP half as late
+# again too (湧きの経験値).
 湧きターン	80
+湧きの経験値	450
 風1	1200
 風2	1350
 風3	1500

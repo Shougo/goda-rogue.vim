@@ -25,6 +25,15 @@
 # (floors.txt may have its own, by floors).
 湧きターン	40
 最大モンスター数	16
+# Till what turn of a floor those that come give their EXP (never an item),
+# whenever they fall (optional: 0, none does). Shougo 2026-12-31: to fight
+# those met on a round of the floor is not lingering. The last new room of
+# a floor seen whole came on turn 293 for players (3 runs, 35 floors), 276
+# for the careful bot (medians); a third of those defeated had come late.
+湧きの経験値	300
+# The EXP of the levels (growth.txt) times this (optional: 1), for the EXP
+# of those: the levels, and the runs cleared, are about as before.
+経験値の倍率	7/5
 # Kron's wind: a warning, a strong monster, the end of the run.
 風1	800
 風2	900

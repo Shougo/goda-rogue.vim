@@ -191,9 +191,9 @@ const farmTurns = 780
 
 // awaitSynth waits next to the stairs of a floor explored for a monster of
 // synthesis to come, with gear to feed it and food for as long: a new
-// monster comes every so many turns. (No level is gained by it: monsters
-// that come late give no EXP.) Not where the bot would leave for another
-// reason than the floor explored.
+// monster comes every so many turns. (Hardly a level is gained by it: those
+// that come past the first turns, 湧きの経験値, give no EXP.) Not where the bot
+// would leave for another reason than the floor explored.
 func (b *Bot) awaitSynth(g *Game) (string, []string) {
 	if !g.farming || g.FloorTurns >= farmTurns || g.Depth >= g.Dungeon.Floors || len(g.visibleEnemies()) > 0 || !b.seesStairs(g) ||
 		g.Sealed || foodTotal(g) < g.Dungeon.Rules.Fullness || b.leaving.depth == g.Depth && g.Turn < b.leaving.until {

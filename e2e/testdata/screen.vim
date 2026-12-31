@@ -93,12 +93,12 @@ if has('terminal') && !has('win32')
     call job_stop(term_getjob(s:buf), 'kill')
 
     " On a small screen, a list too high for the map covers the half of a wide
-    " character of the text under it, 次まで 19: over the other half, which Vim
+    " character of the text under it, 次まで 26: over the other half, which Vim
     " leaves without the background, a popup of a no-break space.
     call s:start('menu-long', 20, 81)
     call s:wait_for('the state of many items', {t -> t =~# '状態を読み込んだ'})
     call term_sendkeys(s:buf, 'i')
-    call s:wait_for('the edge of the long inventory', {t -> t =~# '║\%u00a0で 19'})
+    call s:wait_for('the edge of the long inventory', {t -> t =~# '║\%u00a0で 26'})
     if count(s:text(), "\u00a0") != 1
       call add(s:errors, "more than the half character hidden:\n" . s:text())
     endif

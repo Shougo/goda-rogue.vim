@@ -33,25 +33,27 @@
 # All again with the poisoned arrow and the bot taking the goods of a shop from
 # under it only (2026-12-31), on the seeds above; gogo 10f, udewa 50f and wana
 # 30f, which fell the most, on pz1 to pz8 too, where the arrow made no difference.
+# All again with the EXP of the monsters that come in the first 300 turns of a
+# floor and levels for 1.4 times the EXP (2026-12-31), on the seeds above.
 #dungeon	course	cleared	runs
-cave	-	341	400
-cave	10f	384	400
-far	50f	136	400
-far	99f	74	400
-far	from31	46	400
-far	to30	352	400
-far	yarikuri	184	400
-forget	-	168	400
-gogo	10f	528	800
-gogo	5f	223	400
-gogofar	10f	121	400
-gogofar	20f	174	400
-gogofar5	20f	133	400
-kurayami	-	95	400
-nakama	30f	301	400
-nakama	50f	194	400
-nakama	99f	78	400
-udewa	30f	321	400
-udewa	50f	445	800
-shura	-	17	400
-wana	30f	299	800
+cave	-	332	400
+cave	10f	380	400
+far	50f	166	400
+far	99f	68	400
+far	from31	39	400
+far	to30	346	400
+far	yarikuri	199	400
+forget	-	201	400
+gogo	10f	287	400
+gogo	5f	275	400
+gogofar	10f	158	400
+gogofar	20f	191	400
+gogofar5	20f	125	400
+kurayami	-	100	400
+nakama	30f	310	400
+nakama	50f	233	400
+nakama	99f	95	400
+udewa	30f	334	400
+udewa	50f	246	400
+shura	-	22	400
+wana	30f	173	400

@@ -101,7 +101,7 @@
 普通	99	71850	6	1	1
 # The allies of 仲間の洞窟 (rules 仲間の成長, Shougo 2026-12-21: they grow
 # fast, the player slowly): a quarter of the EXP of 普通 a level, read
-# twice by 経験値の倍率 2 (half of 普通), and more a level.
+# twice by 経験値の倍率, twice the cave's (half of 普通), and more a level.
 仲間	2	3	8	2	1
 仲間	3	11	8	2	1
 仲間	4	25	8	2	1
