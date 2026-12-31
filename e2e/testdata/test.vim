@@ -1135,11 +1135,14 @@ function! s:broken() abort
 endfunction
 
 " A monster looked up comes with its picture, in a window over the map: gone
-" with the next action, and none without the option braille.
+" with the next action.  It is in color (its groups defined), or in braille
+" where half blocks are two cells wide, none there without the option braille.
 function! s:picture() abort
   let g:goda_rogue#prompt_func = function('s:fake_prompt')
-  let Lines = {-> filter(s:floats(''), {_, f -> join(f.lines) =~# '[⠁-⣿]'})}
-  for [braille, shown] in [[v:true, 1], [v:false, 0]]
+  let Lines = {-> filter(s:floats(''), {_, f -> join(f.lines) =~# '[⠁-⣿▀▄]'})}
+  for [width, braille, shown] in [['single', v:true, 1], ['single', v:false, 1],
+        \ ['double', v:true, 1], ['double', v:false, 0]]
+    let &ambiwidth = width
     call goda_rogue#set_option('braille', braille)
     let s:asked = {}
     call goda_rogue#start(#{dungeon: 'cave', seed: 'e2e'})
@@ -1150,13 +1153,17 @@ function! s:picture() abort
     call goda_rogue#do('monsters')
     call s:check('no picture of the list', Lines(), [])
     call s:answer(match(s:asked.choices, '^鼠') + 1)
-    call s:check('picture ' . braille, len(Lines()), shown)
+    call s:check('picture ' . width . braille, len(Lines()), shown)
     if shown
+      call s:check('picture color ' . width, join(Lines()[0].lines) =~# '[▀▄]', width ==# 'single')
+      call s:check('picture groups ' . width, len(filter(getcompletion('GodaRogueBlock', 'highlight'),
+            \ {_, g -> g =~# '5c3a1c' && synIDattr(hlID(g), 'fg#', 'gui') . synIDattr(hlID(g), 'bg#', 'gui') =~# '5c3a1c'})) > 0, 1)
       call s:check('picture tiles', Lines()[0].tiles, 1)
     endif
     call s:answer(0)
-    call s:check('picture closed ' . braille, Lines(), [])
+    call s:check('picture closed ' . width . braille, Lines(), [])
   endfor
+  set ambiwidth=single
   call goda_rogue#set_option('braille', v:true)
   unlet g:goda_rogue#prompt_func
 endfunction
@@ -1177,7 +1184,7 @@ function! s:under_picture() abort
   let end = 0
   for _ in range(50)
     call goda_rogue#do('wait')
-    let end = search('[⠁-⣿]', 'cnw') > 0 && search('冒険の結果', 'cnw') > 0
+    let end = search('[▀▄]', 'cnw') > 0 && search('冒険の結果', 'cnw') > 0
     if end
       break
     endif

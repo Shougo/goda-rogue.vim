@@ -121,30 +121,25 @@ func (s *zukanBook) addFamily(g *Game, ranks []*MonsterDef, inRun bool, width in
 	}
 	head := ranks[0].Glyph + "  " + strings.Join(names, "・")
 	s.Lines = append(s.Lines, head)
-	addSpan(s.Highlights, hlTitle, Span{len(s.Lines), 1, len(head) + 1})
+	line := len(s.Lines)
+	addSpan(s.Highlights, hlTitle, Span{line, 1, len(head) + 1})
+	// Its element, which the colors of its body do not tell.
+	tags, groups := elementTags(ranks)
+	for i, tag := range tags {
+		at := s.Lines[line-1] + "  "
+		s.Lines[line-1] = at + tag
+		addSpan(s.Highlights, groups[i], Span{line, len(at) + 1, len(at+tag) + 1})
+	}
 
-	var pics []pictureKey
-	for _, def := range []*MonsterDef{ranks[0], ranks[len(ranks)-1]} {
-		if k, ok := def.pictureKey(); ok && (len(pics) == 0 || k.name != pics[0].name) {
-			pics = append(pics, k)
+	pics := zukanPictures{first: line + 1, keys: zukanKeys(ranks, width)}
+	first, indent := line, 0
+	beside := true
+	if len(pics.keys) > 0 {
+		if beside = pics.box()+zukanMinText <= width; beside {
+			indent = pics.box()
 		}
-	}
-	// As many pictures as leave room for the text.
-	for len(pics) > 1 && len(pics)*pictureBox+zukanMinText > width {
-		pics = pics[:len(pics)-1]
-	}
-	beside := len(pics)*pictureBox+zukanMinText <= width
-	indent := 0
-	if beside {
-		indent = len(pics) * pictureBox
-	}
-
-	first := len(s.Lines)
-	if len(pics) > 0 {
-		s.pictures = append(s.pictures, zukanPictures{first + 1, pics})
-	}
-	for _, k := range pics {
-		for len(s.Lines) < first+len(pictures()[k.name]) {
+		s.pictures = append(s.pictures, pics)
+		for len(s.Lines) < first+pics.height() {
 			s.Lines = append(s.Lines, "")
 		}
 	}
@@ -184,6 +179,27 @@ func (s *zukanBook) addFamily(g *Game, ranks []*MonsterDef, inRun bool, width in
 		}
 	}
 	s.Lines = append(s.Lines, "")
+}
+
+// zukanKeys are the pictures of a family in a book width cells wide: of its
+// first rank and of its last, the largest that leave room for the text beside
+// them, or the first alone.
+func zukanKeys(ranks []*MonsterDef, width int) []pictureKey {
+	sizes := ranks[0].pictureKeys()
+	if len(sizes) == 0 {
+		return nil
+	}
+	// (With no room beside any, the text is under it.)
+	size := slices.IndexFunc(sizes, func(k pictureKey) bool { return k.box()+zukanMinText <= width })
+	if size < 0 {
+		size = max(slices.IndexFunc(sizes, func(k pictureKey) bool { return k.box() <= width }), 0)
+	}
+	pics := []pictureKey{sizes[size]}
+	last := ranks[len(ranks)-1].pictureKeys()[size]
+	if last.name != pics[0].name && 2*last.box()+zukanMinText <= width {
+		pics = append(pics, last)
+	}
+	return pics
 }
 
 // zukanRank are the lines on def, and its name, which they start with: its

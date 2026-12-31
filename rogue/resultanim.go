@@ -776,7 +776,7 @@ func sceneGrave(c canvas, t, u int) {
 
 // moves says whether the picture beside the result of g moves.
 func (g *Game) moves() bool {
-	if g.slayer != nil && !noBraille {
+	if g.slayer != nil && len(g.slayer.pictureKeys()) > 0 {
 		return true
 	}
 	_, ok := resultScenes[g.endPicture()]

@@ -16,6 +16,7 @@ import (
 // element, and motes of it rise or fall around.  All of it is worked out from
 // the still picture: a new one moves too.  Beside the result of a run
 // too (resultanim.go).  Without the option effects they are still.
+// So do those in color (sprite.go), by pixels; no light passes over them.
 
 // pictureSteps are the steps of a picture, again and again.
 const pictureSteps = 24
@@ -79,9 +80,23 @@ func (m motion) move(x, y, top, bottom int, t float64) (int, int) {
 	return x, y
 }
 
-// pictureKey names a picture: that of pictures.txt, its element, and the
-// group of its dots.
+// pictureKey names a picture: that of sprites.txt or of pictures.txt, its
+// element, and the group of its rank (that of its dots in braille).
 type pictureKey struct{ name, element, group string }
+
+// size is the width of the picture k in cells, and its lines; 0 for none.
+func (k pictureKey) size() (width, height int) {
+	if p, ok := sprites()[k.name]; ok {
+		return len(p.rows[0]), len(p.rows) / 2
+	}
+	return pictureWidth, len(pictures()[k.name])
+}
+
+// box is the width of the picture k with its margins.
+func (k pictureKey) box() int {
+	width, _ := k.size()
+	return width + 2*pictureMargin
+}
 
 // pictureRow is a line of a picture in its box: a character a cell, and the
 // highlights of their places.
@@ -104,6 +119,15 @@ var movingPictures sync.Map // pictureKey -> func() [pictureSteps + 1][]pictureR
 // pictureStep is the picture k in its box at the step, or still (below 0);
 // nil for none.
 func pictureStep(k pictureKey, step int) []pictureRow {
+	// (Not all in the same step, side by side.)
+	if step >= 0 {
+		h := fnv.New32a()
+		h.Write([]byte(k.name))
+		step = (step + int(h.Sum32()%pictureSteps)) % pictureSteps
+	}
+	if _, ok := sprites()[k.name]; ok {
+		return spriteStep(k, step, pictureMargin)
+	}
 	if noBraille || pictures()[k.name] == nil {
 		return nil
 	}
@@ -112,10 +136,7 @@ func pictureStep(k pictureKey, step int) []pictureRow {
 	if step < 0 {
 		return all[pictureSteps]
 	}
-	// (Not all in the same step, side by side.)
-	h := fnv.New32a()
-	h.Write([]byte(k.name))
-	return all[(step+int(h.Sum32()%pictureSteps))%pictureSteps]
+	return all[step]
 }
 
 // movePicture draws the steps of k.
@@ -291,10 +312,6 @@ const moteColors = 3
 // addMotes adds the motes of element at the step, in the cells with nothing
 // in them.
 func addMotes(cells [][pictureBox]pictureCell, element string, step int) {
-	of, ok := motes[element]
-	if !ok {
-		return
-	}
 	free := func(x, y int) bool {
 		c := cells[y/4][x/2]
 		return c.bg == "" && (c.r == 0 || strings.HasPrefix(c.fg, hlGlow))
@@ -311,7 +328,18 @@ func addMotes(cells [][pictureBox]pictureCell, element string, step int) {
 		}
 		c.r |= dotBits[y%4][x%2]
 	}
-	w, h := float64(2*pictureBox), float64(4*pictureHeight)
+	moteDots(element, step, 2*pictureBox, 4*pictureHeight, put)
+}
+
+// moteDots puts the motes of element at the step in a picture width dots
+// wide and height high: put is called with each of their dots, some out of
+// it, and its color, 1 to moteColors.
+func moteDots(element string, step, width, height int, put func(x, y, color int)) {
+	of, ok := motes[element]
+	if !ok {
+		return
+	}
+	w, h := float64(width), float64(height)
 	for i := range of.n {
 		age := (step + i*pictureSteps/of.n) % pictureSteps
 		x := dotNoise(i, 1, 1) * w
@@ -358,11 +386,11 @@ func (c *screenChange) addRows(rows, was []pictureRow, first int) {
 
 // joinRows are rows as lines and their highlights by group, without the margin
 // to the right, which a window may have no room for.
-func joinRows(rows []pictureRow) ([]string, map[string][]Span) {
+func joinRows(rows []pictureRow, margin int) ([]string, map[string][]Span) {
 	lines := make([]string, len(rows))
 	highlights := map[string][]Span{}
-	const end = (pictureBox - pictureMargin) * len(pictureBlank)
 	for i, r := range rows {
+		end := len(r.text) - margin*len(pictureBlank)
 		lines[i] = r.text[:end]
 		for _, sp := range r.spans {
 			if sp.Col <= end {
@@ -392,13 +420,24 @@ type zukanPictures struct {
 	keys  []pictureKey
 }
 
+// box is the cells that the pictures take, and height the lines.
+func (p zukanPictures) box() int { return len(p.keys) * p.keys[0].box() }
+func (p zukanPictures) height() int {
+	h := 0
+	for _, k := range p.keys {
+		_, lines := k.size()
+		h = max(h, lines)
+	}
+	return h
+}
+
 // changes is what changes in the lines first to last of the book from the
 // step from (below 0: all of them) to the step to, of its lines with
 // pictures.
 func (b *zukanBook) changes(first, last, from, to int) screenChange {
 	c := newScreenChange()
 	for _, pics := range b.pictures {
-		if pics.first > last || pics.first+pictureHeight <= first {
+		if pics.first > last || pics.first+pics.height() <= first {
 			continue
 		}
 		var was []pictureRow
@@ -413,11 +452,12 @@ func (b *zukanBook) changes(first, last, from, to int) screenChange {
 // rows are the lines of the book with pics at the step.
 func (b *zukanBook) rows(pics zukanPictures, step int) []pictureRow {
 	var rows []pictureRow
+	box := pics.keys[0].box() // (All are of a size.)
 	for n, k := range pics.keys {
 		for y, r := range pictureStep(k, step) {
 			for y >= len(rows) {
 				// (A shorter picture before it.)
-				rows = append(rows, pictureRow{text: strings.Repeat(pictureBlank, n*pictureBox)})
+				rows = append(rows, pictureRow{text: strings.Repeat(pictureBlank, n*box)})
 			}
 			off := len(rows[y].text)
 			rows[y].text += r.text
@@ -426,7 +466,7 @@ func (b *zukanBook) rows(pics zukanPictures, step int) []pictureRow {
 			}
 		}
 		for y := range rows {
-			if short := (n+1)*pictureBox*len(pictureBlank) - len(rows[y].text); short > 0 {
+			if short := (n+1)*box*len(pictureBlank) - len(rows[y].text); short > 0 {
 				rows[y].text += strings.Repeat(pictureBlank, short/len(pictureBlank))
 			}
 		}
@@ -434,7 +474,7 @@ func (b *zukanBook) rows(pics zukanPictures, step int) []pictureRow {
 	// What the book has beside them.
 	for y := range rows {
 		line := pics.first + y
-		at := len(pics.keys) * pictureBox * len(pictureBlank)
+		at := pics.box() * len(pictureBlank)
 		if text := b.Lines[line-1]; len(text) > at {
 			rows[y].text += text[at:]
 			for _, sp := range b.beside[line] {

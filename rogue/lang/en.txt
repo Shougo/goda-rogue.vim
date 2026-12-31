@@ -1387,3 +1387,10 @@ HP %d/%d  与 %s  受 %s	HP %d/%d  deal %s  take %s
 ダンジョンが読み込めない	the dungeon cannot be read
 ダンジョンが変わった	the dungeon changed
 リプレイが読めない	the replay cannot be read
+炎	fire
+冷気	cold
+毒	venom
+水	water
+植物	plant
+不死	undead
+金属	metal

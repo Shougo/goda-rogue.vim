@@ -3,11 +3,13 @@ package rogue
 import (
 	_ "embed"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 )
 
-// The pictures of the monsters in braille (Shougo 2026-12-23, after the
+// The pictures of the monsters in braille, shown where those in color
+// (sprite.go) are not: 'ambiwidth' "double" (Shougo 2026-12-23, after the
 // faces of a mahjong game drawn so): one a family, and one of its rank 4, where the player reads
 // rather than moves, the monster looked up (lookUp) and the result of a run
 // it ended. They are no data of the dungeons: the floors do not change
@@ -49,27 +51,54 @@ type Picture struct {
 	// Name and Element are for its steps as it moves (pictureanim.go).
 	Name    string `json:"name"`
 	Element string `json:"element"`
+	// Small is the same, smaller, for where this one has no room; nil for
+	// none.
+	Small *Picture `json:"small,omitempty"`
 }
 
-// pictureKey is the picture of the rank of def, or of its family; false for
-// none, or without braille.
-func (def *MonsterDef) pictureKey() (pictureKey, bool) {
-	name := fmt.Sprintf("%s %d", def.Glyph, def.Rank)
-	if pictures()[name] == nil {
-		name = def.Glyph
+// pictureKeys are the pictures of the rank of def, or of its family, the
+// largest first: in color, or in braille where half blocks are not one cell
+// wide; none without either.
+func (def *MonsterDef) pictureKeys() []pictureKey {
+	key := func(has func(name string) bool, end string) (pictureKey, bool) {
+		name := fmt.Sprintf("%s %d", def.Glyph, def.Rank) + end
+		if !has(name) {
+			name = def.Glyph + end
+		}
+		return pictureKey{name, def.element(), hlRank + string(rune('0'+def.Rank))}, has(name)
 	}
-	return pictureKey{name, def.element(), hlRank + string(rune('0'+def.Rank))}, !noBraille && pictures()[name] != nil
+	var keys []pictureKey
+	if noBlocks {
+		if k, ok := key(func(name string) bool { return pictures()[name] != nil }, ""); ok && !noBraille {
+			keys = append(keys, k)
+		}
+		return keys
+	}
+	for _, size := range spriteSizes {
+		if k, ok := key(func(name string) bool { return sprites()[name].rows != nil }, size); ok {
+			keys = append(keys, k)
+		}
+	}
+	return keys
 }
 
-// picture returns the picture of def, still; nil for none, or without
-// braille.
+// still are the lines of the picture k as it does not move, without its
+// margins, and their highlights.
+func (k pictureKey) still() ([]string, map[string][]Span) {
+	if _, ok := sprites()[k.name]; ok {
+		return joinRows(spriteStep(k, -1, 0), 0)
+	}
+	return glow(k.name, k.element, k.group)
+}
+
+// picture returns the picture of def, still; nil for none.
 func (def *MonsterDef) picture() *Picture {
-	k, ok := def.pictureKey()
-	if !ok {
-		return nil
+	var p *Picture
+	for _, k := range slices.Backward(def.pictureKeys()) {
+		lines, hl := k.still()
+		p = &Picture{Lines: lines, Group: k.group, Highlights: hl, Name: k.name, Element: k.element, Small: p}
 	}
-	lines, hl := glow(k.name, k.element, k.group)
-	return &Picture{Lines: lines, Group: k.group, Highlights: hl, Name: k.name, Element: k.element}
+	return p
 }
 
 // slain ends the run, the player's HP gone by m (unless it is brought back).
@@ -87,38 +116,60 @@ const pictureGap = 4
 // fallenGap is between the monster and the player it felled.
 const fallenGap = 2
 
-// addPicture adds to s, to the right of the lines from the line first (from
-// 0) on, the picture of how the run ended, if width cells hold both: that of
+// largeResult is the least height of a window whose result has a picture
+// higher than the lines beside it, pictureHeight: what follows them goes
+// down, and so does the menu asked under the picture.
+const largeResult = 36
+
+// addPicture adds to s, to the right of its last pictureHeight lines, the
+// picture of how the run ended, if a window of size holds both: that of
 // the monster that ended it, and the player fallen beside it (Shougo
 // 2026-12-30) where there is room for it too, or one of blocks.txt.  It is
 // as it is at the step (resultanim.go).
-func (g *Game) addPicture(s *Screen, first, width, step int) {
-	var lines []string
-	var highlights map[string][]Span
-	margin := 0 // of the lines of the monster, on both sides
+func (g *Game) addPicture(s *Screen, size Size, step int) {
+	first := len(s.Lines) - pictureHeight
+	var keys []pictureKey
 	if g.slayer != nil {
-		if k, ok := g.slayer.pictureKey(); ok && step >= 0 {
-			lines, highlights = joinRows(pictureStep(k, step))
-			margin = pictureMargin
-		} else if monster := g.slayer.picture(); monster != nil {
-			lines, highlights = monster.Lines, monster.Highlights
-		}
+		keys = g.slayer.pictureKeys()
 	}
-	if lines == nil {
+	if len(keys) == 0 {
 		if p := resultPicture(g.endPicture(), step); p != nil {
-			s.addBeside(p.lines, p.highlights, first, p.width, width, 0)
+			s.addBeside(p.lines, p.highlights, first, p.width, size.Width, 0)
 		}
 		return
 	}
-	// (On the same ground: the last line.)
-	p := resultPicture(blocksFallen, step)
-	pair := Screen{Lines: make([]string, pictureHeight), Highlights: map[string][]Span{}}
-	pair.join(lines, highlights, pictureHeight-len(lines), 0)
-	pair.join(p.lines, p.highlights, 0, margin+pictureWidth+fallenGap)
-	if s.addBeside(pair.Lines, pair.Highlights, first, pictureWidth+fallenGap+p.width, width, margin) {
-		return
+	for _, fallen := range []bool{true, false} {
+		for _, k := range keys {
+			width, height := k.size()
+			height = max(height, pictureHeight)
+			if height > pictureHeight && size.Height < largeResult {
+				continue
+			}
+			lines, highlights := k.still()
+			margin := 0 // of the lines of the monster, on both sides
+			if step >= 0 {
+				margin = pictureMargin
+				lines, highlights = joinRows(pictureStep(k, step), margin)
+			}
+			if fallen {
+				// (On the same ground: the last line.)
+				p := resultPicture(blocksFallen, step)
+				pair := Screen{Lines: make([]string, height), Highlights: map[string][]Span{}}
+				pair.join(lines, highlights, height-len(lines), 0)
+				pair.join(p.lines, p.highlights, height-len(p.lines), margin+width+fallenGap)
+				lines, highlights = pair.Lines, pair.Highlights
+				width += fallenGap + p.width
+			}
+			was := len(s.Lines)
+			for len(s.Lines) < first+height {
+				s.Lines = append(s.Lines, "")
+			}
+			if s.addBeside(lines, highlights, first, width, size.Width, margin) {
+				return
+			}
+			s.Lines = s.Lines[:was]
+		}
 	}
-	s.addBeside(lines, highlights, first, pictureWidth, width, margin)
 }
 
 // endPicture is the name of the picture of blocks.txt for how the run ended:
@@ -129,7 +180,7 @@ func (g *Game) endPicture() string {
 	case g.Cleared:
 		return g.clearPicture()
 	case g.slayer != nil:
-		// (Its picture is in braille, and there is none.)
+		// (There is no picture of it.)
 		name = blocksFallen
 	case strings.HasPrefix(g.Over, "飢え死に"):
 		name = "end hunger"

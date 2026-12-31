@@ -1060,8 +1060,8 @@ braille
 		|v:false|: nothing is shown in braille characters, for a font
 		without them: the walls are "＃", the mini-map is of the
 		size "ascii" (|goda-rogue-mini-map|), and there are no
-		traces (|goda-rogue-effects|) and no pictures
-		(|goda-rogue-pictures|).  Default: |v:true|.
+		traces (|goda-rogue-effects|) and no pictures of the monsters
+		in braille (|goda-rogue-pictures|).  Default: |v:true|.
 
                                                    *goda-rogue-option-effects*
 effects
@@ -2665,26 +2665,35 @@ skips it.  A replay, and a run played by a bot, show none.  The option
 PICTURES                                                 *goda-rogue-pictures*
 
 A monster looked up (|goda-rogue-monsters|) is shown with its picture, in
-braille characters and in the color of its rank, above what is told of it; the
-result of a run a monster ended has its picture beside it, and what to do next
-is asked under it, if there is room.  The ranks 1 to 3 of
-a family (a glyph) have the same, told apart by the color; those of rank 4
-wear a crown, or have one of their own (九尾, 玄武, 八咫烏, ...).  None is
-shown where there is no room for it (the result needs a window some 60 cells
-wide), nor without the option "braille" (|goda-rogue-option-braille|).  With
-the option "prompt_func", the plugin shows it in the middle of the map.
+color, above what is told of it; the result of a run a monster ended has its
+picture beside it, and what to do next is asked under it, if there is room.
+The ranks 1 to 3 of a family (a glyph) have the same, told apart by the color
+of the body: its own at rank 1, then blue and violet.  Those of rank 4 are red
+and wear a crown, or have a picture of their own (九尾, 玄武, 八咫烏, ...).
+It is 32 cells wide and 16 lines high, or 24 and 12 where there is less room
+(the result of a run in a window under 36 lines high, the book of the monsters
+in one under 76 cells wide), and not shown where there is none.  With the
+option "prompt_func", the plugin shows it in the middle of the map.
 
-Its body is filled with the color of its element, lighter at the top: fire
-(its breath, burning, exploding), cold, venom, water, plants, the undead and
-metal, by its abilities and else its attributes in monsters.txt; gray for the
-others.  Fine dots give it a gloss, as lit from the top left; a picture with
-no room for them (some of rank 4, 影) has the lighter shades there instead.
-See GodaRogueGlowFire1 in |goda-rogue-highlights| for the colors.
+The element of a monster is fire (its breath, burning, exploding), cold,
+venom, water, plants, the undead or metal, by its abilities and else its
+attributes in monsters.txt; some have none.  The colors of its body do not
+tell it: what rises or falls around it does (below), and the book of the
+monsters names it beside the family.
+
+Where half blocks are two cells wide ('ambiwidth' "double", see
+|goda-rogue-ambiwidth|), it is in braille characters instead, in the color of
+its rank, 24 cells wide, and there is none without the option "braille"
+(|goda-rogue-option-braille|).  There its body is filled with the color of its
+element, lighter at the top, gray for none.  Fine dots give it a gloss, as lit
+from the top left; a picture with no room for them (some of rank 4, 影) has
+the lighter shades there instead.  See GodaRogueGlowFire1 in
+|goda-rogue-highlights| for the colors.
 
 Looked up and in the book of the monsters (|goda_rogue#zukan()|), it moves:
 it breathes, sways (蛇, 龍, ...), hovers (霊, 鷲, ...) or, a thing, shakes
-now and then (砲, 鏡, ...); a light passes over the color of its element, and
-sparks, bubbles, drops, leaves and the like rise or fall around it.  In the
+now and then (砲, 鏡, ...); sparks, bubbles, drops, leaves and the like of its
+element rise or fall around it, and in braille a light passes over it.  In the
 book, only the pictures in sight move, and not while a command is typed or
 text is selected.  The option "effects" keeps them still.
 
@@ -2703,10 +2712,11 @@ for the stairs, past a monster of each rank.  Menus can be answered at once.
 The option "effects" keeps it still (|goda-rogue-option-effects|).
 
 The color pictures are drawn in half blocks (▀ and ▄), a character for two
-pixels.  Where these are two cells wide ('ambiwidth' "double"), they are drawn
-in the background colors of spaces instead: as large, and half as fine from
-top to bottom.  Their colors are the groups GodaRogueBlock..., one for each
-two colors of a character; they are nicer with 'termguicolors'.
+pixels.  Where these are two cells wide ('ambiwidth' "double"), those but the
+monsters are drawn in the background colors of spaces instead: as large, and
+half as fine from top to bottom.  Their colors are the groups
+GodaRogueBlock..., one for each two colors of a character; they are nicer with
+'termguicolors'.
 
 						*goda-rogue-ambiwidth*
 With 'ambiwidth' "double" in a terminal that draws ▀ in one cell all the same,

@@ -133,6 +133,8 @@ func TestLitShade(t *testing.T) {
 
 // TestResultGlow: beside the result, the filling lies on the picture.
 func TestResultGlow(t *testing.T) {
+	noBlocks = true // (In braille.)
+	defer func() { noBlocks = false }()
 	g, r := roomGame(t, 6, 3)
 	m := place(g, kind("nezumi2"), Point{r.X + 1, r.Y})
 	g.HP = 1

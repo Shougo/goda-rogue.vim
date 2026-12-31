@@ -162,7 +162,10 @@ function! s:highlights() abort
     execute cmd
   endfor
   let s:highlighted = v:true
+  " (The pictures shown do not draw what does not move again.)
+  let groups = s:title_defined
   let s:title_defined = {}
+  call s:title_groups(groups)
 endfunction
 
 augroup goda-rogue
@@ -314,10 +317,12 @@ endfunction
 " them, though hlexists() still finds them).
 let s:title_defined = {}
 
-" Define the groups of {highlights} that are not yet: the title screen has
-" pairs of colors as it moves that no still picture has.
+" Define the groups of the color pictures in {highlights} that are not yet:
+" the monsters have many, and what moves has pairs of colors that no still
+" picture has.
 function! s:title_groups(highlights) abort
-  let new = filter(keys(a:highlights), {_, group -> !has_key(s:title_defined, group)})
+  let new = filter(keys(a:highlights),
+        \ {_, group -> group =~# '^GodaRogueBlock' && !has_key(s:title_defined, group)})
   if !empty(new)
     for group in new
       let s:title_defined[group] = 1
@@ -334,7 +339,6 @@ function! s:draw_title() abort
   let size = s:size()
   try
     let screen = s:request('title', size, s:title_step)
-    call s:title_groups(screen.highlights)
   catch
     call s:print_error(v:exception)
     return
@@ -724,7 +728,7 @@ let s:picture_wait = 100
 function! s:zukan_start() abort
   call timer_stop(s:zukan_timer)
   let s:zukan_shown = #{step: -1, lines: []}
-  if s:option('effects') && s:option('braille')
+  if s:option('effects')
     let s:zukan_timer = timer_start(s:picture_wait, {-> s:zukan_tick()}, #{repeat: -1})
   endif
 endfunction
@@ -1176,7 +1180,6 @@ endfunction
 function! s:result_show(bufnr, from, to) abort
   try
     let change = s:request('result_step', s:result.size, a:from, a:to)
-    call s:title_groups(change.highlights)
     let s:result.step = a:to
     if !empty(change.lines)
       call s:apply_change(a:bufnr, change)
@@ -1254,7 +1257,7 @@ endfunction
 
 " The window of the picture of the prompt shown (a popup in Vim, a floating
 " window in Neovim), -1 for none, and the size of its lines.
-let s:picture = #{win: -1, width: 0, height: 0, step: 0, timer: -1}
+let s:picture = #{win: -1, width: 0, height: 0, step: 0, timer: -1, small: {}}
 
 " What changes of {picture} from the step {from} (-1: all of it) to {to}.
 function! s:picture_step(picture, from, to) abort
@@ -1281,6 +1284,7 @@ endfunction
 
 " Show {picture} ({lines, group, highlights}) of a prompt, over the map: in its middle
 " until the window of the menus places it above itself (s:over_map_place).
+" With no room for it, its {small} one.
 function! s:show_picture(picture) abort
   call s:close_picture()
   let picture = a:picture
@@ -1311,17 +1315,27 @@ function! s:show_picture(picture) abort
           \ highlight: picture.group, borderhighlight: ['Normal']})
   endif
   call s:highlight_buffer(winbufnr(win), get(picture, 'highlights', {}))
-  let s:picture = #{win: win, width: width, height: height, step: 0, timer: -1}
+  let s:picture = #{win: win, width: width, height: height, step: 0, timer: -1,
+        \ small: get(picture, 'small', {})}
   if moves
     let s:picture.timer = timer_start(s:picture_wait,
           \ {-> s:picture_tick(a:picture, winbufnr(win))}, #{repeat: -1})
   endif
   let place = s:picture_place(0, 0)
-  if empty(place)
-    call s:close_picture()
-  else
+  if !empty(place)
     call s:move_picture(place)
+  elseif !s:smaller_picture()
+    call s:close_picture()
   endif
+endfunction
+
+" Show the smaller one of the picture shown in its place; false for none.
+function! s:smaller_picture() abort
+  let small = s:picture.small
+  if !empty(small)
+    call s:show_picture(small)
+  endif
+  return !empty(small)
 endfunction
 
 " The place of the picture with a window of the menus {h} lines and {w}
@@ -1752,7 +1766,10 @@ function! s:over_map_place(h, w) abort
       call s:move_picture(place)
       return [place.menu_row, wincol + (wincols - a:w - 2) / 2]
     endif
-    " No room for both: the text goes first.
+    " No room for both: a smaller one, or the text goes first.
+    if s:smaller_picture()
+      return s:over_map_place(a:h, a:w)
+    endif
     call s:close_picture()
   endif
   if a:h + 2 > rows || a:w + 2 > wincols
@@ -2020,6 +2037,7 @@ function! s:clear_highlights(bufnr, line = 0) abort
 endfunction
 
 function! s:add_highlights(bufnr, highlights) abort
+  call s:title_groups(a:highlights)
   if has('nvim')
     for [group, spans] in items(a:highlights)
       for s in spans

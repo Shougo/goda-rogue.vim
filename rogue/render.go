@@ -196,7 +196,7 @@ func (g *Game) render(size Size, step int) Screen {
 	s := Screen{Highlights: map[string][]Span{}}
 	s.Lines = append(s.Lines, g.topLine(s.Highlights))
 	if g.Over != "" {
-		g.result(&s, size.Width, step)
+		g.result(&s, size, step)
 		s.PictureMoves = s.PictureEnd > 0 && g.moves()
 	}
 	// (Folded where the map keeps foldRows rows at least.)
@@ -328,8 +328,8 @@ func (g *Game) lamp(p Point) string {
 }
 
 // result adds to s the result of the run: how it ended, the player, and
-// what it carried (in two columns, if width cells hold them).
-func (g *Game) result(s *Screen, width, step int) {
+// what it carried (in two columns, if the width of size holds them).
+func (g *Game) result(s *Screen, size Size, step int) {
 	if g.Problem != nil {
 		g.problemResult(s)
 		return
@@ -354,7 +354,7 @@ func (g *Game) result(s *Screen, width, step int) {
 		trf("  所持金    %dG", g.Gold),
 		"",
 	)
-	g.addPicture(s, len(s.Lines)-pictureHeight, width, step)
+	g.addPicture(s, size, step)
 	s.Lines = append(s.Lines,
 		trf("  持ち物 %d/%d", len(g.Inventory), g.Dungeon.Rules.Capacity),
 	)
@@ -362,7 +362,7 @@ func (g *Game) result(s *Screen, width, step int) {
 	if len(items) == 0 {
 		items = []string{tr("何も持っていない")}
 	}
-	s.Lines = append(s.Lines, columns(items, width-4, "    ")...)
+	s.Lines = append(s.Lines, columns(items, size.Width-4, "    ")...)
 	s.Lines = append(s.Lines,
 		"",
 		"  "+g.Summary(),

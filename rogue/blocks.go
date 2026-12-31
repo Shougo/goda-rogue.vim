@@ -57,32 +57,51 @@ var (
 // readBlocks reads blocks.txt, for pictures of spaces only if flat.
 func readBlocks(flat bool) map[string]*blockPicture {
 	all := map[string]*blockPicture{}
-	var p *blockPicture
-	var colors map[rune]string
-	var rows [][]string
-	for line := range strings.Lines(blocksText + "= \n") {
+	for name, art := range readPixels(blocksText) {
+		p := &blockPicture{highlights: map[string][]Span{}}
+		p.draw(art.paint(art.colors), flat)
+		all[name] = p
+	}
+	return all
+}
+
+// pixels is a picture as it is written: its rows of keys, and their colors
+// (rrggbb; none for the key of an empty pixel).
+type pixels struct {
+	colors map[rune]string
+	rows   []string
+}
+
+// readPixels reads the pictures of text (blocks.txt says how), by name.
+func readPixels(text string) map[string]pixels {
+	all := map[string]pixels{}
+	name := ""
+	for line := range strings.Lines(text) {
 		line = strings.TrimSpace(line)
-		name, start := strings.CutPrefix(line+" ", "= ")
-		switch {
-		case start:
-			if p != nil {
-				p.draw(rows, flat)
-			}
-			p, colors, rows = &blockPicture{highlights: map[string][]Span{}}, map[rune]string{}, nil
-			all[strings.TrimSpace(name)] = p
-		case line == "" || p == nil || line[0] == '#':
-		case len(line) == 9 && line[1] == ' ':
-			colors[rune(line[0])] = line[3:]
-		default:
-			row := make([]string, 0, len(line))
-			for _, r := range line {
-				row = append(row, colors[r])
-			}
-			rows = append(rows, row)
+		p := all[name]
+		if of, ok := strings.CutPrefix(line, "= "); ok {
+			name, p = of, pixels{colors: map[rune]string{}}
+		} else if name == "" || line == "" {
+			continue
+		} else if len(line) == 9 && line[1] == ' ' {
+			p.colors[rune(line[0])] = line[3:]
+		} else {
+			p.rows = append(p.rows, line)
+		}
+		all[name] = p
+	}
+	return all
+}
+
+// paint is the rows of pixels of p in the colors of its keys.
+func (p pixels) paint(colors map[rune]string) [][]string {
+	rows := make([][]string, len(p.rows))
+	for y, line := range p.rows {
+		for _, r := range line {
+			rows[y] = append(rows[y], colors[r])
 		}
 	}
-	delete(all, "")
-	return all
+	return rows
 }
 
 // blockPicture is a picture in half blocks: its lines, width cells wide, and

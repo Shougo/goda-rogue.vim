@@ -9,7 +9,9 @@ import (
 // TestZukan: the book has every family once, with all its ranks; no line is
 // wider than the window, and the highlights lie on
 // the lines, in wide and narrow windows.
-func TestZukan(t *testing.T) {
+func TestZukan(t *testing.T) { bothBlocks(t, testZukan) }
+
+func testZukan(t *testing.T) {
 	families := map[string]bool{}
 	for name := range pictures() {
 		glyph, _, _ := strings.Cut(name, " ")

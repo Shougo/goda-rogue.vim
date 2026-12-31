@@ -11,6 +11,8 @@ import (
 // bytes, as the still one, keeps nearly all its dots, and has highlights
 // that are defined and lie on it.
 func TestPictureSteps(t *testing.T) {
+	noBlocks = true // (In braille.)
+	defer func() { noBlocks = false }()
 	d, err := LoadBuiltin("shura")
 	if err != nil {
 		t.Fatal(err)
@@ -38,10 +40,11 @@ func TestPictureSteps(t *testing.T) {
 	}
 	seen := map[string]bool{}
 	for _, def := range d.Monsters {
-		k, ok := def.pictureKey()
-		if !ok {
+		keys := def.pictureKeys()
+		if len(keys) == 0 {
 			t.Fatalf("%s: no picture", def.Name)
 		}
+		k := keys[0]
 		if seen[k.name+k.element] {
 			continue
 		}
@@ -85,14 +88,16 @@ func TestPictureSteps(t *testing.T) {
 // TestZukanSteps: the changes of the steps, applied to the lines of the book
 // in sight, give what it is at the last; the text beside the pictures stays,
 // at the same bytes.
-func TestZukanSteps(t *testing.T) {
-	for _, width := range []int{120, 80, 50} {
+func TestZukanSteps(t *testing.T) { bothBlocks(t, testZukanSteps) }
+
+func testZukanSteps(t *testing.T) {
+	for _, width := range []int{120, 80, 70, 50} {
 		b, err := zukanPage(nil, width)
 		if err != nil {
 			t.Fatal(err)
 		}
 		beside := func(l string) string {
-			return strings.TrimLeftFunc(l, func(r rune) bool { return r >= 0x2800 && r < 0x2900 || string(r) == pictureBlank })
+			return strings.TrimLeftFunc(l, func(r rune) bool { return r >= 0x2800 && r < 0x2900 || strings.ContainsRune("▀▄"+pictureBlank, r) })
 		}
 		first, last := 20, 70
 		lines, spans := slices.Clone(b.Lines), b.byLine()
