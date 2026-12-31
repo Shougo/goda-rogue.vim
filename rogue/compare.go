@@ -292,6 +292,9 @@ func chosen(g *Game, a ReplayAction) (label, item string) {
 		return "", ""
 	}
 	switch {
+	case p.Choices[c] == commandDescend && (p.kind == promptStairs || p.kind == promptFootStairs):
+		// Going down is the same decision however it is asked for.
+		return actionKinds["stairs"], ""
 	case p.kind == promptPutIn && c < len(p.items) && p.items[c] == footIndex:
 		// The item under the player, put in the pot.
 		if it := g.foot(); it != nil {

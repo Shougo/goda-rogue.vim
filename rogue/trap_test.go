@@ -507,3 +507,62 @@ func TestLaidTrapUnmarksSafe(t *testing.T) {
 		}
 	}
 }
+
+// TestFootStairs: the foot command on the stairs offers to go down, as the
+// action stairs of a player at the keys does: at no turn until chosen, and
+// asking before it leaves an ally behind.
+func TestFootStairs(t *testing.T) {
+	open := func(g *Game) {
+		t.Helper()
+		if err := g.Do("foot", nil); err != nil {
+			t.Fatal(err)
+		}
+		if g.Prompt == nil || g.Prompt.Title != "階段 [足元]" || strings.Join(g.Prompt.Choices, ",") != commandDescend {
+			t.Fatalf("prompt %+v", g.Prompt)
+		}
+	}
+	g, _ := trapGame(t)
+	g.Stairs = g.Player
+	turn, floor := g.Turn, g.Depth
+	open(g)
+	if g.Turn != turn || g.Depth != floor {
+		t.Fatalf("looking: turns %d, floor %d", g.Turn-turn, g.Depth)
+	}
+	if err := g.Do("cancel", nil); err != nil {
+		t.Fatal(err)
+	}
+	if g.Turn != turn || g.Depth != floor || g.Prompt != nil {
+		t.Fatalf("cancelled: turns %d, floor %d, prompt %+v", g.Turn-turn, g.Depth, g.Prompt)
+	}
+	// The same as the action stairs: a turn, the next floor.
+	open(g)
+	chooseLabel(t, g, commandDescend)
+	if g.Turn != turn+1 || g.Depth != floor+1 {
+		t.Errorf("went: turns %d, floor %d", g.Turn-turn, g.Depth)
+	}
+
+	// An ally far off: asked first.
+	g, _ = trapGame(t)
+	g.Stairs = g.Player
+	far := g.Level.Rooms[(g.Level.RoomAt(g.Player)+1)%len(g.Level.Rooms)].center()
+	a := place(g, g.Dungeon.Monsters[0], far)
+	a.Ally = true
+	open(g)
+	chooseLabel(t, g, commandDescend)
+	if g.Depth != floor || g.Prompt == nil || !strings.Contains(g.Prompt.Title, a.Name+"がまだ来ていない") {
+		t.Fatalf("not asked: floor %d, prompt %+v", g.Depth, g.Prompt)
+	}
+	chooseLabel(t, g, commandDescend)
+	if g.Depth != floor+1 {
+		t.Errorf("floor %d", g.Depth)
+	}
+
+	// A decoy is offered the same, and shows itself.
+	g, _ = trapGame(t)
+	g.Decoys = append(g.Decoys, Decoy{Pos: g.Player, Def: g.Dungeon.Monsters[0]})
+	open(g)
+	chooseLabel(t, g, commandDescend)
+	if g.Depth != floor || len(g.Decoys) != 0 || !strings.Contains(g.Message, "だった！") {
+		t.Errorf("decoy: floor %d, decoys %d, %q", g.Depth, len(g.Decoys), g.Message)
+	}
+}

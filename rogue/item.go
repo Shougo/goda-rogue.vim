@@ -351,8 +351,10 @@ const (
 	promptErase     = "erase"
 	promptFoot      = "foot"
 	promptFootTrap  = "foot trap"
-	promptSwap      = "swap"
-	promptName      = "name"
+	// promptFootStairs is the stairs under the player.
+	promptFootStairs = "foot stairs"
+	promptSwap       = "swap"
+	promptName       = "name"
 )
 
 // shown is the prompt as the screen shows it: its title and choices
@@ -553,8 +555,18 @@ func (g *Game) footTrapPrompt(t *Trap) {
 	}
 }
 
+// footStairsPrompt asks whether to go down the stairs under the player
+// (or what looks like them: a decoy is asked about the same).
+func (g *Game) footStairsPrompt() {
+	g.Prompt = &Prompt{
+		Title:   trf("%s [足元]", tr("階段")),
+		Choices: []string{commandDescend},
+		kind:    promptFootStairs,
+	}
+}
+
 // openFoot asks what to do with what is under the player: the item, else
-// a found trap.
+// a found trap, else the stairs.
 func (g *Game) openFoot() {
 	if it := g.foot(); it != nil {
 		g.footPrompt(it)
@@ -562,6 +574,10 @@ func (g *Game) openFoot() {
 	}
 	if t := g.foundTrapAt(g.Player); t != nil {
 		g.footTrapPrompt(t)
+		return
+	}
+	if g.stairsAt(g.Player) {
+		g.footStairsPrompt()
 		return
 	}
 	g.say("足元には何もない。")
@@ -730,6 +746,10 @@ func (g *Game) choose(arg string) (bool, error) {
 			g.spring(t, true)
 		}
 		return true, nil
+	case promptFootStairs:
+		// (As the action of a player at the keys, a turn of its own: it
+		// asks before it leaves allies behind.)
+		return false, g.doStairs("stairs", []string{stairsAsk})
 	case promptInfo:
 		return false, nil
 	case promptDebug, promptDebugFloor, promptDebugItem, promptDebugMonster:

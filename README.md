@@ -70,7 +70,7 @@ function s:goda_rogue_settings() abort
   nnoremap <buffer><nowait> . <Cmd>call goda_rogue#do('wait')<CR>
   nnoremap <buffer><nowait> > <Cmd>call goda_rogue#do('stairs')<CR>
   nnoremap <buffer><nowait> i <Cmd>call goda_rogue#do('inventory')<CR>
-  " What is under the player: the item, else a found trap.
+  " What is under the player: the item, a found trap or the stairs.
   nnoremap <buffer><nowait> ; <Cmd>call goda_rogue#do('foot')<CR>
   nnoremap <buffer><nowait> , <Cmd>call goda_rogue#do('pickup')<CR>
   nnoremap <buffer><nowait> f <Cmd>call goda_rogue#do('shoot')<CR>

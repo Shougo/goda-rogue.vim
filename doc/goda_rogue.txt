@@ -830,8 +830,9 @@ pickup                                                     *goda-rogue-pickup*
 foot                                                         *goda-rogue-foot*
 		Go straight to what is under the player: the item (its
 		commands, as the [足元] entry of |goda-rogue-inventory|),
-		else a found trap (踏む).  With nothing there, it says so.
-		It costs no turn.
+		else a found trap (踏む), else the stairs (降りる: go down,
+		as |goda-rogue-stairs| does).  With nothing there, it says
+		so.  Looking costs no turn.
 
 inventory                                               *goda-rogue-inventory*
 		Choose an item of the inventory, and then what to do with

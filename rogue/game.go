@@ -1125,6 +1125,9 @@ func atKeys(action string, args []string) []string {
 // promptStairs asks whether to go down without the allies far off.
 const promptStairs = "stairs"
 
+// commandDescend goes down the stairs, chosen in a prompt.
+const commandDescend = "降りる"
+
 // asksStairs asks before the stairs, with allies that would be left
 // behind (Shougo 2026-12-24, Claude's playtest: they were gone without a
 // word, one two steps off); it says whether it asked. It costs no turn.
@@ -1143,7 +1146,7 @@ func (g *Game) asksStairs() bool {
 	}
 	g.Prompt = &Prompt{
 		Title:   trf("%sがまだ来ていない。置いて降りる？", strings.Join(left, tr("、"))),
-		Choices: []string{phrase("降りる"), phrase("待つ")},
+		Choices: []string{phrase(commandDescend), phrase("待つ")},
 		kind:    promptStairs,
 	}
 	return true
