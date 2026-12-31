@@ -209,8 +209,8 @@ can still go down).  The stronger the
 shopkeepers (their rank, their number), the harder it is; deep shops sell
 rarer items.  Owing nothing, walking into a calm shopkeeper changes places
 with it, as with an ally; it goes back to its place once that is free.  The
-attack button facing one talks to it (no turn).  Hurting one (a blow, a thrown item, a
-staff) angers all of the shop's shopkeepers (a red background): they
+attack button facing one talks to it (no turn).  Hurting one (a blow, a thrown
+item, a staff) angers all of the shop's shopkeepers (a red background): they
 fight, and sell no more, but it is no stealing until the player leaves
 the shop, or the floor, with goods or owing for some.  After a theft, or
 with no shopkeeper left, the items are anyone's.  Items not paid for cannot be
@@ -886,15 +886,16 @@ inventory                                               *goda-rogue-inventory*
 		(保存の壺[1]【草草巻】).  The item under the player comes
 		last, marked [足元]: it can be picked up (拾う; money:
 		財布に入れる too), swapped with an item carried (交換: one
-		turn, also offered on the items carried; not in a shop), used
-		or thrown where it lies (a pot looked in and put in, 見る
-		and 入れる).  A scroll of identification can
-		identify it too.  A found trap under the player is listed too:
-		踏む sets it off on purpose.  見る lists the items in a pot:
-		from a pot of keeping (保存の壺) one of them can be taken out
-		(出す), used or thrown where it is; from the other pots,
-		they come out only when the pot breaks (thrown) or by a
-		scroll of 吸い出し.  An item equipped
+		turn, also offered on the items carried; in a shop, goods
+		picked up so go on the bill, and the shopkeeper offers to
+		buy what is put down), used or thrown where it lies (a pot
+		looked in and put in, 見る and 入れる).  A scroll of
+		identification can identify it too.  A found trap under the
+		player is listed too: 踏む sets it off on purpose.  見る
+		lists the items in a pot: from a pot of keeping (保存の壺)
+		one of them can be taken out (出す), used or thrown where it
+		is; from the other pots, they come out only when the pot
+		breaks (thrown) or by a scroll of 吸い出し.  An item equipped
 		does not go in a pot: take it off first (one turn).  A pot of
 		synthesis (合成の壺) gives nothing back: a weapon or a shield
 		put in it first gets the seals and upgrades of another of its

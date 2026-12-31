@@ -412,15 +412,86 @@ func TestShopEntrance(t *testing.T) {
 	}
 }
 
-// TestNoSwapInShop: in a shop, putting down and picking up are selling
-// and buying, so no swap.
-func TestNoSwapInShop(t *testing.T) {
+// TestSwapInShop: in a shop, a swap puts what it picks up on the bill, and
+// offers to buy what the player puts down of its own, not goods.
+func TestSwapInShop(t *testing.T) {
 	g := shopGame(t, "yorozu")
-	goods := g.Items[slices.IndexFunc(g.Items, func(it *Item) bool { return it.ForSale })]
+	g.Gold = 0
+	goods := forSale(g)[:2]
+	g.Player = goods[0].Pos
+	grass := carry(g, "otogiri", 0)
+	turn := g.Turn
+	if err := g.Do("foot", nil); err != nil {
+		t.Fatal(err)
+	}
+	chooseLabel(t, g, commandSwap)
+	chooseLabel(t, g, g.Entry(grass))
+	if !slices.Equal(g.Inventory, goods[:1]) || g.debt() != g.buyPrice(goods[0]) || g.Turn != turn+1 {
+		t.Fatalf("inventory %v, debt %d, %d turns", g.Inventory, g.debt(), g.Turn-turn)
+	}
+	if !strings.Contains(g.Message, fmt.Sprintf("店主「%dG です。」", g.buyPrice(goods[0]))) {
+		t.Errorf("message %q", g.Message)
+	}
+	if g.Prompt == nil || g.Prompt.kind != promptSell {
+		t.Fatalf("no offer: %+v", g.Prompt)
+	}
+	// Not sold: it is the player's still, under it.
+	chooseLabel(t, g, "売らない")
+	if foot := g.foot(); foot != grass || grass.ForSale || g.Gold != 0 {
+		t.Fatalf("not sold: under the player %v, for sale %v, gold %d", foot, grass.ForSale, g.Gold)
+	}
+
+	// The goods put back for its own: nothing owed, nothing offered.
+	command(t, g, goods[0], commandSwap)
+	if !slices.Equal(g.Inventory, []*Item{grass}) || g.debt() != 0 || g.Prompt != nil || !goods[0].ForSale {
+		t.Fatalf("put back: inventory %v, debt %d, prompt %+v", g.Inventory, g.debt(), g.Prompt)
+	}
+
+	// Sold.
+	command(t, g, grass, commandSwap)
+	chooseLabel(t, g, "売る")
+	if !grass.ForSale || g.Gold != sellPrice(grass) {
+		t.Errorf("sold: for sale %v, gold %d", grass.ForSale, g.Gold)
+	}
+
+	// Goods for goods: only those carried are owed.
+	g.Player = goods[1].Pos
+	command(t, g, goods[0], commandSwap)
+	if !slices.Equal(g.Inventory, goods[1:]) || g.debt() != g.buyPrice(goods[1]) || g.Prompt != nil {
+		t.Errorf("goods for goods: inventory %v, debt %d, prompt %+v", g.Inventory, g.debt(), g.Prompt)
+	}
+
+	// A bag full: a swap needs no room.
+	for len(g.Inventory) < g.Dungeon.Rules.Capacity {
+		carry(g, "yakusou", 0)
+	}
+	command(t, g, goods[1], commandSwap)
+	if len(g.Inventory) != g.Dungeon.Rules.Capacity || !slices.Contains(g.Inventory, goods[0]) {
+		t.Errorf("full: %d carried", len(g.Inventory))
+	}
+}
+
+// TestSwapUsedGoods: goods used before paying are the player's, their price
+// owed: put down in a swap, they are no goods put back, and it stays owed.
+func TestSwapUsedGoods(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	g.Gold = 0
+	goods := forSale(g)[0]
 	g.Player = goods.Pos
-	carry(g, "yakusou", 0)
-	if slices.Contains(g.footCommands(goods), commandSwap) || slices.Contains(g.itemCommands(g.Inventory[0]), commandSwap) {
-		t.Errorf("swap offered in a shop: %q %q", g.footCommands(goods), g.itemCommands(g.Inventory[0]))
+	staff := carry(g, "bashogae", 0)
+	staff.Charges, staff.ForSale = 3, true
+	owed := g.buyPrice(staff)
+	command(t, g, staff, commandWave)
+	if staff.ForSale || g.debt() != owed {
+		t.Fatalf("waved: for sale %v, debt %d, want %d", staff.ForSale, g.debt(), owed)
+	}
+	command(t, g, staff, commandSwap)
+	if g.debt() != owed+g.buyPrice(goods) || g.Prompt == nil || g.Prompt.kind != promptSell {
+		t.Fatalf("swapped: debt %d, want %d and %d, prompt %+v", g.debt(), owed, g.buyPrice(goods), g.Prompt)
+	}
+	chooseLabel(t, g, "売る")
+	if g.debt() != owed+g.buyPrice(goods) || g.Gold != sellPrice(staff) {
+		t.Errorf("sold: debt %d, gold %d", g.debt(), g.Gold)
 	}
 }
 

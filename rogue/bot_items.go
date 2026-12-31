@@ -576,7 +576,7 @@ func fits(g *Game, it *Item) bool {
 // does not keep it from a swap: walking off and back would cost more.)
 func (b *Bot) trade(g *Game) (string, []string) {
 	foot := g.foot()
-	if foot == nil || foot.ForSale || len(g.Inventory) < g.Dungeon.Rules.Capacity || !g.canSwap() {
+	if foot == nil || foot.ForSale || len(g.Inventory) < g.Dungeon.Rules.Capacity || g.inShop(g.Player) || !g.canSwap() {
 		return "", nil
 	}
 	atFoot := func(command string) (string, []string) {

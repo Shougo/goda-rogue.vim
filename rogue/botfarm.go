@@ -177,7 +177,7 @@ func (b *Bot) fetchGrown(g *Game) (string, []string) {
 		if len(g.Inventory) < g.Dungeon.Rules.Capacity {
 			return "pickup", nil
 		}
-		if low, _ := b.cheapest(g, func(o *Item) bool { return !o.Equipped }); low != nil && g.canSwap() {
+		if low, _ := b.cheapest(g, func(o *Item) bool { return !o.Equipped }); low != nil && !g.inShop(g.Player) && g.canSwap() {
 			b.plan = []botStep{{item: low}, {label: commandSwap}}
 			return "inventory", nil
 		}

@@ -688,15 +688,16 @@ func (g *Game) itemCommands(it *Item) []string {
 }
 
 // canSwap says whether the player can swap an item it carries with the
-// one under it: not in a shop, where putting down and picking up are
-// selling and buying.
+// one under it (in a shop too, Shougo 2026-12-31: swap).
 func (g *Game) canSwap() bool {
 	foot := g.foot()
-	return !g.inShop(g.Player) && !g.NoPickup && (foot == nil || !foot.Stuck)
+	return !g.NoPickup && (foot == nil || !foot.Stuck)
 }
 
 // swap puts it (carried) down where the player stands, and picks up the
-// item that was there, in one turn (as in Shiren).
+// item that was there, in one turn (as in Shiren). In a shop, each is as by
+// itself: goods picked up go on the bill, goods put down off it, and the
+// shopkeeper offers to buy what is the player's (drop).
 func (g *Game) swap(it *Item) bool {
 	foot := g.foot()
 	if foot == nil || !g.canSwap() || g.curseBlocks(it, commandSwap) {
@@ -723,6 +724,12 @@ func (g *Game) swap(it *Item) bool {
 	g.sortInventory()
 	g.sayf("%sを置いて、%sを拾った。", g.Name(it), g.Name(foot))
 	g.event("pickup %s", foot.Def.ID)
+	if foot.ForSale {
+		g.sayf("店主「%dG です。」", g.buyPrice(foot))
+	}
+	if g.inShop(g.Player) {
+		g.offer(it)
+	}
 	return true
 }
 
