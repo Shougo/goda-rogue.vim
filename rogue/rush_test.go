@@ -79,11 +79,13 @@ func TestRushCorridor(t *testing.T) {
 		t.Errorf("into the rock: %d turns, facing %s", g.Turn-turn, g.Facing)
 	}
 
-	// It stops on an item (not picked up), and before a found trap.
+	// It stops before an item; from there, it goes onto it, not picking
+	// it up. And it stops before a found trap.
 	g = rushGame(t, noRoom, rows...)
 	g.Items = []*Item{{Def: g.Dungeon.Items[0], Pos: Point{4, 2}}}
 	n := len(g.Inventory)
-	rush(t, g, "right", Point{4, 2})
+	rush(t, g, "right", Point{4, 1})
+	rush(t, g, "down", Point{4, 2})
 	if len(g.Inventory) != n {
 		t.Error("picked the item up")
 	}
@@ -101,6 +103,38 @@ func TestDashFork(t *testing.T) {
 		}
 		if g.Player != want {
 			t.Errorf("at %v, not %v", g.Player, want)
+		}
+	}
+}
+
+// TestDashDoorway: a dash along a wall of a room stops beside an entrance,
+// and goes on from there; one away from the wall does not stop.
+func TestDashDoorway(t *testing.T) {
+	g := rushGame(t, Room{X: 1, Y: 2, W: 7, H: 3},
+		"####+####",
+		"####+####",
+		"#@......#",
+		"#.......#",
+		"#.......#",
+		"##+######",
+	)
+	for _, c := range []struct {
+		from, want Point
+		dir        string
+	}{
+		{Point{1, 2}, Point{4, 2}, "right"},
+		{Point{4, 2}, Point{7, 2}, "right"},
+		{Point{7, 2}, Point{4, 2}, "left"},
+		{Point{7, 4}, Point{2, 4}, "left"},
+		{Point{1, 3}, Point{7, 3}, "right"},
+		{Point{4, 4}, Point{4, 1}, "up"},
+	} {
+		g.Player = c.from
+		if err := g.Do("dash", []string{c.dir}); err != nil {
+			t.Fatal(err)
+		}
+		if g.Player != c.want {
+			t.Errorf("%s from %v: at %v, not %v", c.dir, c.from, g.Player, c.want)
 		}
 	}
 }

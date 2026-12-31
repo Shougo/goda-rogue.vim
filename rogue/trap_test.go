@@ -211,12 +211,14 @@ func TestRust(t *testing.T) {
 
 func TestDashStopsAtTraps(t *testing.T) {
 	g, r := trapGame(t)
-	tr := trap(g, "harahe", Point{r.X + 3, r.Y})
+	// (Off the walls: there, an entrance stops it.)
+	g.Player = Point{r.X, r.Y + 1}
+	tr := trap(g, "harahe", Point{r.X + 3, r.Y + 1})
 	tr.Found = true
 	if err := g.Do("dash", []string{"right"}); err != nil {
 		t.Fatal(err)
 	}
-	if g.Player != (Point{r.X + 2, r.Y}) {
+	if g.Player != (Point{r.X + 2, r.Y + 1}) {
 		t.Errorf("at %v, before a trap at %v", g.Player, tr.Pos)
 	}
 

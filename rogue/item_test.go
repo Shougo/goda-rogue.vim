@@ -27,9 +27,30 @@ func TestPickUpByWalking(t *testing.T) {
 	}
 }
 
+// TestDashBeforeItem: a dash stops before an item, and a step from there
+// picks it up.
+func TestDashBeforeItem(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	// (Off the walls: there, an entrance stops it.)
+	g.Player = Point{r.X, r.Y + 1}
+	it := item(g, "yakusou", Point{r.X + 3, r.Y + 1})
+	turn := g.Turn
+	for _, action := range []string{"dash", "move"} {
+		if err := g.Do(action, []string{"right"}); err != nil {
+			t.Fatal(err)
+		}
+		if want := (Point{r.X + 2, r.Y + 1}); action == "dash" && g.Player != want {
+			t.Fatalf("at %v, not %v", g.Player, want)
+		}
+	}
+	if !slices.Equal(g.Inventory, []*Item{it}) || g.Turn != turn+3 {
+		t.Errorf("inventory %v after %d turns", g.Inventory, g.Turn-turn)
+	}
+}
+
 func TestDashDoesNotPickUp(t *testing.T) {
 	g, r := roomGame(t, 6, 3)
-	it := item(g, "yakusou", Point{r.X + 2, r.Y})
+	it := item(g, "yakusou", Point{r.X + 1, r.Y})
 	if err := g.Do("dash", []string{"right"}); err != nil {
 		t.Fatal(err)
 	}

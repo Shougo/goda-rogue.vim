@@ -768,8 +768,11 @@ move {direction}                                             *goda-rogue-move*
 
 dash {direction}                                             *goda-rogue-dash*
 		Step to {direction} until something stops the player: a
-		wall, a monster, an item or the stairs under it, entering or
-		leaving a room, or a fork of a corridor.
+		wall, a monster, the stairs under it, entering or leaving a
+		room, a fork of a corridor, or, along a wall of a room, an
+		entrance at its side.  It stops before an item (money and
+		goods too): a step from there picks it up.  A dash from next
+		to an item goes onto it, and does not pick it up.
 
 rush {direction}                                             *goda-rogue-rush*
 		A dash that finds its way (便利ダッシュ).  From a corridor,
@@ -822,10 +825,10 @@ stairs                                                     *goda-rogue-stairs*
 
 pickup                                                     *goda-rogue-pickup*
 		Pick up the item under the player.  Walking onto an item
-		picks it up; a dash only stops on it.  Money walked onto
-		adds to the gold of the top line (the purse); money a dash
-		stopped on is under the player, to pick up: it is carried
-		then, as an item, to throw (|goda-rogue-inventory|).
+		picks it up; a dash from next to it does not.  Money walked
+		onto adds to the gold of the top line (the purse); money a
+		dash stopped on is under the player, to pick up: it is
+		carried then, as an item, to throw (|goda-rogue-inventory|).
 
 foot                                                         *goda-rogue-foot*
 		Go straight to what is under the player: the item (its

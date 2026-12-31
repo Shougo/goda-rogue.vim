@@ -27,7 +27,7 @@ func (g *Game) rush(d Point) {
 			return
 		}
 		ways := g.ways(Point{-d.X, -d.Y})
-		if len(ways) != 1 {
+		if len(ways) != 1 || g.itemAhead(ways[0]) {
 			return
 		}
 		d = ways[0]
@@ -75,6 +75,19 @@ func (g *Game) ways(back Point) []Point {
 func (g *Game) fork(d Point) bool {
 	return g.Level.RoomAt(g.Player) < 0 && g.Level.At(g.Player).Walkable() &&
 		slices.ContainsFunc(g.ways(Point{-d.X, -d.Y}), func(w Point) bool { return w != d })
+}
+
+// besideDoorway says whether the player, come by d along a wall of a room,
+// has an entrance of it at its side.
+func (g *Game) besideDoorway(d Point) bool {
+	l := g.Level
+	if d.X != 0 && d.Y != 0 || l.RoomAt(g.Player) < 0 {
+		return false
+	}
+	return slices.ContainsFunc([]Point{{d.Y, d.X}, {-d.Y, -d.X}}, func(side Point) bool {
+		p := g.Player.Add(side)
+		return l.At(p).Walkable() && l.RoomAt(p) < 0
+	})
 }
 
 // atDoorway says whether the player is at an entrance of a room: on the
@@ -143,8 +156,9 @@ const rushDetour = 6
 func (g *Game) rushTo(r Room, exit Point) {
 	for last := -1; g.Player != exit; {
 		d, dist := g.exitStep(r, exit)
-		// (No way, or no nearer: something came in between.)
-		if d == (Point{}) || last >= 0 && dist >= last || !g.rushStep(d) {
+		// (No way, or no nearer: something came in between. Or an item in
+		// the only way: before it, as a dash.)
+		if d == (Point{}) || last >= 0 && (dist >= last || g.itemAhead(d)) || !g.rushStep(d) {
 			return
 		}
 		last = dist

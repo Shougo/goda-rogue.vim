@@ -1895,15 +1895,25 @@ func (g *Game) shove(to Point) {
 }
 
 // dash moves the player by d until something stops it: rock or a monster
-// ahead, an item or the stairs under it, entering or leaving a room, a
-// fork of a corridor, an enemy coming into sight, or getting hurt.
+// ahead, the stairs under it or an item, entering or leaving a room, an
+// entrance of the room at its side, a fork of a corridor, an enemy coming into sight, or getting hurt.
 func (g *Game) dash(d Point) {
 	for range g.Level.W * g.Level.H {
 		room := g.Level.RoomAt(g.Player)
-		if !g.dashStep(d) || g.Level.RoomAt(g.Player) != room || g.fork(d) {
+		if !g.dashStep(d) || g.Level.RoomAt(g.Player) != room || g.fork(d) || g.besideDoorway(d) || g.itemAhead(d) {
 			return
 		}
 	}
+}
+
+// itemAhead says whether the player sees an item on the next tile by d: a
+// dash that came from further away stops before it (Shougo 2026-12-31), for
+// a step to pick it up, a turn less than from on it (pickup). A dash from
+// next to it goes onto it.
+func (g *Game) itemAhead(d Point) bool {
+	p := g.Player.Add(d)
+	_, ok := g.ItemAt(p)
+	return ok && g.IsSeen(p) && g.itemShown(p)
 }
 
 // dashStep is a step of a dash by d, with its turn; it says whether the
