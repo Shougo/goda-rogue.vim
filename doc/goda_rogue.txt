@@ -48,9 +48,10 @@ A first run, in short:
    have made-up names (赤い草?) until you identify them: by using one, or
    with a scroll of identification.  An unknown item may be cursed: a
    cursed weapon, shield or bracelet does not come off.
-6. Shops: pick up what you want, and walk into the shopkeeper standing in
-   the door to pay; put an item down in the shop to sell it.  c lists the
-   prices you have seen, a way to tell unknown items apart.
+6. Shops: pick up what you want with , (walking onto goods only tells
+   their price), and walk into the shopkeeper standing in the door to pay;
+   put an item down in the shop to sell it.  c lists the prices you have
+   seen, a way to tell unknown items apart.
 7. You get hungry: eat (おにぎり) before your fullness runs out, or you
    lose HP every turn.  Rest (.) to heal when no enemy is around.
 8. Do not linger: the wind blows on a floor after a while, a warning
@@ -184,7 +185,9 @@ around; the player is told its name on entering it.
                                                             *goda-rogue-shops*
 Some floors have a shop: a room of items for sale, with their prices,
 and shopkeepers (商, in the color of their rank, reversed) by its doors,
-one for each door at least.  Picking an item up puts it on the bill: each
+one for each door at least.  Walking onto an item of the shop does not pick
+it up, but tells its price: |goda-rogue-pickup| or |goda-rogue-foot| does.
+Picking an item up puts it on the bill: each
 shopkeeper then stands in its door at once, and walking into one asks
 to pay.  An item put down in the shop can be sold for half its price.  With
 the mouth sealed, the player can neither pay nor sell.
@@ -772,9 +775,10 @@ dash {direction}                                             *goda-rogue-dash*
 		Step to {direction} until something stops the player: a
 		wall, a monster, the stairs under it, entering or leaving a
 		room, a fork of a corridor, or, along a wall of a room, an
-		entrance at its side.  It stops before an item (money and
-		goods too): a step from there picks it up.  A dash from next
-		to an item goes onto it, and does not pick it up.
+		entrance at its side.  It stops before an item (money
+		too): a step from there picks it up.  A dash from next to an
+		item goes onto it, and does not pick it up.  It stops on the
+		goods of a shop, which a step does not pick up either.
 
 rush {direction}                                             *goda-rogue-rush*
 		A dash that finds its way (便利ダッシュ).  From a corridor,
@@ -827,7 +831,9 @@ stairs                                                     *goda-rogue-stairs*
 
 pickup                                                     *goda-rogue-pickup*
 		Pick up the item under the player.  Walking onto an item
-		picks it up; a dash from next to it does not.  Money walked
+		picks it up; a dash from next to it does not, and the goods
+		of a shop are picked up by this, or |goda-rogue-foot|, only
+		(|goda-rogue-shops|).  Money walked
 		onto adds to the gold of the top line (the purse); money a
 		dash stopped on is under the player, to pick up: it is
 		carried then, as an item, to throw (|goda-rogue-inventory|).

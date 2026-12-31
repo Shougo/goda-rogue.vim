@@ -87,10 +87,58 @@ func pickUpGoods(t *testing.T, g *Game) *Item {
 	t.Helper()
 	it := forSale(g)[0]
 	g.Player = it.Pos
-	if !g.pickUp(true) {
+	if !g.pickUp(false) {
 		t.Fatal("cannot pick up")
 	}
 	return it
+}
+
+// TestGoodsFromUnderfoot: walking onto goods does not pick them up, but
+// tells their price; from under the player, the foot command does, and the
+// pickup key. A dash from afar stops on them.
+func TestGoodsFromUnderfoot(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.Player = Point{r.X, r.Y + 1}
+	it := item(g, "yakusou", Point{r.X + 3, r.Y + 1})
+	it.ForSale = true
+	do := func(action string, args ...string) {
+		t.Helper()
+		if err := g.Do(action, args); err != nil {
+			t.Fatal(err)
+		}
+	}
+	do("dash", "right")
+	if g.Player != it.Pos || len(g.Inventory) != 0 {
+		t.Fatalf("dashed to %v with %v, the goods at %v", g.Player, g.Inventory, it.Pos)
+	}
+	do("move", "left")
+	do("move", "right")
+	if g.Player != it.Pos || len(g.Inventory) != 0 || g.debt() != 0 {
+		t.Fatalf("walked to %v with %v, owing %d", g.Player, g.Inventory, g.debt())
+	}
+	if want := fmt.Sprintf("薬草が%dGで売られている。", g.buyPrice(it)); !strings.Contains(g.Message, want) {
+		t.Errorf("message %q, want %q", g.Message, want)
+	}
+	do("foot")
+	chooseLabel(t, g, commandPickUp)
+	if !slices.Equal(g.Inventory, []*Item{it}) || g.debt() != g.buyPrice(it) {
+		t.Fatalf("from the foot: %v, owing %d", g.Inventory, g.debt())
+	}
+
+	g.Inventory, g.Items = nil, []*Item{it}
+	do("pickup")
+	if !slices.Equal(g.Inventory, []*Item{it}) {
+		t.Errorf("by the key: %v", g.Inventory)
+	}
+
+	// What is the shop's no more is picked up by walking again.
+	g.Inventory, g.Items = nil, []*Item{it}
+	g.closeShop()
+	do("move", "left")
+	do("move", "right")
+	if !slices.Equal(g.Inventory, []*Item{it}) {
+		t.Errorf("the shop closed: %v", g.Inventory)
+	}
 }
 
 func TestBuy(t *testing.T) {

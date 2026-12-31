@@ -75,7 +75,7 @@ func (b *Bot) steal(g *Game) (string, []string) {
 			var best *Item
 			bw := 0.0
 			for _, it := range g.Items {
-				if !it.ForSale || !g.IsSeen(it.Pos) || it.Pos == g.Player || keepersSpot(g, it.Pos) || useless(g, it) {
+				if !it.ForSale || !g.IsSeen(it.Pos) || keepersSpot(g, it.Pos) || useless(g, it) {
 					continue
 				}
 				if w := b.worth(g, it, true); w > bw {
@@ -83,11 +83,11 @@ func (b *Bot) steal(g *Game) (string, []string) {
 				}
 			}
 			if best != nil {
-				if p, _, ok := b.route(g, func(p Point) bool { return p == best.Pos }); ok {
-					if p == best.Pos {
-						return "move", []string{directionName(p.Sub(g.Player))}
-					}
-					return b.walk(g, func(p Point) bool { return p == best.Pos })
+				if best.Pos == g.Player {
+					return "pickup", nil
+				}
+				if a, args := b.walk(g, func(p Point) bool { return p == best.Pos }); a != "" {
+					return a, args
 				}
 			}
 		}

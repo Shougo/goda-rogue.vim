@@ -152,6 +152,7 @@ Bot から交代した。	You took over from the bot.
 %s。	%s.
 %sがいる。	%s is here.
 %sが落ちている。	%s lies here.
+%sが%dGで売られている。	%s is for sale here for %d G.
 階段がある。	There are stairs here.
 経験値 %d（次まで %d）	EXP %d (next %d)
 経験値 %d	EXP %d

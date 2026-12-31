@@ -114,7 +114,7 @@ func TestProblems(t *testing.T) {
 	}
 	// 08: the goods, 大部屋 (the shopkeeper to the stairs), a swap with
 	// it, and down: a thief.
-	g = solve(t, "basics/08", []string{"move", "downright"}, right, []string{"use", "1", "読む"},
+	g = solve(t, "basics/08", []string{"move", "downright"}, right, []string{"pickup"}, []string{"use", "1", "読む"},
 		[]string{"move", "downright"}, []string{"move", "downright"}, []string{"turn", "right"},
 		[]string{"use", "1", "振る"}, []string{"stairs"})
 	if g.Over != "問題を解いた" || !g.Shop.Robbed {
@@ -122,7 +122,7 @@ func TestProblems(t *testing.T) {
 	}
 	// Swapped out of the door with the goods, a thief kept from the
 	// stairs: the guards come.
-	g = solve(t, "basics/08", []string{"move", "downright"}, right, []string{"turn", "right"},
+	g = solve(t, "basics/08", []string{"move", "downright"}, right, []string{"pickup"}, []string{"turn", "right"},
 		[]string{"use", "2", "振る"})
 	if !g.Shop.Robbed || g.Player != (Point{6, 2}) {
 		t.Errorf("08 swapped out: robbed %v at %v, log %q", g.Shop.Robbed, g.Player, g.Log)

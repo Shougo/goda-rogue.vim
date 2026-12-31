@@ -416,11 +416,7 @@ func (b *Bot) byRules(g *Game) (string, []string) {
 		for _, name := range clockwise {
 			d := Directions[name]
 			p := g.Player.Add(d)
-			// Nor onto the goods of a shop: picked up, they kept the
-			// shopkeepers in the doors, the bots paying for nothing (4
-			// of the 18 bots blown away by the wind in 2400 runs).
-			it, ok := g.ItemAt(p)
-			if g.Level.At(p).Walkable() && g.clearFrom(g.Player, d) && g.MonsterAt(p) == nil && !(ok && it.ForSale) {
+			if g.Level.At(p).Walkable() && g.clearFrom(g.Player, d) && g.MonsterAt(p) == nil {
 				ways = append(ways, name)
 			}
 		}

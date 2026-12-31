@@ -151,9 +151,7 @@ func (b *Bot) gearToBuy(g *Game) (gear, sell *Item) {
 		if gain <= best {
 			continue
 		}
-		if low, ok := b.spare(g, g.buyPrice(it)-g.Gold); ok && (it.Pos != g.Player || base && low != nil) {
-			// (A dash to where it sells may end on it: the bot forgot
-			// it then, and spent the gold on something else.)
+		if low, ok := b.spare(g, g.buyPrice(it)-g.Gold); ok {
 			gear, sell, best = it, low, gain
 		}
 	}

@@ -1207,12 +1207,11 @@ func TestBotLeavesLeaked(t *testing.T) {
 	}
 }
 
-// TestBotNotOntoAllyOnGoods: the bot does not walk onto an ally standing
-// on goods: it would dash there, and a dash stops before an ally, taking
-// no turn (a bot dashed so 3000 times). Onto one on an item of no use, it
-// steps, changing places with it (one in the way out of a dead end kept
-// a bot there till the wind).
-func TestBotNotOntoAllyOnGoods(t *testing.T) {
+// TestBotOntoAllyOnItem: onto an ally standing on an item of no use, or on
+// goods, the bot steps, changing places with it: a dash stops before an
+// ally, taking no turn (a bot dashed so 3000 times; one in the way out of a
+// dead end kept a bot there till the wind).
+func TestBotOntoAllyOnItem(t *testing.T) {
 	g, r := roomGame(t, 6, 3)
 	g.Player = Point{r.X, r.Y}
 	p := Point{r.X + 1, r.Y}
@@ -1231,8 +1230,8 @@ func TestBotNotOntoAllyOnGoods(t *testing.T) {
 		t.Errorf("onto an ally on an item of no use: %s", a)
 	}
 	pot.ForSale = true
-	if b.passable(g, p) {
-		t.Error("onto an ally on goods")
+	if a, _ := b.walk(g, func(q Point) bool { return q == p }); a != "move" {
+		t.Errorf("onto an ally on goods: %s", a)
 	}
 }
 

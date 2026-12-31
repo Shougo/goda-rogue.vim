@@ -336,8 +336,8 @@ const buyRoom = 2
 
 // buy walks to the goods of the shop worth most to the bot (worth: what
 // it would pick up on the floor, as wanted), that it can pay for with its
-// gold, the goods it carries too; onto them at the last step (not a dash:
-// picked up). Not in danger (dangerous), the shopkeepers angry, a
+// gold, the goods it carries too, and picks them up from under it. Not in
+// danger (dangerous), the shopkeepers angry, a
 // bracelet of 爆発 on (keepersNear), the mouth sealed (no paying), nothing
 // to be picked up on the floor (手ぶら: a bot stepped on and off the
 // goods 434 times, 2026-12-16). With less than buyRoom places left, only
@@ -367,7 +367,7 @@ func (b *Bot) buy(g *Game) (string, []string) {
 	var best *Item
 	bw := 0.0
 	for _, it := range g.Items {
-		if !it.ForSale || !g.IsSeen(it.Pos) || it.Pos == g.Player || keepersSpot(g, it.Pos) || price(it) > left || useless(g, it) || b.soldHere(g, it) {
+		if !it.ForSale || !g.IsSeen(it.Pos) || keepersSpot(g, it.Pos) || price(it) > left || useless(g, it) || b.soldHere(g, it) {
 			continue
 		}
 		if w := b.worth(g, it, true); w > bw && (low == nil || w > least*tradeMargin && b.worthRoom(g, it)) {
@@ -383,11 +383,14 @@ func (b *Bot) buy(g *Game) (string, []string) {
 	return b.goBuy(g, best, low)
 }
 
-// goBuy walks to it, for sale, and onto it, but sells sell first, if not
-// nil (sellFor).
+// goBuy walks onto it, for sale, and picks it up, but sells sell first, if
+// not nil (sellFor).
 func (b *Bot) goBuy(g *Game, it, sell *Item) (string, []string) {
 	to := func(p Point) bool { return p == it.Pos }
-	p, n, ok := b.route(g, to)
+	if to(g.Player) && sell == nil {
+		return "pickup", nil
+	}
+	_, n, ok := b.route(g, to)
 	if !ok || b.seesStairs(g) && !g.inShop(g.Player) && n > 2*b.reach(g) {
 		// Not far off with the stairs seen, as pick: the bots walked
 		// to a shop across the floor and back to the stairs, till the
@@ -396,9 +399,6 @@ func (b *Bot) goBuy(g *Game, it, sell *Item) (string, []string) {
 	}
 	if sell != nil {
 		return b.sellFor(g, sell)
-	}
-	if p == it.Pos {
-		return "move", []string{directionName(p.Sub(g.Player))}
 	}
 	return b.walk(g, to)
 }

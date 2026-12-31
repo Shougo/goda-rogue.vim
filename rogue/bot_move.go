@@ -686,8 +686,8 @@ func (b *Bot) walk(g *Game, goal func(Point) bool) (string, []string) {
 	if !ok {
 		return "", nil
 	}
-	// Onto the goods of a shop or an item of no use, a dash: it stops on
-	// them without picking them up (leaving with goods is stealing). Not
+	// Onto an item of no use, a dash: it stops on it without picking it
+	// up. (The goods of a shop, a step does not pick up either.) Not
 	// onto an ally, nor a trap found: a dash stops before them, taking no
 	// turn, where a step changes places with the ally, or steps on the
 	// trap (an ally, following, stood on a heavy pot in the way out of a
@@ -695,7 +695,7 @@ func (b *Bot) walk(g *Game, goal func(Point) bool) (string, []string) {
 	// toward a scroll it had put down on a trap till it was lost).
 	// Onto money too, with a pot to try (probing): put in the pot, not
 	// in the purse; or to carry, to throw (wantsPile).
-	if it, ok := g.ItemAt(p); ok && (it.ForSale || useless(g, it) && !roomyPick(g, it) || it.Def.Category == CategoryMoney && (b.probing(g) || wantsPile(g, it))) &&
+	if it, ok := g.ItemAt(p); ok && !it.ForSale && (useless(g, it) && !roomyPick(g, it) || it.Def.Category == CategoryMoney && (b.probing(g) || wantsPile(g, it))) &&
 		g.MonsterAt(p) == nil && g.foundTrapAt(p) == nil {
 		return "dash", []string{directionName(p.Sub(g.Player))}
 	}
@@ -1057,15 +1057,6 @@ func (b *Bot) stepsBy(g *Game, p Point) bool {
 	// in a corridor would cut the floor off). A calm shopkeeper is one
 	// (walking into it asks to pay).
 	m := g.MonsterAt(p)
-	if m != nil && m.Ally && g.Visible(p) {
-		// Not onto an ally on goods: walk dashes onto them, not to pick
-		// them up, and a dash stops before an ally, taking no turn (a bot
-		// dashed so 3000 times). (Onto one on an item of no use, it
-		// steps: walk.)
-		if it, ok := g.ItemAt(p); ok && it.ForSale {
-			return false
-		}
-	}
 	return m == nil || !g.Visible(p) || m.Ally || m.hostile()
 }
 
@@ -1115,10 +1106,6 @@ func (b *Bot) rockWay(g *Game, goal func(Point) bool, least, rock int) (string, 
 			d := Directions[name]
 			to := n.p.Add(d)
 			if !g.Knows(to) || !g.standsOn(l.At(to), to) || g.MonsterAt(to) != nil {
-				continue
-			}
-			if it, ok := g.ItemAt(to); ok && it.ForSale {
-				// (Stepped on, goods are picked up.)
 				continue
 			}
 			r := n.rock

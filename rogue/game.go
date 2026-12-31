@@ -1845,9 +1845,11 @@ func (g *Game) step(d Point, pick bool) bool {
 		g.markSafe(to)
 	}
 	if it, ok := g.ItemAt(to); ok {
-		// Walking onto an item picks it up; a dash only stops on it.
-		if !pick || !g.pickUp(true) {
-			g.sayf("%sが落ちている。", g.Name(it))
+		// Walking onto an item picks it up; a dash only stops on it. The
+		// goods of a shop are picked up on purpose only, from under the
+		// player (Shougo 2026-12-31): walking through a shop took them.
+		if !pick || it.ForSale || !g.pickUp(true) {
+			g.sayLying(it)
 		}
 	}
 	if to == g.Stairs {
@@ -1903,8 +1905,17 @@ func (g *Game) shoveThen(to Point, there func()) {
 		g.markSafe(to)
 	}
 	if it, ok := g.ItemAt(to); ok {
-		g.sayf("%sが落ちている。", g.Name(it))
+		g.sayLying(it)
 	}
+}
+
+// sayLying says that it lies under the player: for goods, with the price.
+func (g *Game) sayLying(it *Item) {
+	if it.ForSale {
+		g.sayf("%sが%dGで売られている。", g.Name(it), g.buyPrice(it))
+		return
+	}
+	g.sayf("%sが落ちている。", g.Name(it))
 }
 
 // dash moves the player by d until something stops it: rock or a monster
@@ -1922,11 +1933,12 @@ func (g *Game) dash(d Point) {
 // itemAhead says whether the player sees an item on the next tile by d: a
 // dash that came from further away stops before it (Shougo 2026-12-31), for
 // a step to pick it up, a turn less than from on it (pickup). A dash from
-// next to it goes onto it.
+// next to it goes onto it. Not the goods of a shop, which a step does not
+// pick up: the dash stops on them, where they are picked up.
 func (g *Game) itemAhead(d Point) bool {
 	p := g.Player.Add(d)
-	_, ok := g.ItemAt(p)
-	return ok && g.IsSeen(p) && g.itemShown(p)
+	it, ok := g.ItemAt(p)
+	return ok && !it.ForSale && g.IsSeen(p) && g.itemShown(p)
 }
 
 // dashStep is a step of a dash by d, with its turn; it says whether the
