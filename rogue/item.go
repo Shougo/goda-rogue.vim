@@ -308,7 +308,8 @@ type Prompt struct {
 
 // chooseMany answers the prompt p with the choices of arg, separated by
 // commas: the items are put in the pot one by one, a turn each, until it
-// is full.
+// is full or an enemy bursts in (burstIn), one of them a mimic, say: the
+// player had no say before the next (Shougo 2026-12-31).
 func (g *Game) chooseMany(p *Prompt, arg string) (bool, error) {
 	var its []*Item
 	for f := range strings.SplitSeq(arg, ",") {
@@ -322,20 +323,41 @@ func (g *Game) chooseMany(p *Prompt, arg string) (bool, error) {
 	}
 	g.Prompt = nil
 	pot := g.potAt(p.item)
+	enemies, hp := g.visibleEnemies(), g.HP
+	stop := func() bool {
+		if !g.burstIn(enemies, hp) {
+			return false
+		}
+		g.say("残りを入れるのをやめた。")
+		return true
+	}
 	for i, it := range its {
+		if i > 0 && stop() {
+			return true, nil
+		}
 		if len(pot.Contents) >= pot.Charges {
 			g.sayf("%sはいっぱいだ。", g.Name(pot))
 			return i > 0, nil
 		}
 		if i > 0 {
+			hp = g.HP
 			g.endTurn(false)
-			if g.Over != "" || !g.hasPot(pot) || !slices.Contains(g.Inventory, it) && g.foot() != it {
+			if g.Over != "" || !g.hasPot(pot) || !slices.Contains(g.Inventory, it) && g.foot() != it || stop() {
 				return false, nil
 			}
+			hp = g.HP
 		}
 		g.putIn(pot, it)
 	}
 	return true, nil
+}
+
+// burstIn says whether there is an enemy in sight that was not among
+// before, or one in sight and the HP under hp: something done over several
+// turns stops there.
+func (g *Game) burstIn(before []*Monster, hp int) bool {
+	now := g.visibleEnemies()
+	return len(now) > 0 && g.HP < hp || slices.ContainsFunc(now, func(m *Monster) bool { return !slices.Contains(before, m) })
 }
 
 // The kinds of prompts.

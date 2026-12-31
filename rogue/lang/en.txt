@@ -538,6 +538,7 @@ HPが全回復した。	Your HP came all back.
 ちからが%d上がった。	Your strength went up by %d.
 フロアが明るくなった。	The floor is lit.
 フロアの水路の水がかれた。	The waterways of the floor dried up.
+残りを入れるのをやめた。	You stopped putting the rest in.
 %sを使える物を持っていない。	You carry nothing %s works on.
 識別するものはなかった。	There was nothing to identify.
 お腹がふくれた。	You are full.

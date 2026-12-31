@@ -382,6 +382,66 @@ func TestHealingPot(t *testing.T) {
 	}
 }
 
+// TestPutInMimic: several put in a pot at once, the first of them a mimic:
+// it shows itself, and the rest is not put in, the player choosing what to
+// do next (Shougo 2026-12-31). So too when an enemy hurts the player.
+func TestPutInMimic(t *testing.T) {
+	g, r := roomGame(t, 6, 3)
+	g.HP, g.MaxHP = 500, 500
+	p := pot(g, "hozon", 3)
+	a, b := carry(g, "yakusou", 0), carry(g, "otogiri", 0)
+	foot := putAtFoot(g, "ookiionigiri")
+	foot.Mimic = kind("bake1")
+	put := func(its ...*Item) {
+		t.Helper()
+		command(t, g, p, commandPutIn)
+		var idx []string
+		for _, it := range its {
+			e := g.Entry(it)
+			if it == foot {
+				e = g.footEntry(it)
+			}
+			idx = append(idx, fmt.Sprint(slices.Index(g.Prompt.Choices, e)))
+		}
+		if err := g.Do("choose", []string{strings.Join(idx, ",")}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	turn := g.Turn
+	put(foot, a)
+	if len(p.Contents) != 0 || !slices.Contains(g.Inventory, a) || len(g.visibleEnemies()) != 1 || g.Turn != turn+1 ||
+		!strings.Contains(g.Message, "残りを入れるのをやめた。") {
+		t.Fatalf("contents %v, turn %d -> %d, %q", p.Contents, turn, g.Turn, g.Message)
+	}
+
+	// An enemy in sight already that does nothing does not stop it; one
+	// that hurts does.
+	m := g.visibleEnemies()[0]
+	m.Asleep = 100
+	put(a, b)
+	if len(p.Contents) != 2 {
+		t.Errorf("an enemy asleep: %v, %q", p.Contents, g.Message)
+	}
+	g.Monsters = nil
+	p.Contents = nil
+	g.Inventory = append(g.Inventory, a, b)
+	o := place(g, kind("oni1"), Point{r.X + 1, r.Y})
+	o.Pos = g.Player.Add(Point{1, 0})
+	for range 20 {
+		// (It may miss.)
+		p.Contents = nil
+		for _, it := range []*Item{a, b} {
+			if !slices.Contains(g.Inventory, it) {
+				g.Inventory = append(g.Inventory, it)
+			}
+		}
+		if put(a, b); len(p.Contents) == 1 {
+			return
+		}
+	}
+	t.Error("hurt, it went on")
+}
+
 // TestPutInFromFoot: the item under the player can be put in a pot too,
 // last in the list (Shougo 2026-12-06), alone or with others; not one
 // stuck there.

@@ -1357,7 +1357,8 @@ dungeons, and goes back a menu after it (the command line says which).
 Some prompts take several choices at once (the items to put in a pot):
 the list is shown in a popup (a floating window in Neovim), and their
 numbers are typed on the command line separated by commas ("1,3,4").
-They are done one by one, a turn each.
+They are done one by one, a turn each, until an enemy comes in sight or hurts
+you.
 
 Lists of items show the icon, "E" for the equipped ones, and the name, in
 columns: >
