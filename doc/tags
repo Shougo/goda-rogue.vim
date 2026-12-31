@@ -1,6 +1,7 @@
 g:goda_rogue#binary	goda_rogue.txt	/*g:goda_rogue#binary*
 g:goda_rogue#config_dir	goda_rogue.txt	/*g:goda_rogue#config_dir*
 goda-rogue-actions	goda_rogue.txt	/*goda-rogue-actions*
+goda-rogue-ambiwidth	goda_rogue.txt	/*goda-rogue-ambiwidth*
 goda-rogue-attack	goda_rogue.txt	/*goda-rogue-attack*
 goda-rogue-back	goda_rogue.txt	/*goda-rogue-back*
 goda-rogue-cancel	goda_rogue.txt	/*goda-rogue-cancel*

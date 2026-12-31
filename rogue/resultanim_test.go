@@ -9,7 +9,9 @@ import (
 // TestResultScenes: every step of every picture is as large as the still one,
 // in groups that the Vim script can have defined, and it does move, in its
 // start and after it; the still one is that of blocks.txt.
-func TestResultScenes(t *testing.T) {
+func TestResultScenes(t *testing.T) { bothBlocks(t, testResultScenes) }
+
+func testResultScenes(t *testing.T) {
 	for name, scene := range resultScenes {
 		still := blocks()[name]
 		if still == nil {
@@ -49,7 +51,9 @@ func TestResultScenes(t *testing.T) {
 // TestResultChanges: the changes from a step to another make the screen of
 // the one that of the other, beside the text, which stays, as it does under
 // the picture; no line is wider than the window.
-func TestResultChanges(t *testing.T) {
+func TestResultChanges(t *testing.T) { bothBlocks(t, testResultChanges) }
+
+func testResultChanges(t *testing.T) {
 	slain := func() *Game {
 		g, _ := roomGame(t, 6, 3)
 		for _, def := range g.Dungeon.Monsters {
@@ -103,15 +107,10 @@ func TestResultChanges(t *testing.T) {
 			}
 		}
 	}
-	// A run going on, and one in half blocks and braille no more.
+	// A run going on.
 	going, _ := roomGame(t, 6, 3)
 	if c := going.resultChanges(Size{Width: 100, Height: 40}, resultStill, 0); len(c.Lines) > 0 {
 		t.Error("a run going on has a result")
-	}
-	noBlocks, noBraille = true, true
-	defer func() { noBlocks, noBraille = false, false }()
-	if s := hungry.Render(Size{Width: 100, Height: 40}); s.PictureMoves {
-		t.Error("no picture, and it moves")
 	}
 }
 

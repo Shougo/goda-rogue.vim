@@ -235,7 +235,7 @@ func (p *blockPicture) animate(s titleStep) *blockPicture {
 		s.drawEyes(rows)
 	}
 	moved := &blockPicture{highlights: map[string][]Span{}}
-	moved.draw(rows)
+	moved.draw(rows, noBlocks)
 	return moved
 }
 

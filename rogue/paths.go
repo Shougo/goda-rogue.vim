@@ -29,8 +29,8 @@ type Setup struct {
 	// no traces of what flies and burns.
 	NoBraille bool `json:"no_braille"`
 	NoEffects bool `json:"no_effects"`
-	// NoBlocks is set where ▀ is not one cell wide ('ambiwidth'): no
-	// pictures of them (blocks.go).
+	// NoBlocks is set where ▀ is not one cell wide ('ambiwidth'): the
+	// pictures of them are drawn of spaces (blocks.go).
 	NoBlocks bool `json:"no_blocks"`
 }
 

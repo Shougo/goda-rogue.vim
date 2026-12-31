@@ -1,9 +1,11 @@
 package rogue
 
 import (
+	"cmp"
 	_ "embed"
 	"fmt"
 	"hash/fnv"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -16,8 +18,10 @@ import (
 // and its background. So a character has a highlight group of its two
 // colors, blockGroup, which highlightCommands defines.
 //
-// They are not drawn where ▀ is not one cell wide ('ambiwidth' "double",
-// Setup.NoBlocks): they would come apart.
+// Where ▀ is not one cell wide ('ambiwidth' "double", Setup.NoBlocks), they
+// would come apart: there a character is a space, of one color, that of its
+// two pixels together (flatPixel). They are as large, and half as fine from
+// top to bottom.
 
 //go:embed blocks.txt
 var blocksText string
@@ -34,11 +38,24 @@ const (
 // hlBlocks starts the groups of blockGroup.
 const hlBlocks = "GodaRogueBlock"
 
-// noBlocks shows none of them (Setup.NoBlocks).
+// noBlocks draws them of spaces only (Setup.NoBlocks).
 var noBlocks bool
 
 // blocks are the pictures of blocks.txt, by name.
-var blocks = sync.OnceValue(func() map[string]*blockPicture {
+func blocks() map[string]*blockPicture {
+	if noBlocks {
+		return flatBlocks()
+	}
+	return halfBlocks()
+}
+
+var (
+	halfBlocks = sync.OnceValue(func() map[string]*blockPicture { return readBlocks(false) })
+	flatBlocks = sync.OnceValue(func() map[string]*blockPicture { return readBlocks(true) })
+)
+
+// readBlocks reads blocks.txt, for pictures of spaces only if flat.
+func readBlocks(flat bool) map[string]*blockPicture {
 	all := map[string]*blockPicture{}
 	var p *blockPicture
 	var colors map[rune]string
@@ -49,7 +66,7 @@ var blocks = sync.OnceValue(func() map[string]*blockPicture {
 		switch {
 		case start:
 			if p != nil {
-				p.draw(rows)
+				p.draw(rows, flat)
 			}
 			p, colors, rows = &blockPicture{highlights: map[string][]Span{}}, map[rune]string{}, nil
 			all[strings.TrimSpace(name)] = p
@@ -66,7 +83,7 @@ var blocks = sync.OnceValue(func() map[string]*blockPicture {
 	}
 	delete(all, "")
 	return all
-})
+}
 
 // blockPicture is a picture in half blocks: its lines, width cells wide, and
 // their highlights.
@@ -78,13 +95,17 @@ type blockPicture struct {
 }
 
 // draw makes the lines of the picture of its rows of pixels, their colors
-// as rrggbb ("" for none).
-func (p *blockPicture) draw(rows [][]string) {
+// as rrggbb ("" for none), of spaces only if flat.
+func (p *blockPicture) draw(rows [][]string, flat bool) {
 	p.rows = rows
 	for y := 0; y+1 < len(rows); y += 2 {
 		var b strings.Builder
 		for x, top := range rows[y] {
 			bottom := rows[y+1][x]
+			if flat {
+				top = flatPixel(rows, x, y)
+				bottom = top
+			}
 			start := b.Len() + 1
 			switch {
 			case top == bottom:
@@ -101,6 +122,65 @@ func (p *blockPicture) draw(rows [][]string) {
 		p.lines = append(p.lines, b.String())
 		p.width = max(p.width, len(rows[y]))
 	}
+}
+
+// flatAlike is how far apart (colorDistance) two colors may be to be mixed.
+const flatAlike = 9 * 70 * 70
+
+// flatAround is how many columns to each side are looked at for what stands
+// out: with one, an edge between two colors comes out in teeth.
+const flatAround = 2
+
+// flatPixel is the color of the pixels x, y and x, y+1 of rows as one: of two
+// alike (a sky, a wall) the one between them; else that which stands out
+// from what is around, as a mix would blur the lines and what is small (an
+// eye, a star). A color goes before none.
+func flatPixel(rows [][]string, x, y int) string {
+	top, bottom := rows[y][x], rows[y+1][x]
+	switch {
+	case top == bottom || bottom == "":
+		return top
+	case top == "":
+		return bottom
+	case colorDistance(top, bottom) < flatAlike:
+		return titleMix(top, bottom, 0.5)
+	}
+	lead := 0.0 // of top
+	for ny := y - 1; ny <= y+2; ny++ {
+		for nx := x - flatAround; nx <= x+flatAround; nx++ {
+			if nx == x && (ny == y || ny == y+1) || ny < 0 || ny >= len(rows) || nx < 0 || nx >= len(rows[ny]) {
+				continue
+			}
+			c := cmp.Or(rows[ny][nx], flatGround)
+			lead += math.Sqrt(float64(colorDistance(top, c))) - math.Sqrt(float64(colorDistance(bottom, c)))
+		}
+	}
+	if lead < 0 {
+		return bottom
+	}
+	return top
+}
+
+// flatGround is taken for the background of the screen, where there is no
+// color.
+const flatGround = "1e222e"
+
+// rgb is the color rrggbb.
+func rgb(color string) [3]int {
+	n, _ := strconv.ParseUint(color, 16, 32)
+	return [3]int{int(n >> 16), int(n >> 8 & 255), int(n & 255)}
+}
+
+// colorDistance is how far the colors a and b (rrggbb) are apart.
+func colorDistance(a, b string) int { return distance(rgb(a), rgb(b)) }
+
+// distance is how far the colors a and b are apart to the eye, squared.
+func distance(a, b [3]int) int {
+	d := 0
+	for i, w := range [3]int{3, 4, 2} {
+		d += w * (a[i] - b[i]) * (a[i] - b[i])
+	}
+	return d
 }
 
 // clearPicture is the name of the picture of the run g, cleared: one of several
@@ -137,12 +217,15 @@ func blockGroup(top, bottom string) string {
 // steps of the ones that move are defined as they come (title_highlights).
 var blockCommands = sync.OnceValue(func() []string {
 	var cmds []string
-	for name, p := range blocks() {
-		if isPart(name) {
-			continue
-		}
-		for group := range p.highlights {
-			cmds = append(cmds, blockCommand(group))
+	// (Of both kinds: 'ambiwidth' may change.)
+	for _, all := range []map[string]*blockPicture{halfBlocks(), flatBlocks()} {
+		for name, p := range all {
+			if isPart(name) {
+				continue
+			}
+			for group := range p.highlights {
+				cmds = append(cmds, blockCommand(group))
+			}
 		}
 	}
 	slices.Sort(cmds)
@@ -164,9 +247,8 @@ func blockCommand(group string) string {
 
 // termColor is the color of the 256 of a terminal nearest to rrggbb: of its
 // cube or its grays, the first 16 being whatever the user made them.
-func termColor(rgb string) int {
-	n, _ := strconv.ParseUint(rgb, 16, 32)
-	want := [3]int{int(n >> 16), int(n >> 8 & 255), int(n & 255)}
+func termColor(color string) int {
+	want := rgb(color)
 	best, least := 0, 1<<30
 	for c := 16; c < 256; c++ {
 		var got [3]int
@@ -180,11 +262,7 @@ func termColor(rgb string) int {
 				}
 			}
 		}
-		d := 0
-		for i, w := range [3]int{3, 4, 2} {
-			d += w * (got[i] - want[i]) * (got[i] - want[i])
-		}
-		if d < least {
+		if d := distance(got, want); d < least {
 			best, least = c, d
 		}
 	}

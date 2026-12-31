@@ -2687,11 +2687,22 @@ torches are lit, the letters are forged, and the player under them sets out
 for the stairs, past a monster of each rank.  Menus can be answered at once.
 The option "effects" keeps it still (|goda-rogue-option-effects|).
 
-The color pictures are drawn in half blocks (▀):
-where that character is two cells wide ('ambiwidth' "double"), there is no
-picture, and the title is in letters of walls. Their colors are the groups
-GodaRogueBlock..., one for each two colors of a character; they are nicer with
-'termguicolors'.
+The color pictures are drawn in half blocks (▀ and ▄), a character for two
+pixels.  Where these are two cells wide ('ambiwidth' "double"), they are drawn
+in the background colors of spaces instead: as large, and half as fine from
+top to bottom.  Their colors are the groups GodaRogueBlock..., one for each
+two colors of a character; they are nicer with 'termguicolors'.
+
+						*goda-rogue-ambiwidth*
+With 'ambiwidth' "double" in a terminal that draws ▀ in one cell all the same,
+the pictures can be as fine as elsewhere: tell the editor so in your vimrc
+(Vim and Neovim, |setcellwidths()|): >
+	call setcellwidths([[0x2580, 0x2580, 1], [0x2584, 0x2584, 1]])
+<It takes a list for all characters: add these two to yours, if you call it
+already.  To see how wide the terminal draws them, in a shell: >
+	printf '▀▀▀▀▀▀▀▀\n12345678\n'
+<If the bar ends over the 8, it is one cell.  If it is twice as long as the
+digits, do not set it: the title and the pictures would come apart.
 
 ==============================================================================
 MINI-MAP                                                 *goda-rogue-mini-map*

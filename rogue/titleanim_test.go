@@ -9,7 +9,9 @@ import (
 // TestTitleSteps: each step of the title screen is as large as the still one
 // and its highlights are defined; the changes of a step, applied to the one
 // before, give it.
-func TestTitleSteps(t *testing.T) {
+func TestTitleSteps(t *testing.T) { bothBlocks(t, testTitleSteps) }
+
+func testTitleSteps(t *testing.T) {
 	for _, size := range []Size{{120, 45}, {70, 45}, {40, 20}} {
 		still := titleScreen(size, titleStill)
 		shown := titleScreen(size, 0)

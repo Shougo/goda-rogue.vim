@@ -141,9 +141,6 @@ const titleUnder = 5
 // titlePicture is the picture of the title for a window of size: the
 // larger one with room for the menus under it, or nil for none.
 func titlePicture(size Size) *blockPicture {
-	if noBlocks {
-		return nil
-	}
 	p := blocks()[blocksTitle]
 	if p.width <= size.Width && len(p.lines)+titleUnder+titleMenuRoom <= size.Height {
 		return p

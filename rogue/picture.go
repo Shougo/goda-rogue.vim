@@ -110,26 +110,22 @@ func (g *Game) addPicture(s *Screen, first, width, step int) {
 		}
 		return
 	}
-	if !noBlocks {
-		// (On the same ground: the last line.)
-		p := resultPicture(blocksFallen, step)
-		pair := Screen{Lines: make([]string, pictureHeight), Highlights: map[string][]Span{}}
-		pair.join(lines, highlights, pictureHeight-len(lines), 0)
-		pair.join(p.lines, p.highlights, 0, margin+pictureWidth+fallenGap)
-		if s.addBeside(pair.Lines, pair.Highlights, first, pictureWidth+fallenGap+p.width, width, margin) {
-			return
-		}
+	// (On the same ground: the last line.)
+	p := resultPicture(blocksFallen, step)
+	pair := Screen{Lines: make([]string, pictureHeight), Highlights: map[string][]Span{}}
+	pair.join(lines, highlights, pictureHeight-len(lines), 0)
+	pair.join(p.lines, p.highlights, 0, margin+pictureWidth+fallenGap)
+	if s.addBeside(pair.Lines, pair.Highlights, first, pictureWidth+fallenGap+p.width, width, margin) {
+		return
 	}
 	s.addBeside(lines, highlights, first, pictureWidth, width, margin)
 }
 
 // endPicture is the name of the picture of blocks.txt for how the run ended:
-// cleared, or the player's end; "" without half blocks.
+// cleared, or the player's end.
 func (g *Game) endPicture() string {
 	name := blocksGrave
 	switch {
-	case noBlocks:
-		return ""
 	case g.Cleared:
 		return g.clearPicture()
 	case g.slayer != nil:

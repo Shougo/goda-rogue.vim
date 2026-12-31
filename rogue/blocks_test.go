@@ -44,15 +44,23 @@ func TestBlocks(t *testing.T) {
 	}
 	end()
 	defined := strings.Join(blockCommands(), "\n") + "\n"
-	for name, p := range blocks() {
-		for group := range p.highlights {
-			if !isPart(name) && !strings.Contains(defined, "highlight default "+group+" cterm") {
-				t.Errorf("%s: %s is not defined", name, group)
+	for flat, all := range map[bool]map[string]*blockPicture{false: halfBlocks(), true: flatBlocks()} {
+		for name, p := range all {
+			for group := range p.highlights {
+				if !isPart(name) && !strings.Contains(defined, "highlight default "+group+" cterm") {
+					t.Errorf("%s: %s is not defined", name, group)
+				}
 			}
-		}
-		for i, l := range p.lines {
-			if cells(l) != p.width {
-				t.Errorf("%s: line %d of %d cells, not %d", name, i+1, cells(l), p.width)
+			for i, l := range p.lines {
+				if cells(l) != p.width {
+					t.Errorf("%s: line %d of %d cells, not %d", name, i+1, cells(l), p.width)
+				}
+				if flat && strings.Trim(l, " ") != "" {
+					t.Errorf("%s: %q is not of spaces", name, l)
+				}
+			}
+			if half := halfBlocks()[name]; p.width != half.width || len(p.lines) != len(half.lines) {
+				t.Errorf("%s: %d x %d, of half blocks %d x %d", name, p.width, len(p.lines), half.width, len(half.lines))
 			}
 		}
 	}
@@ -64,7 +72,7 @@ func TestBlocks(t *testing.T) {
 // TestBlockGroup: the two colors of a character, and the one of the 256.
 func TestBlockGroup(t *testing.T) {
 	p := &blockPicture{highlights: map[string][]Span{}}
-	p.draw([][]string{{"ff0000", "ff0000", "", "", "ff0000"}, {"ff0000", "0000ff", "0000ff", "", ""}})
+	p.draw([][]string{{"ff0000", "ff0000", "", "", "ff0000"}, {"ff0000", "0000ff", "0000ff", "", ""}}, false)
 	if p.lines[0] != " ▀▄ ▀" {
 		t.Errorf("%q", p.lines[0])
 	}
@@ -80,9 +88,34 @@ func TestBlockGroup(t *testing.T) {
 	}
 }
 
+// bothBlocks runs test with half blocks and without.
+func bothBlocks(t *testing.T, test func(*testing.T)) {
+	defer func() { noBlocks = false }()
+	for _, noBlocks = range []bool{false, true} {
+		t.Run(fmt.Sprintf("no half blocks: %v", noBlocks), test)
+	}
+}
+
+// TestFlatPixel: two pixels as one: alike, the color between them; else the
+// one that stands out, whichever of them it is; a color before none.
+func TestFlatPixel(t *testing.T) {
+	const sky, haze, star, line = "101040", "202050", "ffffff", "000000"
+	rows := [][]string{
+		{sky, sky, sky, "", sky, star, star, star},
+		{sky, haze, star, sky, "", star, line, star},
+		{sky, sky, sky, sky, sky, star, star, star},
+		{sky, sky, sky, sky, sky, star, star, star},
+	}
+	for x, want := range []string{sky, "181848", star, sky, sky, star, line, star} {
+		if got := flatPixel(rows, x, 0); got != want {
+			t.Errorf("%d: %s, not %s", x, got, want)
+		}
+	}
+}
+
 // TestClearPicture: a run cleared has one of the pictures beside its result,
 // the same as it is drawn again, and all of them come; none where there is no
-// room, or no half blocks.
+// room.  Without half blocks it is of spaces.
 func TestClearPicture(t *testing.T) {
 	d, err := LoadBuiltin("cave")
 	if err != nil {
@@ -111,8 +144,8 @@ func TestClearPicture(t *testing.T) {
 			t.Error("a picture with no room for it")
 		}
 		noBlocks = true
-		if drawn(g.Render(size)) {
-			t.Error("a picture with no half blocks")
+		if s := g.Render(size); drawn(s) || s.PictureEnd == 0 || !s.PictureMoves {
+			t.Error("no picture of spaces with no half blocks")
 		}
 		noBlocks = false
 	}

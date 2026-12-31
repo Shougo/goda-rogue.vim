@@ -62,7 +62,7 @@ func resultPicture(name string, step int) *blockPicture {
 	}
 	scene.draw(c, t, u)
 	p := &blockPicture{highlights: map[string][]Span{}}
-	p.draw(c)
+	p.draw(c, noBlocks)
 	return p
 }
 
@@ -779,9 +779,8 @@ func (g *Game) moves() bool {
 	if g.slayer != nil && !noBraille {
 		return true
 	}
-	name := g.endPicture()
-	_, ok := resultScenes[name]
-	return ok && !noBlocks
+	_, ok := resultScenes[g.endPicture()]
+	return ok
 }
 
 // isPart says whether name in blocks.txt is of a part.

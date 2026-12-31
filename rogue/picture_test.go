@@ -81,11 +81,8 @@ func TestBestiaryPicture(t *testing.T) {
 }
 
 // TestResultPicture: the result of a run a monster ended has its picture
-// beside it, where the window is wide enough; one that starved has that of
-// it, or none with no half blocks.
+// beside it, where the window is wide enough; one that starved has not.
 func TestResultPicture(t *testing.T) {
-	noBlocks = true
-	defer func() { noBlocks = false }()
 	g, r := roomGame(t, 6, 3)
 	m := place(g, kind("nezumi2"), Point{r.X + 1, r.Y})
 	g.HP = 1
@@ -95,7 +92,7 @@ func TestResultPicture(t *testing.T) {
 	}
 	art := g.slayer.picture().Lines
 	drawn := func(s Screen) bool { return strings.Contains(strings.Join(s.Lines[:14], "\n"), art[0]) }
-	wide := g.Render(Size{Width: 100, Height: 40})
+	wide := g.Render(Size{Width: 70, Height: 40}) // (Without the player.)
 	at := slices.IndexFunc(wide.Lines, func(l string) bool { return strings.Contains(l, "冒険の結果") })
 	col := -1
 	for i, l := range art {

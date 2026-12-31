@@ -996,7 +996,7 @@ func TestResultShowsMap(t *testing.T) {
 // TestResultItems: the result screen lists what the player carried,
 // identified, in two columns when the window is wide enough.
 func TestResultItems(t *testing.T) {
-	noBlocks = true // (No picture beside the lines.)
+	noBlocks = true // (Only spaces beside the lines.)
 	defer func() { noBlocks = false }()
 	g, _ := roomGame(t, 4, 3)
 	g.Gold = 120
@@ -1009,6 +1009,9 @@ func TestResultItems(t *testing.T) {
 	g.identified["bokutou"] = false
 	g.end(false, "テスト")
 	s := g.Render(Size{80, 40})
+	for i, l := range s.Lines {
+		s.Lines[i] = strings.TrimRight(l, " ")
+	}
 	want := fmt.Sprintf("  持ち物 %d/%d", len(g.Inventory), g.Dungeon.Rules.Capacity)
 	i := slices.Index(s.Lines, want)
 	if i < 0 || !slices.Contains(s.Lines, "  所持金    120G") {
