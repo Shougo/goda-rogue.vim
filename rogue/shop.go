@@ -369,7 +369,10 @@ func (g *Game) keeperGoesBy(m *Monster) bool {
 
 // talkTo is the player talking to the shopkeeper m, by walking into it
 // owing something, or by the attack button: it asks to pay what the player
-// owes; not while the player is unseen.
+// owes; not while the player is unseen, nor with its mouth sealed (for the
+// whole floor) and goods to put back: by either way (Shougo 2026-12-31: the
+// attack button let it pay). What cannot be put back it may pay for, as it
+// could only steal else (bound).
 func (g *Game) talkTo(m *Monster) {
 	if g.Unseen > 0 {
 		// (Shougo 2026-12-21: unseen, the player cannot talk with it.)
@@ -381,11 +384,26 @@ func (g *Game) talkTo(m *Monster) {
 		g.say(sayWelcome)
 		return
 	}
+	if g.Sealed && slices.ContainsFunc(g.Inventory, func(it *Item) bool { return it.ForSale && !it.held() }) {
+		g.say("口が封じられていて払えない。品物を床に戻せば通してくれる。")
+		return
+	}
 	g.Prompt = &Prompt{
 		Title:   trf("店主「お代は %dG です。」", debt),
 		Choices: []string{phrase("払う"), phrase("やめる")},
 		kind:    promptPay,
 	}
+}
+
+// held says whether it does not come off for its curse: goods worn so
+// cannot be put back.
+func (it *Item) held() bool { return it.Equipped && it.Cursed }
+
+// bound says whether the player owes for what it cannot put back: goods
+// used, or worn and cursed.
+func (g *Game) bound() bool {
+	return g.Shop != nil && g.Shop.Owed > 0 ||
+		slices.ContainsFunc(g.Inventory, func(it *Item) bool { return it.ForSale && it.held() })
 }
 
 // pay pays what the player owes, if it can.
@@ -429,12 +447,12 @@ func (g *Game) joinArrows() {
 // offer is the player putting it down in the shop: the shopkeeper offers
 // to buy it; not with the player's mouth sealed, as it cannot pay either
 // (Shougo 2026-12-24: it sold its things for a shield, and then could not
-// buy it).
+// buy it), but to pay for what it cannot put back (bound).
 func (g *Game) offer(it *Item) {
 	if it.ForSale || sellPrice(it) == 0 || len(g.Shop.Keepers) == 0 || g.Shop.Keepers[0].Angry {
 		return
 	}
-	if g.Sealed {
+	if g.Sealed && !g.bound() {
 		g.say("口が封じられていて売れない。")
 		return
 	}

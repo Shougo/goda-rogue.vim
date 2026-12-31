@@ -191,8 +191,9 @@ it up, but tells its price: |goda-rogue-pickup| or |goda-rogue-foot| does.
 Picking an item up puts it on the bill: each
 shopkeeper then stands in its door at once, and walking into one asks
 to pay.  An item put down in the shop can be sold for half its price.  With
-the mouth sealed, the player can neither pay nor sell (but it can pay when it
-used goods, as those cannot be put back).
+the mouth sealed, the player can neither pay nor sell: it gets out once the
+goods are put back.  For what cannot be put back (goods used, or worn and
+cursed), it can pay, and sell to pay.
 Goods may be used before paying (drunk, read, waved, eaten, thrown, something
 put in a pot), carried or under the player: used, they are bought, at their
 price before that, which stays on the bill until paid, and what is left of

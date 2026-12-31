@@ -703,23 +703,100 @@ func TestUseGoodsRevive(t *testing.T) {
 	}
 }
 
-// TestUseGoodsSealed: goods used cannot be put back, so a player whose
-// mouth they sealed may pay (it could only steal else).
+// TestUseGoodsSealed: with its mouth sealed, the player pays neither by
+// walking into the shopkeeper nor by the attack button, goods to put back
+// carried; but it may pay, and sell to pay, for what it cannot put back
+// (used, or worn and cursed), as it could only steal else.
 func TestUseGoodsSealed(t *testing.T) {
-	for _, owed := range []int{0, 100} {
-		g, _ := goodsGame(t, "yakusou", 0)
-		g.Sealed, g.Shop.Owed = true, owed
-		k := g.Shop.Keepers[0]
-		for _, d := range Directions {
-			if p := k.Pos.Sub(d); g.inShop(p) && g.free(p) && g.clearFrom(p, d) {
-				g.Player = p
-				g.step(d, true)
-				break
+	for _, tt := range []struct {
+		name                string
+		goods, cursed, owed bool
+		pays, sells         bool
+	}{
+		{name: "goods", goods: true},
+		{name: "used", owed: true, pays: true, sells: true},
+		{name: "used, and goods", goods: true, owed: true, sells: true},
+		{name: "worn and cursed", cursed: true, pays: true, sells: true},
+	} {
+		for _, action := range []string{"move", "attack"} {
+			g := shopGame(t, "yorozu")
+			g.Sealed = true
+			if tt.goods {
+				carry(g, "yakusou", 0).ForSale = true
+			}
+			if tt.cursed {
+				it := carry(g, "seidoutachi", 0)
+				it.ForSale, it.Equipped, it.Cursed = true, true, true
+			}
+			if tt.owed {
+				g.Shop.Owed = 100
+			}
+			k, found := g.Shop.Keepers[0], false
+			for _, name := range clockwise {
+				d := Directions[name]
+				if p := k.Pos.Sub(d); !found && g.inShop(p) && g.free(p) && g.clearFrom(p, d) {
+					g.Player, g.Facing, found = p, name, true
+				}
+			}
+			if !found {
+				t.Fatal("no tile by the shopkeeper")
+			}
+			if action == "move" {
+				g.step(Directions[g.Facing], true)
+			} else {
+				g.attack()
+			}
+			if pays := g.Prompt != nil && g.Prompt.kind == promptPay; pays != tt.pays {
+				t.Errorf("%s, %s: asked to pay %v, message %q", tt.name, action, pays, g.Message)
+			}
+			g.Prompt = nil
+			g.offer(carry(g, "otogiri", 0))
+			if sells := g.Prompt != nil && g.Prompt.kind == promptSell; sells != tt.sells {
+				t.Errorf("%s: asked to sell %v, message %q", tt.name, sells, g.Message)
 			}
 		}
-		if pay := g.Prompt != nil && g.Prompt.kind == promptPay; pay != (owed > 0) {
-			t.Errorf("owed %d: asked to pay %v, message %q", owed, pay, g.Message)
-		}
+	}
+}
+
+// TestSwapSealed: with its mouth sealed, the player puts goods back by a
+// swap as by putting them down: they leave the bill, those picked up are on
+// it, and what was used stays owed.
+func TestSwapSealed(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	goods := forSale(g)[:2]
+	k := g.Shop.Keepers[0]
+	pays := func() bool {
+		g.Prompt = nil
+		g.talkTo(k)
+		pay := g.Prompt != nil && g.Prompt.kind == promptPay
+		g.Prompt = nil
+		return pay
+	}
+	g.Player = goods[0].Pos
+	if !g.pickUp(false) {
+		t.Fatal("cannot pick up")
+	}
+	g.Sealed = true
+	g.Player = goods[1].Pos
+	if !g.swap(goods[0]) || g.Prompt != nil {
+		t.Fatalf("no swap, or a prompt %+v: %q", g.Prompt, g.Message)
+	}
+	if g.foot() != goods[0] || !goods[0].ForSale || g.debt() != price(goods[1]) || pays() {
+		t.Errorf("swapped: at the feet %v, debt %d of %d, message %q", g.foot(), g.debt(), price(goods[1]), g.Message)
+	}
+	// Its own for goods: not sold, and still its own.
+	own := carry(g, "yakusou", 0)
+	if !g.swap(own) || g.Prompt != nil || own.ForSale || g.debt() != price(goods[0])+price(goods[1]) {
+		t.Errorf("its own put down: prompt %+v, for sale %v, debt %d", g.Prompt, own.ForSale, g.debt())
+	}
+	// Goods for its own: one less on the bill; what was used stays there.
+	g.Shop.Owed = 100
+	if !g.swap(goods[0]) || g.debt() != price(goods[1])+100 || pays() {
+		t.Errorf("goods put back: debt %d, message %q", g.debt(), g.Message)
+	}
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == goods[1] })
+	if g.debt() != 100 || !pays() {
+		t.Errorf("only what was used left: debt %d, message %q", g.debt(), g.Message)
 	}
 }
 

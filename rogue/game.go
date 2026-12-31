@@ -1796,10 +1796,6 @@ func (g *Game) step(d Point, pick bool) bool {
 	to := g.Player.Add(d)
 	if m := g.MonsterAt(to); m != nil {
 		if m.Keeper && !m.Angry && g.debt() > 0 {
-			if g.Sealed && g.Shop.Owed == 0 {
-				g.say("口が封じられていて払えない。品物を床に戻せば通してくれる。")
-				return false
-			}
 			g.talkTo(m)
 			return false
 		} else if m.hostile() {
