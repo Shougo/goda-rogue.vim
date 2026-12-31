@@ -440,6 +440,81 @@ function! s:items() abort
   endif
 endfunction
 
+" The menu that takes several choices, with its keys: <Tab> marks them, in
+" order.
+function! s:put_in_menu() abort
+  let Prompt = g:goda_rogue#prompt_func
+  " The {keys} typed in it, and the choices put in the pot.
+  for [keys, want] in [["\<Tab>q", []], ["\<Esc>", []],
+        \ ["\<CR>", [1]], ["jk\<Down>\<Up>k\<C-n>j\<Space>", [2]],
+        \ ["\<Tab>\<Tab>kk\<Tab>\<CR>", [2]], ["j\<Tab>kk\<Tab>\<CR>", [2, 1]]]
+    " (A pot only: the bag has things to put in it, and no room for many.)
+    call goda_rogue#do('debug', 'item', 'hozon')
+    call goda_rogue#do('inventory')
+    " (The newest of these pots, the last.)
+    call s:answer(len(s:asked.choices) - match(reverse(copy(s:asked.choices)), '保存の壺'))
+    let commands = s:asked.choices
+    let put = index(commands, '入れる') + 1
+    call s:answer(put)
+    let names = map(copy(want), {_, n -> matchstr(s:asked.choices[n - 1], '[^ ?]\+\ze?\?$')})
+    call s:answer(0)
+    let turn = matchstr(join(getline(1, '$')), 'ターン \d\+')
+    unlet g:goda_rogue#prompt_func
+    call s:answer(put)
+    let g:goda_rogue#prompt_func = Prompt
+    let s:asked = {}
+    call feedkeys(keys, has('nvim') ? 't' : 'xt')
+    if has('nvim')
+      sleep 100m
+    endif
+    if empty(want)
+      " Back to what to do with the pot, no turn passed.
+      call s:check('no choice ' . strtrans(keys), [get(s:asked, 'choices', []),
+            \ matchstr(join(getline(1, '$')), 'ターン \d\+')], [commands, turn])
+      call goda_rogue#do('cancel')
+      continue
+    endif
+    let said = filter(getline(1, '$'), {_, l -> l =~# 'に入れた。'})[-len(want) :]
+    call s:check('put in ' . strtrans(keys), map(said, {i, l -> stridx(l, names[i]) >= 0}),
+          \ repeat([1], len(want)))
+  endfor
+endfunction
+
+" The menu of Neovim, its window not the current one, scrolls to its cursor
+" and highlights that line.
+function! s:menu_cursor() abort
+  let Prompt = g:goda_rogue#prompt_func
+  let lines = &lines
+  set lines=12
+  unlet g:goda_rogue#prompt_func
+  call goda_rogue#do('inventory')
+  let g:goda_rogue#prompt_func = Prompt
+  let s:menu_seen = {}
+  call timer_start(50, {-> s:see_menu()})
+  call feedkeys('k', 't')
+  sleep 200m
+  call s:check('menu cursor', s:menu_seen, #{line: 1, marked: 1, shown: 1})
+  call goda_rogue#do('cancel')
+  let &lines = lines
+endfunction
+
+" What the menu shows after k: the last line, highlighted, on the screen.
+" It is closed then.
+function! s:see_menu() abort
+  for win in nvim_list_wins()
+    let title = get(nvim_win_get_config(win), 'title', [])
+    if string(title) =~# '持ち物'
+      let last = line('$', win)
+      let ns = nvim_get_namespaces()['goda-rogue-menu']
+      let marks = nvim_buf_get_extmarks(winbufnr(win), ns, 0, -1, {})
+      let s:menu_seen = #{line: line('.', win) == last,
+            \ marked: map(marks, {_, m -> m[1]}) == [last - 1],
+            \ shown: getwininfo(win)[0].topline > 1 && line('w$', win) == last}
+    endif
+  endfor
+  call feedkeys('q', 't')
+endfunction
+
 " The options (goda_rogue#set_option()), and the traces of what flies.
 function! s:options() abort
   let path = tempname()
@@ -933,6 +1008,10 @@ function! s:debug() abort
   call goda_rogue#load_state('e2e')
   call s:check('state loaded', getline(1) =~# '^4F ', 1)
   call s:check('state status', s:status() =~# '  デバッグ$', 1)
+  call s:put_in_menu()
+  if has('nvim')
+    call s:menu_cursor()
+  endif
   unlet g:goda_rogue#prompt_func
   unlet g:goda_rogue#debug
 endfunction

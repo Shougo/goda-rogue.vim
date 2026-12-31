@@ -415,6 +415,7 @@ function! s:menu_do(reply) abort
   let reply = a:reply
   if get(reply, 'message', '') !=# ''
     echomsg '[goda-rogue] ' . reply.message
+    let s:menu_note = has_key(reply, 'prompt') ? '[goda-rogue] ' . reply.message : ''
   endif
   let call = get(reply, 'call', '')
   if call ==# 'start'
@@ -1193,8 +1194,8 @@ function! s:result_tick() abort
     call timer_stop(s:result.timer)
     return
   endif
-  " While a menu waits (input() in Neovim), but not while something else is
-  " typed on the command line or selected.
+  " While a menu waits, or input() for the game, but not while something
+  " else is typed on the command line or selected.
   if bufwinid(bufnr) < 0 || mode(1) !=# 'n' && getcmdtype() !=# '@'
     return
   endif
@@ -1205,9 +1206,9 @@ endfunction
 
 " ---------------------------------------------------------------------------
 " Prompts: the choices the game asks for (which item, what to do with it).
-" They are shown with the editor's selection UI, or by
-" the option prompt_func; the answer goes back as the action "choose" (the
-" index from 0) or "back" (to the prompt it was opened from, if any).
+" They are shown in a menu (s:open_menu), or by the option prompt_func; the
+" answer goes back as the action "choose" (the index from 0) or "back" (to
+" the prompt it was opened from, if any).
 
 " The popup of the prompt (Vim).
 let s:prompt = -1
@@ -1216,12 +1217,12 @@ let s:prompt = -1
 " or -1.
 let s:later_timer = -1
 
-" Call {Fn} once the current action is over: input() does not wait for an
-" answer inside win_execute().  A prompt closed before then (answered by a
-" key of the game, or followed by another) is not asked: s:close_prompt()
-" stops the timer.  Else the input() came later, at the next wait of the
-" editor, for a prompt already gone: in a headless Neovim, it never
-" returned (e2e).
+" Call {Fn} once the current action is over: input() and getcharstr() do not
+" wait for an answer inside win_execute().  A prompt closed before then
+" (answered by a key of the game, or followed by another) is not asked:
+" s:close_prompt() stops the timer.  Else the input() came later, at the
+" next wait of the editor, for a prompt already gone: in a headless Neovim,
+" it never returned (e2e).
 function! s:later(Fn) abort
   call s:close_prompt()
   let s:later_timer = timer_start(0, {-> s:run_later(a:Fn)})
@@ -1243,7 +1244,7 @@ function! s:ask(prompt) abort
   endif
   if get(a:prompt, 'multi', v:false)
     call s:select_many(a:prompt.title, a:prompt.choices,
-          \ {idx -> goda_rogue#_answer(winid, idx)})
+          \ {idx -> goda_rogue#_answer(winid, idx)}, get(a:prompt, 'cancel', ''))
     return
   endif
   call s:select(a:prompt.title, a:prompt.choices,
@@ -1439,11 +1440,10 @@ function! goda_rogue#_answer_text(winid, text) abort
   call win_execute(a:winid, cmd)
 endfunction
 
-" Ask to choose some of {choices}: their numbers separated by commas
-" ("1,3,4"), typed on the command line under the list (any selection UI
-" chooses one only).  {callback} gets the choices, from 1, as a |List| (a
-" Number from the option prompt_func choosing one; 0 or [] for none).
-function! s:select_many(title, choices, callback) abort
+" Ask to choose some of {choices} in the menu of s:select, where <Tab> marks
+" several (s:menu_key).  {callback} gets the choices, from 1, as a |List| (a
+" Number when one is chosen; 0 or [] for none).
+function! s:select_many(title, choices, callback, cancel = '') abort
   let s:on_select = a:callback
   if !empty(s:option('prompt_func'))
     call call(s:option('prompt_func'),
@@ -1451,69 +1451,78 @@ function! s:select_many(title, choices, callback) abort
           \ {idx -> s:selected(idx)}])
     return
   endif
-  if s:is_asked(a:title, a:choices)
-    return
-  endif
-  call s:later({-> s:input_many(a:title, a:choices)})
+  call s:open_menu(a:title, a:choices, a:cancel, [], #{marked: []})
 endfunction
 
-" Whether {choices} are being asked for on the command line under {title}
-" already: the game drawn again (the screen resized) asks once more, and a
-" second question over the first left the windows of both.
-function! s:is_asked(title, choices) abort
-  return get(s:menu_win, 'digits', 0) > 0 && s:menu_win.title ==# a:title
-        \ && s:menu_win.choices == a:choices
-endfunction
-
-function! s:input_many(title, choices) abort
-  let answer = s:input_choices(a:title, a:choices, s:tr('番号（カンマで区切って複数）') . ': ')
-  let idx = []
-  for f in split(answer, '\s*,\s*')
-    let n = str2nr(trim(f))
-    if n >= 1 && n <= len(a:choices) && index(idx, n) < 0
-      call add(idx, n)
-    endif
-  endfor
-  call s:selected(idx)
-endfunction
-
-" Show {choices} under {title}, numbered, in a floating window (Neovim) or
-" a popup (Vim), and ask on the command line with {prompt}: the answer
-" typed.  The list stays out of the messages: printed there, a long one
-" scrolled the screen, and a redraw broke it (Shougo, 2026-11-24).
-function! s:input_choices(title, choices, prompt, groups = []) abort
-  if has('nvim')
-    let buf = nvim_create_buf(v:false, v:true)
-    let win = nvim_open_win(buf, v:false, #{relative: 'editor',
-          \ row: 0, col: 0, width: 1, height: 1, style: 'minimal', border: 'single',
-          \ title: ' ' . a:title . ' ', title_pos: 'center', focusable: v:false})
-  else
-    let win = popup_create('', #{title: ' ' . a:title . ' ', border: []})
-  endif
-  let s:menu_win = #{win: win, title: a:title, choices: a:choices,
-        \ groups: a:groups, digits: len(len(a:choices)), pad: 0,
-        \ lines: [], from: []}
-  call s:place_menu()
-  redraw
-  try
-    return input(a:prompt)
-  finally
-    let s:menu_win = {}
-    if has('nvim')
-      call nvim_win_close(win, v:true)
-      call nvim_buf_delete(buf, #{force: v:true})
+" The key {key} typed in the menu {winid}: what it is answered with (a line,
+" 0 or less for none, or the |List| of the choices marked), or v:null while
+" it stays open.  The keys are those of popup_menu(), q as <Esc>, and where
+" several can be chosen, <Tab> to mark the choice under the cursor (or to
+" take its mark off) and go to the next.  What chooses takes the marked
+" ones, in the order they were marked (the first put in a pot of synthesis
+" is the base), or the one under the cursor if none is.
+function! s:menu_key(winid, key) abort
+  let line = line('.', a:winid)
+  let last = line('$', a:winid)
+  let marked = get(s:menu_win, 'marked', [])
+  if index(["\<CR>", ' '], a:key) >= 0
+    return empty(marked) ? line : copy(marked)
+  elseif index(['q', 'x', "\<Esc>", "\<C-c>"], a:key) >= 0
+    return 0
+  elseif index(['j', "\<Down>", "\<C-n>"], a:key) >= 0
+    let line = line < last ? line + 1 : 1
+  elseif index(['k', "\<Up>", "\<C-p>"], a:key) >= 0
+    let line = line > 1 ? line - 1 : last
+  elseif a:key ==# "\<Tab>" && has_key(s:menu_win, 'marked')
+    let n = s:menu_choice(line)
+    let i = index(marked, n)
+    if i < 0
+      call add(marked, n)
     else
-      call popup_close(win)
+      call remove(marked, i)
     endif
-    call s:clear_cmdline()
-  endtry
+    call s:place_menu()
+    let next = index(s:menu_win.from, n)
+    let line = next >= 0 ? next + 1 : line
+  else
+    return v:null
+  endif
+  call win_execute(a:winid, 'call cursor(' . line . ', 1)')
+  call s:show_menu_cursor()
+  redraw
+  return v:null
 endfunction
 
-" The window of the menus open (s:input_choices, or the popup_menu() of
-" Vim), {} for none: its window ID, what it shows (title, choices, groups),
-" the digits of the numbers before the choices (0 for none), the cells
-" beside its lines inside its border (pad), its lines and the choice, from
-" 0, that each is from (s:menu_lines).
+" The filter of the menu of Vim.
+function! s:menu_filter(winid, key) abort
+  let answer = s:menu_key(a:winid, a:key)
+  if answer isnot v:null
+    call popup_close(a:winid, answer)
+    if !empty(s:menu_win)
+      " Drawn now: once this menu is gone, Vim clears the command line,
+      " where the next one told its keys.
+      redraw
+      call s:menu_help()
+    endif
+  endif
+  return 1
+endfunction
+
+" Whether {choices} are being asked for under {title} already: the game
+" drawn again (the screen resized) asks once more, and a second menu over
+" the first left the windows of both in Neovim, or lost the marks.
+function! s:is_asked(title, choices) abort
+  return !empty(s:menu_win) && s:menu_win.asked ==# a:title
+        \ && s:menu_win.choices == a:choices
+        \ && (has('nvim') || !empty(popup_getpos(s:menu_win.win)))
+endfunction
+
+" The window of the menu open (s:open_menu), {} for none: its window ID,
+" what it shows (title, choices, groups), the title asked with (asked), what
+" no choice does (cancel), the message told instead of its keys (note), the
+" cells beside its lines inside its border (pad), its lines and the choice,
+" from 0, that each is from (s:menu_lines), and the choices marked, from 1,
+" if several can be (s:menu_key).
 let s:menu_win = {}
 
 " The widest a line of the menus is, in cells, if there is room to fold the
@@ -1556,7 +1565,9 @@ function! s:place_menu() abort
           \ line: row > 0 ? row : max([(&lines - h - 2) / 2 + 1, 1]),
           \ minwidth: w, maxheight: h})
   endif
+  call s:show_menu_cursor()
   redraw
+  call s:menu_help()
 endfunction
 
 " The screen column {col} (from 1), or the one before it, where a tile of
@@ -1605,7 +1616,8 @@ function! s:set_menu_lines() abort
   return [lines, w]
 endfunction
 
-" The lines of the choices of the menu {menu}, with their numbers if any,
+" The lines of the choices of the menu {menu}, with their places among the
+" marked if several can be,
 " of {width} cells at most, and the choice, from 0, that each is from. What
 " goes on under a choice is indented.
 function! s:menu_lines(menu, width) abort
@@ -1613,10 +1625,11 @@ function! s:menu_lines(menu, width) abort
   let from = []
   for i in range(len(a:menu.choices))
     let text = a:menu.choices[i]
-    if a:menu.digits > 0
-      let text = printf('%' . a:menu.digits . 'd: %s', i + 1, text)
+    if has_key(a:menu, 'marked')
+      let place = index(a:menu.marked, i + 1) + 1
+      let text = printf('%2s %s', place > 0 ? place : '', text)
     endif
-    let folded = s:fold(text, a:width, a:menu.digits + 2)
+    let folded = s:fold(text, a:width, has_key(a:menu, 'marked') ? 3 : 2)
     call extend(lines, folded)
     call extend(from, repeat([i], len(folded)))
   endfor
@@ -1716,21 +1729,10 @@ function! s:clear_cmdline() abort
   echo ''
 endfunction
 
-" Ask to choose one of {choices} on the command line, with the list in a
-" window (s:input_choices): the choice, from 1 (0 for none).  The prompt
-" says what none does, {cancel} of the menus before a run: "quit" leaves
-" them, "back" goes back a menu; else the prompt is closed.
-function! s:input_one(title, choices, cancel, groups = []) abort
-  let what = a:cancel ==# 'quit' ? s:tr('番号（q か空でやめる）')
-        \ : a:cancel ==# 'back' ? s:tr('番号（q か空で戻る）')
-        \ : s:tr('番号（q か空で閉じる）')
-  let n = str2nr(trim(s:input_choices(a:title, a:choices, what . ': ', a:groups)))
-  return n >= 1 && n <= len(a:choices) ? n : 0
-endfunction
-
-" Ask to choose one of {choices} with the selection UI; {callback} gets the
-" choice, from 1 (0 or less for none).  [cancel] is what none does
-" (s:input_one).
+" Ask to choose one of {choices} in a menu; {callback} gets the choice, from
+" 1 (0 or less for none).  [cancel] is what none does, as the menu tells
+" (s:menu_help): "quit" leaves the menus before a run, "back" goes back a
+" menu; else the prompt is closed.
 function! s:select(title, choices, callback, cancel = '', groups = []) abort
   let s:on_select = a:callback
   if !empty(s:option('prompt_func'))
@@ -1738,34 +1740,125 @@ function! s:select(title, choices, callback, cancel = '', groups = []) abort
           \ [#{title: a:title, choices: a:choices, cancel: a:cancel,
           \    groups: a:groups},
           \  {idx -> s:selected(idx)}])
-  elseif s:is_asked(a:title, a:choices)
     return
-  elseif has('nvim')
+  endif
+  call s:open_menu(a:title, a:choices, a:cancel, a:groups)
+endfunction
+
+" Open the menu to choose of {choices}, with a cursor and the same keys in
+" Vim and in Neovim; [menu] is added to s:menu_win.
+function! s:open_menu(title, choices, cancel, groups, menu = {}) abort
+  if s:is_asked(a:title, a:choices)
+    return
+  endif
+  let menu = extend(#{asked: a:title, choices: a:choices, groups: a:groups,
+        \ title: a:title . (has_key(a:menu, 'marked') ? s:tr('（Tab で複数）') : ''),
+        \ cancel: a:cancel, note: s:menu_note,
+        \ pad: 0, lines: [], from: []}, a:menu)
+  let s:menu_note = ''
+  if has('nvim')
     " Once the current action is over (s:later).  Not vim.ui.select(): the
     " default prints the list as messages (a long one broke), and one set
     " by a plugin could not be called off once asked (Shougo 2026-12-06:
     " g:goda_rogue#prompt_func for another UI).
-    call s:later({-> s:selected(s:input_one(a:title, a:choices, a:cancel, a:groups))})
-  else
-    call s:close_prompt()
-    " The screen under the menu before, first: drawn over the half of a wide
-    " character of it, Vim left the other half as it was.
-    redraw
-    let s:prompt = popup_menu('', #{
-          \ title: ' ' . a:title . ' ',
-          \ callback: {id, line -> s:menu_closed(id, line)},
-          \ })
-    let s:menu_win = #{win: s:prompt, title: a:title, choices: a:choices,
-          \ groups: a:groups, digits: 0, pad: 2, lines: [], from: []}
-    call s:place_menu()
+    call s:later({-> s:selected(s:float_menu(menu))})
+    return
   endif
+  call s:close_prompt()
+  " The screen under the menu before, first: drawn over the half of a wide
+  " character of it, Vim left the other half as it was.
+  redraw
+  let s:prompt = popup_menu('', #{
+        \ title: ' ' . menu.title . ' ',
+        \ filter: function('s:menu_filter'),
+        \ callback: {id, line -> s:menu_closed(id, line)},
+        \ })
+  let s:menu_win = extend(menu, #{win: s:prompt, pad: 2})
+  call s:place_menu()
+endfunction
+
+" A message told as the next menu opens, or "".
+let s:menu_note = ''
+
+" Highlight the line of the cursor of the menu in Neovim, as popup_menu()
+" does in Vim, and scroll to it. (Not by 'cursorline': Neovim left it where
+" it was as the cursor moved, and did not scroll, the window not being the
+" current one.)
+function! s:show_menu_cursor() abort
+  if !has('nvim')
+    return
+  endif
+  let win = s:menu_win.win
+  let buf = winbufnr(win)
+  let line = line('.', win)
+  let ns = nvim_create_namespace('goda-rogue-menu')
+  call nvim_buf_clear_namespace(buf, ns, 0, -1)
+  call nvim_buf_set_extmark(buf, ns, line - 1, 0, #{line_hl_group: 'PmenuSel'})
+  let info = getwininfo(win)[0]
+  let top = min([max([info.topline, line - info.height + 1]), line])
+  call win_execute(win, 'call winrestview(#{topline: ' . top . '})')
+endfunction
+
+" Tell the keys of the menu open on the command line, as many as there is
+" room for, or the message it opened with.
+function! s:menu_help() abort
+  if empty(s:menu_win) || &cmdheight == 0
+    return
+  endif
+  let help = [s:tr('Enter：決定'), s:menu_win.cancel ==# 'quit' ? s:tr('q：やめる')
+        \ : s:menu_win.cancel ==# 'back' ? s:tr('q：戻る') : s:tr('q：閉じる')]
+  if has_key(s:menu_win, 'marked')
+    call insert(help, s:tr('Tab：印'))
+  endif
+  call insert(help, s:tr('j k：移動'))
+  if s:menu_win.note !=# ''
+    let help = [s:menu_win.note]
+  endif
+  " (A longer text would wait for <Enter>.)
+  while strdisplaywidth(join(help, '  ')) > v:echospace && len(help) > 1
+    call remove(help, 0)
+  endwhile
+  if strdisplaywidth(join(help, '  ')) <= v:echospace
+    echo join(help, '  ')
+  endif
+endfunction
+
+" The menu {menu} of Neovim, in a floating window: wait for its keys, and
+" return the choice, from 1 (0 for none), or the |List| of those marked. The
+" window is not entered: leaving the buffer of the game closes its windows
+" and stops what plays.
+function! s:float_menu(menu) abort
+  let buf = nvim_create_buf(v:false, v:true)
+  let win = nvim_open_win(buf, v:false, #{relative: 'editor',
+        \ row: 0, col: 0, width: 1, height: 1, style: 'minimal', border: 'single',
+        \ title: ' ' . a:menu.title . ' ', title_pos: 'center', focusable: v:false})
+  call nvim_set_option_value('scrolloff', 0, #{win: win})
+  let s:menu_win = extend(a:menu, #{win: win})
+  try
+    call s:place_menu()
+    let answer = v:null
+    while answer is v:null
+      let answer = s:menu_key(win, getcharstr())
+    endwhile
+    return type(answer) == v:t_list ? answer : s:menu_choice(answer)
+  catch /^Vim:Interrupt$/
+    return 0
+  finally
+    let s:menu_win = {}
+    if nvim_win_is_valid(win)
+      call nvim_win_close(win, v:true)
+    endif
+    call nvim_buf_delete(buf, #{force: v:true})
+    call s:clear_cmdline()
+  endtry
 endfunction
 
 " The popup {id} of the menus is closed with {line}.  Hidden first: it is
 " still open while its callback runs, which may show another menu.
 function! s:menu_closed(id, line) abort
   call popup_hide(a:id)
-  call s:selected(s:menu_choice(a:line))
+  echo ''
+  call s:selected(type(a:line) == v:t_list ? a:line : s:menu_choice(a:line))
 endfunction
 
 " The choice, from 1, of the line {line} of the popup of the menus: a long
@@ -1782,14 +1875,12 @@ function! s:color_glyphs() abort
     return
   endif
   call clearmatches(m.win)
-  " (After the number: "1: 巻 ...".)
-  let col = m.digits > 0 ? m.digits + 3 : 1
   for i in range(min([len(m.choices), len(m.groups)]))
     if m.groups[i] ==# ''
       continue
     endif
     let n = len(strcharpart(m.choices[i], 0, 1))
-    call matchaddpos(m.groups[i], [[index(m.from, i) + 1, col, n]], 10, -1,
+    call matchaddpos(m.groups[i], [[index(m.from, i) + 1, 1, n]], 10, -1,
           \ #{window: m.win})
   endfor
 endfunction

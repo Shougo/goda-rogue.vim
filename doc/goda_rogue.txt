@@ -1145,7 +1145,7 @@ replay_interval
                                                *goda-rogue-option-prompt_func*
 prompt_func
 		A function to show the prompts with instead of the
-		editor's selection UI (|goda-rogue-prompts|): it gets the
+		menus (|goda-rogue-prompts|): it gets the
 		prompt (a |Dictionary| with "title" and "choices", and
 		"multi" true when several may be chosen, "cancel":
 		"quit" when no choice leaves the menus before a run,
@@ -1346,26 +1346,30 @@ play time too.
 PROMPTS                                                   *goda-rogue-prompts*
 
 When the game asks for a choice (which item, what to do with it), it is
-shown with the editor's selection UI: |popup_menu()| in Vim; in Neovim
-the numbered list in a floating window and the number typed on the
-command line (not vim.ui.select(), even replaced by a plugin).  Set
-|goda-rogue-option-prompt_func| to show it another way.
+shown in a menu with a cursor, the same in Vim (|popup_menu()|) and in
+Neovim (a floating window, not vim.ui.select(), even replaced by a plugin):
+	j <Down> <C-n>	the next one (the first after the last)
+	k <Up> <C-p>	the one before (the last before the first)
+	<CR> <Space>	choose the one under the cursor
+	<Esc> q x	no choice
+The command line tells them, and what no choice does, if there is room.
+Set |goda-rogue-option-prompt_func| to show it another way.
 
-No choice (<Esc>, or q or nothing typed) closes the prompt, or goes back
-to the one it was opened from: what to do with an item goes back to the
-inventory.  In the menus before a run, it leaves them at the list of
-dungeons, and goes back a menu after it (the command line says which).
+No choice closes the prompt, or goes back to the one it was opened from:
+what to do with an item goes back to the inventory.  In the menus before a
+run, it leaves them at the list of dungeons, and goes back a menu after it.
 
-Some prompts take several choices at once (the items to put in a pot):
-the list is shown in a popup (a floating window in Neovim), and their
-numbers are typed on the command line separated by commas ("1,3,4").
-They are done one by one, a turn each, until an enemy comes in sight or hurts
-you.
+Some prompts take several choices at once (the items to put in a pot).
+One is chosen as in the other prompts.  For several, <Tab> marks the one
+under the cursor (again: takes its mark off) and goes to the next, and <CR>
+takes the marked ones, which show their order as a number.  They are done
+one by one in that order, a turn each, until an enemy comes in sight or
+hurts you.
 
 Lists of items show the icon, "E" for the equipped ones, and the name, in
 columns: >
-	 4: 剣 E 鋭刃の剣【会】
-	 5: 盾   木の盾
+	剣 E 鋭刃の剣【会】
+	盾   木の盾
 <
 
 ==============================================================================
