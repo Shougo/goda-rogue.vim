@@ -1864,9 +1864,9 @@ func (g *Game) step(d Point, pick bool) bool {
 // doorway too) wakes the monsters dozing in it, and it sees where it is.
 func (g *Game) crossed(from int, wasInShop bool) {
 	if room := g.Level.EnteredRoom(g.Player); room != from {
-		g.wake(from)
-		g.wake(room)
+		woken := append(g.wake(from), g.wake(room)...)
 		g.enterHouse()
+		g.sayWoken(woken...)
 		g.relicGlint()
 	}
 	g.enterShop(wasInShop)

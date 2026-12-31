@@ -260,16 +260,20 @@ func (g *Game) setLead(m *Monster) *Monster {
 	return g.Monsters[i]
 }
 
-// wakeSets wakes all of a set of which one is awake.
-func (g *Game) wakeSets() {
+// wakeSets wakes all of a set of which one is awake; it returns those
+// woken.
+func (g *Game) wakeSets() []*Monster {
+	var woken []*Monster
 	for _, m := range g.Monsters {
 		if m.Set == 0 || m.Dozing {
 			continue
 		}
 		for _, f := range g.Monsters {
-			if f.Set == m.Set {
+			if f.Set == m.Set && f.Dozing {
 				f.Dozing = false
+				woken = append(woken, f)
 			}
 		}
 	}
+	return woken
 }

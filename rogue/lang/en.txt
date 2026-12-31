@@ -427,6 +427,8 @@ HPが全回復した。	Your HP came all back.
 %sは遅くなった。	%s got slower.
 眠ってしまった……。	You fell asleep...
 %sは眠ってしまった。	%s fell asleep.
+%sが目を覚ました！	%s woke up!
+敵が%d体、目を覚ました！	%d enemies woke up!
 口が封じられた！	Your mouth is sealed!
 %sは能力を封印された。	%s lost its abilities.
 目が見えなくなった！	You cannot see!

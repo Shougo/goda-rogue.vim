@@ -598,19 +598,20 @@ func (g *Game) warp() {
 	}
 	from := g.Level.RoomAt(g.Player)
 	wasInShop := g.inShop(g.Player)
+	var woken []*Monster
 	g.warpPlayer(func(there func()) {
 		g.Player = p
 		g.loosened()
 		g.leaveFootprint(p)
 		if room := g.Level.RoomAt(p); room != from {
-			g.wake(from)
-			g.wake(room)
+			woken = append(g.wake(from), g.wake(room)...)
 		}
 		g.enterShop(wasInShop)
 		g.look()
 		there()
 	})
 	g.enterHouse()
+	g.sayWoken(woken...)
 	g.relicGlint()
 	g.markSafe(p)
 }

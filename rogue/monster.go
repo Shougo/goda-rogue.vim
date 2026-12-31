@@ -280,7 +280,7 @@ func (g *Game) sees(a, b Point) bool {
 
 // monstersAct lets every monster act, as many times as its speed allows.
 func (g *Game) monstersAct() {
-	g.wakeSets()
+	g.sayWoken(g.wakeSets()...)
 	// A copy: monsters may die while others act.
 	for _, m := range slices.Clone(g.Monsters) {
 		if m.waits {
@@ -1100,11 +1100,12 @@ const wakeShare = 50
 
 // wake is the player entering or leaving the room i: each monster asleep
 // there wakes by wakeShare (those of a monster house as their house
-// says: house.go).
-func (g *Game) wake(i int) {
+// says: house.go). It returns those woken, for sayWoken.
+func (g *Game) wake(i int) []*Monster {
 	if i < 0 {
-		return
+		return nil
 	}
+	var woken []*Monster
 	r := g.Level.Rooms[i]
 	quiet := g.wears(EffectStealth)
 	for _, m := range g.Monsters {
@@ -1117,9 +1118,32 @@ func (g *Game) wake(i int) {
 		}
 		if m.House || !quiet && g.rng.IntN(100) < m.Def.WakeEnter {
 			m.Dozing = false
+			woken = append(woken, m)
 		}
 	}
-	g.wakeSets()
+	return append(woken, g.wakeSets()...)
+}
+
+// sayWoken tells which of ms, monsters that dozed until now, the player
+// sees awake: their color alone was easy to miss (told by a player,
+// Shougo 2026-12-31). Several at once, only how many (a monster house).
+func (g *Game) sayWoken(ms ...*Monster) {
+	var first *Monster
+	n := 0
+	for _, m := range ms {
+		if !m.hostile() || !g.Visible(m.Pos) || g.hidden(m) {
+			continue
+		}
+		if n++; n == 1 {
+			first = m
+		}
+	}
+	switch {
+	case n == 1:
+		g.sayf("%sが目を覚ました！", first.called())
+	case n > 1:
+		g.sayf("敵が%d体、目を覚ました！", n)
+	}
 }
 
 func (g *Game) remove(m *Monster) {

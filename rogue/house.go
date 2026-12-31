@@ -172,6 +172,7 @@ func (g *Game) stir(m *Monster) {
 		// Out of a house: next to the player, by its WakeNear.
 		if chebyshev(m.Pos, g.Player) <= 1 && g.rng.IntN(100) < m.Def.WakeNear {
 			m.Dozing = false
+			g.sayWoken(m)
 		}
 		return
 	}
@@ -180,6 +181,7 @@ func (g *Game) stir(m *Monster) {
 	}
 	if chebyshev(m.Pos, g.Player) <= 2 || g.rng.IntN(houseWakes) == 0 {
 		m.Dozing = false
+		g.sayWoken(m)
 	}
 }
 

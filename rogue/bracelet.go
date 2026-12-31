@@ -12,12 +12,15 @@ func (g *Game) call() {
 	if !g.wears(EffectCall) {
 		return
 	}
+	var woken []*Monster
 	for _, m := range g.Monsters {
 		if m.Dozing && !m.Ally && !(m.Keeper && !m.Angry) {
 			m.Dozing = false
+			woken = append(woken, m)
 			g.use(EffectCall)
 		}
 	}
+	g.sayWoken(woken...)
 }
 
 // leap is the player wearing a bracelet of 転移 sent somewhere on the
