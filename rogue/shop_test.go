@@ -636,7 +636,8 @@ func TestUseGoodsFoot(t *testing.T) {
 		it.Pos = g.Player
 		g.Items = append(g.Items, it)
 		n := price(it)
-		if !g.doAtFoot(c) || g.debt() != n || it.ForSale || g.foot() == it {
+		// (Thrown at a wall, it lands under the player again.)
+		if !g.doAtFoot(c) || g.debt() != n || it.ForSale || c == commandDrink && g.foot() == it {
 			t.Errorf("%s: debt %d of %d, for sale %v, message %q", c, g.debt(), n, it.ForSale, g.Message)
 		}
 	}

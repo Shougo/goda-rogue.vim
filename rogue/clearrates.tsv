@@ -30,25 +30,28 @@
 # (2026-12-30), on the seeds above.
 # All again with the staff of しあわせ (2026-12-30), on the seeds above.
 # cave 10f, new, on the seeds above (2026-12-31).
+# All again with the poisoned arrow and the bot taking the goods of a shop from
+# under it only (2026-12-31), on the seeds above; gogo 10f, udewa 50f and wana
+# 30f, which fell the most, on pz1 to pz8 too, where the arrow made no difference.
 #dungeon	course	cleared	runs
-cave	-	340	400
+cave	-	341	400
 cave	10f	384	400
-far	50f	152	400
-far	99f	68	400
-far	from31	38	400
-far	to30	347	400
-far	yarikuri	194	400
-forget	-	179	400
-gogo	10f	286	400
-gogo	5f	237	400
-gogofar	10f	127	400
-gogofar	20f	192	400
-gogofar5	20f	116	400
-kurayami	-	117	400
-nakama	30f	305	400
-nakama	50f	206	400
-nakama	99f	92	400
-udewa	30f	323	400
-udewa	50f	242	400
-shura	-	23	400
-wana	30f	173	400
+far	50f	136	400
+far	99f	74	400
+far	from31	46	400
+far	to30	352	400
+far	yarikuri	184	400
+forget	-	168	400
+gogo	10f	528	800
+gogo	5f	223	400
+gogofar	10f	121	400
+gogofar	20f	174	400
+gogofar5	20f	133	400
+kurayami	-	95	400
+nakama	30f	301	400
+nakama	50f	194	400
+nakama	99f	78	400
+udewa	30f	321	400
+udewa	50f	445	800
+shura	-	17	400
+wana	30f	299	800

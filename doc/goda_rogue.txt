@@ -2319,6 +2319,7 @@ The built-in dungeons:
 				  杖: 吹き飛ばし 仲間 入れ替え トンネル
 				      壁作り 飛びつき 導き
 				  食料: 満腹 腐った 焼き
+				  矢: 毒
 				  壺: 保存 合成 全回復 普通 底抜け 鑑定
 				      強化 弱化 換金 変化 祝福の壺 呪いの壺
 				      解呪 印の壺 修理 眠りの壺 煙
@@ -2640,7 +2641,7 @@ falls to pieces on its tile, in dots of the color of its rank; several at once
 do so together.  Who warps, the player, a monster or an ally, goes up in a
 column of light, and comes down in another; who falls down a pit (落とし穴)
 shrinks away in it, and the player drops onto the floor below.  The arrow of a
-trap of 毒矢 is seen to fly, as a 毒草 known and thrown is; the player losing
+trap of 毒矢 is seen to fly, as a 毒矢 shot or a 毒草 known is; the player losing
 strength (ちから) to any poison, and a monster poisoned, turn to the color of
 venom, in falling drops.  Every other trap shows too, whoever steps on it, and
 what a monster does to the player as a trap would shows the same.  What is

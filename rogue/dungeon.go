@@ -666,6 +666,7 @@ var effects = map[Category][]Effect{
 		EffectGatherFoes, EffectTrouble, EffectPowerUp, EffectPrevent, EffectBind,
 		EffectZowa, EffectBigRoom, EffectMonsterRoom, EffectCurse, EffectTraps, EffectNoPickup, EffectMute, EffectSanctuary, EffectBlank},
 	CategoryStaff: {EffectBlowAway, EffectRecruit, EffectSwap, EffectTunnel, EffectWall, EffectLeapTo, EffectGuide},
+	CategoryArrow: {Effect(MagicPoison)},
 	CategoryFood:  {EffectFood, EffectRotten, EffectGrilled},
 	CategoryPot: {EffectKeep, EffectSynthesis, EffectHealPot, EffectPlain, EffectBottomless,
 		EffectAppraise, EffectStronger, EffectWeaker, EffectCash, EffectChange,

@@ -40,11 +40,7 @@ func (g *Game) throwItem(it *Item) {
 	d := Directions[g.Facing]
 	r := g.Dungeon.Rules
 	p := g.Player
-	kind := fxArrow
-	if thrown.Def.Effect == Effect(MagicPoison) && (thrown.Known || g.identified[thrown.Def.ID]) {
-		// (Not one unknown: its color would tell what it is.)
-		kind = fxDart
-	}
+	kind := g.flies(thrown)
 	// With a bracelet of 遠投 it flies through the monsters it hits, on to
 	// the next (what it does, it does to each); used up, it is gone at
 	// the end.
@@ -133,6 +129,7 @@ func (g *Game) hitBy(it *Item, m *Monster) bool {
 			g.use(EffectShooter)
 		}
 		g.hurt(m, n)
+		g.arrowPoisons(it.Def, m)
 		return true
 	case CategoryWeapon, CategoryShield:
 		// As an arrow, its attack or defense the arrow's attack, and used

@@ -483,6 +483,7 @@ func (g *Game) allyShoot(m *Monster, a Ability, foes []*Monster) bool {
 		} else {
 			g.allySay(m, f, "%sは%sを撃った！", m.called(), def.Name)
 		}
+		kind := g.flies(&Item{Def: def})
 		p, last := m.Pos, m.Pos
 		for range throwRange {
 			if !g.clearFrom(p, d) || !g.Level.At(p.Add(d)).Open() {
@@ -493,13 +494,13 @@ func (g *Game) allyShoot(m *Monster, a Ability, foes []*Monster) bool {
 			if o == nil || !o.hostile() {
 				continue
 			}
-			g.showTrace(fxArrow, m, last, p)
+			g.showTrace(kind, m, last, p)
 			last = p
 			if g.arrowAt(ar, o) {
 				return true
 			}
 		}
-		g.showTrace(fxArrow, m, last, p)
+		g.showTrace(kind, m, last, p)
 		if !ar.pierce {
 			g.land(&Item{Def: def, Glyph: def.Glyph, Count: 1}, p)
 		}
@@ -550,7 +551,7 @@ func (g *Game) allyThrow(m *Monster, a Ability, foes []*Monster) bool {
 		}
 		g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == it })
 		g.allySay(m, f, "%sは%sを%sに投げつけた！", m.called(), g.Name(it), f.called())
-		g.showTrace(fxArrow, m, m.Pos, f.Pos)
+		g.showTrace(g.flies(it), m, m.Pos, f.Pos)
 		if !hits(g.rng, g.Dungeon.Rules.MonsterThrowRate) {
 			g.sayf("%sは当たらなかった。", g.Name(it))
 			p := f.Pos
@@ -564,6 +565,7 @@ func (g *Game) allyThrow(m *Monster, a Ability, foes []*Monster) bool {
 		switch it.Def.Category {
 		case CategoryArrow:
 			g.allyHurt(m, f, damage(g.rng, m.Attack/2+it.Def.Strength, f.Defense, r))
+			g.arrowPoisons(it.Def, f)
 		case CategoryGrass:
 			g.identify(it)
 			g.burnMonster(f, g.fireDamage(it.Def.Strength, false))

@@ -49,7 +49,7 @@ func (g *Game) throwAt(m *Monster, a Ability) bool {
 	g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == it })
 	g.sayf("%sは%sを投げつけた！", m.called(), g.Name(it))
 	if anywhere {
-		g.showTrace(fxArrow, m, m.Pos, g.Player)
+		g.showTrace(g.flies(it), m, m.Pos, g.Player)
 		if !hits(g.rng, g.Dungeon.Rules.MonsterThrowRate) {
 			g.sayf("%sは当たらなかった。", g.Name(it))
 			g.landThrown(it, g.Player)
@@ -65,7 +65,7 @@ func (g *Game) throwAt(m *Monster, a Ability) bool {
 		}
 		next := p.Add(d)
 		if next == g.Player {
-			g.showTrace(fxArrow, m, last, next)
+			g.showTrace(g.flies(it), m, last, next)
 			last = next
 			if !hits(g.rng, g.Dungeon.Rules.MonsterThrowRate) {
 				g.sayf("%sは当たらなかった。", g.Name(it))
@@ -80,7 +80,7 @@ func (g *Game) throwAt(m *Monster, a Ability) bool {
 		}
 		p = next
 	}
-	g.showTrace(fxArrow, m, last, p)
+	g.showTrace(g.flies(it), m, last, p)
 	g.landThrown(it, p)
 	return true
 }
@@ -106,7 +106,9 @@ func (g *Game) hitPlayerWith(it *Item, m *Monster) {
 	g.sayf("%sが当たった。", g.Name(it))
 	switch {
 	case it.Def.Category == CategoryArrow:
-		g.playerHurt(damage(g.rng, m.Attack/2+it.Def.Strength, g.Defense(), r), m)
+		if !g.playerHurt(damage(g.rng, m.Attack/2+it.Def.Strength, g.Defense(), r), m) {
+			g.arrowPoisonsPlayer(it.Def)
+		}
 		return
 	case it.Def.Category == CategoryGrass && it.Def.Effect == EffectFire && !it.Cursed:
 		g.identify(it)
@@ -257,7 +259,9 @@ func (g *Game) reflectThrown(m *Monster, it *Item) bool {
 		r := g.Dungeon.Rules
 		attack := playerAttack(g.PlayerLevel, g.CurrentStrength())/2 + it.Def.Strength
 		g.sayf("%sが当たった。", g.Name(it))
-		g.playerHurt(damage(g.rng, attack, g.Defense(), r), m)
+		if !g.playerHurt(damage(g.rng, attack, g.Defense(), r), m) {
+			g.arrowPoisonsPlayer(it.Def)
+		}
 		return true
 	}
 	g.landThrown(it, g.Player)

@@ -763,6 +763,7 @@ HP が満タンのとき、受けるダメージを %d%% 減らす。	At full HP
 [%s]素の能力：%s	[%s] Innate ability: %s
 【%s】%s：%s	[%s] %s: %s
 攻撃力 %d。%d 本。装備すると撃てる。	Attack %d. %d arrow(s). Equip them to shoot.
+当たった敵の攻撃力を半分にする（1 体に 1 回）。	Halves the attack of the enemy it hits (once each).
 ひびは入らない。	It does not crack.
 残り %d 回。	%d charge(s) left.
 残りの回数は分からない。	The charges left are not known.

@@ -247,6 +247,8 @@ func TestBotDanger(t *testing.T) {
 	// (No doorway by the player: it would step out.)
 	g, r := roomGameWhere(t, 8, 3, walledCorner)
 	b := NewBot(BotCareful, 1)
+	// (By the reckoning: what the look-ahead tries depends on the room.)
+	b.LookAhead = false
 	g.Player = Point{r.X + 1, r.Y + 1}
 	m := place(g, kind("ryu4"), Point{r.X + 2, r.Y + 1})
 	if !b.dangerous(g, []*Monster{m}) {
@@ -262,7 +264,6 @@ func TestBotDanger(t *testing.T) {
 	// Against the wall, the dragon would not fly: no staff (by the
 	// reckoning: the look-ahead may try it, hopeless as it is).
 	b.plan = nil
-	b.LookAhead = false
 	// A row with rock on the right of the room (not a doorway).
 	y := r.Y + 1
 	for g.Level.At(Point{r.X + r.W, y}).Walkable() {

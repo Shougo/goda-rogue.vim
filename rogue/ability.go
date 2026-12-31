@@ -803,6 +803,7 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 	def := g.Dungeon.Item(a.Item)
 	ar := arrow{from: m, def: def, attack: m.shotAttack(def), pierce: a.Values[3] == 1}
 	g.sayf("%sは%sを撃った！", m.called(), def.Name)
+	kind := g.flies(&Item{Def: def})
 	p, last := m.Pos, m.Pos
 	for range throwRange {
 		if !g.clearFrom(p, d) || !g.Level.At(p.Add(d)).Open() {
@@ -810,7 +811,7 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 		}
 		p = p.Add(d)
 		if p == g.Player || g.MonsterAt(p) != nil {
-			g.showTrace(fxArrow, m, last, p)
+			g.showTrace(kind, m, last, p)
 			last = p
 		}
 		if p == g.Player {
@@ -823,7 +824,7 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 			return true
 		}
 	}
-	g.showTrace(fxArrow, m, last, p)
+	g.showTrace(kind, m, last, p)
 	if !ar.pierce {
 		g.land(&Item{Def: def, Glyph: def.Glyph, Count: 1}, p)
 	}
@@ -853,7 +854,11 @@ func (g *Game) arrowAtPlayer(ar arrow) bool {
 	}
 	n := damage(g.rng, ar.attack, g.Defense(), r)
 	g.sayf("%sが当たった。", ar.def.Name)
-	return g.playerHurt(n, ar.from) || !ar.pierce
+	if g.playerHurt(n, ar.from) {
+		return true
+	}
+	g.arrowPoisonsPlayer(ar.def)
+	return !ar.pierce
 }
 
 // arrowAt is the arrow ar flying at the monster f; it says whether it
@@ -881,6 +886,7 @@ func (g *Game) arrowAt(ar arrow, f *Monster) bool {
 		g.sayf("%sが%sに当たった。%dのダメージ。", def.Name, f.called(), n)
 	}
 	g.stands(f, ar.from, false, shown)
+	g.arrowPoisons(def, f)
 	return !ar.pierce
 }
 

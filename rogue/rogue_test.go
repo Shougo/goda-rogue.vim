@@ -234,8 +234,8 @@ func TestDash(t *testing.T) {
 	if err := g.Do("dash", []string{"right"}); err != nil {
 		t.Fatal(err)
 	}
-	// Stops at the wall, or where it leaves the room by a doorway.
-	if g.Player.X != r.X+r.W-1 && g.Level.RoomAt(g.Player) == i {
+	// Stops at the wall, beside a doorway, or where it leaves the room by one.
+	if g.Player.X != r.X+r.W-1 && g.Level.RoomAt(g.Player) == i && !g.besideDoorway(Point{1, 0}) {
 		t.Errorf("dash stopped at %v in the room %+v", g.Player, r)
 	}
 }

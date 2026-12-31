@@ -167,6 +167,9 @@
 #               make it)
 #     焼き      restores 強さ of fullness and of HP, and never rots (the
 #               grilled onigiri: a blast makes it of an onigiri carried)
+#   矢, on what it hits:
+#     毒        halves the attack of the monster, once; the player loses a
+#               point of strength
 # ひび is how easily a bracelet cracks (a percent, 0 for never): leaving
 # a floor where it had its effect (worn or not by then), it cracks with
 # ひび x (cracks + 1) % (times 腕輪の傷みやすさ in rules.txt, and twice
@@ -335,6 +338,7 @@ ikakuchou	腕	胃拡張の腕輪	腕輪	50	胃拡張	14	-	-	0	1100
 negiri	腕	値切りの腕輪	腕輪	20	値切り	14	-	-	0	3300
 kiya	矢	木の矢	矢	4	-	0	5-15	-	0	10
 tetsuya	矢	鉄の矢	矢	8	-	0	3-10	-	0	20
+dokunoya	矢	毒矢	矢	4	毒	0	2-5	-	0	40
 ishi	矢	石	矢	3	-	0	1-1	-	0	2
 tetsudama	矢	鉄の玉	矢	12	-	0	1-1	-	0	10
 yakusou	草	薬草	草	50	HP回復	0	-	-	0	50

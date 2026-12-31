@@ -112,6 +112,7 @@
 床	1	30	dougu	1
 床	1	30	kiya	3
 床	1	30	tetsuya	1
+床	1	30	dokunoya	1
 床	1	30	yakusou	9
 床	1	30	otogiri	4
 床	1	30	chikarakusa	2
@@ -307,6 +308,7 @@
 よろず	15	30	dougu	3
 よろず	1	30	kiya	2
 よろず	5	30	tetsuya	2
+よろず	5	30	dokunoya	1
 よろず	1	30	yakusou	8
 よろず	1	30	otogiri	5
 よろず	1	9	chikarakusa	1
@@ -633,6 +635,7 @@
 変化	1	30	dougu	1
 変化	1	30	kiya	3
 変化	1	30	tetsuya	1
+変化	1	30	dokunoya	1
 変化	1	30	yakusou	9
 変化	1	30	otogiri	4
 変化	1	30	chikarakusa	2

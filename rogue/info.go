@@ -237,6 +237,9 @@ var usePrefixes = map[Category]string{
 
 // effectText says what the effect of def does.
 func effectText(def *ItemDef) string {
+	if poisonous(def) {
+		return tr("当たった敵の攻撃力を半分にする（1 体に 1 回）。")
+	}
 	t, ok := effectTexts[def.Effect]
 	// An effect of another category of the same name is not its own: a
 	// magic, then (Shougo 2026-12-06: the staff of 回復 told the bracelet
@@ -358,6 +361,9 @@ func (g *Game) info(it *Item) []string {
 		}
 	case CategoryArrow:
 		lines = append(lines, trf("攻撃力 %d。%d 本。装備すると撃てる。", def.Strength, it.Count))
+		if def.Effect != "" {
+			lines = append(lines, effectText(def))
+		}
 	case CategoryBracelet:
 		if sd := g.Dungeon.Seal(def.Seal); sd != nil && def.Effect == "" {
 			lines = append(lines, withPrefix(def.Category, sealText(sd, g.Dungeon.Rules.braceletSeal(sd))))
