@@ -910,6 +910,11 @@ function! goda_rogue#_draw(screen) abort
   endif
   let s:clock_screen = a:screen
   call win_execute(winid, 'call s:draw(s:clock_screen)')
+  if !has('nvim')
+    " Vim does not redraw after what a channel calls: the screen stood
+    " still until the next key.
+    redraw
+  endif
 endfunction
 
 " Pause the replay or the bot being watched, or play it again.

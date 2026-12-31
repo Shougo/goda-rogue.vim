@@ -1,5 +1,5 @@
 // Package e2e runs the game in a real Vim and Neovim: the scenario
-// testdata/test.vim, with the binary of the repository.
+// testdata/test.vim (and screen.vim), with the binary of the repository.
 package e2e
 
 import (
@@ -31,9 +31,9 @@ func run(t *testing.T, env []string, name string, args ...string) {
 	e2etest.Run(t, env, "GODA_ROGUE_RESULT", name, args...)
 }
 
-func script(t *testing.T) string {
+func script(t *testing.T, name string) string {
 	t.Helper()
-	p, err := filepath.Abs("testdata/test.vim")
+	p, err := filepath.Abs(filepath.Join("testdata", name))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,11 +43,19 @@ func script(t *testing.T) string {
 func TestVim(t *testing.T) {
 	vim := e2etest.Editor(t, "GODA_VIM", "vim")
 	env := setup(t)
-	run(t, env, vim, "-N", "-u", "NONE", "-i", "NONE", "-n", "-es", "-S", script(t))
+	run(t, env, vim, "-N", "-u", "NONE", "-i", "NONE", "-n", "-es", "-S", script(t, "test.vim"))
+}
+
+// TestVimScreen: the screen of Vim follows a bot watched with no key typed
+// (Vim does not redraw by itself after what a channel calls).
+func TestVimScreen(t *testing.T) {
+	vim := e2etest.Editor(t, "GODA_VIM", "vim")
+	env := setup(t)
+	run(t, env, vim, "-N", "-u", "NONE", "-i", "NONE", "-n", "-es", "-S", script(t, "screen.vim"))
 }
 
 func TestNeovim(t *testing.T) {
 	nvim := e2etest.Editor(t, "GODA_NVIM", "nvim")
 	env := setup(t)
-	run(t, env, nvim, "--headless", "--clean", "-n", "-S", script(t))
+	run(t, env, nvim, "--headless", "--clean", "-n", "-S", script(t, "test.vim"))
 }
