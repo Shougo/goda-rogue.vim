@@ -14,11 +14,12 @@ if $GODA_ROGUE_INNER !=# ''
   let g:goda_rogue#binary = $GODA_ROGUE_BINARY
   let g:goda_rogue#data_dir = tempname()
   call goda_rogue#set_option(#{replay_interval: 50, language: 'ja'})
-  if $GODA_ROGUE_INNER ==# 'menu'
+  if $GODA_ROGUE_INNER =~# '^menu'
     set ttimeout ttimeoutlen=20
     let s:state = tempname()
-    call writefile(["ダンジョン\tcave", "階\t2", "主人公\t2,2", "持ち物\tgousei 識別",
-          \ '地形', '######', '#....#', '#....#', '######'], s:state)
+    call writefile(["ダンジョン\tcave", "階\t2", "主人公\t2,2", "レベル\t5", "持ち物\tgousei 識別"]
+          \ + ($GODA_ROGUE_INNER ==# 'menu-long' ? repeat(["持ち物\tkatana 識別"], 18) : [])
+          \ + ['地形', '######', '#....#', '#....#', '######'], s:state)
     nnoremap i <Cmd>call goda_rogue#do('inventory')<CR>
     autocmd VimEnter * call goda_rogue#load_state(s:state)
     finish
@@ -88,6 +89,18 @@ if has('terminal') && !has('win32')
     call s:wait_for('the menu again', {t -> t =~# '║ 見る ' && t !~# '割れると'})
     if s:text() =~# '║═\|═║\|╝═\|═╚'
       call add(s:errors, "left beside the menu:\n" . s:text())
+    endif
+    call job_stop(term_getjob(s:buf), 'kill')
+
+    " On a small screen, a list too high for the map covers the half of a wide
+    " character of the text under it, 次まで 19: over the other half, which Vim
+    " leaves without the background, a popup of a no-break space.
+    call s:start('menu-long', 20, 81)
+    call s:wait_for('the state of many items', {t -> t =~# '状態を読み込んだ'})
+    call term_sendkeys(s:buf, 'i')
+    call s:wait_for('the edge of the long inventory', {t -> t =~# '║\%u00a0で 19'})
+    if count(s:text(), "\u00a0") != 1
+      call add(s:errors, "more than the half character hidden:\n" . s:text())
     endif
     call job_stop(term_getjob(s:buf), 'kill')
   catch

@@ -1564,10 +1564,69 @@ function! s:place_menu() abort
     call popup_move(win, #{pos: 'topleft', col: col,
           \ line: row > 0 ? row : max([(&lines - h - 2) / 2 + 1, 1]),
           \ minwidth: w, maxheight: h})
+    call s:patch_edges(win)
   endif
   call s:show_menu_cursor()
   redraw
   call s:menu_help()
+endfunction
+
+" The popups over the halves left of wide characters half covered by the
+" menu (Vim).
+let s:edges = []
+
+" The window whose edges they are, its place and the size of the screen.
+let s:edges_place = []
+
+" Hide what is left of the wide characters half covered by the popup {win} at
+" its left and right edges: Vim draws a space there, without the color of the
+" background. Over the map there is none (s:on_tile), but a menu too high
+" for it covers the text under it too, or a window beside the game.
+function! s:patch_edges(win) abort
+  let pos = popup_getpos(a:win)
+  let place = [a:win, pos.line, pos.col, pos.width, pos.height, &columns, &lines]
+  if place == s:edges_place
+    " (Not hidden for nothing: a choice was marked.)
+    return
+  endif
+  call s:close_edges()
+  let s:edges_place = place
+  " What is under it, on the screen.
+  call popup_hide(a:win)
+  redraw
+  let right = pos.col + pos.width + pos.scrollbar
+  for [from, col] in [[pos.col - 1, pos.col - 1], [right - 1, right]]
+    if from < 1 || right > &columns
+      continue
+    endif
+    " (One a row: with a "mask", Vim cut the tiles of the other rows. A
+    " no-break space: Vim took a plain one for drawn already.)
+    for row in range(pos.line, pos.line + pos.height - 1)
+      if s:is_split(row, from)
+        call add(s:edges, popup_create("\u00a0", #{pos: 'topleft', line: row,
+              \ col: col, highlight: 'Normal', zindex: 100}))
+      endif
+    endfor
+  endfor
+  call popup_show(a:win)
+endfunction
+
+" Whether a wide character of the screen row {row} begins at the column {col}
+" (counted from the first: its second cell gives the character too).
+function! s:is_split(row, col) abort
+  let c = 1
+  while c < a:col
+    let c += max([strdisplaywidth(screenstring(a:row, c)), 1])
+  endwhile
+  return c == a:col && strdisplaywidth(screenstring(a:row, c)) > 1
+endfunction
+
+function! s:close_edges() abort
+  for win in s:edges
+    call popup_close(win)
+  endfor
+  let s:edges = []
+  let s:edges_place = []
 endfunction
 
 " The screen column {col} (from 1), or the one before it, where a tile of
@@ -1857,6 +1916,7 @@ endfunction
 " still open while its callback runs, which may show another menu.
 function! s:menu_closed(id, line) abort
   call popup_hide(a:id)
+  call s:close_edges()
   echo ''
   call s:selected(type(a:line) == v:t_list ? a:line : s:menu_choice(a:line))
 endfunction
