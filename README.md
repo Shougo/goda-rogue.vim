@@ -62,6 +62,7 @@ function s:goda_rogue_settings() abort
     execute $'nnoremap <buffer><nowait> {key} <Cmd>call goda_rogue#do("move", "{dir}")<CR>'
     execute $'nnoremap <buffer><nowait> g{key} <Cmd>call goda_rogue#do("turn", "{dir}")<CR>'
     execute $'nnoremap <buffer><nowait> {key->toupper()} <Cmd>call goda_rogue#do("dash", "{dir}")<CR>'
+    execute $'nnoremap <buffer><nowait> z{key} <Cmd>call goda_rogue#do("rush", "{dir}")<CR>'
   endfor
   nnoremap <buffer><nowait> <Space> <Cmd>call goda_rogue#do('attack')<CR>
   " Face an enemy next to the player (again: the next one).

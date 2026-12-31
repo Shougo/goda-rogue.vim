@@ -980,10 +980,10 @@ endfunction
 
 " Run the action {action} of the game, with its arguments: >
 "	call goda_rogue#do('move', 'left')
-" Actions: move, dash and turn (with a direction: left, right, up, down,
-" upleft, upright, downleft, downright), attack, shoot, wait, stairs, pickup,
-" inventory, foot, choose (an index, from 0), cancel, look, map, items, log, redraw,
-" suspend, debug.
+" Actions: move, dash, rush and turn (with a direction: left, right, up,
+" down, upleft, upright, downleft, downright), attack, shoot, wait, stairs,
+" pickup, inventory, foot, choose (an index, from 0), cancel, look, map,
+" items, log, redraw, suspend, debug.
 function! goda_rogue#do(action, ...) abort
   if &filetype !=# 'goda-rogue'
     return

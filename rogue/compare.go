@@ -49,7 +49,7 @@ func (d decision) String() string {
 // actionKinds are the kinds of the actions that are not commands of
 // items.
 var actionKinds = map[string]string{
-	"move": phrase("移動"), "dash": phrase("移動"), "attack": phrase("攻撃"), "shoot": phrase("矢を撃つ"), "stairs": phrase("階段を降りる"),
+	"move": phrase("移動"), "dash": phrase("移動"), "rush": phrase("移動"), "attack": phrase("攻撃"), "shoot": phrase("矢を撃つ"), "stairs": phrase("階段を降りる"),
 	"wait": phrase("足踏み"), "pickup": phrase("拾う"), "turn": phrase("向きを変える"),
 }
 
@@ -169,8 +169,11 @@ func same(a, b decision) bool {
 // player's decision) takes the player first: a step its way, else where
 // it stands.
 func botStepTo(g *Game, action string, args []string) Point {
-	if (action == "move" || action == "dash") && len(args) == 1 {
+	if (action == "move" || action == "dash" || action == "rush") && len(args) == 1 {
 		if d, ok := Directions[args[0]]; ok {
+			if r, exit, ok := g.rushExit(d); ok && action == "rush" {
+				d, _ = g.exitStep(r, exit)
+			}
 			return g.Player.Add(d)
 		}
 	}

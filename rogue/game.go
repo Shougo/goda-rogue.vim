@@ -882,7 +882,8 @@ var actions = map[string]func(g *Game, action string, args []string) error{
 	},
 	"move": (*Game).doMove,
 	"turn": (*Game).doTurn,
-	"dash": (*Game).doDash,
+	"dash": func(g *Game, action string, args []string) error { return g.doDash(action, args, g.dash) },
+	"rush": func(g *Game, action string, args []string) error { return g.doDash(action, args, g.rush) },
 	"attack": func(g *Game, _ string, _ []string) error {
 		g.beginAction()
 		if g.webBlocks("") {
@@ -1063,8 +1064,9 @@ func (g *Game) doTurn(action string, args []string) error {
 	return nil
 }
 
-// doDash dashes in the direction of args (a step at random, confused).
-func (g *Game) doDash(action string, args []string) error {
+// doDash dashes by dash (dash or rush) in the direction of args (a step at
+// random, confused).
+func (g *Game) doDash(action string, args []string, dash func(Point)) error {
 	name, d, err := direction(action, args)
 	if err != nil {
 		return err
@@ -1082,7 +1084,7 @@ func (g *Game) doDash(action string, args []string) error {
 		return nil
 	}
 	g.Facing = name
-	g.dash(d)
+	dash(d)
 	return nil
 }
 
@@ -1901,40 +1903,42 @@ func (g *Game) shove(to Point) {
 func (g *Game) dash(d Point) {
 	for range g.Level.W * g.Level.H {
 		room := g.Level.RoomAt(g.Player)
-		ahead := g.MonsterAt(g.Player.Add(d))
-		if ahead != nil && ahead.Ally {
+		if !g.dashStep(d) || g.Level.RoomAt(g.Player) != room {
 			return
-		}
-		// A dash stops before a trap the player knows.
-		if g.foundTrapAt(g.Player.Add(d)) != nil {
-			return
-		}
-		if g.Stuck > 0 && g.stillHeld() {
-			g.struggle()
-			return
-		}
-		seen := g.visibleEnemies()
-		hp := g.HP
-		g.sprung = false
-		if !g.step(d, false) {
-			return
-		}
-		g.endTurn(true)
-		if g.Over != "" || g.HP < hp || g.sprung {
-			return
-		}
-		if _, ok := g.ItemAt(g.Player); ok || g.Player == g.Stairs {
-			return
-		}
-		if g.Level.RoomAt(g.Player) != room {
-			return
-		}
-		for _, m := range g.visibleEnemies() {
-			if !slices.Contains(seen, m) {
-				return
-			}
 		}
 	}
+}
+
+// dashStep is a step of a dash by d, with its turn; it says whether the
+// dash goes on: not with something ahead or under the player that stops
+// it, an enemy come into sight, or the player hurt.
+func (g *Game) dashStep(d Point) bool {
+	ahead := g.MonsterAt(g.Player.Add(d))
+	if ahead != nil && ahead.Ally {
+		return false
+	}
+	// A dash stops before a trap the player knows.
+	if g.foundTrapAt(g.Player.Add(d)) != nil {
+		return false
+	}
+	if g.Stuck > 0 && g.stillHeld() {
+		g.struggle()
+		return false
+	}
+	seen := g.visibleEnemies()
+	hp := g.HP
+	g.sprung = false
+	if !g.step(d, false) {
+		return false
+	}
+	g.endTurn(true)
+	if g.Over != "" || g.HP < hp || g.sprung {
+		return false
+	}
+	if _, ok := g.ItemAt(g.Player); ok || g.Player == g.Stairs {
+		return false
+	}
+	return !slices.ContainsFunc(g.visibleEnemies(), func(m *Monster) bool { return !slices.Contains(seen, m) })
 }
 
 // visibleEnemies returns the enemies the player sees.

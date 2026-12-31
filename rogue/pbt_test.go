@@ -77,6 +77,7 @@ func TestPBTPlayerStaysInBounds(t *testing.T) {
 		dir := pbt.SampledFrom(clockwise)
 		step := pbt.Map(dir, func(d string) pbt.Command { return act("move", d) })
 		dash := pbt.Map(dir, func(d string) pbt.Command { return act("dash", d) })
+		rush := pbt.Map(dir, func(d string) pbt.Command { return act("rush", d) })
 		// A step on the way to the stairs (down them, on them), so that
 		// the runs go further than where they start.
 		toStairs := pbt.Command{
@@ -99,6 +100,7 @@ func TestPBTPlayerStaysInBounds(t *testing.T) {
 				pbt.W(12, pbt.Just(toStairs)),
 				pbt.W(8, step),
 				pbt.W(1, dash),
+				pbt.W(1, rush),
 				pbt.W(4, pbt.Just(act("attack"))),
 				pbt.W(1, pbt.Just(act("wait"))),
 				pbt.W(1, pbt.Just(act("stairs"))),

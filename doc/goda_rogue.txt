@@ -358,6 +358,8 @@ for a longer mapping of yours that begins with it (<Space> is often one).
 	          \ $'<Cmd>call goda_rogue#do("turn", "{dir}")<CR>'
 	    execute $'nnoremap <buffer><nowait> {key->toupper()}'
 	          \ $'<Cmd>call goda_rogue#do("dash", "{dir}")<CR>'
+	    execute $'nnoremap <buffer><nowait> z{key}'
+	          \ $'<Cmd>call goda_rogue#do("rush", "{dir}")<CR>'
 	  endfor
 	  nnoremap <buffer><nowait> <Space>
 	        \ <Cmd>call goda_rogue#do('attack')<CR>
@@ -765,6 +767,17 @@ dash {direction}                                             *goda-rogue-dash*
 		Step to {direction} until something stops the player: a
 		wall, a monster, an item or the stairs under it, or entering
 		or leaving a room.
+
+rush {direction}                                             *goda-rogue-rush*
+		A dash that finds its way (便利ダッシュ).  From a corridor,
+		it follows it from {direction} on, around its corners, to a
+		fork, its end or the entrance of a room.  In a room, or from
+		its entrance into it, it goes to another entrance: the one
+		nearest to {direction} by the angle, of those on that side;
+		with none there, it is |goda-rogue-dash|.  It walks around
+		monsters and found traps, and around items and the stairs
+		where that is at most 6 steps longer.  It stops where a dash
+		does, and with an enemy next to the player.
 
 attack                                                     *goda-rogue-attack*
 		Attack the tile the player faces.  It costs a turn, even

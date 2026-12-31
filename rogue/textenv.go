@@ -188,7 +188,7 @@ func (e *TextEnv) Act(actions []TextAction) TextResult {
 			break
 		}
 		r.Done++
-		if (a.Action == "move" || a.Action == "dash") && g.Turn == turn && g.Player == at && g.logged == said {
+		if slices.Contains([]string{"move", "dash", "rush"}, a.Action) && g.Turn == turn && g.Player == at && g.logged == said {
 			// (Into a wall: no turn, no message; the model did not see
 			// it, and walked into it again and again.)
 			r.Stopped = fmt.Sprintf("action %d (%s %s) did nothing: no step that way", i, a.Action, strings.Join(a.Args, " "))
