@@ -328,6 +328,17 @@ After an update of this plugin (or a change of the dungeons), it is built
 again by itself when it starts: its sources are newer (|goda#outdated()|).
 Build it again yourself with |goda#rebuild()| ("rogue").
 
+Keep this plugin and goda.vim in directories of their own: a plugin manager
+that merges the plugins into one directory leaves one go.mod of theirs there,
+and the build fails ("no required module provides package
+github.com/Shougo/goda-rogue.vim/rogue", or "cannot embed irregular file" when
+it makes symbolic links).  In dein.vim, which merges by default
+(|dein-merge|): >
+	call dein#add('Shougo/goda.vim', #{merged: v:false})
+	call dein#add('Shougo/goda-rogue.vim', #{merged: v:false})
+<
+After changing it, call dein#recache_runtimepath() and restart the editor.
+
 ==============================================================================
 EXAMPLES                                                 *goda-rogue-examples*
 
