@@ -675,7 +675,9 @@ func TestThrownRefreshWeb(t *testing.T) {
 	g, r := roomGame(t, 8, 3)
 	m := place(g, kind("nezumi1"), Point{r.X + 1, r.Y})
 	m.Webbed = 5
-	if g.hitBy(g.newItemOf(g.rng, g.Dungeon.Item("genki"), m.Pos), m); m.Webbed != 0 {
+	grass := g.newItemOf(g.rng, g.Dungeon.Item("genki"), m.Pos)
+	grass.Cursed = false
+	if g.hitBy(grass, m); m.Webbed != 0 {
 		t.Errorf("in the web: %q", g.Message)
 	}
 }

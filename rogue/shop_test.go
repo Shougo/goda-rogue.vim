@@ -101,7 +101,7 @@ func TestGoodsFromUnderfoot(t *testing.T) {
 	g, r := roomGame(t, 6, 3)
 	g.Player = Point{r.X, r.Y + 1}
 	it := item(g, "yakusou", Point{r.X + 3, r.Y + 1})
-	it.ForSale = true
+	it.ForSale, g.Shop = true, &Shop{}
 	do := func(action string, args ...string) {
 		t.Helper()
 		if err := g.Do(action, args); err != nil {

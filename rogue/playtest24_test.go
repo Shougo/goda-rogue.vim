@@ -191,7 +191,7 @@ func TestArrowsBought(t *testing.T) {
 	i := slices.IndexFunc(g.Dungeon.Items, func(d *ItemDef) bool { return d.Category == CategoryArrow })
 	def := g.Dungeon.Items[i]
 	g.Inventory = []*Item{{Def: def, Count: 5}, {Def: def, Count: 7, ForSale: true, Equipped: true}}
-	g.Gold = 100000
+	g.Gold, g.Shop = 100000, &Shop{}
 	g.pay()
 	if len(g.Inventory) != 1 || g.Inventory[0].Count != 12 || !g.Inventory[0].Equipped {
 		t.Errorf("%d places, %+v", len(g.Inventory), g.Inventory[0])

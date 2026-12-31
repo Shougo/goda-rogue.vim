@@ -312,8 +312,7 @@ func TestAttack(t *testing.T) {
 	g := find(t, func(g *Game) bool { return g.Level.At(g.Player.Add(Point{1, 0})).Walkable() })
 	ally := newMonster(kind("nezumi1"))
 	ally.Ally = true
-	g.Monsters = nil
-	g.Items = nil
+	g.Monsters, g.Items, g.Traps = nil, nil, nil
 	right := g.Player.Add(Point{1, 0})
 	// The enemy strikes back; this test is about attacking.
 	g.HP, g.MaxHP = 9999, 9999
@@ -597,8 +596,9 @@ func roomGameWhere(t *testing.T, w, h int, ok func(*Game) bool) (*Game, Room) {
 	g.Player = Point{r.X, r.Y}
 	g.Monsters, g.Items, g.Traps = nil, nil, nil
 	g.Stairs = Point{-1, -1}
-	// No luck (lucky_test.go tests it).
-	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.Lucky = 0 })
+	// No luck (lucky_test.go tests it), and every trap goes off and stays
+	// (trap_test.go tests the others).
+	g.Dungeon = withRules(g.Dungeon, func(r *Rules) { r.Lucky, r.TrapIdle, r.TrapVanish = 0, 0, 0 })
 	// Every item is identified (identify_test.go tests identifying).
 	for _, it := range g.Dungeon.Items {
 		g.identified[it.ID] = true

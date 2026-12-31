@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -119,10 +120,17 @@ func TestFall(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := NewGame(d, "fall")
-	g.stage = &stage{size: Size{80, 24}}
-	pit := &Trap{Def: d.Traps[slices.IndexFunc(d.Traps, func(t *TrapDef) bool { return t.Effect == TrapPit })], Pos: g.Player}
-	g.spring(pit, true)
+	pit := &Trap{Def: d.Traps[slices.IndexFunc(d.Traps, func(t *TrapDef) bool { return t.Effect == TrapPit })]}
+	// (Both floors with the player in the lines shows looks at.)
+	var g *Game
+	for i := 0; ; i++ {
+		g = NewGame(d, fmt.Sprint("fall", i))
+		g.stage = &stage{size: Size{80, 24}}
+		pit.Pos = g.Player
+		if y := g.Player.Y; g.spring(pit, true) && max(y, g.Player.Y) < 14 || i == 100 {
+			break
+		}
+	}
 	if g.Depth != 2 {
 		t.Fatalf("%dF", g.Depth)
 	}
