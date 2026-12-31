@@ -328,7 +328,7 @@ func (p *Plugin) handleDo(ctx context.Context, h sdk.Host, params []any) (any, e
 	}
 	if p.watching != nil {
 		switch action {
-		case "redraw", "map", "items", "messages", "sights", "log":
+		case "redraw", "map", "items", "inventory", "messages", "sights", "log":
 		default:
 			return nil, fmt.Errorf("a replay or a bot is being watched: start a game with goda_rogue#start()")
 		}
@@ -337,7 +337,9 @@ func (p *Plugin) handleDo(ctx context.Context, h sdk.Host, params []any) (any, e
 			if err := p.game.toggleMap(args); err != nil {
 				return nil, err
 			}
-		case "items":
+		case "items", "inventory":
+			// (Nothing to choose from the inventory of another: its list,
+			// Shougo 2026-12-31.)
 			p.game.ShowItems = !p.game.ShowItems
 		case "messages":
 			p.game.ShowMessages = !p.game.ShowMessages

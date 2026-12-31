@@ -50,6 +50,13 @@ func TestWatchBot(t *testing.T) {
 	if _, err := p.Handlers()["do"](context.Background(), nil, []any{"wait", []any{}, size}); err == nil || !strings.Contains(err.Error(), "being watched") {
 		t.Errorf("an action while watching: %v", err)
 	}
+	// The key of the inventory shows the list of the items, and hides it.
+	if s = request(t, p, "do", "inventory", []any{}, size); s["items"] == nil || s["prompt"] != nil || p.game.Prompt != nil {
+		t.Errorf("inventory while watching: items %v, prompt %v", s["items"], s["prompt"])
+	}
+	if s = request(t, p, "do", "inventory", []any{}, size); s["items"] != nil {
+		t.Errorf("inventory again: items %v", s["items"])
+	}
 	s = request(t, p, "step", -1, size)
 	if s["done"] != true || p.game.Over == "" {
 		t.Fatalf("done %v, over %q", s["done"], p.game.Over)

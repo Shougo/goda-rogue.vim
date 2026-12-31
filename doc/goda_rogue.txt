@@ -552,7 +552,9 @@ goda_rogue#replay([{file}])
 		it is under the screen.  The actions of the game do nothing
 		meanwhile, but "map", "items", "messages", "log" and
 		"redraw": the mini-map, the items carried and the last
-		messages can be kept in sight.
+		messages can be kept in sight.  "inventory" is then the same
+		as "items" (|goda-rogue-item-list|).  So it is while a bot is
+		watched (|goda_rogue#watch_bot()|).
 
                                                     *goda_rogue#compare_bot()*
 goda_rogue#compare_bot([{file} [, {style}]])
