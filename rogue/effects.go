@@ -27,6 +27,7 @@ const (
 	fxCold                 // The breath of cold.
 	fxVenom                // The breath of venom.
 	fxRush                 // The wake of who rushes or flies (showMove).
+	fxDart                 // The poisoned arrow of a trap.
 	fxKindsN               // (How many there are.)
 )
 
@@ -49,6 +50,7 @@ var fxGroups = [fxKindsN][2]string{
 	fxCold:  {hlFxCold, hlFxCold},
 	fxVenom: {hlFxVenom, hlFxVenom},
 	fxRush:  {hlFxArrow, hlFxArrow},
+	fxDart:  {hlFxVenom, hlFxVenom},
 }
 
 // breathFx are the traces of the breaths.
@@ -127,7 +129,7 @@ func (g *Game) showTrace(kind fxKind, by *Monster, from, to Point) {
 // middle; noise (0 to 1) thins it.
 func traceDot(kind fxKind, t, off, noise float64, fading bool) bool {
 	switch kind {
-	case fxArrow:
+	case fxArrow, fxDart:
 		return math.Abs(off) < 0.8 && (!fading || noise < 0.35)
 	case fxMagic:
 		return math.Abs(off-1.4*math.Sin(t*0.8)) < 0.8 && (!fading || noise < 0.4)

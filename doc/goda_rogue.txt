@@ -2621,9 +2621,11 @@ the player, is seen on its way, with a wake behind it.  A monster defeated
 falls to pieces on its tile, in dots of the color of its rank; several at once
 do so together.  Who warps, the player, a monster or an ally, goes up in a
 column of light, and comes down in another; who falls down a pit (落とし穴)
-shrinks away in it, and the player drops onto the floor below.  Money, relics
-(神器), pillars and sparkling walls glint as they come in sight, once: a hint
-of what may be broken.  The tile of the player flashes red as it is hurt, that
+shrinks away in it, and the player drops onto the floor below.  The arrow of a
+trap of 毒矢 is seen to fly, and the player losing strength (ちから) to it turns
+to the color of venom, in falling drops.  Money, relics (神器), pillars and
+sparkling walls glint as they come in sight, once: a hint of what may be
+broken.  The tile of the player flashes red as it is hurt, that
 of an enemy gold as it takes a critical blow (会心); the edge of the map
 flashes too as a quarter of the maximum HP is lost at once, or by a critical
 blow (痛恨, 会心).  Only what the player sees shows; nothing blind, and

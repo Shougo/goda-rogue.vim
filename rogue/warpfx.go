@@ -63,20 +63,65 @@ func (g *Game) warpMonster(m *Monster, p Point) {
 // warpPlayer runs move, which puts the player elsewhere on the floor at once
 // and calls its argument when it is there: it is seen to go and to come.
 func (g *Game) warpPlayer(move func(there func())) {
-	g.playerFrames(warpDot, hlFxMagic, func(f int) bool { return f == 0 }, false)
+	g.playerFrames(warpDot, hlFxMagic, atFirst, false)
 	move(func() {
-		g.playerFrames(warpDot, hlFxMagic, func(f int) bool { return f == 0 }, true)
+		g.playerFrames(warpDot, hlFxMagic, atFirst, true)
 	})
 }
 
 // fallPlayer shows the player falling down a pit.
 func (g *Game) fallPlayer() {
-	g.playerFrames(fallDot, hlPlayer, func(f int) bool { return f == 0 }, false)
+	g.playerFrames(fallDot, hlPlayer, atFirst, false)
 }
 
 // landPlayer shows it coming down on the floor below.
 func (g *Game) landPlayer() {
-	g.playerFrames(landDot, hlFxArrow, func(f int) bool { return f >= 2 }, false)
+	g.playerFrames(landDot, hlFxArrow, atLast, false)
+}
+
+// atFirst and atLast are when the player shows in one of these effects
+// (playerFrames): as it begins, or at its end.
+func atFirst(f int) string { return standsIf(f == 0) }
+
+func atLast(f int) string { return standsIf(f >= 2) }
+
+func standsIf(stands bool) string {
+	if stands {
+		return hlPlayer
+	}
+	return ""
+}
+
+// showDart shows the arrow of a trap flying at the one on to: from the
+// player's front, or from where the floor is open the farthest.
+func (g *Game) showDart(to Point) {
+	if g.stage == nil {
+		return
+	}
+	from := to
+	for _, d := range append([]Point{Directions[g.Facing]}, around...) {
+		p := to
+		for range dartTiles {
+			if next := p.Add(d); g.Level.At(next).Open() && g.clearFrom(p, d) && g.IsSeen(next) {
+				p = next
+				continue
+			}
+			break
+		}
+		if chebyshev(p, to) > chebyshev(from, to) {
+			from = p
+		}
+	}
+	g.showTrace(fxDart, nil, from, to)
+}
+
+// dartTiles is from how far the arrow of a trap comes, at most.
+const dartTiles = 5
+
+// weakenPlayer shows the player losing strength to a poison: itself in the
+// color of venom, and drops falling around it.
+func (g *Game) weakenPlayer() {
+	g.playerFrames(weakDot, hlFxVenom, func(int) string { return hlFxVenom }, false)
 }
 
 // fxDot says whether an effect around a tile has the dot ex, ey from its
@@ -84,9 +129,10 @@ func (g *Game) landPlayer() {
 type fxDot func(f int, ex, ey, noise float64) bool
 
 // playerFrames adds the frames of dot around the player, in the color group,
-// backward if so asked; stands says in which of them the player shows. (Past
+// backward if so asked; stands gives the group the player shows in in each, "" for
+// not at all. (Past
 // maxFrames too: whatever flew before, it is seen where the player goes.)
-func (g *Game) playerFrames(dot fxDot, group string, stands func(f int) bool, backward bool) {
+func (g *Game) playerFrames(dot fxDot, group string, stands func(f int) string, backward bool) {
 	if g.stage == nil || g.Blind > 0 || g.Over != "" {
 		return
 	}
@@ -98,8 +144,8 @@ func (g *Game) playerFrames(dot fxDot, group string, stands func(f int) bool, ba
 		}
 		tiles := map[Point]fxTile{}
 		g.dotsAround(tiles, g.Player, f, dot, group)
-		if stands(f) {
-			delete(tiles, g.Player)
+		if as := stands(f); as != "" {
+			tiles[g.Player] = fxTile{glyphPlayer, as}
 		} else if _, ok := tiles[g.Player]; !ok {
 			tiles[g.Player] = fxTile{glyphFloor, hlFloor}
 		}
@@ -170,6 +216,13 @@ func landDot(f int, ex, ey, noise float64) bool {
 		near, far = 5, 9
 	}
 	return ey > 0 && ey < 2 && math.Abs(ex) > near && math.Abs(ex) < far && noise < 0.8
+}
+
+// weakDot is the drops of a poison: columns of them beside the player, going
+// down.
+func weakDot(f int, ex, ey, noise float64) bool {
+	side := math.Abs(ex)
+	return side > 2 && side < 6 && math.Abs(ey-(-4.5+3*float64(f))) < 2.5 && noise < 0.55
 }
 
 // crumble adds the frames of the monsters gone from their tiles, and come to

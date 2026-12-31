@@ -296,11 +296,14 @@ func (g *Game) spring(t *Trap, force bool) bool {
 		g.say("トラばさみにかかった。")
 	case TrapPoison:
 		g.say("毒矢が刺さった。")
+		g.showDart(g.Player)
 		if g.trapDamage(n, "毒矢") {
 			return true
 		}
-		if !g.poisonWarded() {
-			g.loseStrength(1)
+		if had := g.Strength; !g.poisonWarded() {
+			if g.loseStrength(1); g.Strength < had {
+				g.weakenPlayer()
+			}
 		}
 	case TrapSleep:
 		if g.wards(MagicSleep) {
@@ -492,6 +495,9 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		say("%sは爆発に巻き込まれた。", m.called())
 		g.wounded(m)
 	case TrapPoison:
+		if shown && !g.hidden(m) {
+			g.showDart(m.Pos)
+		}
 		n = g.harm(m, n)
 		m.lose(n)
 		say("毒矢が刺さった。%sに%dのダメージ。", m.called(), n)

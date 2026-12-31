@@ -136,3 +136,53 @@ func TestFall(t *testing.T) {
 		t.Error("a monster does not fall")
 	}
 }
+
+// TestPoisonTrap: the arrow of a trap flies at the player, from its front,
+// and its strength falls away from it; not when a ward keeps the strength.
+// At a monster, it flies too.
+func TestPoisonTrap(t *testing.T) {
+	d, err := LoadBuiltin("far")
+	if err != nil {
+		t.Fatal(err)
+	}
+	def := d.Traps[slices.IndexFunc(d.Traps, func(t *TrapDef) bool { return t.Effect == TrapPoison })]
+	spring := func(ward, staged bool) *Game {
+		g, _ := fxGame(t, "kani1", Point{9, 4})
+		g.Player, g.Facing, g.HP, g.MaxHP, g.Prevent = Point{5, 5}, "right", 50, 50, ward
+		if !staged {
+			g.stage = nil
+		}
+		g.spring(&Trap{Def: def, Pos: g.Player}, true)
+		return g
+	}
+	for _, ward := range []bool{false, true} {
+		g := spring(ward, true)
+		want := traceSteps + 1
+		if !ward {
+			want += warpSteps
+		}
+		if n := len(g.stage.frames); n != want {
+			t.Fatalf("ward %v: %d frames, want %d", ward, n, want)
+		}
+		for i, f := range g.stage.frames {
+			if len(f.Highlights[hlFxVenom]) == 0 || !shows(f, glyphPlayer) {
+				t.Errorf("ward %v: no venom, or no player, in the frame %d", ward, i)
+			}
+		}
+		bare := spring(ward, false)
+		if bare.HP != g.HP || bare.Strength != g.Strength || !slices.Equal(bare.Log, g.Log) {
+			t.Errorf("ward %v: the frames changed the game", ward)
+		}
+	}
+	g, m := fxGame(t, "kani1", Point{7, 4})
+	g.monsterSprings(m, &Trap{Def: def, Pos: m.Pos})
+	if n := len(g.stage.frames); n != traceSteps+1 {
+		t.Errorf("a monster: %d frames", n)
+	}
+	g, m = fxGame(t, "kani1", Point{7, 4})
+	m.Invisible = true
+	g.monsterSprings(m, &Trap{Def: def, Pos: m.Pos})
+	if n := len(g.stage.frames); n != 0 {
+		t.Errorf("a monster unseen: %d frames", n)
+	}
+}
