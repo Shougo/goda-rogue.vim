@@ -965,6 +965,8 @@ Bot の冒険を見る	Watch a bot run
 識別したことを忘れていく30階の迷宮。何か分からない物を多く持つほど、未知の腕輪が強くなる。	A maze of 30 floors where you forget what you identified. The more kinds you carry unidentified, the stronger the bracelet of the unknown (未知の腕輪).
 腕輪がたくさん出て、どれも正体が分かり、効き目が2倍の50階の迷宮。着ける2つを選びながら進む。	A maze of 50 floors where bracelets are many, each known as you find it and twice as strong. Choose the two you wear as you go.
 30階を目指す。	To 30F.
+最初の10階で踏破。短く遊びたいとき、初めて遊ぶときに。	Cleared at 10F: for a short run, or a first one.
+30階すべて。	All 30 floors.
 50階を目指す。深い階にはランク3・4の魔物が出る。	To 50F. Monsters of ranks 3 and 4 appear deep down.
 99階を目指す。4つのランクすべての魔物が出る。	To 99F. Monsters of all four ranks appear.
 50階か99階を目指す、持ち込みなしの素潜りダンジョン。深い階ほど強い魔物が出る。	A dive to 50F or 99F, bringing nothing in. The deeper, the stronger the monsters.

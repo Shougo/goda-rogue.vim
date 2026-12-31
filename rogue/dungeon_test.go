@@ -132,6 +132,10 @@ func copyFS(t *testing.T) fstest.MapFS {
 		t.Fatal(err)
 	}
 	for _, e := range entries {
+		if e.IsDir() {
+			// (Its courses.)
+			continue
+		}
 		b, err := fs.ReadFile(sub, e.Name())
 		if err != nil {
 			t.Fatal(err)

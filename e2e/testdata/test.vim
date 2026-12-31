@@ -202,16 +202,21 @@ function! s:start() abort
   call s:answer('e2e')
   " The challenges, and back.
   call s:answer(2)
-  call s:check('challenges', get(s:asked, 'choices', [''])[0] =~# '^合成なし：', 1)
+  call s:check('courses', map(copy(get(s:asked, 'choices', [])), 'matchstr(v:val, "^[^（]*")'), ['10F', '30F', '戻る'])
+  call s:answer(2)
+  call s:check('challenges', get(s:asked, 'choices', ['', ''])[1] =~# '^合成なし：', 1)
+  call s:answer(0)
   call s:answer(0)
   call s:check('dungeon menu from challenges', get(s:asked, 'choices', [''])[0], '冒険に出る')
   call s:answer(4)
   call s:check('dungeon description title', get(s:asked, 'title', ''), 'はじまりの洞窟（30F）')
   call s:check('dungeon description', get(s:asked, 'choices', [''])[0] =~# '^30階を目指す', 1)
-  call s:check('dungeon corrections', get(s:asked, 'choices', [''])[1] =~# '^深さ補正：', 1)
+  call s:check('dungeon corrections', get(s:asked, 'choices', [''])[1] =~# '^30F： 深さ補正：', 1)
   call s:answer(1)
   call s:check('dungeon menu again', get(s:asked, 'choices', [''])[0], '冒険に出る')
+  " All its 30 floors, not its course.
   call s:answer(1)
+  call s:answer(2)
   unlet g:goda_rogue#prompt_func
   call s:check('filetype', &filetype, 'goda-rogue')
   call s:check('modifiable', &modifiable, 0)
@@ -301,6 +306,7 @@ function! s:start() abort
   call s:answer(2)
   call s:answer(1)
   call s:answer(1)
+  call s:answer(2)
   unlet g:goda_rogue#prompt_func
   call s:check('after removed dungeon', getline(1) =~# '^1F', 1)
 
@@ -319,6 +325,7 @@ function! s:start() abort
     call s:answer(2)
   endif
   call s:answer(1)
+  call s:answer(2)
   call s:answer(2)
   let lowhp = index(map(copy(get(s:asked, 'choices', [])), 'v:val =~# "^最大HP ? 以下"'), 1)
   call s:answer(lowhp + 1)
@@ -770,6 +777,7 @@ function! s:replays() abort
   endif
   call s:answer(1)
   call s:answer(5)
+  call s:answer(2)
   call s:check('bot menu', get(s:asked, 'title', ''), 'Bot')
   call s:check('bot menu choices', get(s:asked, 'choices', [])[-1:], ['戻る'])
   call s:answer(2)

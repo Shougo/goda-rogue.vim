@@ -53,22 +53,26 @@ func TestMenuDungeons(t *testing.T) {
 	}
 	r = menuStep(t, m, 1)
 	r = menuStep(t, m, 4)
-	if r.Prompt.Title != "はじまりの洞窟（30F）" || !slices.Equal(r.Prompt.Choices, []string{"30階を目指す、持ち込みなしの素潜りダンジョン。", "深さ補正：11F から 5 階ごとに 敵のHP・攻撃 +12% ずつ", "戻る"}) {
+	if r.Prompt.Title != "はじまりの洞窟（30F）" || !slices.Equal(r.Prompt.Choices, []string{"30階を目指す、持ち込みなしの素潜りダンジョン。", "30F： 深さ補正：11F から 5 階ごとに 敵のHP・攻撃 +12% ずつ", "戻る"}) {
 		t.Errorf("description %+v", r.Prompt)
 	}
+	// The challenges of the 30 floors, asked first: 縛りなし too.
 	r = menuStep(t, m, 1)
+	menuStep(t, m, 2)
 	r = menuStep(t, m, 2)
-	if !strings.HasPrefix(r.Prompt.Choices[0], "合成なし：") || r.Prompt.Choices[len(r.Prompt.Choices)-1] != "戻る" {
+	if r.Prompt.Title != "はじまりの洞窟・30Fの縛り" || r.Prompt.Choices[0] != "縛りなし" || !strings.HasPrefix(r.Prompt.Choices[1], "合成なし：") || r.Prompt.Choices[len(r.Prompt.Choices)-1] != "戻る" {
 		t.Fatalf("challenges %q", r.Prompt.Choices)
 	}
-	if r = menuStep(t, m, len(r.Prompt.Choices)); r.Prompt.Choices[0] != "冒険に出る" {
+	if r = menuStep(t, m, len(r.Prompt.Choices)); !strings.HasSuffix(r.Prompt.Title, "のコース") {
 		t.Fatalf("戻る from challenges %+v", r.Prompt)
 	}
 	r = menuStep(t, m, 2)
 	low := slices.IndexFunc(r.Prompt.Choices, func(c string) bool { return strings.HasPrefix(c, "最大HP ? 以下") })
+	menuStep(t, m, 0)
 	if r = menuStep(t, m, 0); r.Prompt.Choices[0] != "冒険に出る" {
-		t.Fatalf("back from challenges %+v", r.Prompt)
+		t.Fatalf("back from the courses %+v", r.Prompt)
 	}
+	menuStep(t, m, 2)
 	menuStep(t, m, 2)
 	r = menuStep(t, m, low+1)
 	if !r.Prompt.Input || r.Prompt.Title != "最大HP ? 以下（? に入れる数）" {
@@ -85,7 +89,7 @@ func TestMenuDungeons(t *testing.T) {
 	menuStep(t, m, low+1)
 	r = menuStep(t, m, "80")
 	if r.Call != menuStart || r.Options["dungeon"] != "cave" || r.Options["challenge"] != "lowhp" ||
-		r.Options["challenge_number"] != 80 || r.Options["seed"] != "s" {
+		r.Options["challenge_number"] != 80 || r.Options["course"] != nil || r.Options["seed"] != "s" {
 		t.Errorf("start %+v", r)
 	}
 }
@@ -107,16 +111,19 @@ func TestMenuSeed(t *testing.T) {
 	if r = menuStep(t, m, " 12345\t\n"); r.Prompt == nil || r.Prompt.Title != seeded {
 		t.Fatalf("seed typed %+v", r.Prompt)
 	}
-	if r = menuStep(t, m, 1); r.Call != menuStart || r.Options["seed"] != "12345" || r.Options["dungeon"] != "cave" {
+	menuStep(t, m, 1)
+	if r = menuStep(t, m, 2); r.Call != menuStart || r.Options["seed"] != "12345" || r.Options["dungeon"] != "cave" || r.Options["course"] != nil {
 		t.Errorf("start %+v", r)
 	}
 	m.dungeonMenu(menuDungeonOf(t, "cave"))
 	menuStep(t, m, 2)
-	if r = menuStep(t, m, 1); r.Call != menuStart || r.Options["seed"] != "12345" || r.Options["challenge"] == nil {
+	menuStep(t, m, 1)
+	if r = menuStep(t, m, 2); r.Call != menuStart || r.Options["seed"] != "12345" || r.Options["challenge"] == nil || r.Options["course"] != "10f" {
 		t.Errorf("challenge %+v", r)
 	}
 	m.dungeonMenu(menuDungeonOf(t, "cave"))
 	menuStep(t, m, 5)
+	menuStep(t, m, 1)
 	if r = menuStep(t, m, 1); r.Call != menuWatchBot || r.Options["seed"] != "12345" {
 		t.Errorf("bot %+v", r)
 	}
@@ -135,6 +142,7 @@ func TestMenuSeed(t *testing.T) {
 	menuStep(t, m, 3)
 	menuStep(t, m, "12345")
 	menuStep(t, m, 0)
+	menuStep(t, m, 1)
 	menuStep(t, m, 1)
 	if r = menuStep(t, m, 1); r.Call != menuStart || r.Options["seed"] != nil {
 		t.Errorf("another dungeon %+v", r)
@@ -189,7 +197,8 @@ func TestMenuBotsProblems(t *testing.T) {
 		t.Fatal(err)
 	}
 	menuStep(t, m, 1)
-	r := menuStep(t, m, 5)
+	menuStep(t, m, 5)
+	r := menuStep(t, m, 2)
 	if r.Prompt.Title != "Bot" || len(r.Prompt.Choices) != 4 || r.Prompt.Choices[3] != "戻る" {
 		t.Fatalf("bots %+v", r.Prompt)
 	}
@@ -197,11 +206,13 @@ func TestMenuBotsProblems(t *testing.T) {
 		t.Fatalf("back from the bots %+v", r.Prompt)
 	}
 	menuStep(t, m, 5)
+	menuStep(t, m, 2)
 	if r = menuStep(t, m, nil); r.Prompt.Title != "はじまりの洞窟（30F）" {
 		t.Fatalf("no bot %+v", r.Prompt)
 	}
 	menuStep(t, m, 5)
-	if r = menuStep(t, m, 2); r.Call != menuWatchBot || r.Options["style"] != "reckless" || r.Options["dungeon"] != "cave" {
+	menuStep(t, m, 2)
+	if r = menuStep(t, m, 2); r.Call != menuWatchBot || r.Options["style"] != "reckless" || r.Options["dungeon"] != "cave" || r.Options["course"] != nil {
 		t.Errorf("bot %+v", r)
 	}
 

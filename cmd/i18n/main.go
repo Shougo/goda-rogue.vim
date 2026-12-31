@@ -213,7 +213,8 @@ func VimKeys(path string) ([]string, error) {
 
 // DataKeys returns the descriptions of the built-in data under dir
 // (dungeons, problems): the column 説明 of a table (a header line from
-// ID), and the value of a line 説明 (header.txt, a problem), once each.
+// ID), and the value of a line 説明 (header.txt, a problem) or コースなし
+// (header.txt), once each.
 func DataKeys(dir string) ([]string, error) {
 	var keys []string
 	add := func(s string) {
@@ -239,7 +240,7 @@ func DataKeys(dir string) ([]string, error) {
 				switch {
 				case fields[0] == "ID":
 					col = slices.Index(fields, "説明")
-				case fields[0] == "説明" && len(fields) > 1:
+				case (fields[0] == "説明" || fields[0] == "コースなし") && len(fields) > 1:
 					add(fields[1])
 				case col >= 0 && col < len(fields):
 					add(fields[col])

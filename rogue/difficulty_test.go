@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// TestClearRates: every built-in dungeon, and every course of one with
-// courses, has its rate in clearrates.tsv, and no other has.
+// TestClearRates: every way to play a built-in dungeon, on a course or not
+// (Plays), has its rate in clearrates.tsv, and no other has.
 func TestClearRates(t *testing.T) {
 	rates, err := clearRates()
 	if err != nil {
@@ -23,11 +23,12 @@ func TestClearRates(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(d.Courses) == 0 {
-			want[[2]string{id, ""}] = true
-		}
-		for _, c := range d.Courses {
-			want[[2]string{id, c.ID}] = true
+		for _, c := range d.Plays() {
+			course := ""
+			if c != nil {
+				course = c.ID
+			}
+			want[[2]string{id, course}] = true
 		}
 	}
 	for k := range want {

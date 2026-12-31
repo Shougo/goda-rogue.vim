@@ -522,6 +522,30 @@ func (c *Course) checkLeftOut(d *Dungeon, l stateLine) error {
 	return nil
 }
 
+// noCourseKey is the line of a header.txt by which a dungeon with courses is
+// played without one too (Dungeon.NoCourse; Shougo 2026-12-31: a course of
+// the first floors of the cave, its 30 floors as they were).
+const noCourseKey = "コースなし"
+
+// Plays are the ways to play d: its courses, and then nil for d itself, if
+// it has none or is played without one too.
+func (d *Dungeon) Plays() []*Course {
+	if len(d.Courses) == 0 || d.NoCourse != "" {
+		return append(slices.Clip(d.Courses), nil)
+	}
+	return d.Courses
+}
+
+// playTexts are the name, the floors and the description of the way c to
+// play d (Plays), as the menus show them.
+func (d *Dungeon) playTexts(c *Course) (name, floors, description string) {
+	if c == nil {
+		floors = fmt.Sprintf("%dF", d.Floors)
+		return floors, floors, d.NoCourse
+	}
+	return c.Name, c.Floors(), c.Description
+}
+
 // Floors is the floors of c, as the menu shows them: "31〜50F", or "30F"
 // from 1F.
 func (c *Course) Floors() string {

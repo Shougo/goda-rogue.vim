@@ -147,21 +147,24 @@ func (d *Dungeon) corrections() []string {
 // allCorrections are the corrections of d, each once: those of some of its
 // courses only with the names of the courses.
 func (d *Dungeon) allCorrections() []string {
-	if len(d.Courses) == 0 {
-		return d.corrections()
-	}
+	plays := d.Plays()
 	var lines []string
 	courses := map[string][]string{}
-	for _, c := range d.Courses {
-		for _, l := range d.WithCourse(c).corrections() {
+	for _, c := range plays {
+		dc := d
+		if c != nil {
+			dc = d.WithCourse(c)
+		}
+		name, _, _ := d.playTexts(c)
+		for _, l := range dc.corrections() {
 			if courses[l] == nil {
 				lines = append(lines, l)
 			}
-			courses[l] = append(courses[l], c.Name)
+			courses[l] = append(courses[l], name)
 		}
 	}
 	for i, l := range lines {
-		if len(courses[l]) < len(d.Courses) {
+		if len(courses[l]) < len(plays) {
 			lines[i] = strings.Join(courses[l], tr("・")) + "： " + l
 		}
 	}

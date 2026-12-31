@@ -1,0 +1,7 @@
+# The first 10 floors, as they are in the 30 (Shougo 2026-12-31: a player
+# asked for something shorter than the cave): for a short run, and for a
+# first one. What is learned there serves in the 30, which stay the dungeon
+# without a course (コースなし of header.txt).
+コース	10F
+説明	最初の10階で踏破。短く遊びたいとき、初めて遊ぶときに。
+突破	10

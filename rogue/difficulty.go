@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,7 +22,7 @@ var clearRatesTSV string
 type clearRate struct{ cleared, runs int }
 
 // clearRates are the rates by dungeon ID and course ID ("" for a dungeon
-// without courses).
+// played without a course).
 var clearRates = sync.OnceValues(func() (map[[2]string]clearRate, error) {
 	return parseClearRates(clearRatesTSV)
 })
@@ -106,25 +107,26 @@ func parseStars(s string) (int, error) {
 }
 
 // withoutNotes is the text of a header.txt or of a course without its lines
-// 難しさ and 調整中, for the hashes: its author may give a dungeon its stars
-// once it is played, or call it balanced, with the same floors and the
-// replays as good.
+// 難しさ, 調整中 and コースなし, for the hashes: its author may give a dungeon
+// its stars once it is played, call it balanced, or add courses to it, with
+// the same floors and the replays as good.
 func withoutNotes(text string) string {
-	if !strings.Contains(text, difficultyKey) && !strings.Contains(text, tuningKey) {
+	notes := []string{difficultyKey, tuningKey, noCourseKey}
+	if !slices.ContainsFunc(notes, func(k string) bool { return strings.Contains(text, k) }) {
 		return text
 	}
 	var b strings.Builder
 	for line := range strings.Lines(text) {
 		key, _, _ := strings.Cut(line, "\t")
-		if k := strings.TrimSpace(key); k != difficultyKey && k != tuningKey {
+		if !slices.Contains(notes, strings.TrimSpace(key)) {
 			b.WriteString(line)
 		}
 	}
 	return b.String()
 }
 
-// courseStars is the half stars of the course c of d (nil for d without
-// courses): by the bot's clears, else as its author says, of the course or
+// courseStars is the half stars of the course c of d (nil for d
+// itself): by the bot's clears, else as its author says, of the course or
 // of the whole dungeon; 0 when not known.
 func (d *Dungeon) courseStars(c *Course) int {
 	id, own := "", 0
@@ -140,14 +142,10 @@ func (d *Dungeon) courseStars(c *Course) int {
 	return d.Stars
 }
 
-// difficulties are the least and the most half stars of d, of its courses if it
-// has any; 0 when not known.
+// difficulties are the least and the most half stars of the ways to play d
+// (Plays); 0 when not known.
 func (d *Dungeon) difficulties() (least, most int) {
-	if len(d.Courses) == 0 {
-		n := d.courseStars(nil)
-		return n, n
-	}
-	for _, c := range d.Courses {
+	for _, c := range d.Plays() {
 		n := d.courseStars(c)
 		if n == 0 {
 			continue

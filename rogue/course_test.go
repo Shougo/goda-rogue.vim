@@ -160,7 +160,9 @@ func TestCourseKept(t *testing.T) {
 // starts as it is.
 func TestMenuCourses(t *testing.T) {
 	m := &menu{opts: MenuOptions{Options: map[string]any{}}}
-	plain := cave()
+	plain := new(Dungeon)
+	*plain = *cave()
+	plain.Courses, plain.NoCourse = nil, ""
 	m.dungeonMenu(menuDungeon{"cave", plain, nil})
 	if r, err := m.answer(0, "", true); err != nil || r.Call != menuStart || r.Options["course"] != nil {
 		t.Errorf("without courses: %+v, %v", r, err)
@@ -232,6 +234,55 @@ func TestMenuCourses(t *testing.T) {
 	}
 	if r, _ = m.answer(-1, "", false); r.Prompt == nil || !strings.Contains(r.Prompt.Title, "コース") {
 		t.Errorf("%+v", r.Prompt)
+	}
+}
+
+// TestNoCourse: a dungeon of コースなし is played on its courses, or as it is
+// (Shougo 2026-12-31: the cave to 10F, and its 30 floors as they were), with
+// the same floors as before the line and the courses were there.
+func TestNoCourse(t *testing.T) {
+	fsys := copyFS(t)
+	hash := func(header string) string {
+		t.Helper()
+		fsys["header.txt"] = &fstest.MapFile{Data: []byte("名前\t洞窟\n階数\t30\n" + header)}
+		d, err := LoadDungeon(fsys, "x")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d.Hash
+	}
+	before := hash("")
+	fsys["courses/a.txt"] = &fstest.MapFile{Data: []byte("コース\tA\n突破\t10\n")}
+	if got := hash("コースなし\t30階すべて。\n"); got != before {
+		t.Errorf("the hash %s, %s before", got, before)
+	}
+
+	m := &menu{opts: MenuOptions{Options: map[string]any{}}}
+	e := menuDungeonOf(t, "cave")
+	m.dungeonMenu(e)
+	r := menuStep(t, m, 1)
+	if c := r.Prompt.Choices; len(c) != 3 || !strings.HasPrefix(c[0], "10F（10F）  ★") || !strings.HasPrefix(c[1], "30F（30F）  ★") ||
+		!strings.HasSuffix(c[1], "：30階すべて。") {
+		t.Fatalf("%q", c)
+	}
+	if r = menuStep(t, m, 2); r.Call != menuStart || r.Options["dungeon"] != "cave" || r.Options["course"] != nil {
+		t.Errorf("without a course: %+v", r)
+	}
+	m.dungeonMenu(e)
+	menuStep(t, m, 1)
+	if r = menuStep(t, m, 1); r.Call != menuStart || r.Options["course"] != "10f" {
+		t.Errorf("the course: %+v", r)
+	}
+	// Its last floor clears it.
+	d, err := e.d.PlayCourse("10f")
+	if err != nil || d.Floors != 10 {
+		t.Errorf("%d floors, %v", d.Floors, err)
+	}
+	// A seed of the 30 floors, shared: no course is asked.
+	m.seed, m.shared, m.course = "s", true, nil
+	m.dungeonMenu(e)
+	if r = menuStep(t, m, 1); r.Call != menuStart || r.Options["course"] != nil {
+		t.Errorf("a shared seed: %+v", r)
 	}
 }
 

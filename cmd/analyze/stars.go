@@ -12,12 +12,9 @@ import (
 // four columns as those of rogue/clearrates.tsv, then the percent, and the
 // stars as a line 難しさ has them and as the menus show them.
 func printStars(w io.Writer, d *rogue.Dungeon, only string, seeds []string, n, actions, jobs int, setup func(*rogue.Bot)) error {
-	courses := d.Courses
-	switch {
-	case only != "":
+	courses := d.Plays()
+	if only != "" {
 		courses = []*rogue.Course{d.Course(only)}
-	case len(courses) == 0:
-		courses = []*rogue.Course{nil}
 	}
 	if n < 1 {
 		return fmt.Errorf("-runs %d: want 1 or more", n)

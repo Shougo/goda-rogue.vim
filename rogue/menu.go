@@ -207,16 +207,16 @@ func (m *menu) givenSeed() {
 // plainSeed makes the seed s, not a shared one.
 func (m *menu) plainSeed(s string) { m.seed, m.shared, m.course = s, false, nil }
 
-// coursesOf are the courses of the dungeon e to choose of: that of a seed
-// shared (none for the dungeon itself), else all.
+// coursesOf are the courses of the dungeon e to choose of, nil for the
+// dungeon itself (Dungeon.Plays): that of a seed shared, else all.
 func (m *menu) coursesOf(e menuDungeon) []*Course {
 	switch {
-	case e.d == nil || m.shared && m.course == nil:
-		return nil
+	case e.d == nil:
+		return []*Course{nil}
 	case m.shared:
 		return []*Course{m.course}
 	}
-	return e.d.Courses
+	return e.d.Plays()
 }
 
 // title is the title of the menus of the dungeon e: its name, and the seed
@@ -351,44 +351,28 @@ func (m *menu) dungeons() (MenuReply, error) {
 // back to the dungeons (the menus are left from there: Shougo 2026-12-06,
 // やめる here left them). A dungeon with courses is played on one of them
 // (Shougo 2026-12-06: a run of ゴーゴー果て・極 begun without its course
-// had none of the gear it gives): the course asked first, if it has more
-// than one (courses).
+// had none of the gear it gives), or as it is too if it says so (コースなし):
+// asked first, if there is more than one way (courses).
 func (m *menu) dungeonMenu(e menuDungeon) MenuReply {
 	type entry struct {
 		label string
 		do    func() MenuReply
 	}
-	play := func() MenuReply { return m.call(menuStart, map[string]any{"dungeon": e.id}) }
-	challenge := func() MenuReply { return m.challenges(e, nil) }
-	watch := func() MenuReply { return m.bots(e, nil) }
-	if cs := m.coursesOf(e); len(cs) > 0 {
-		play = func() MenuReply {
-			if len(cs) == 1 {
-				return m.call(menuStart, map[string]any{"dungeon": e.id, "course": cs[0].ID})
+	// on goes on with the course: the only one, or the one asked.
+	on := func(then func(*Course) MenuReply) func() MenuReply {
+		return func() MenuReply {
+			if cs := m.coursesOf(e); len(cs) == 1 {
+				return then(cs[0])
 			}
-			return m.courses(e, func(c *Course) MenuReply {
-				return m.call(menuStart, map[string]any{"dungeon": e.id, "course": c.ID})
-			})
-		}
-		challenge = func() MenuReply {
-			if len(cs) == 1 {
-				return m.challenges(e, cs[0])
-			}
-			return m.courses(e, func(c *Course) MenuReply { return m.challenges(e, c) })
-		}
-		watch = func() MenuReply {
-			if len(cs) == 1 {
-				return m.bots(e, cs[0])
-			}
-			return m.courses(e, func(c *Course) MenuReply { return m.bots(e, c) })
+			return m.courses(e, then)
 		}
 	}
 	entries := []entry{
-		{tr("冒険に出る"), play},
-		{tr("縛りを選んで冒険に出る"), challenge},
+		{tr("冒険に出る"), on(func(c *Course) MenuReply { return m.call(menuStart, runOf(e, c)) })},
+		{tr("縛りを選んで冒険に出る"), on(func(c *Course) MenuReply { return m.challenges(e, c) })},
 		{tr("シードを指定する"), func() MenuReply { return m.askSeed(e) }},
 		{tr("説明を見る"), func() MenuReply { return m.describe(e) }},
-		{tr("Bot の冒険を見る"), watch},
+		{tr("Bot の冒険を見る"), on(func(c *Course) MenuReply { return m.bots(e, c) })},
 		{tr("戻る"), nil},
 	}
 	var choices []string
@@ -403,19 +387,30 @@ func (m *menu) dungeonMenu(e menuDungeon) MenuReply {
 	})
 }
 
-// courses asks which course of the dungeon e (course.go), and goes on with
-// it by then: a run of it, its challenges, its bots.
+// runOf are the options of a run of the dungeon e, on the course c if any.
+func runOf(e menuDungeon, c *Course) map[string]any {
+	opts := map[string]any{"dungeon": e.id}
+	if c != nil {
+		opts["course"] = c.ID
+	}
+	return opts
+}
+
+// courses asks which course of the dungeon e (course.go), or the dungeon
+// itself where it is played without one too (nil), and goes on with it by
+// then: a run of it, its challenges, its bots.
 func (m *menu) courses(e menuDungeon, then func(*Course) MenuReply) MenuReply {
-	cs := e.d.Courses
+	cs := m.coursesOf(e)
 	var labels, stars []string
 	for _, c := range cs {
-		labels = append(labels, fmt.Sprintf("%s（%s）", c.Name, c.Floors()))
+		name, floors, _ := e.d.playTexts(c)
+		labels = append(labels, fmt.Sprintf("%s（%s）", name, floors))
 		stars = append(stars, starText(e.d.courseStars(c)))
 	}
 	choices := withStars(labels, stars)
 	for i, c := range cs {
-		if c.Description != "" {
-			choices[i] += trf("：%s", tr(c.Description))
+		if _, _, text := e.d.playTexts(c); text != "" {
+			choices[i] += trf("：%s", tr(text))
 		}
 	}
 	choices = append(choices, tr("戻る"))
@@ -439,11 +434,13 @@ func (m *menu) challenges(e menuDungeon, course *Course) MenuReply {
 	var choices []string
 	title := fmt.Sprintf(tr("%sの縛り"), e.label())
 	back := func() MenuReply { return m.dungeonMenu(e) }
-	if course != nil {
+	asked := len(m.coursesOf(e)) > 1
+	if course != nil || asked {
 		choices = append(choices, tr("縛りなし"))
 		cs = append([]*Challenge{nil}, cs...)
-		title = fmt.Sprintf(tr("%sの縛り"), e.d.Name+"・"+course.Name)
-		if len(m.coursesOf(e)) > 1 {
+		name, _, _ := e.d.playTexts(course)
+		title = fmt.Sprintf(tr("%sの縛り"), e.d.Name+"・"+name)
+		if asked {
 			back = func() MenuReply { return m.courses(e, func(c *Course) MenuReply { return m.challenges(e, c) }) }
 		}
 	}
@@ -465,10 +462,7 @@ func (m *menu) challenges(e menuDungeon, course *Course) MenuReply {
 		if i < 0 || i >= len(cs) {
 			return back(), nil
 		}
-		start := map[string]any{"dungeon": e.id}
-		if course != nil {
-			start["course"] = course.ID
-		}
+		start := runOf(e, course)
 		c := cs[i]
 		if c == nil {
 			return m.call(menuStart, start), nil
@@ -514,7 +508,7 @@ func (m *menu) describe(e menuDungeon) MenuReply {
 func (d *Dungeon) courseTexts() []string {
 	var lines []string
 	for _, c := range d.Courses {
-		if len(d.Courses) > 1 && len(c.Allies) == 0 {
+		if len(d.Plays()) > 1 && len(c.Allies) == 0 {
 			continue
 		}
 		s := trf("コース：%s（%s）", c.Name, c.Floors())
@@ -546,10 +540,8 @@ func (m *menu) bots(e menuDungeon, course *Course) MenuReply {
 		if i < 0 || i >= len(botStyles) {
 			return m.dungeonMenu(e), nil
 		}
-		opts := map[string]any{"dungeon": e.id, "style": botStyles[i].String()}
-		if course != nil {
-			opts["course"] = course.ID
-		}
+		opts := runOf(e, course)
+		opts["style"] = botStyles[i].String()
 		return m.call(menuWatchBot, opts), nil
 	})
 }

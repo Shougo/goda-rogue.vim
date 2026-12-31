@@ -29,8 +29,10 @@
 # All that have 巫 again with its prayer ranking those of rank 4 up beyond it
 # (2026-12-30), on the seeds above.
 # All again with the staff of しあわせ (2026-12-30), on the seeds above.
+# cave 10f, new, on the seeds above (2026-12-31).
 #dungeon	course	cleared	runs
 cave	-	340	400
+cave	10f	384	400
 far	50f	152	400
 far	99f	68	400
 far	from31	38	400

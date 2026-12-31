@@ -88,6 +88,10 @@ type Dungeon struct {
 	// (WithCourse), nil for the dungeon itself.
 	Courses []*Course
 	course  *Course
+	// NoCourse is what the menus say of the dungeon itself beside its
+	// courses, where it is played without one too (header.txt コースなし;
+	// "" for a dungeon with courses played on one of them only).
+	NoCourse string
 	// fsys is the files it was read from, own those of its own directory
 	// (not its base's), and tables the dungeons of the tables of its
 	// courses read so far (courseTables), by directory and floors.
@@ -1002,7 +1006,7 @@ func (l *loader) read(file string) []line {
 	l.h = append(l.h, file...)
 	l.h = append(l.h, 0)
 	if file == "header.txt" {
-		// (Its stars and 調整中 change no floor.)
+		// (What withoutNotes leaves out changes no floor.)
 		l.h = append(l.h, withoutNotes(string(b))...)
 	} else {
 		l.h = append(l.h, b...)
@@ -1161,7 +1165,7 @@ func (l *loader) load() {
 // loadHeader reads the header: the name, the description and the floors.
 func (l *loader) loadHeader() {
 	d := l.d
-	h := l.keys("header.txt", []string{"名前", "説明", "階数", headerBase, tuningKey, difficultyKey, "縮尺", "敵の先行"})
+	h := l.keys("header.txt", []string{"名前", "説明", "階数", headerBase, tuningKey, difficultyKey, noCourseKey, "縮尺", "敵の先行"})
 	if ln, ok := h["名前"]; ok {
 		d.Name = ln.fields[1]
 	} else {
@@ -1176,6 +1180,9 @@ func (l *loader) loadHeader() {
 	}
 	if ln, ok := h[tuningKey]; ok {
 		d.Tuning = ln.fields[1]
+	}
+	if ln, ok := h[noCourseKey]; ok {
+		d.NoCourse = ln.fields[1]
 	}
 	if ln, ok := h[difficultyKey]; ok {
 		n, err := parseStars(ln.fields[1])

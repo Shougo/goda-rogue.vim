@@ -131,11 +131,12 @@ directory. `:help goda-rogue-playing` tells how to play a first run, and
 
 Dungeons are data: tab-separated text files in `rogue/dungeons/{id}/`
 (monsters, which floors they appear on, items, rules, growth tables).
-Among them: `cave` (はじまりの洞窟, 30 floors), `far` (果ての洞窟, a course
-of 50 floors and one of 99) and `forget` (物忘れの迷宮, 30 floors, where
-what is identified is forgotten). A dungeon can be based on another and have
-only the files that differ. Your own dungeons go in the data directory, as
-`user/{name}`, and are in the menu with the others.
+Among them: `cave` (はじまりの洞窟, 30 floors, or a course of its first 10),
+`far` (果ての洞窟, a course of 50 floors and one of 99) and `forget`
+(物忘れの迷宮, 30 floors, where what is identified is forgotten). A dungeon
+can be based on another and have only the files that differ. Your own
+dungeons go in the data directory, as `user/{name}`, and are in the menu
+with the others.
 See `:help goda-rogue-dungeons` and `:help goda-rogue-user-dungeons`.
 
 To see how a dungeon plays, let bots play it many times:

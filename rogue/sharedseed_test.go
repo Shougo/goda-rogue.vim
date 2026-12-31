@@ -157,6 +157,7 @@ func TestMenuSharedSeed(t *testing.T) {
 	}
 	menuStep(t, m, 0)
 	menuStep(t, m, 1)
+	menuStep(t, m, 1)
 	if r = menuStep(t, m, 1); r.Call != menuStart || r.Options["dungeon"] != "cave" || r.Options["seed"] != nil {
 		t.Errorf("another dungeon %+v", r)
 	}
