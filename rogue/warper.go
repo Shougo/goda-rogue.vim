@@ -19,7 +19,7 @@ func (g *Game) warpBy(m *Monster, a Ability) bool {
 		return true
 	}
 	g.say("どこかへ飛ばされた。")
-	g.shove(p)
+	g.warpTo(p)
 	return true
 }
 

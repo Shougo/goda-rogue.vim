@@ -44,7 +44,7 @@ func (g *Game) magicOnPlayer(e MagicEffect, d Point, m *Monster) {
 		}
 		if p, ok := g.freeTile(); ok {
 			g.say("ワープした。")
-			g.shove(p)
+			g.warpTo(p)
 		}
 	case MagicHaste:
 		g.Hasted, g.Slowed = hasteTurns, 0
@@ -143,7 +143,7 @@ func (g *Game) magicOn(f *Monster, e MagicEffect, d Point, by *Monster) {
 		}
 		if p, ok := g.freeTile(); ok {
 			say("%sはワープした。")
-			f.Pos = p
+			g.warpMonster(f, p)
 		}
 	case MagicHaste:
 		if f.Speed.faster() == f.Speed && f.Slowed == 0 {

@@ -67,10 +67,11 @@ type Frame struct {
 type stage struct {
 	size   Size
 	frames []Frame
-	// fallen are the monsters defeated since the last frame, by the tile
-	// they were on, on the floor depth (crumble).
-	fallen map[Point]string
-	depth  int
+	// left are the monsters gone since the last frame, by the tile they
+	// were on, and came those that warped, on the floor depth (crumble).
+	left  map[Point]leaving
+	came  []*Monster
+	depth int
 	// flash is the blows of the action, shown at its end (flash.go).
 	flash flash
 }
@@ -252,48 +253,9 @@ func (g *Game) showMove(m *Monster, from, to Point) {
 	}
 }
 
-// crumbleSteps is in how many frames a monster defeated is gone.
-const crumbleSteps = 4
-
-// falls notes the monster m, about to leave the floor defeated, for
-// crumble.
-func (g *Game) falls(m *Monster) {
-	if g.stage == nil || g.hidden(m) || !g.Visible(m.Pos) {
-		return
-	}
-	if g.stage.fallen == nil || g.stage.depth != g.Depth {
-		g.stage.fallen, g.stage.depth = map[Point]string{}, g.Depth
-	}
-	g.stage.fallen[m.Pos] = hlRank + string(rune('0'+m.Rank))
-}
-
-// crumble adds the frames of the monsters defeated since the last frame:
-// each falls to pieces on its tile, in dots of the color of its rank
-// (Shougo 2026-12-30). All at once, so that many of them take no longer than
-// one: it is called as another trace begins, and at the end of the action.
-func (g *Game) crumble() {
-	if g.stage == nil || len(g.stage.fallen) == 0 {
-		return
-	}
-	fallen := g.stage.fallen
-	g.stage.fallen = nil
-	if g.stage.depth != g.Depth || g.Over != "" {
-		// (Another floor, or the result of the run, is shown.)
-		return
-	}
-	for f := range crumbleSteps {
-		tiles := map[Point]fxTile{}
-		for p, group := range fallen {
-			text := dotTile(func(dx, dy int) bool {
-				return dotNoise(4*p.X+dx, 4*p.Y+dy, f) < crumbleDense(f, dy)
-			})
-			if text != "" {
-				tiles[p] = fxTile{text, group}
-			}
-		}
-		g.addFrame(tiles, false, false)
-	}
-}
+// crumbleSteps is in how many frames a monster defeated is gone (as many
+// as one who warps: they go together).
+const crumbleSteps = warpSteps
 
 // crumbleDense is the share of the dots left in the row dy (from the top) of
 // a tile in the frame f: they go from the top down.

@@ -41,7 +41,7 @@ func (g *Game) blink(m *Monster) bool {
 	if len(free) == 0 {
 		return false
 	}
-	m.Pos = free[g.rng.IntN(len(free))]
+	g.warpMonster(m, free[g.rng.IntN(len(free))])
 	g.sayf("%sが目の前に現れた！", m.called())
 	return true
 }

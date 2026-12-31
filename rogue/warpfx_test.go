@@ -1,0 +1,138 @@
+package rogue
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+// shows says whether the frame f has glyph on its map (its first lines: the
+// messages under it name the monsters).
+func shows(f Frame, glyph string) bool {
+	return strings.Contains(strings.Join(f.Lines[:15], "\n"), glyph)
+}
+
+// TestWarpPlayer: the player who warps goes in a column of light and comes
+// down in another, on the tile the game put it, with and without a stage
+// alike.
+func TestWarpPlayer(t *testing.T) {
+	for name, warp := range map[string]func(g *Game, m *Monster){
+		"a trap":      func(g *Game, _ *Monster) { g.warp() },
+		"a scroll":    func(g *Game, _ *Monster) { g.warpAway() },
+		"a bolt":      func(g *Game, m *Monster) { g.magicOnPlayer(MagicWarp, Point{-1, 0}, m) },
+		"an ability":  func(g *Game, m *Monster) { g.warpBy(m, Ability{Name: AbilityWarp, Values: []int{100, 0}}) },
+		"many before": func(g *Game, _ *Monster) { g.stageFull(); g.warp() },
+	} {
+		g, m := fxGame(t, "kani1", Point{9, 4})
+		from := g.Player
+		warp(g, m)
+		if g.Player == from {
+			t.Errorf("%s: no warp", name)
+			continue
+		}
+		frames := g.stage.frames
+		if len(frames) < 2*warpSteps {
+			t.Errorf("%s: %d frames", name, len(frames))
+			continue
+		}
+		for i, f := range frames[len(frames)-2*warpSteps:] {
+			if stands := i == 0 || i == 2*warpSteps-1; shows(f, glyphPlayer) != stands {
+				t.Errorf("%s: the player in the frame %d: %v", name, i, !stands)
+			}
+			if len(f.Highlights[hlFxMagic]) == 0 {
+				t.Errorf("%s: no light in the frame %d", name, i)
+			}
+		}
+		if g.overlay != nil {
+			t.Errorf("%s: the overlay stays", name)
+		}
+		bare, n := fxGame(t, "kani1", Point{9, 4})
+		bare.stage = nil
+		warp(bare, n)
+		if bare.Player != g.Player || !slices.Equal(bare.Log, g.Log) {
+			t.Errorf("%s: the frames changed the game", name)
+		}
+	}
+	// Blind, nothing shows.
+	g, _ := fxGame(t, "kani1", Point{9, 4})
+	g.Blind = 5
+	g.warp()
+	if len(g.stage.frames) != 0 {
+		t.Errorf("blind: %d frames", len(g.stage.frames))
+	}
+}
+
+// stageFull fills the stage to maxFrames.
+func (g *Game) stageFull() {
+	if g.stage != nil {
+		g.stage.frames = make([]Frame, maxFrames)
+	}
+}
+
+// TestWarpMonsters: monsters that warp go and come in the same frames; one
+// out of sight in the end is only seen to go, one unseen not at all.
+func TestWarpMonsters(t *testing.T) {
+	g, m := fxGame(t, "kani1", Point{7, 4})
+	o := *m
+	o.Pos = Point{8, 5}
+	g.Monsters = append(g.Monsters, &o)
+	g.warpMonster(m, Point{4, 5})
+	g.warpMonster(&o, Point{6, 5})
+	if m.Pos != (Point{4, 5}) || o.Pos != (Point{6, 5}) {
+		t.Fatal("not there")
+	}
+	g.finish(nil)
+	if n := len(g.stage.frames); n != warpSteps {
+		t.Fatalf("%d frames", n)
+	}
+	for i, f := range g.stage.frames {
+		if shows(f, m.Glyph) != (i == 0 || i == warpSteps-1) || traced(f) == "" {
+			t.Errorf("the frame %d:\n%s", i, strings.Join(f.Lines, "\n"))
+		}
+	}
+	if g.finish(nil); len(g.stage.frames) != warpSteps {
+		t.Error("twice")
+	}
+
+	g, m = fxGame(t, "kani1", Point{7, 4})
+	m.Invisible = true
+	g.warpMonster(m, Point{4, 5})
+	if g.finish(nil); len(g.stage.frames) != 0 {
+		t.Errorf("unseen: %d frames", len(g.stage.frames))
+	}
+}
+
+// TestFall: the player falls down a pit on one floor and lands on the next;
+// a monster is seen to fall.
+func TestFall(t *testing.T) {
+	d, err := LoadBuiltin("far")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := NewGame(d, "fall")
+	g.stage = &stage{size: Size{80, 24}}
+	pit := &Trap{Def: d.Traps[slices.IndexFunc(d.Traps, func(t *TrapDef) bool { return t.Effect == TrapPit })], Pos: g.Player}
+	g.spring(pit, true)
+	if g.Depth != 2 {
+		t.Fatalf("%dF", g.Depth)
+	}
+	frames := g.stage.frames
+	if len(frames) != 2*warpSteps {
+		t.Fatalf("%d frames", len(frames))
+	}
+	for i, f := range frames {
+		if stands := i == 0 || i >= warpSteps+2; shows(f, glyphPlayer) != stands {
+			t.Errorf("the player in the frame %d: %v", i, !stands)
+		}
+	}
+
+	g, m := fxGame(t, "kani1", Point{7, 4})
+	g.monsterSprings(m, &Trap{Def: pit.Def, Pos: m.Pos})
+	g.finish(nil)
+	if n := len(g.stage.frames); n != warpSteps {
+		t.Fatalf("a monster: %d frames", n)
+	}
+	if !shows(g.stage.frames[0], m.Glyph) || shows(g.stage.frames[1], m.Glyph) || len(g.stage.frames[1].Highlights[hlRank+"1"]) == 0 {
+		t.Error("a monster does not fall")
+	}
+}

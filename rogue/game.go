@@ -1876,12 +1876,25 @@ func (g *Game) crossed(from int, wasInShop bool) {
 // shove puts the player on to, as moved by a monster (pulled, blown away):
 // as a step, but nothing is picked up.
 func (g *Game) shove(to Point) {
+	g.shoveThen(to, func() {})
+}
+
+// warpTo puts the player on to, as warped by a monster: as shove, and it is
+// seen to go and to come (warpfx.go).
+func (g *Game) warpTo(to Point) {
+	g.warpPlayer(func(there func()) { g.shoveThen(to, there) })
+}
+
+// shoveThen is shove, calling there once the player is on to, before what
+// waits for it there.
+func (g *Game) shoveThen(to Point, there func()) {
 	from := g.Level.EnteredRoom(g.Player)
 	wasInShop := g.inShop(g.Player)
 	g.footprintsTo(to)
 	g.Player = to
 	g.loosened()
 	g.crossed(from, wasInShop)
+	there()
 	if t := g.TrapAt(to); t != nil {
 		if g.stepOn(t) {
 			return

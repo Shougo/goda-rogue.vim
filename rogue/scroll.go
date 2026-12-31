@@ -366,7 +366,7 @@ func (g *Game) gatherFoes() {
 	moved := 0
 	for _, m := range ms {
 		if p, ok := g.nearFor(m, g.Player); ok && chebyshev(p, g.Player) < chebyshev(m.Pos, g.Player) {
-			m.Pos = p
+			g.warpMonster(m, p)
 			moved++
 		}
 	}

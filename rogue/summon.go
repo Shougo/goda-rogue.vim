@@ -32,7 +32,8 @@ func (g *Game) summon(m *Monster) bool {
 		return false
 	}
 	f := fs[g.rng.IntN(len(fs))]
-	f.Pos, f.waits = free[g.rng.IntN(len(free))], true
+	g.warpMonster(f, free[g.rng.IntN(len(free))])
+	f.waits = true
 	f.target, f.hasTarget = g.Player, true
 	m.summons++
 	g.event("summoned %s", f.Def.ID)

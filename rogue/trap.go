@@ -271,11 +271,15 @@ func (g *Game) spring(t *Trap, force bool) bool {
 	switch t.Def.Effect {
 	case TrapPit:
 		g.say("落とし穴に落ちた。")
+		g.fallPlayer()
 		if g.trapDamage(n, "落とし穴") {
 			return true
 		}
 		g.wearAndTear()
-		g.descend()
+		depth := g.Depth
+		if g.descend(); g.Depth > depth {
+			g.landPlayer()
+		}
 	case TrapMine, TrapBigMine:
 		g.say("爆発に巻き込まれた！")
 		g.showBlast(g.Player)
@@ -472,6 +476,7 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 	switch t.Def.Effect {
 	case TrapPit:
 		say("%sは落とし穴に落ちていった。", m.called())
+		g.leaves(m, leftPit)
 		g.remove(m)
 		g.dropHeld(m)
 		if g.trapsCatch(m) && !m.Keeper && !m.Spawned {
@@ -513,7 +518,7 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 			break
 		}
 		if p, ok := g.freeTile(); ok {
-			m.Pos = p
+			g.warpMonster(m, p)
 			say("%sはどこかへ飛ばされた。", m.called())
 		}
 	case TrapOnigiri:
@@ -593,15 +598,18 @@ func (g *Game) warp() {
 	}
 	from := g.Level.RoomAt(g.Player)
 	wasInShop := g.inShop(g.Player)
-	g.Player = p
-	g.loosened()
-	g.leaveFootprint(p)
-	if room := g.Level.RoomAt(p); room != from {
-		g.wake(from)
-		g.wake(room)
-	}
-	g.enterShop(wasInShop)
-	g.look()
+	g.warpPlayer(func(there func()) {
+		g.Player = p
+		g.loosened()
+		g.leaveFootprint(p)
+		if room := g.Level.RoomAt(p); room != from {
+			g.wake(from)
+			g.wake(room)
+		}
+		g.enterShop(wasInShop)
+		g.look()
+		there()
+	})
 	g.enterHouse()
 	g.relicGlint()
 	g.markSafe(p)

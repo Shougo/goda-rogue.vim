@@ -309,7 +309,7 @@ func (g *Game) allyBlink(m *Monster, foes []*Monster) bool {
 		if len(free) == 0 || g.rng.IntN(100) >= a.Values[0] {
 			return false
 		}
-		m.Pos = free[g.rng.IntN(len(free))]
+		g.warpMonster(m, free[g.rng.IntN(len(free))])
 		g.allySay(m, f, "%sが%sの目の前に現れた！", m.called(), f.called())
 		return true
 	}
@@ -743,7 +743,8 @@ func (g *Game) allyInstead(m, f *Monster) bool {
 		g.rng.IntN(100) < a.Values[0] {
 		if p, ok := g.freeTile(); ok {
 			g.allySay(m, f, "%sは%sをワープさせた！", m.called(), f.called())
-			f.Pos, f.Dozing = p, false
+			g.warpMonster(f, p)
+			f.Dozing = false
 			return true
 		}
 	}

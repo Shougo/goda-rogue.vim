@@ -64,7 +64,7 @@ func (g *Game) thieve(m *Monster, a Ability) bool {
 		return true
 	}
 	if p, ok := g.freeTile(); ok {
-		m.Pos = p
+		g.warpMonster(m, p)
 		g.sayf("%sは消えた。", m.called())
 	}
 	return true

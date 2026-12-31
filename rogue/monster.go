@@ -977,7 +977,7 @@ func (g *Game) kill(m, by *Monster, byPlayer, shown bool) {
 	if g.revival(m) || g.revive(m) {
 		return
 	}
-	g.falls(m)
+	g.leaves(m, leftDead)
 	g.remove(m)
 	// (Not an ally: its trap would be the player's to step on,
 	// 2026-12-21.)
