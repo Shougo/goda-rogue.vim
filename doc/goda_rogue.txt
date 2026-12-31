@@ -190,7 +190,16 @@ it up, but tells its price: |goda-rogue-pickup| or |goda-rogue-foot| does.
 Picking an item up puts it on the bill: each
 shopkeeper then stands in its door at once, and walking into one asks
 to pay.  An item put down in the shop can be sold for half its price.  With
-the mouth sealed, the player can neither pay nor sell.
+the mouth sealed, the player can neither pay nor sell (but it can pay when it
+used goods, as those cannot be put back).
+Goods may be used before paying (drunk, read, waved, eaten, thrown, something
+put in a pot), carried or under the player: used, they are bought, at their
+price before that, which stays on the bill until paid, and what is left of
+them is the player's (a staff waved once is bought with all its charges).  Of
+arrows, only those shot are.  A grass of 復活 carried brings the player back
+so too, if it has none of its own.  Equipping goods is not using them: they
+may still be put back.  With too little gold to pay for what was used, sell
+something, or steal.
 Leaving the shop without paying (a warp, a pit, a door left free, a
 swap with a shopkeeper in its door) is stealing: the shopkeepers get
 angry, guards come after the thief, and up to four more shopkeepers stand
@@ -202,8 +211,8 @@ with it, as with an ally; it goes back to its place once that is free.  The
 attack button facing one talks to it (no turn).  Hurting one (a blow, a thrown item, a
 staff) angers all of the shop's shopkeepers (a red background): they
 fight, and sell no more, but it is no stealing until the player leaves
-the shop, or the floor, with goods.  After a theft, or with no
-shopkeeper left, the items are anyone's.  Items not paid for cannot be
+the shop, or the floor, with goods or owing for some.  After a theft, or
+with no shopkeeper left, the items are anyone's.  Items not paid for cannot be
 put in a pot.  A floor that is a maze has no shop, and the walls of a shop
 hide nothing (no sparkling wall).
 In a shop that trades, the inventory shows what the shop pays for each
@@ -2937,12 +2946,13 @@ mimic that looks like the stairs: >
 	作った壁	6,2 水路
 	擬態の階段	7,3 bake1
 <
-The shop is its ID in shops.txt and its area x,y,w,h, and 泥棒 once the
-player stole from it; its shopkeepers are the monsters with 店主.  The
-monster house is a tile of its room, 見つけた once the player has entered it,
-and 種類=id for a special one (houses.txt).  The line 経過 is the turns spent
-on the floor and how many times the wind has blown on it, and 足跡 the last
-tiles the player stepped on, the oldest first: >
+The shop is its ID in shops.txt and its area x,y,w,h, 泥棒 once the
+player stole from it, and つけ=N the gold owed for goods used; its
+shopkeepers are the monsters with 店主.  The monster house is a tile of its
+room, 見つけた once the player has entered it, and 種類=id for a special one
+(houses.txt).  The line 経過 is the turns spent on the floor and how many
+times the wind has blown on it, and 足跡 the last tiles the player stepped
+on, the oldest first: >
 	経過	900 1
 	足跡	5,4 5,3 5,2
 <

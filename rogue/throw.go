@@ -11,13 +11,6 @@ func (g *Game) shoot() bool {
 		g.say("矢を装備していない。")
 		return false
 	}
-	if a.ForSale {
-		// As throwing them (allowed): shot, the arrows for sale were the
-		// player's for nothing in the shop, and one out of it stayed for
-		// sale.
-		g.say("店主「お代を払ってからにしてください。」")
-		return false
-	}
 	g.throwItem(a)
 	return true
 }
@@ -29,9 +22,12 @@ func (g *Game) throwItem(it *Item) {
 	thrown := it
 	if it.Def.Category == CategoryArrow && it.Count > 1 {
 		it.Count--
-		thrown = &Item{Def: it.Def, Glyph: it.Glyph, Count: 1}
+		thrown = &Item{Def: it.Def, Glyph: it.Glyph, Count: 1, ForSale: it.ForSale}
+		// (Of arrows for sale, only the one shot is owed.)
+		g.owe(thrown)
 		g.sayf("%sを撃った。", g.Name(it))
 	} else {
+		g.owe(it)
 		g.discard(it)
 		it.Equipped, it.used = false, false
 		if it.Def.Category == CategoryArrow {

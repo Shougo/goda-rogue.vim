@@ -110,6 +110,7 @@ func (g *Game) putIn(pot, it *Item) {
 		g.unmask(it, true)
 		return
 	}
+	g.owe(pot)
 	g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == it })
 	// (Or from under the player.)
 	g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == it })
@@ -315,10 +316,12 @@ func (g *Game) doInPot(i, n int, c string) bool {
 		// (Only a pot of keeping lets what is in it be used: it is told,
 		// as when something is taken out.)
 		g.learn(pot)
+		g.owe(pot)
 		g.throwItem(it)
 		return true
 	case commandDrink, commandRead, commandWave, commandEat:
 		g.learn(pot)
+		g.owe(pot)
 		g.useItem(it)
 		return true
 	}

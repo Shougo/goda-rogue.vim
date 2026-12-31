@@ -33,7 +33,7 @@
 %sは力を吸い取ろうとした！	%s tried to drain your strength!
 予防の力で防いだ。	Your prevention kept it away.
 弱りよけの腕輪が守った。	The bracelet kept the weakness away.
-店主「お代を払ってからにしてください。」	Shopkeeper: "Please pay first."
+店主「%dG いただきます。お代は合わせて %dG です。」	Shopkeeper: "%dG for that. You owe %dG in all."
 口が封じられていて命令できない。	Your mouth is sealed: you cannot give orders.
 %s [今]	%s [now]
 %sに「%s」と伝えた。	You told %s: "%s".

@@ -35,6 +35,9 @@ type Shop struct {
 	Keepers []*Monster
 	// Robbed says whether the player stole from it (steal).
 	Robbed bool
+	// Owed is what the player owes for the goods it used before paying
+	// (owe).
+	Owed int
 }
 
 // The prompts of a shop: paying, selling.
@@ -264,15 +267,40 @@ func (g *Game) inShop(p Point) bool {
 	return g.Shop != nil && g.Shop.Area.Contains(p)
 }
 
-// debt is what the player owes the shop: the items for sale it carries.
+// debt is what the player owes the shop: the items for sale it carries,
+// and the goods it used.
 func (g *Game) debt() int {
 	n := 0
+	if g.Shop != nil {
+		n = g.Shop.Owed
+	}
 	for _, it := range g.Inventory {
 		if it.ForSale {
 			n += g.buyPrice(it)
 		}
 	}
 	return n
+}
+
+// owe is the player using the goods it before paying (drunk, waved,
+// thrown, ...; Shougo 2026-12-31: before, the shop wanted its money first):
+// used, it is bought, its price as it was owed until the player pays, and
+// what is left of it (the charges of a staff, an item that landed) is the
+// player's. So a staff waved once cannot go back to the shop for the price
+// of a charge.
+func (g *Game) owe(it *Item) {
+	if !it.ForSale {
+		return
+	}
+	n := g.buyPrice(it)
+	it.ForSale = false
+	if g.Shop == nil {
+		return
+	}
+	g.Shop.Owed += n
+	if g.keepersCalm() {
+		g.sayf("店主「%dG いただきます。お代は合わせて %dG です。」", n, g.debt())
+	}
 }
 
 // sayBlocks is said as the shopkeepers stand in their doors.
@@ -368,6 +396,7 @@ func (g *Game) pay() {
 		return
 	}
 	g.Gold -= debt
+	g.Shop.Owed = 0
 	for _, it := range g.Inventory {
 		it.ForSale = false
 	}
@@ -641,6 +670,7 @@ func (g *Game) provoke(m *Monster) {
 // closeShop is the shop without shopkeepers, or with them angry: what it
 // sold is anyone's.
 func (g *Game) closeShop() {
+	g.Shop.Owed = 0
 	for _, it := range g.Items {
 		it.ForSale = false
 	}

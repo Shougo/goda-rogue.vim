@@ -6,11 +6,12 @@ import (
 )
 
 // useItem uses it: drinks a grass, reads a scroll, waves a staff, eats
-// food. All but a staff are used up.
+// food. All but a staff are used up; goods not paid for are owed (owe).
 func (g *Game) useItem(it *Item) {
 	if g.curseStops(it) {
 		return
 	}
+	g.owe(it)
 	name := g.Name(it)
 	// (The name before the blessing shows.)
 	blessed := it.Blessed

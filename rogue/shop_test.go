@@ -3,6 +3,7 @@ package rogue
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -146,13 +147,6 @@ func TestBuy(t *testing.T) {
 	it := pickUpGoods(t, g)
 	if !it.ForSale || g.debt() != price(it) || !strings.Contains(g.Message, "店主「") {
 		t.Fatalf("for sale %v, debt %d, message %q", it.ForSale, g.debt(), g.Message)
-	}
-	// Using it before paying: no.
-	if c := useCommands[it.Def.Category]; c != "" {
-		command(t, g, it, c)
-		if !strings.Contains(g.Message, "お代を払ってから") {
-			t.Errorf("used before paying: %q", g.Message)
-		}
 	}
 	// The shopkeeper goes to its door.
 	k := g.Shop.Keepers[0]
@@ -464,26 +458,186 @@ func TestShopPrices(t *testing.T) {
 	}
 }
 
-// TestAllowedForSale: an item of the shop not paid for may be read about
-// (説明), put down and equipped, not used; in a pot of the shop, its
-// items may be taken out only.
-func TestAllowedForSale(t *testing.T) {
-	g, _ := roomGame(t, 6, 3)
-	it := carry(g, "yakusou", 0)
+// goodsGame is a player in a shop with an item of the kind id of it picked
+// up, not paid for.
+func goodsGame(t *testing.T, id string, n int) (*Game, *Item) {
+	t.Helper()
+	g := shopGame(t, "yorozu")
+	g.Player = forSale(g)[0].Pos
+	it := carry(g, id, n)
 	it.ForSale = true
-	for c, want := range map[string]bool{commandInfo: true, commandDrop: true, commandDrink: false, commandThrow: false} {
-		if ok, _ := g.allowed(it, nil, placeCarried, c); ok != want {
-			t.Errorf("%s: allowed %v, want %v", c, ok, want)
+	return g, it
+}
+
+// TestUseGoods: goods are used before paying, and owed: their price as
+// they were. The shopkeeper stands in its door, and paying is as for goods
+// carried.
+func TestUseGoods(t *testing.T) {
+	g, it := goodsGame(t, "yakusou", 0)
+	other := carry(g, "otogiri", 0)
+	other.ForSale = true
+	n, all := price(it), g.debt()
+	g.HP = 1
+	command(t, g, it, commandDrink)
+	if g.HP == 1 || slices.Contains(g.Inventory, it) {
+		t.Fatalf("not drunk: %q", g.Message)
+	}
+	if g.Shop.Owed != n || g.debt() != all || !strings.Contains(strings.Join(g.Log, "")+g.Message, "いただきます") {
+		t.Errorf("owed %d of %d, debt %d of %d, log %q", g.Shop.Owed, n, g.debt(), all, g.Log)
+	}
+	// Putting back the rest leaves what was used.
+	g.Inventory = slices.DeleteFunc(g.Inventory, func(x *Item) bool { return x == other })
+	if g.debt() != n {
+		t.Errorf("debt %d, want %d", g.debt(), n)
+	}
+	wait(t, g, 20)
+	if k := g.Shop.Keepers[0]; k.Pos != k.door {
+		t.Errorf("shopkeeper at %v, its door %v", k.Pos, k.door)
+	}
+	g.Gold = n - 1
+	g.pay()
+	if g.debt() != n || g.Gold != n-1 {
+		t.Errorf("paid with too little: debt %d, gold %d", g.debt(), g.Gold)
+	}
+	g.Gold = n + 5
+	g.pay()
+	if g.debt() != 0 || g.Gold != 5 {
+		t.Errorf("debt %d, gold %d", g.debt(), g.Gold)
+	}
+}
+
+// TestUseGoodsStaff: a staff waved once is bought at its price with all its
+// charges, and is the player's.
+func TestUseGoodsStaff(t *testing.T) {
+	g, it := goodsGame(t, "fukitobashi", 0)
+	it.Charges = 5
+	n := price(it)
+	command(t, g, it, commandWave)
+	if it.ForSale || it.Charges != 4 || g.debt() != n {
+		t.Errorf("for sale %v, charges %d, debt %d of %d", it.ForSale, it.Charges, g.debt(), n)
+	}
+	command(t, g, it, commandWave)
+	if g.debt() != n {
+		t.Errorf("waved again, debt %d of %d", g.debt(), n)
+	}
+}
+
+// TestUseGoodsFoot: goods used from under the player are owed too, and
+// thrown ones.
+func TestUseGoodsFoot(t *testing.T) {
+	for _, c := range []string{commandDrink, commandThrow} {
+		g, it := goodsGame(t, "yakusou", 0)
+		g.Inventory = nil
+		g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x.Pos == g.Player })
+		it.Pos = g.Player
+		g.Items = append(g.Items, it)
+		n := price(it)
+		if !g.doAtFoot(c) || g.debt() != n || it.ForSale || g.foot() == it {
+			t.Errorf("%s: debt %d of %d, for sale %v, message %q", c, g.debt(), n, it.ForSale, g.Message)
 		}
 	}
-	pot := carry(g, "hozon", 0)
-	pot.ForSale = true
-	in := &Item{Def: g.Dungeon.Item("yakusou")}
-	if ok, _ := g.allowed(in, pot, placePot, commandTakeOut); !ok {
-		t.Error("taking out of a pot of the shop")
+}
+
+// TestUseGoodsPot: a pot of the shop is owed once something is put in it,
+// not when it is looked in.
+func TestUseGoodsPot(t *testing.T) {
+	g, pot := goodsGame(t, "hozon", 0)
+	pot.Charges = 3
+	n := price(pot)
+	in := carry(g, "yakusou", 0)
+	command(t, g, pot, commandLook)
+	command(t, g, pot, commandPutIn)
+	if !pot.ForSale || g.Prompt == nil {
+		t.Fatalf("owed before anything is in: %q", g.Message)
 	}
-	if ok, _ := g.allowed(in, pot, placePot, commandDrink); ok {
-		t.Error("drinking in a pot of the shop")
+	if err := g.Do("choose", []string{"0"}); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(pot.Contents, in) || pot.ForSale || g.debt() != n {
+		t.Errorf("contents %v, for sale %v, debt %d of %d", pot.Contents, pot.ForSale, g.debt(), n)
+	}
+}
+
+// TestUseGoodsLeave: leaving the shop owing for goods used is a theft, and
+// nothing is owed then.
+func TestUseGoodsLeave(t *testing.T) {
+	g, it := goodsGame(t, "yakusou", 0)
+	command(t, g, it, commandDrink)
+	for i := range g.Level.Tiles {
+		if p := (Point{i % g.Level.W, i / g.Level.W}); g.Level.At(p).Walkable() && !g.inShop(p) {
+			g.Player = p
+			break
+		}
+	}
+	g.enterShop(true)
+	if !g.Shop.Robbed || g.debt() != 0 {
+		t.Errorf("robbed %v, debt %d", g.Shop.Robbed, g.debt())
+	}
+}
+
+// TestUseGoodsRevive: a grass of 復活 of the shop brings the player back,
+// owed; one of its own goes first.
+func TestUseGoodsRevive(t *testing.T) {
+	g, it := goodsGame(t, "fukkatsu", 0)
+	own := carry(g, "fukkatsu", 0)
+	n := price(it)
+	for i, want := range []int{n, n} {
+		g.HP = 0
+		if !g.revived() || g.HP != g.MaxHP || g.debt() != want {
+			t.Fatalf("time %d: HP %d, debt %d of %d, log %q", i+1, g.HP, g.debt(), want, g.Log)
+		}
+		if i == 0 && (slices.Contains(g.Inventory, own) || g.Shop.Owed != 0) {
+			t.Errorf("not its own first: owed %d", g.Shop.Owed)
+		}
+	}
+	if g.Shop.Owed != n || slices.Contains(g.Inventory, it) {
+		t.Errorf("owed %d of %d", g.Shop.Owed, n)
+	}
+	g.HP = 0
+	if g.revived() {
+		t.Error("revived with none left")
+	}
+}
+
+// TestUseGoodsSealed: goods used cannot be put back, so a player whose
+// mouth they sealed may pay (it could only steal else).
+func TestUseGoodsSealed(t *testing.T) {
+	for _, owed := range []int{0, 100} {
+		g, _ := goodsGame(t, "yakusou", 0)
+		g.Sealed, g.Shop.Owed = true, owed
+		k := g.Shop.Keepers[0]
+		for _, d := range Directions {
+			if p := k.Pos.Sub(d); g.inShop(p) && g.free(p) && g.clearFrom(p, d) {
+				g.Player = p
+				g.step(d, true)
+				break
+			}
+		}
+		if pay := g.Prompt != nil && g.Prompt.kind == promptPay; pay != (owed > 0) {
+			t.Errorf("owed %d: asked to pay %v, message %q", owed, pay, g.Message)
+		}
+	}
+}
+
+// TestOwedState: what is owed for goods used is in the state of a game, and
+// in a copy of it apart.
+func TestOwedState(t *testing.T) {
+	g, it := goodsGame(t, "yakusou", 0)
+	command(t, g, it, commandDrink)
+	if want := " つけ=" + strconv.Itoa(g.Shop.Owed); !strings.Contains(g.DumpState(), want) {
+		t.Errorf("no %q in the state", want)
+	}
+	h := shopGame(t, "yorozu")
+	if err := h.loadState(g.DumpState()); err != nil {
+		t.Fatal(err)
+	}
+	if h.debt() != g.debt() {
+		t.Errorf("read back, debt %d, want %d", h.debt(), g.debt())
+	}
+	c := g.Clone()
+	c.Shop.Owed = 0
+	if g.debt() == 0 {
+		t.Error("the copy shares what is owed")
 	}
 }
 
@@ -705,23 +859,31 @@ func TestShopDoor(t *testing.T) {
 	}
 }
 
-// Arrows for sale cannot be shot: shot, the split ones were the player's
-// for nothing, and the last one landed out of the shop still for sale.
+// Of arrows for sale, those shot are owed one by one, and are the player's
+// where they land; the rest stays for sale.
 func TestShootGoods(t *testing.T) {
 	g := shopGame(t, "yorozu")
 	g.Player = forSale(g)[0].Pos
 	a := arrows(g, "kiya", 3)
 	a.ForSale, a.Equipped = true, true
-	debt, turn := g.debt(), g.Turn
-	if err := g.Do("shoot", nil); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(g.Message, "お代を払ってから") || a.Count != 3 || g.Turn != turn || g.debt() != debt {
-		t.Errorf("message %q, count %d, turn %d (%d), debt %d (%d)", g.Message, a.Count, g.Turn, turn, g.debt(), debt)
-	}
+	debt := g.debt()
 	// The bot does not try it.
 	if act, _ := (&Bot{}).shoot(g); act != "" {
 		t.Errorf("the bot: %q", act)
+	}
+	if err := g.Do("shoot", nil); err != nil {
+		t.Fatal(err)
+	}
+	if a.Count != 2 || !a.ForSale || g.Shop.Owed != a.Def.Price || g.debt() != debt {
+		t.Errorf("count %d, for sale %v, owed %d, debt %d (%d)", a.Count, a.ForSale, g.Shop.Owed, g.debt(), debt)
+	}
+	for range 2 {
+		if err := g.Do("shoot", nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if g.Shop.Owed != debt || g.debt() != debt || a.ForSale {
+		t.Errorf("all shot: owed %d, debt %d (%d)", g.Shop.Owed, g.debt(), debt)
 	}
 }
 

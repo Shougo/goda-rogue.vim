@@ -80,8 +80,8 @@ import (
 // 回復の端数=N, and an incense by its name (守りの香=N). The lines 経過 (the
 // turns on the floor, and the winds on it) and 足跡 (the footprints).
 //
-// The shop: 店 its ID (shops.txt) and its area x,y,w,h, and 泥棒 once
-// the player stole from it; its shopkeepers are the monsters with 店主. The monster house: モンスターハウス x,y (a
+// The shop: 店 its ID (shops.txt) and its area x,y,w,h, 泥棒 once the
+// player stole from it, and つけ=N what the player owes for goods used; its shopkeepers are the monsters with 店主. The monster house: モンスターハウス x,y (a
 // tile of its room), and 見つけた once the player entered it.
 //
 // 作った壁 x,y is a wall made by a staff over the tile the terrain has
@@ -314,6 +314,15 @@ func (g *Game) stateShop(l stateLine, _ *stateLoad) error {
 	}
 	g.Shop = &Shop{Def: g.Dungeon.Shop(l.fields[0]), Room: g.Level.RoomAt(Point{r.X, r.Y}), Area: r,
 		Robbed: slices.Contains(l.fields[2:], "泥棒")}
+	for _, f := range l.fields[2:] {
+		if s, ok := strings.CutPrefix(f, "つけ="); ok {
+			n, err := strconv.Atoi(s)
+			if err != nil || n < 0 {
+				return fmt.Errorf("つけ=N expected: %q", f)
+			}
+			g.Shop.Owed = n
+		}
+	}
 	return nil
 }
 
@@ -863,6 +872,9 @@ func (g *Game) DumpState() string {
 		robbed := ""
 		if g.Shop.Robbed {
 			robbed = " 泥棒"
+		}
+		if g.Shop.Owed > 0 {
+			robbed += fmt.Sprintf(" つけ=%d", g.Shop.Owed)
 		}
 		fmt.Fprintf(&b, "店\t%s %d,%d,%d,%d%s\n", g.Shop.Def.ID, a.X, a.Y, a.W, a.H, robbed)
 	}
