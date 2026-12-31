@@ -274,9 +274,12 @@ Confused, the player walks and strikes in a direction at random; what it
 throws or shoots, and the bolts of its staffs, fly where it faces.
 
 Defeating an enemy gives its EXP to the player and to every ally, whole:
-they level up on the same table.  Allies restore HP as the player does
-(回復ターン), every turn.  A staff of 仲間 makes the monster it
-hits an ally, up to the dungeon's limit (3 in the cave).  Looking at an
+they level up on the same table.  An enemy that came after the floor began
+drops nothing, and gives its EXP only if it came within the first turns of
+the floor (湧きの経験値 of rules.txt), about as many as a round of the floor
+takes; looking at it (|goda-rogue-look|) tells its EXP.  Allies restore HP as
+the player does (回復ターン), every turn.  A staff of 仲間 makes the monster
+it hits an ally, up to the dungeon's limit (3 in the cave).  Looking at an
 ally (|goda-rogue-look|) asks what to tell it: ついてきて (stay by the
 player, fight the enemies that come next to it or within 2 tiles of the
 player, and step off the lines of those that charge, pull or shoot from
@@ -1781,10 +1784,12 @@ The built-in dungeons:
 				IDs of a weapon, a shield, bracelets, by
 				spaces; known, not cursed), how many
 				allies at most (仲間の上限, optional, default
-				3), how rarely a weapon or a shield, a
-				bracelet, food and another item are cursed,
-				one in so many (武具の呪い, 腕輪の呪い,
-				食料の呪い and
+				3), till what turn of a floor the monsters
+				that come give EXP (湧きの経験値, optional,
+				default 0: none does), how rarely a weapon or
+				a shield, a bracelet, food and another item
+				are cursed, one in so many (武具の呪い,
+				腕輪の呪い, 食料の呪い and
 				道具の呪い, optional, default 0: never), how
 				rarely such an item is blessed (祝福, the
 				same), how rarely a scroll is lucky (ラッキー,
@@ -2932,9 +2937,9 @@ The attributes of an item: +N or -N (the upgrade value), 印=会,錆 (seals),
 分かる分=N (the part known of an upgrade value not known), 売り物, 貼りつき,
 ミミック=id (a mimic hidden as it; 見破り: known for one).  Of its curse, 判明
 (known to be blessed or plain) and 未判明 (it is cursed, and the player does
-not know: 呪い alone is known).  後から (it came after the floor began),
-効いた and 二つで効いた (a bracelet that had its effect on this floor, or did
-with two worn), 振った数=N (how many times a staff was waved).
+not know: 呪い alone is known).  後から and 一巡中 (of a mimic, as of a
+monster), 効いた and 二つで効いた (a bracelet that had its effect on this
+floor, or did with two worn), 振った数=N (how many times a staff was waved).
 
 Of a monster: 眠り, 仲間, HP=N, 最大HP=N, 攻撃=N and 防御=N (other than its
 kind's), レベル=N and 経験=N (an ally's level and EXP), 超過=N (its levels
@@ -2951,15 +2956,16 @@ monster house), 店主 with 家=x,y and 戸=x,y (its place and the door it
 guards), 敵対 (an angry shopkeeper).  What has happened to it, once a monster:
 復活済み (it got up), 祈られた (a prayer ranked it up), 落とし済み (made to
 drop its item), 剥がれた, 呪われた and さび (weakened by the ability of an
-ally).  Where it is from: 後から (it came after the floor began: no reward),
-呼ばれた (by a bracelet of 魔物呼び), 分身 (of an ally that split).  What it
-is about: 追手 (it always knows where the player is), 追跡 (it follows the
-footprints), 目的=x,y (where it heads), 転倒 and 待ち (it loses its next
-action), トラばさみ (a trap holds it for the turns of 睡眠), 化け姿 (an ally
-not found out yet), 命令=ついてきて, 自由に or 待って (the order of an ally),
-捕まり=N with 捕まえ手=x,y (held N turns more by the monster there),
-物忘れ=N, 荒らし=N, 息待ち=N, 写し=a,d (the attack and the
-defense a double copied), 回復の端数=N, 組=N (the set of enemies it came
+ally).  Where it is from: 後から (it came after the floor began: it drops
+nothing, and gives no EXP but with
+一巡中, come early enough for it), 呼ばれた (by a bracelet of 魔物呼び), 分身
+(of an ally that split).  What it is about: 追手 (it always knows where the
+player is), 追跡 (it follows the footprints), 目的=x,y (where it heads), 転倒
+and 待ち (it loses its next action), トラばさみ (a trap holds it for the turns
+of 睡眠), 化け姿 (an ally not found out yet), 命令=ついてきて, 自由に or
+待って (the order of an ally), 捕まり=N with 捕まえ手=x,y (held N turns more
+by the monster there), 物忘れ=N, 荒らし=N, 息待ち=N, 写し=a,d (the attack and
+the defense a double copied), 回復の端数=N, 組=N (the set of enemies it came
 with: they wake and go together).  How many times it did a thing:
 召喚=N, and on this floor 祈り=N, 振った無敵=N, 振ったレベル=N, 振った透明=N,
 仕掛けた罠=N, 盗ませた=N.

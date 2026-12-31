@@ -96,10 +96,12 @@ type Item struct {
 	// Mimic is the kind of monster that looks like this item (mimic.go;
 	// nil for an item); Unmasked says whether the player knows (it is
 	// then listed as the monster); spawned whether it came after the
-	// floor began.
+	// floor began, early whether it gives EXP for all that
+	// (Monster.Early).
 	Mimic    *MonsterDef
 	Unmasked bool
 	spawned  bool
+	early    bool
 }
 
 // equipment says whether the item is worn: a weapon, a shield or a

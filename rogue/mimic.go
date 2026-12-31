@@ -126,11 +126,12 @@ func (g *Game) hideAsItem(rng *rand.Rand, def *MonsterDef, pos Point, a Ability)
 }
 
 // spawnHidden hides a mimic of the kind def that comes after the floor
-// began as an item out of the player's sight; it gives no rewards, as
-// the monsters spawned.
+// began as an item out of the player's sight; it gives what
+// the monsters spawned do.
 func (g *Game) spawnHidden(def *MonsterDef, a Ability) {
 	if p, ok := g.find(g.wanderTarget, needHidden|needUnseen); ok && g.hideAsItem(g.rng, def, p, a) {
-		g.Items[len(g.Items)-1].spawned = true
+		it := g.Items[len(g.Items)-1]
+		it.spawned, it.early = true, g.early()
 	}
 }
 
@@ -205,7 +206,7 @@ func (g *Game) unmask(it *Item, turn bool) {
 	g.event("mimic %s", def.ID)
 	// What it looked like is what it may drop.
 	it.Mimic, it.Unmasked, it.Equipped, it.used, it.Glyph = nil, false, false, false, it.Def.Glyph
-	m.loot, m.Spawned = it, it.spawned
+	m.loot, m.Spawned, m.Early = it, it.spawned, it.early
 	g.strikeFirst(m, turn)
 }
 
@@ -257,7 +258,7 @@ func (g *Game) showUp(it *Item) {
 		g.sayf("%sは%sだった！", name, def.Name)
 	}
 	it.Mimic, it.Unmasked, it.Glyph = nil, false, it.Def.Glyph
-	m.loot, m.Spawned = it, it.spawned
+	m.loot, m.Spawned, m.Early = it, it.spawned, it.early
 }
 
 // eyeDrops shows the shallow mimics and the traps of the floor.

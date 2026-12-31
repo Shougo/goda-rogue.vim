@@ -72,6 +72,11 @@ type Monster struct {
 	// Spawned monsters came after the floor began: they give no rewards,
 	// so that lingering to fight them is not worth it.
 	Spawned bool
+	// Early says that one Spawned came while the player may still be on
+	// its first round of the floor (rules.txt 湧きの経験値): it gives its
+	// EXP, though it drops nothing (Shougo 2026-12-31: to fight those met
+	// on the way is not lingering).
+	Early bool
 	// Called says that it was spawned while the player wore a bracelet
 	// of 魔物呼び: it drops items as any other, but gives no EXP either
 	// (Shougo 2026-12-13).
@@ -967,6 +972,11 @@ func (g *Game) drainMonster(a, m *Monster, n int) {
 	g.stands(m, a, false, shown)
 }
 
+// barren says whether the enemy m gives no EXP for having come late.
+func (m *Monster) barren() bool {
+	return m.Spawned && !m.Early
+}
+
 // kill is the monster m defeated: by the player (byPlayer), by the
 // monster by, or by nothing (by nil: a bump after a blow of no one). It
 // leaves the floor and says so (by a monster, only if shown); the EXP of
@@ -986,7 +996,7 @@ func (g *Game) kill(m, by *Monster, byPlayer, shown bool) {
 	}
 	if byPlayer {
 		g.sayf("%sを倒した。", m.called())
-		if m.Spawned && !m.Keeper && m.EXP > 0 {
+		if m.barren() && !m.Keeper && m.EXP > 0 {
 			// (Claude's playtests, 2026-12-24: 110 HP fought down for
 			// nothing, without a word.)
 			// (Once a floor in full: half of the enemies defeated came
@@ -1029,10 +1039,10 @@ func (g *Game) defeated(m *Monster) {
 	if m.Called && !stole {
 		g.dropFrom(m)
 	}
-	if m.Spawned || m.EXP == 0 {
+	if m.barren() || m.EXP == 0 {
 		return
 	}
-	if !stole && !m.robbed {
+	if !m.Spawned && !stole && !m.robbed {
 		g.dropFrom(m)
 	}
 	g.experience(m)

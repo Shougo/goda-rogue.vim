@@ -487,7 +487,7 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 		g.leaves(m, leftPit)
 		g.remove(m)
 		g.dropHeld(m)
-		if g.trapsCatch(m) && !m.Keeper && !m.Spawned {
+		if g.trapsCatch(m) && !m.Keeper && !m.barren() {
 			// (Shougo 2026-12-28. What it would drop falls with it.)
 			g.experience(m)
 		}

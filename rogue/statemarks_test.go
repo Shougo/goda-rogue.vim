@@ -65,6 +65,7 @@ func TestStateMonsterMarks(t *testing.T) {
 	on := floorCount{g.Depth, 2}
 	m.Over, m.Deep, m.Ally, m.Order, m.HP, m.MaxHP, m.Attack, m.Defense, m.Speed = 2, 30, true, OrderWait, 7, 99, 77, 33, SpeedDouble
 	m.Name = overName(m.Def, m.Over)
+	m.Early = true
 	m.Dozing, m.Spawned, m.Called, m.House, m.Hunter, m.tracking, m.Enraged = true, true, true, true, true, true, true
 	m.Keeper, m.Angry, m.home, m.door = true, true, Point{r.X + 5, r.Y + 2}, Point{r.X + 6, r.Y + 2}
 	m.Revived, m.Fused, m.Prayed, m.prayedOn, m.prayers, m.copied, m.summons = true, true, true, g.Depth, 3, stats{12, 5}, 4
@@ -108,7 +109,7 @@ func TestStateItemMarks(t *testing.T) {
 	it.Amount, it.Upgrade, it.Sure, it.Equipped, it.Cracks, it.Charges, it.Waved, it.Count = 9, 3, 2, true, 1, 4, 2, 6
 	it.ForSale, it.Seals, it.MoreSlots, it.Relic, it.RelicBonus, it.Contents = true, []string{"会"}, 2, RelicGold, 5, []*Item{in}
 	it.Blessed, it.Stuck, it.CurseTold, it.used, it.paired = true, true, true, true, true
-	it.Mimic, it.Unmasked, it.spawned = kind("oni1"), true, true
+	it.Mimic, it.Unmasked, it.spawned, it.early = kind("oni1"), true, true, true
 	it.Glyph = it.Mimic.Glyph
 	g.Items = []*Item{it}
 	h := reread(t, g)

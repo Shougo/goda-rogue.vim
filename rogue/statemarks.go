@@ -68,7 +68,7 @@ func readMark(flags []markFlag, counts []markCount, a string) (bool, error) {
 // marks are the marks of a monster.
 func (m *Monster) marks() ([]markFlag, []markCount) {
 	flags := []markFlag{
-		{"後から", &m.Spawned}, {"呼ばれた", &m.Called}, {"追手", &m.Hunter}, {"追跡", &m.tracking},
+		{"後から", &m.Spawned}, {"一巡中", &m.Early}, {"呼ばれた", &m.Called}, {"追手", &m.Hunter}, {"追跡", &m.tracking},
 		{"復活済み", &m.Revived}, {"祈られた", &m.Prayed}, {"落とし済み", &m.robbed}, {"剥がれた", &m.stripped},
 		{"呪われた", &m.hexed}, {"さび", &m.rusted}, {"転倒", &m.tripped}, {"待ち", &m.waits},
 		{"化け姿", &m.posing}, {"分身", &m.splitOff}, {"トラばさみ", &m.snared},
@@ -215,7 +215,7 @@ func (g *Game) findHolders() error {
 
 // marks are the marks of an item.
 func (it *Item) marks() ([]markFlag, []markCount) {
-	return []markFlag{{"見破り", &it.Unmasked}, {"後から", &it.spawned}, {"効いた", &it.used}, {"二つで効いた", &it.paired}},
+	return []markFlag{{"見破り", &it.Unmasked}, {"後から", &it.spawned}, {"一巡中", &it.early}, {"効いた", &it.used}, {"二つで効いた", &it.paired}},
 		[]markCount{{"振った数", &it.Waved}}
 }
 

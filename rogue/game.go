@@ -1693,11 +1693,18 @@ func (g *Game) spawn(def *MonsterDef, called bool) *Monster {
 	m := g.deepen(newMonster(def))
 	m.Pos = p
 	m.Spawned, m.Called = true, called
+	m.Early = !called && g.early()
 	g.Monsters = append(g.Monsters, m)
 	for _, f := range g.pack(m) {
-		f.Spawned, f.Called = true, m.Called
+		f.Spawned, f.Called, f.Early = true, m.Called, m.Early
 	}
 	return m
+}
+
+// early says whether a monster that comes now still gives EXP
+// (Monster.Early).
+func (g *Game) early() bool {
+	return g.FloorTurns <= g.Dungeon.Rules.SpawnEXPTurns
 }
 
 // end ends the run, for why.
