@@ -1451,7 +1451,18 @@ function! s:select_many(title, choices, callback) abort
           \ {idx -> s:selected(idx)}])
     return
   endif
+  if s:is_asked(a:title, a:choices)
+    return
+  endif
   call s:later({-> s:input_many(a:title, a:choices)})
+endfunction
+
+" Whether {choices} are being asked for on the command line under {title}
+" already: the game drawn again (the screen resized) asks once more, and a
+" second question over the first left the windows of both.
+function! s:is_asked(title, choices) abort
+  return get(s:menu_win, 'digits', 0) > 0 && s:menu_win.title ==# a:title
+        \ && s:menu_win.choices == a:choices
 endfunction
 
 function! s:input_many(title, choices) abort
@@ -1471,24 +1482,17 @@ endfunction
 " typed.  The list stays out of the messages: printed there, a long one
 " scrolled the screen, and a redraw broke it (Shougo, 2026-11-24).
 function! s:input_choices(title, choices, prompt, groups = []) abort
-  let digits = len(len(a:choices))
-  let lines = []
-  for i in range(len(a:choices))
-    call add(lines, printf('%' . digits . 'd: %s', i + 1, a:choices[i]))
-  endfor
-  let width = max(map(copy(lines), 'strdisplaywidth(v:val)') + [strdisplaywidth(a:title) + 2])
   if has('nvim')
     let buf = nvim_create_buf(v:false, v:true)
-    call nvim_buf_set_lines(buf, 0, -1, v:true, lines)
     let win = nvim_open_win(buf, v:false, #{relative: 'editor',
           \ row: 0, col: 0, width: 1, height: 1, style: 'minimal', border: 'single',
           \ title: ' ' . a:title . ' ', title_pos: 'center', focusable: v:false})
   else
-    let win = popup_create(lines, #{title: ' ' . a:title . ' ', border: []})
+    let win = popup_create('', #{title: ' ' . a:title . ' ', border: []})
   endif
-  " (After the number: "1: 巻 ...".)
-  call s:color_glyphs(win, a:choices, a:groups, digits + 2)
-  let s:menu_win = #{win: win, width: width, height: len(lines)}
+  let s:menu_win = #{win: win, title: a:title, choices: a:choices,
+        \ groups: a:groups, digits: len(len(a:choices)), pad: 0,
+        \ lines: [], from: []}
   call s:place_menu()
   redraw
   try
@@ -1506,8 +1510,15 @@ function! s:input_choices(title, choices, prompt, groups = []) abort
 endfunction
 
 " The window of the menus open (s:input_choices, or the popup_menu() of
-" Vim): its window ID and the size of its lines; {} for none.
+" Vim), {} for none: its window ID, what it shows (title, choices, groups),
+" the digits of the numbers before the choices (0 for none), the cells
+" beside its lines inside its border (pad), its lines and the choice, from
+" 0, that each is from (s:menu_lines).
 let s:menu_win = {}
+
+" The widest a line of the menus is, in cells, if there is room to fold the
+" longer ones: across a wide screen, they are hard to read.
+let s:menu_width = 100
 
 " Place the window of the menus for the size of the screen: under the
 " title screen or in the middle (s:prompt_row), again when the screen is
@@ -1517,33 +1528,141 @@ function! s:place_menu() abort
     return
   endif
   let win = s:menu_win.win
-  let w = max([min([s:menu_win.width, &columns - 4]), 1])
-  let h = max([min([s:menu_win.height, &lines - 5]), 1])
+  if has('nvim') ? !nvim_win_is_valid(win) : empty(popup_getpos(win))
+    return
+  endif
+  let [lines, w] = s:set_menu_lines()
+  let h = max([min([len(lines), &lines - 5]), 1])
+  " Its width with its border: it covers whole tiles of the map, as the
+  " windows of s:draw_float (over half of one, Vim left there what a window
+  " closed before had shown).
+  let outer = w + s:menu_win.pad + 2
   let row = s:prompt_row(h)
-  " (The screen column of its left border, from 1; 0 for the middle.)
+  " (The screen column of its left border, from 1.)
   let col = 0
   if row == 0
-    let [row, col] = s:over_map_place(h, w)
+    let [row, col] = s:over_map_place(h, outer - 2)
   endif
+  if col == 0
+    let col = max([(&columns - outer) / 2 + 1, 1])
+  endif
+  let col = s:on_tile(col)
   if has('nvim')
-    if !nvim_win_is_valid(win)
-      return
-    endif
     call nvim_win_set_config(win, #{relative: 'editor',
           \ row: row > 0 ? row - 1 : max([(&lines - h) / 2 - 1, 0]),
-          \ col: col > 0 ? col - 1 : max([(&columns - w) / 2, 0]),
-          \ width: w, height: h})
+          \ col: col - 1, width: w, height: h})
   else
-    if empty(popup_getpos(win))
-      return
-    endif
-    let place = s:popup_place(row, w + 2)
-    if col > 0
-      let place.col = col
-    endif
-    call popup_move(win, extend(#{minwidth: w, maxheight: h}, place))
+    call popup_move(win, #{pos: 'topleft', col: col,
+          \ line: row > 0 ? row : max([(&lines - h - 2) / 2 + 1, 1]),
+          \ minwidth: w, maxheight: h})
   endif
   redraw
+endfunction
+
+" The screen column {col} (from 1), or the one before it, where a tile of
+" the map of the game shown begins: they are two cells wide.
+function! s:on_tile(col) abort
+  let winid = get(win_findbuf(bufnr('goda-rogue://game')), 0, -1)
+  if winid < 0
+    return a:col
+  endif
+  let info = getwininfo(winid)[0]
+  let start = info.wincol + info.textoff
+  return a:col > 1 && (a:col - start) % 2 != 0 ? a:col - 1 : a:col
+endfunction
+
+" Set the lines of the window of the menus, folded for the size of the
+" screen: the lines, and their width in cells.
+function! s:set_menu_lines() abort
+  let m = s:menu_win
+  let [_, rows, _, _] = s:map_area()
+  let rows = min([&lines - 5] + (rows > 2 ? [rows - 2] : []))
+  " (With the border and the pad, an even number of cells.)
+  let room = max([(&columns - 2) / 2 * 2 - m.pad, 2])
+  let [lines, from] = s:menu_lines(m, min([room, s:menu_width]))
+  if len(lines) > rows
+    " Too high: as wide as the screen, less the scroll bar of a popup.
+    let room -= has('nvim') ? 0 : 2
+    let [lines, from] = s:menu_lines(m, room)
+  endif
+  let w = max(map(copy(lines), 'strdisplaywidth(v:val)')
+        \ + [min([strdisplaywidth(m.title) + 2, room])])
+  let w += w % 2
+  if !has('nvim') && len(lines) > &lines - 5
+    " The scroll bar is a cell more.
+    let w += 1
+  endif
+  if lines != m.lines
+    let m.lines = lines
+    let m.from = from
+    if has('nvim')
+      call nvim_buf_set_lines(winbufnr(m.win), 0, -1, v:true, lines)
+    else
+      call popup_settext(m.win, lines)
+    endif
+    call s:color_glyphs()
+  endif
+  return [lines, w]
+endfunction
+
+" The lines of the choices of the menu {menu}, with their numbers if any,
+" of {width} cells at most, and the choice, from 0, that each is from. What
+" goes on under a choice is indented.
+function! s:menu_lines(menu, width) abort
+  let lines = []
+  let from = []
+  for i in range(len(a:menu.choices))
+    let text = a:menu.choices[i]
+    if a:menu.digits > 0
+      let text = printf('%' . a:menu.digits . 'd: %s', i + 1, text)
+    endif
+    let folded = s:fold(text, a:width, a:menu.digits + 2)
+    call extend(lines, folded)
+    call extend(from, repeat([i], len(folded)))
+  endfor
+  return [lines, from]
+endfunction
+
+" Cut {text} in lines of {width} cells at most, those after the first
+" indented by {indent}: not inside a word, nor before a closing mark, nor
+" after an opening one, where it can.
+function! s:fold(text, width, indent) abort
+  if strdisplaywidth(a:text) <= a:width || a:width < a:indent + 8
+    return [a:text]
+  endif
+  let lines = []
+  let indent = ''
+  let chars = split(a:text, '\zs')
+  while !empty(chars)
+    let w = strdisplaywidth(indent)
+    let n = 0
+    while n < len(chars) && w + strdisplaywidth(chars[n]) <= a:width
+      let w += strdisplaywidth(chars[n])
+      let n += 1
+    endwhile
+    let cut = n
+    if n < len(chars)
+      while cut > n / 2 && !s:can_fold(chars[cut - 1], chars[cut])
+        let cut -= 1
+      endwhile
+      let cut = cut > n / 2 ? cut : n
+    endif
+    call add(lines, indent . substitute(join(chars[: cut - 1], ''), ' \+$', '', ''))
+    let chars = chars[cut :]
+    while !empty(chars) && chars[0] ==# ' '
+      call remove(chars, 0)
+    endwhile
+    let indent = repeat(' ', a:indent)
+  endwhile
+  return lines
+endfunction
+
+" Whether a line can end with the character {a}, the next beginning with {b}.
+function! s:can_fold(a, b) abort
+  return a:a ==# ' ' || a:b ==# ' '
+        \ || stridx('、。，．・：；！？ー）」』】〉》〕…', a:b) < 0
+        \ && stridx('（「『【〈《〔', a:a) < 0
+        \ && (a:a !~# '^[!-~]$' || a:b !~# '^[!-~]$')
 endfunction
 
 " The place of a window of the menus {h} lines and {w} cells inside its
@@ -1619,6 +1738,8 @@ function! s:select(title, choices, callback, cancel = '', groups = []) abort
           \ [#{title: a:title, choices: a:choices, cancel: a:cancel,
           \    groups: a:groups},
           \  {idx -> s:selected(idx)}])
+  elseif s:is_asked(a:title, a:choices)
+    return
   elseif has('nvim')
     " Once the current action is over (s:later).  Not vim.ui.select(): the
     " default prints the list as messages (a long one broke), and one set
@@ -1627,38 +1748,50 @@ function! s:select(title, choices, callback, cancel = '', groups = []) abort
     call s:later({-> s:selected(s:input_one(a:title, a:choices, a:cancel, a:groups))})
   else
     call s:close_prompt()
-    let w = max(map(copy(a:choices), 'strdisplaywidth(v:val)')
-          \ + [strdisplaywidth(a:title) + 2]) + 2
-    let s:prompt = popup_menu(a:choices, #{
+    " The screen under the menu before, first: drawn over the half of a wide
+    " character of it, Vim left the other half as it was.
+    redraw
+    let s:prompt = popup_menu('', #{
           \ title: ' ' . a:title . ' ',
-          \ callback: {_, result -> s:selected(result)},
+          \ callback: {id, line -> s:menu_closed(id, line)},
           \ })
-    let s:menu_win = #{win: s:prompt, width: w - 2, height: len(a:choices)}
-    call s:color_glyphs(s:prompt, a:choices, a:groups, 0)
+    let s:menu_win = #{win: s:prompt, title: a:title, choices: a:choices,
+          \ groups: a:groups, digits: 0, pad: 2, lines: [], from: []}
     call s:place_menu()
   endif
 endfunction
 
-" Color the glyphs the {choices} start with, shown in the window {win}
-" from the byte {col} (0 for the first) of its lines, by the highlight
-" groups {groups} ("" for none), as on the map (Shougo 2026-12-06).
-function! s:color_glyphs(win, choices, groups, col) abort
-  for i in range(min([len(a:choices), len(a:groups)]))
-    if a:groups[i] ==# ''
-      continue
-    endif
-    let n = len(strcharpart(a:choices[i], 0, 1))
-    call matchaddpos(a:groups[i], [[i + 1, a:col + 1, n]], 10, -1,
-          \ #{window: a:win})
-  endfor
+" The popup {id} of the menus is closed with {line}.  Hidden first: it is
+" still open while its callback runs, which may show another menu.
+function! s:menu_closed(id, line) abort
+  call popup_hide(a:id)
+  call s:selected(s:menu_choice(a:line))
 endfunction
 
-" The options of a popup of Vim {w} wide at the screen row {row}: in the
-" middle across (s:prompt_row: 0 for the middle of the screen).
-function! s:popup_place(row, w) abort
-  return a:row > 0
-        \ ? #{pos: 'topleft', line: a:row, col: max([(&columns - a:w) / 2, 1])}
-        \ : #{pos: 'center'}
+" The choice, from 1, of the line {line} of the popup of the menus: a long
+" choice has several (0 or less, for none, as it is).
+function! s:menu_choice(line) abort
+  return a:line > 0 ? get(get(s:menu_win, 'from', []), a:line - 1, a:line - 1) + 1 : a:line
+endfunction
+
+" Color the glyphs the choices of the window of the menus start with, by
+" its highlight groups ("" for none), as on the map (Shougo 2026-12-06).
+function! s:color_glyphs() abort
+  let m = s:menu_win
+  if empty(m.groups)
+    return
+  endif
+  call clearmatches(m.win)
+  " (After the number: "1: 巻 ...".)
+  let col = m.digits > 0 ? m.digits + 3 : 1
+  for i in range(min([len(m.choices), len(m.groups)]))
+    if m.groups[i] ==# ''
+      continue
+    endif
+    let n = len(strcharpart(m.choices[i], 0, 1))
+    call matchaddpos(m.groups[i], [[index(m.from, i) + 1, col, n]], 10, -1,
+          \ #{window: m.win})
+  endfor
 endfunction
 
 function! s:selected(idx) abort
@@ -1946,6 +2079,11 @@ function! s:redraw_all() abort
   for winid in win_findbuf(bufnr)
     call win_execute(winid, 'call goda_rogue#do("redraw")')
   endfor
+  " Again, over the map as it is now, once the resize is over: while a
+  " question waits on the command line, Neovim clears the screen after this.
+  if !empty(s:menu_win)
+    call timer_start(0, {-> s:place_menu()})
+  endif
 endfunction
 
 function! s:print_error(msg) abort

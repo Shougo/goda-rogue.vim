@@ -1,5 +1,6 @@
-" What is on the screen of a Vim (not in its buffer) while a bot is watched
-" with no key typed: a Vim in the terminal of this one, looked at from here.
+" What is on the screen of a Vim (not in its buffer), a Vim in the terminal of
+" this one, looked at from here: while a bot is watched with no key typed, and
+" with the menus of an item.
 " Failures go to $GODA_ROGUE_RESULT; it says "ok" at the end.
 
 set nocompatible
@@ -13,6 +14,15 @@ if $GODA_ROGUE_INNER !=# ''
   let g:goda_rogue#binary = $GODA_ROGUE_BINARY
   let g:goda_rogue#data_dir = tempname()
   call goda_rogue#set_option(#{replay_interval: 50, language: 'ja'})
+  if $GODA_ROGUE_INNER ==# 'menu'
+    set ttimeout ttimeoutlen=20
+    let s:state = tempname()
+    call writefile(["ダンジョン\tcave", "階\t2", "主人公\t2,2", "持ち物\tgousei 識別",
+          \ '地形', '######', '#....#', '#....#', '######'], s:state)
+    nnoremap i <Cmd>call goda_rogue#do('inventory')<CR>
+    autocmd VimEnter * call goda_rogue#load_state(s:state)
+    finish
+  endif
   autocmd VimEnter * call goda_rogue#watch_bot(#{dungeon: 'cave', seed: 'bot2'})
         \ | call goda_rogue#do('items')
   finish
@@ -20,10 +30,20 @@ endif
 
 let s:buf = 0
 
+" Start the Vim looked at, for {what}, on a screen of {rows} and {cols}.
+function! s:start(what, rows, cols) abort
+  let s:rows = a:rows
+  let s:buf = term_start([v:progpath, '-N', '-u', 'NONE', '-i', 'NONE', '-n',
+        \ '-S', s:script],
+        \ #{env: #{GODA_ROGUE_INNER: a:what, TERM: 'xterm-256color'},
+        \   term_rows: a:rows, term_cols: a:cols})
+endfunction
+let s:script = expand('<sfile>:p')
+
 " The text of the terminal.
 function! s:text() abort
   call term_wait(s:buf, 20)
-  return join(map(range(1, 30), {_, l -> term_getline(s:buf, l)}), "\n")
+  return join(map(range(1, s:rows), {_, l -> term_getline(s:buf, l)}), "\n")
 endfunction
 
 " Wait until {F} is true of the text of the terminal, 20 s at most.
@@ -44,13 +64,31 @@ endfunction
 
 if has('terminal') && !has('win32')
   try
-    let s:buf = term_start([v:progpath, '-N', '-u', 'NONE', '-i', 'NONE', '-n',
-          \ '-S', expand('<sfile>:p')],
-          \ #{env: #{GODA_ROGUE_INNER: '1', TERM: 'xterm-256color'}, term_rows: 30, term_cols: 100})
+    call s:start('bot', 30, 100)
     call s:wait_for('the bot shows', {t -> t =~# '\d\+ 手'})
     call s:wait_for('the bot goes on', {t -> s:actions(t) >= 20})
     " The items picked up on the way, in their window.
     call s:wait_for('the items follow', {t -> t =~# '持ち物 [1-9]\d*/20 ═'})
+    call job_stop(term_getjob(s:buf), 'kill')
+
+    " The description of a pot, longer than a wide screen: folded, its end
+    " shown.
+    call s:start('menu', 55, 212)
+    call s:wait_for('the state', {t -> t =~# '状態を読み込んだ'})
+    call term_sendkeys(s:buf, 'i')
+    call s:wait_for('the inventory', {t -> t =~# '║ 壺   合成の壺'})
+    call term_sendkeys(s:buf, "\<CR>")
+    call s:wait_for('the menu of the pot', {t -> t =~# '║ 説明 '})
+    call term_sendkeys(s:buf, "jjjj\<CR>")
+    call s:wait_for('the description, whole', {t -> t =~# '║ 割れると'
+          \ && substitute(t, '[^ぁ-ん。]', '', 'g') =~# 'してかられる。'})
+    " Closed, nothing of it is left beside the menu it came from (its border
+    " was, on both sides).
+    call term_sendkeys(s:buf, "\<Esc>")
+    call s:wait_for('the menu again', {t -> t =~# '║ 見る ' && t !~# '割れると'})
+    if s:text() =~# '║═\|═║\|╝═\|═╚'
+      call add(s:errors, "left beside the menu:\n" . s:text())
+    endif
     call job_stop(term_getjob(s:buf), 'kill')
   catch
     call add(s:errors, v:throwpoint . ': ' . v:exception)
