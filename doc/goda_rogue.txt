@@ -765,8 +765,8 @@ move {direction}                                             *goda-rogue-move*
 
 dash {direction}                                             *goda-rogue-dash*
 		Step to {direction} until something stops the player: a
-		wall, a monster, an item or the stairs under it, or entering
-		or leaving a room.
+		wall, a monster, an item or the stairs under it, entering or
+		leaving a room, or a fork of a corridor.
 
 rush {direction}                                             *goda-rogue-rush*
 		A dash that finds its way (便利ダッシュ).  From a corridor,

@@ -1898,12 +1898,12 @@ func (g *Game) shove(to Point) {
 }
 
 // dash moves the player by d until something stops it: rock or a monster
-// ahead, an item or the stairs under it, entering or leaving a room, an
-// enemy coming into sight, or getting hurt.
+// ahead, an item or the stairs under it, entering or leaving a room, a
+// fork of a corridor, an enemy coming into sight, or getting hurt.
 func (g *Game) dash(d Point) {
 	for range g.Level.W * g.Level.H {
 		room := g.Level.RoomAt(g.Player)
-		if !g.dashStep(d) || g.Level.RoomAt(g.Player) != room {
+		if !g.dashStep(d) || g.Level.RoomAt(g.Player) != room || g.fork(d) {
 			return
 		}
 	}

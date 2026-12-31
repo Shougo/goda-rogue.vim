@@ -70,6 +70,13 @@ func (g *Game) ways(back Point) []Point {
 	return ways
 }
 
+// fork says whether the player, come by d along a corridor, has another way
+// to go than on or back.
+func (g *Game) fork(d Point) bool {
+	return g.Level.RoomAt(g.Player) < 0 && g.Level.At(g.Player).Walkable() &&
+		slices.ContainsFunc(g.ways(Point{-d.X, -d.Y}), func(w Point) bool { return w != d })
+}
+
 // atDoorway says whether the player is at an entrance of a room: on the
 // wall ring around it.
 func (g *Game) atDoorway() bool {

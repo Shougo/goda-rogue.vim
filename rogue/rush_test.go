@@ -91,6 +91,20 @@ func TestRushCorridor(t *testing.T) {
 	rush(t, g, "down", Point{4, 3})
 }
 
+// TestDashFork: a dash along a corridor stops where another begins at its
+// side, and goes on from there (a player's report, 2026-12-31).
+func TestDashFork(t *testing.T) {
+	g := rushGame(t, noRoom, "#####", "#@###", "#+###", "#+++#", "#+###", "#+###", "#####")
+	for _, want := range []Point{{1, 3}, {1, 5}} {
+		if err := g.Do("dash", []string{"down"}); err != nil {
+			t.Fatal(err)
+		}
+		if g.Player != want {
+			t.Errorf("at %v, not %v", g.Player, want)
+		}
+	}
+}
+
 func TestRushEnemy(t *testing.T) {
 	// An enemy asleep in the corridor, around the corner: seen from next
 	// to it only.
