@@ -194,8 +194,9 @@ angry, guards come after the thief, and up to four more shopkeepers stand
 around the stairs (they do not act on that turn: a thief on the stairs
 can still go down).  The stronger the
 shopkeepers (their rank, their number), the harder it is; deep shops sell
-rarer items.  The attack button facing a calm shopkeeper talks to it, as
-walking into it does (no turn).  Hurting one (a blow, a thrown item, a
+rarer items.  Owing nothing, walking into a calm shopkeeper changes places
+with it, as with an ally; it goes back to its place once that is free.  The
+attack button facing one talks to it (no turn).  Hurting one (a blow, a thrown item, a
 staff) angers all of the shop's shopkeepers (a red background): they
 fight, and sell no more, but it is no stealing until the player leaves
 the shop, or the floor, with goods.  After a theft, or with no

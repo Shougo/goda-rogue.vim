@@ -1801,27 +1801,21 @@ func (g *Game) step(d Point, pick bool) bool {
 	}
 	to := g.Player.Add(d)
 	if m := g.MonsterAt(to); m != nil {
-		if m.Keeper && !m.Angry && g.keeperGoesBy(m) {
-			m.Pos = g.Player
-		} else if m.Keeper && !m.Angry {
+		if m.Keeper && !m.Angry && g.debt() > 0 {
 			if g.Sealed {
-				if g.debt() > 0 {
-					g.say("口が封じられていて払えない。品物を床に戻せば通してくれる。")
-				} else {
-					g.say("口が封じられていて話せない。")
-				}
+				g.say("口が封じられていて払えない。品物を床に戻せば通してくれる。")
 				return false
 			}
 			g.talkTo(m)
 			return false
-		} else if !m.Ally {
+		} else if m.hostile() {
 			g.sayf("%sがいる。", m.called())
 			return false
 		} else if !g.bears(m, g.Player) {
 			g.sayf("%sとは入れ替われなかった。", m.called())
 			return false
 		} else {
-			// Change places with an ally.
+			// Change places with an ally, or a shopkeeper owed nothing.
 			m.Pos = g.Player
 		}
 	}
@@ -1914,7 +1908,7 @@ func (g *Game) dash(d Point) {
 // it, an enemy come into sight, or the player hurt.
 func (g *Game) dashStep(d Point) bool {
 	ahead := g.MonsterAt(g.Player.Add(d))
-	if ahead != nil && ahead.Ally {
+	if ahead != nil && (ahead.Ally || g.keeperGoesBy(ahead)) {
 		return false
 	}
 	// A dash stops before a trap the player knows.

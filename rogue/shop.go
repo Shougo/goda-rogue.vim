@@ -331,23 +331,17 @@ func (g *Game) keeperSwap(m *Monster, to Point) {
 	}
 }
 
-// keeperGoesBy says whether the shopkeeper k changes places with the
-// player walking into it: on its way back to its place, nothing owed, the
-// player on a tile nearer to it (Shougo 2026-12-24: it paid next to the
-// door, and the shopkeeper stood in the door for good, the player in its
-// way).
-func (g *Game) keeperGoesBy(k *Monster) bool {
-	if g.debt() > 0 || k.Pos == k.home || !g.bears(k, g.Player) {
-		return false
-	}
-	dist := g.distances(k.home, false)
-	at, in := g.index(k.Pos)
-	here, ok := g.index(g.Player)
-	return in && ok && dist[here] >= 0 && dist[here] < dist[at]
+// keeperGoesBy says whether m is a calm shopkeeper that changes places with
+// the player walking into it, as an ally does: the player owes nothing
+// (Shougo 2026-12-31; before, only one on its way back to its place did,
+// the player in its way).
+func (g *Game) keeperGoesBy(m *Monster) bool {
+	return m.Keeper && !m.Angry && g.debt() == 0 && g.bears(m, g.Player)
 }
 
-// talkTo is the player walking into the shopkeeper m: it asks to pay what
-// the player owes; not while the player is unseen.
+// talkTo is the player talking to the shopkeeper m, by walking into it
+// owing something, or by the attack button: it asks to pay what the player
+// owes; not while the player is unseen.
 func (g *Game) talkTo(m *Monster) {
 	if g.Unseen > 0 {
 		// (Shougo 2026-12-21: unseen, the player cannot talk with it.)

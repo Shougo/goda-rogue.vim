@@ -736,3 +736,100 @@ func TestKeeperGoesBy(t *testing.T) {
 		}
 	}
 }
+
+// besideKeeper puts the player in the shop next to the first shopkeeper, at
+// its place, and returns the shopkeeper and the direction of it.
+func besideKeeper(t *testing.T, g *Game) (*Monster, string) {
+	t.Helper()
+	k := g.Shop.Keepers[0]
+	for _, name := range clockwise {
+		d := Directions[name]
+		p := Point{k.home.X - d.X, k.home.Y - d.Y}
+		if g.inShop(p) && !g.occupied(p) && g.clearFrom(p, d) {
+			g.Items = slices.DeleteFunc(g.Items, func(it *Item) bool { return it.Pos == p || it.Pos == k.home })
+			g.Player = p
+			g.look()
+			return k, name
+		}
+	}
+	t.Fatal("no tile next to the shopkeeper")
+	return nil, ""
+}
+
+// TestSwapWithKeeper: owing nothing, the player walking into a shopkeeper
+// changes places with it, its mouth sealed or not; the shopkeeper goes back
+// to its place once the player is off it.
+func TestSwapWithKeeper(t *testing.T) {
+	for _, sealed := range []bool{false, true} {
+		g := shopGame(t, "yorozu")
+		k, dir := besideKeeper(t, g)
+		g.Sealed = sealed
+		from, turn := g.Player, g.Turn
+		if err := g.Do("move", []string{dir}); err != nil {
+			t.Fatal(err)
+		}
+		if g.Player != k.home || k.Pos != from || g.Turn != turn+1 {
+			t.Fatalf("sealed %v: player %v, shopkeeper %v (place %v), turn %d to %d, %q", sealed, g.Player, k.Pos, k.home, turn, g.Turn, g.Message)
+		}
+		if k.Angry || g.Prompt != nil {
+			t.Errorf("sealed %v: angry %v, prompt %+v", sealed, k.Angry, g.Prompt)
+		}
+		// It waits next to its place while the player stands there.
+		for range 5 {
+			g.Do("wait", nil)
+			if chebyshev(k.Pos, k.home) != 1 {
+				t.Fatalf("strayed to %v from %v", k.Pos, k.home)
+			}
+		}
+		// Back by it, and it is at its place.
+		g.Do("move", []string{directionName(k.Pos.Sub(g.Player))})
+		if k.Pos != k.home {
+			t.Errorf("sealed %v: shopkeeper at %v, not %v", sealed, k.Pos, k.home)
+		}
+	}
+}
+
+// TestNoSwapOwing: owing, the player cannot get by the shopkeeper in the
+// door: it asks to pay, and lets the player by once paid.
+func TestNoSwapOwing(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	k, _ := besideKeeper(t, g)
+	it := forSale(g)[0]
+	g.Items = slices.DeleteFunc(g.Items, func(x *Item) bool { return x == it })
+	g.Inventory = append(g.Inventory, it)
+	g.Gold = 100000
+	g.Do("wait", nil)
+	if k.Pos != k.door {
+		t.Fatalf("shopkeeper at %v, not in its door %v", k.Pos, k.door)
+	}
+	in := g.entry(g.Shop.Room, k.door)
+	g.Player = in
+	dir := directionName(k.door.Sub(in))
+	turn := g.Turn
+	g.Do("move", []string{dir})
+	if g.Player != in || k.Pos != k.door || g.Turn != turn || g.Prompt == nil || g.Prompt.kind != promptPay {
+		t.Fatalf("player %v, shopkeeper %v, prompt %+v", g.Player, k.Pos, g.Prompt)
+	}
+	g.Do("choose", []string{"0"})
+	if g.debt() != 0 {
+		t.Fatalf("not paid: %q", g.Message)
+	}
+	if k.Pos == k.door {
+		g.Do("move", []string{dir})
+		if g.Player != k.door || g.Shop.Robbed {
+			t.Errorf("paid, not let by: player %v, robbed %v, %q", g.Player, g.Shop.Robbed, g.Message)
+		}
+	}
+}
+
+// TestDashStopsAtKeeper: a dash stops before a shopkeeper, as before an
+// ally, and takes no turn.
+func TestDashStopsAtKeeper(t *testing.T) {
+	g := shopGame(t, "yorozu")
+	k, dir := besideKeeper(t, g)
+	from, turn := g.Player, g.Turn
+	g.Do("dash", []string{dir})
+	if g.Player != from || k.Pos != k.home || g.Turn != turn {
+		t.Errorf("player %v from %v, shopkeeper %v", g.Player, from, k.Pos)
+	}
+}

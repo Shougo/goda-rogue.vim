@@ -150,7 +150,6 @@ Bot から交代した。	You took over from the bot.
 強い風が吹いてきた！　フロアの敵が強くなり、何かが近づいてくる。	A strong wind blows!  The monsters of the floor grow stronger, and something is coming.
 風に吹き飛ばされた	blown away by the wind
 %s。	%s.
-口が封じられていて話せない。	Your mouth is sealed: you cannot talk.
 %sがいる。	%s is here.
 %sが落ちている。	%s lies here.
 階段がある。	There are stairs here.

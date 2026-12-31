@@ -360,7 +360,7 @@ func (e *TextEnv) stepTo(dist []int) Point {
 	if dist[i] <= 0 {
 		return Point{}
 	}
-	// (An ally in the way last, or a shopkeeper that goes by: stepping
+	// (An ally in the way last, or a shopkeeper owed nothing: stepping
 	// onto it changes places with it.)
 	for _, ally := range []bool{false, true} {
 		for _, name := range clockwise {
@@ -377,7 +377,7 @@ func (e *TextEnv) stepTo(dist []int) Point {
 				return d
 			}
 			if m == nil && !ally || m != nil && ally && g.clearFrom(g.Player, d) &&
-				(m.Ally || m.Keeper && !m.Angry && g.keeperGoesBy(m)) {
+				(m.Ally || g.keeperGoesBy(m)) {
 				return d
 			}
 		}
