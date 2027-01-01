@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -359,20 +360,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 		if b.rule == "危険に答える" && danger < 0 && len(marks) > 0 && g.Prompt == nil {
 			danger = len(marks) - 1
 		}
-		if b.rule == "壺を試す" && b.potProbed != nil {
-			fl := &r.Floors[len(r.Floors)-1]
-			fl.Probes = append(fl.Probes, *b.potProbed)
-		}
-		if b.rule == "入れ替える" && b.traded != nil {
-			fl := &r.Floors[len(r.Floors)-1]
-			fl.Swaps = append(fl.Swaps, *b.traded)
-		}
-		if b.rule == "入れ替える" {
-			if b.tradeOn != r.Actions {
-				r.Floors[len(r.Floors)-1].Trades++
-			}
-			b.tradeOn = r.Actions + 1
-		}
+		r.noteDecided(b)
 		records := g.Records(action)
 		if err := g.Do(action, args); err != nil {
 			return r, fmt.Errorf("%s %s: action %d %s %v: %w", d.ID, seed, r.Actions, action, args, err)
@@ -383,18 +371,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 			writeAction(b.Replay, time.Duration(r.Actions)*100*time.Millisecond, action, args, g.publicEvents(events))
 		}
 		r.Actions++
-		switch {
-		case b.rule == "合成する" && synthPots(g) < synths:
-			r.Merges++
-		case b.rule == "合成の敵に投げる":
-			r.Feeds++
-		case b.rule == "壺を使う":
-			r.PotSteps++
-		case b.rule == "壺にしまう":
-			r.Stores++
-		case b.rule == "壺を割って食料を出す":
-			r.Unstores++
-		}
+		r.noteDone(b, synthPots(g) < synths)
 		if carriedPots(g, cloudPot) < clouds {
 			r.Clouds++
 		}
@@ -405,16 +382,6 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 			}
 		}
 		b.noteLost(g)
-		if b.rule == "大部屋ハウスから降りる" && len(r.Floors) > 0 {
-			fl := &r.Floors[len(r.Floors)-1]
-			switch b.bigHouseDid {
-			case "read":
-				fl.RoomReads++
-			case "detour":
-				fl.Detours++
-			}
-		}
-		b.bigHouseDid = ""
 		r.count(d, events)
 		if fl := &r.Floors[len(r.Floors)-1]; g.Depth == depth {
 			fl.LowHP = min(fl.LowHP, g.HP)
@@ -424,28 +391,10 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 		}
 		if g.Depth != depth {
 			fl := &r.Floors[len(r.Floors)-1]
-			fl.Left, fl.LeftFull, fl.Fullness = map[Category]int{}, full, fullness
-			for _, it := range items {
-				// (A nil at the end: an item taken off the floor in the
-				// action, slices.Delete clearing the slot it left; the
-				// others moved down, in this slice too.)
-				if it == nil {
-					continue
-				}
-				p := it.Pos
-				if p.X >= 0 && p.Y >= 0 && p.X < w && p.Y < h && seen[p.Y*w+p.X] && !it.ForSale && it.Def.Category != CategoryMoney {
-					fl.Left[it.Def.Category]++
-					if sealedGear(it) {
-						fl.LeftSealed++
-					}
-					if it.Def.Category == CategoryPot && it.Def.Effect == EffectSynthesis {
-						fl.LeftSynth++
-						if !g.identified[it.Def.ID] {
-							fl.LeftSynthUnknown++
-						}
-					}
-				}
-			}
+			fl.LeftFull, fl.Fullness = full, fullness
+			fl.noteLeft(g, items, func(p Point) bool {
+				return p.X >= 0 && p.Y >= 0 && p.X < w && p.Y < h && seen[p.Y*w+p.X]
+			})
 		}
 		fl := &r.Floors[len(r.Floors)-1]
 		for _, it := range worn {
@@ -462,12 +411,7 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 		if g.Depth != depth && g.Over == "" {
 			// The note nearest half the turns on the floor left.
 			mid := (fl.Turn + g.Turn) / 2
-			best := snaps[0]
-			for _, s := range snaps[1:] {
-				if abs(s.Turn-mid) < abs(best.Turn-mid) {
-					best = s
-				}
-			}
+			best := slices.MinFunc(snaps, func(x, y BotSnap) int { return abs(x.Turn-mid) - abs(y.Turn-mid) })
 			fl.Mid = &best
 			b.upgradeGear(g)
 			r.Floors = append(r.Floors, b.arriving(g))
@@ -491,19 +435,98 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	if n := len(r.Hands); n > 0 && r.Cause == "monster" && g.Turn-r.Hands[n-1].last <= 3 {
 		r.Hands[n-1].Died = true
 	}
-	r.EndPot = synthPotHeld(g)
-	for _, it := range g.Inventory {
-		if c := it.Def.Category; !it.ForSale && !it.Equipped && (c == CategoryWeapon || c == CategoryShield) {
-			r.EndMaterials++
+	r.noteHeld(g, b)
+	return r, nil
+}
+
+// noteDecided notes on its floor what the bot is about to do.
+func (r *BotRun) noteDecided(b *Bot) {
+	fl := &r.Floors[len(r.Floors)-1]
+	switch b.rule {
+	case "壺を試す":
+		if b.potProbed != nil {
+			fl.Probes = append(fl.Probes, *b.potProbed)
+		}
+	case "入れ替える":
+		if b.traded != nil {
+			fl.Swaps = append(fl.Swaps, *b.traded)
+		}
+		if b.tradeOn != r.Actions {
+			fl.Trades++
+		}
+		b.tradeOn = r.Actions + 1
+	}
+}
+
+// noteDone counts what the bot did; merged says that it used up a pot of
+// synthesis.
+func (r *BotRun) noteDone(b *Bot, merged bool) {
+	switch b.rule {
+	case "合成する":
+		if merged {
+			r.Merges++
+		}
+	case "合成の敵に投げる":
+		r.Feeds++
+	case "壺を使う":
+		r.PotSteps++
+	case "壺にしまう":
+		r.Stores++
+	case "壺を割って食料を出す":
+		r.Unstores++
+	case "大部屋ハウスから降りる":
+		fl := &r.Floors[len(r.Floors)-1]
+		switch b.bigHouseDid {
+		case "read":
+			fl.RoomReads++
+		case "detour":
+			fl.Detours++
 		}
 	}
+	b.bigHouseDid = ""
+}
+
+// noteLeft counts the items left behind, those of items on a tile seen.
+func (fl *BotFloor) noteLeft(g *Game, items []*Item, seen func(Point) bool) {
+	fl.Left = map[Category]int{}
+	for _, it := range items {
+		// (A nil at the end: an item taken off the floor in the action,
+		// slices.Delete clearing the slot it left; the others moved down,
+		// in this slice too.)
+		if it == nil || !seen(it.Pos) || it.ForSale || it.Def.Category == CategoryMoney {
+			continue
+		}
+		fl.Left[it.Def.Category]++
+		if sealedGear(it) {
+			fl.LeftSealed++
+		}
+		if it.Def.Category == CategoryPot && it.Def.Effect == EffectSynthesis {
+			fl.LeftSynth++
+			if !g.identified[it.Def.ID] {
+				fl.LeftSynthUnknown++
+			}
+		}
+	}
+}
+
+// noteHeld notes what the player carries at the end of the run.
+func (r *BotRun) noteHeld(g *Game, b *Bot) {
+	r.EndPot = synthPotHeld(g)
 	r.Left = map[Category]int{}
 	for _, it := range g.Inventory {
-		if !it.ForSale {
-			r.Left[it.Def.Category]++
-			if it.Def.Effect == EffectHeal {
-				r.HealsLeft++
-			}
+		if it.ForSale {
+			continue
+		}
+		c := it.Def.Category
+		r.Left[c]++
+		if it.Def.Effect == EffectHeal {
+			r.HealsLeft++
+		}
+		if !it.Equipped && (c == CategoryWeapon || c == CategoryShield) {
+			r.EndMaterials++
+		}
+		if c == CategoryStaff && it.Charges <= 0 {
+			r.EndEmpty = append(r.EndEmpty, it.Def.ID)
 		}
 	}
 	r.HealsLeft += potHeals(g)
@@ -511,12 +534,6 @@ func PlayBot(d *Dungeon, seed string, b *Bot, maxActions int) (BotRun, error) {
 	for _, it := range g.bracelets() {
 		r.EndBracelets = append(r.EndBracelets, it.Def.ID)
 	}
-	for _, it := range g.Inventory {
-		if !it.ForSale && it.Def.Category == CategoryStaff && it.Charges <= 0 {
-			r.EndEmpty = append(r.EndEmpty, it.Def.ID)
-		}
-	}
-	return r, nil
 }
 
 // newGame starts a run of d with seed for b, as b's settings make it
