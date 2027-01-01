@@ -2924,9 +2924,13 @@ Coordinates are x,y on the floor, from 0.  "識別" takes IDs of items.txt,
 or すべて.  The terrain (after "地形", to the end or a blank line) is a
 character a tile: "#" rock, "." the floor of a room, "+" a corridor, "~"
 water, ">" the stairs.  The rooms are the rectangles around the floor and
-water that touch.  With a terrain, the floor is that, with only what the
-file lists; without one, the floor 階 is made as usual and what the file
-lists is added to it.  The lines of 持ち物 replace the items carried.
+water that touch (water that touches no floor is none), or those of a line
+部屋 (x,y,w,h of each, by spaces: a room in another).  With a terrain,
+the floor is that, with only what the file lists; without one, the floor 階
+is made as usual and what the file lists is added to it.  The lines of
+持ち物 replace the items carried (なし: nothing carried).  "壁の中" after the
+place of 主人公 lets it be in the rock, and "迷路" after the floor 階 says
+that it is a maze.
 
 The attributes of an item: +N or -N (the upgrade value), 印=会,錆 (seals),
 枠+N (more slots), 青神器=N or 金神器=N (a relic, of the bonus N), 装備, 祝福,

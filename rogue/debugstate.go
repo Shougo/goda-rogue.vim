@@ -18,15 +18,15 @@ import (
 //
 //	# a comment
 //	ダンジョン	cave
-//	階	12
-//	主人公	5,2
+//	階	12	(迷路 after it: a maze)
+//	主人公	5,2	(壁の中 after it: in the rock)
 //	レベル	10
 //	HP	80/80
 //	ちから	8/8
 //	満腹度	100/100
 //	お金	1000
 //	識別	yakusou otogiri	(or すべて)
-//	持ち物	doutanuki +3 印=会,錆 装備
+//	持ち物	doutanuki +3 印=会,錆 装備	(or なし)
 //	道具	7,3 otogiri 呪い
 //	敵	5,3 unagi2 眠り HP=20
 //	罠	7,4 onigiriwana 見える
@@ -84,6 +84,9 @@ import (
 // player stole from it, and つけ=N what the player owes for goods used; its shopkeepers are the monsters with 店主. The monster house: モンスターハウス x,y (a
 // tile of its room), and 見つけた once the player entered it.
 //
+// 部屋 x,y,w,h ... are the rooms, where they are not the rectangles around
+// the floor (a room in another).
+//
 // 作った壁 x,y is a wall made by a staff over the tile the terrain has
 // there, which it leaves broken (水路: it was water). 擬態の階段 x,y id is
 // a mimic that looks like the stairs.
@@ -95,6 +98,16 @@ const (
 	stateCorridor = '+'
 	stateWater    = '~'
 	stateStairs   = '>'
+)
+
+// The words of a state file for a player in the rock (who took off the
+// bracelet of 壁抜け there), for nothing carried, and for a floor that is a
+// maze.
+const (
+	stateInRock  = "壁の中"
+	stateNothing = "なし"
+	// (After the floor, 階.)
+	stateMaze = "迷路"
 )
 
 // debugState is the debug command that sets the scene of a state file.
@@ -163,12 +176,28 @@ func (g *Game) loadState(text string) error {
 		if err != nil {
 			return err
 		}
+		if err := l.stateRooms(lines); err != nil {
+			return err
+		}
 		g.Depth = floor
 		g.newLevel(g.floorRNG(floor))
+		l.Maze = slices.ContainsFunc(lines, func(l stateLine) bool {
+			return l.key == "階" && slices.Contains(l.fields[1:], stateMaze)
+		})
 		g.Level, g.Stairs = l, stairs
 		g.Seen = make([]bool, len(l.Tiles))
 		g.Safe = make([]bool, len(l.Tiles))
 		g.Player, g.footprints = Point{-1, -1}, nil
+		// (Nor the good states of the game before it, which a new floor
+		// leaves.)
+		g.States, g.PowerUp = States{}, 0
+		flags, counts := g.playerMarks()
+		for _, f := range flags {
+			*f.on = false
+		}
+		for _, c := range counts {
+			*c.n = 0
+		}
 	case floor != 0:
 		g.Depth = floor - 1
 		g.descend()
@@ -259,6 +288,7 @@ var stateReaders = map[string]func(g *Game, l stateLine, st *stateLoad) error{
 	// (Read before: stateFloor.)
 	"ダンジョン": skipStateLine,
 	"階":     skipStateLine,
+	"部屋":    skipStateLine,
 	// (The lines of a problem: problem.go.)
 	"問題": skipStateLine,
 	"説明": skipStateLine,
@@ -308,9 +338,9 @@ func (g *Game) stateShop(l stateLine, _ *stateLoad) error {
 	if len(l.fields) < 2 || g.Dungeon.Shop(l.fields[0]) == nil {
 		return errors.New("a shop and its area expected")
 	}
-	var r Room
-	if _, err := fmt.Sscanf(l.fields[1], "%d,%d,%d,%d", &r.X, &r.Y, &r.W, &r.H); err != nil {
-		return fmt.Errorf("x,y,w,h expected: %q", l.fields[1])
+	r, err := stateRoomArea(l.fields[1])
+	if err != nil {
+		return err
 	}
 	g.Shop = &Shop{Def: g.Dungeon.Shop(l.fields[0]), Room: g.Level.RoomAt(Point{r.X, r.Y}), Area: r,
 		Robbed: slices.Contains(l.fields[2:], "泥棒")}
@@ -380,7 +410,7 @@ func (g *Game) statePlayer(l stateLine, st *stateLoad) error {
 	if err != nil {
 		return err
 	}
-	if !g.Level.At(p).Open() {
+	if !g.Level.At(p).Open() && !slices.Contains(l.fields[1:], stateInRock) {
 		return fmt.Errorf("%v is no floor", p)
 	}
 	g.Player, st.placed = p, true
@@ -406,10 +436,13 @@ func (g *Game) stateIdentified(l stateLine, _ *stateLoad) error {
 }
 
 // stateInventory reads 持ち物: an item carried (the first one drops those
-// of the game).
+// of the game), or なし for none.
 func (g *Game) stateInventory(l stateLine, st *stateLoad) error {
 	if !st.inventory {
 		g.Inventory, st.inventory = nil, true
+	}
+	if slices.Equal(l.fields, []string{stateNothing}) {
+		return nil
 	}
 	it, err := g.stateItem(l.fields, Point{})
 	if err != nil {
@@ -809,14 +842,79 @@ func stateTerrain(rows []string) (*Level, Point, error) {
 }
 
 // findRooms makes the rooms of a floor read from a state file: the
-// rectangles around the floor and water that touch.
+// rectangles around the floor and water that touch. (Water that touches
+// no floor is no room: that of 水路全体 is all around the rooms, and made
+// the whole floor one.)
 func (l *Level) findRooms() {
 	seen := make([]bool, len(l.Tiles))
 	for i, t := range l.Tiles {
-		if !seen[i] && (t == TileRoom || t == TileWater) {
+		if !seen[i] && t == TileRoom {
 			l.Rooms = append(l.Rooms, l.roomAround(i, seen))
 		}
 	}
+}
+
+// stateRooms reads 部屋: x,y,w,h of each room, where the rooms are not
+// those of findRooms (a room in another).
+func (l *Level) stateRooms(lines []stateLine) error {
+	var rooms []Room
+	for _, ln := range lines {
+		if ln.key != "部屋" {
+			continue
+		}
+		for _, f := range ln.fields {
+			r, err := stateRoomArea(f)
+			if err != nil {
+				return stateError(ln, err)
+			}
+			rooms = append(rooms, r)
+		}
+	}
+	if rooms != nil {
+		l.Rooms = rooms
+	}
+	return nil
+}
+
+// stateRoomArea is the rectangle of the text x,y,w,h, on the floor.
+func stateRoomArea(text string) (Room, error) {
+	var r Room
+	if _, err := fmt.Sscanf(text, "%d,%d,%d,%d", &r.X, &r.Y, &r.W, &r.H); err != nil ||
+		r.X < 0 || r.Y < 0 || r.W < 1 || r.H < 1 || r.X+r.W > MapWidth || r.Y+r.H > MapHeight {
+		return Room{}, fmt.Errorf("x,y,w,h on the floor expected: %q", text)
+	}
+	return r, nil
+}
+
+// roomsText are the rooms of l for the line 部屋, or "" where the terrain
+// tells them (findRooms).
+func (l *Level) roomsText() string {
+	found := Level{W: l.W, H: l.H, Tiles: slices.Clone(l.Tiles)}
+	for p, under := range l.Made {
+		found.set(p, under)
+	}
+	found.findRooms()
+	area := func(l *Level, p Point) Room {
+		if i := l.RoomAt(p); i >= 0 {
+			return l.Rooms[i]
+		}
+		return Room{}
+	}
+	same := true
+	for i := range l.Tiles {
+		p := Point{i % l.W, i / l.W}
+		same = same && area(l, p) == area(&found, p)
+	}
+	if same {
+		return ""
+	}
+	var s []string
+	for _, r := range l.Rooms {
+		if !r.Dummy {
+			s = append(s, fmt.Sprintf("%d,%d,%d,%d", r.X, r.Y, r.W, r.H))
+		}
+	}
+	return strings.Join(s, " ")
 }
 
 // roomAround is the rectangle around the floor and water that touch the
@@ -853,8 +951,16 @@ func (l *Level) roomAround(i int, seen []bool) Room {
 func (g *Game) DumpState() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# goda-rogue state: %s, %dF, turn %d\n", g.Dungeon.Name, g.Depth, g.Turn)
-	fmt.Fprintf(&b, "ダンジョン\t%s\n階\t%d\n", g.Dungeon.ID, g.Depth)
-	fmt.Fprintf(&b, "主人公\t%d,%d\nレベル\t%d\n経験値\t%d\n", g.Player.X, g.Player.Y, g.PlayerLevel, g.EXP)
+	maze := ""
+	if g.Level.Maze {
+		maze = " " + stateMaze
+	}
+	fmt.Fprintf(&b, "ダンジョン\t%s\n階\t%d%s\n", g.Dungeon.ID, g.Depth, maze)
+	inRock := ""
+	if !g.Level.At(g.Player).Open() {
+		inRock = " " + stateInRock
+	}
+	fmt.Fprintf(&b, "主人公\t%d,%d%s\nレベル\t%d\n経験値\t%d\n", g.Player.X, g.Player.Y, inRock, g.PlayerLevel, g.EXP)
 	fmt.Fprintf(&b, "HP\t%d/%d\nちから\t%d/%d\n満腹度\t%d/%d\nお金\t%d\n", g.HP, g.MaxHP, g.Strength, g.MaxStrength, g.Fullness, g.MaxFullness, g.Gold)
 	if s := g.playerStates(); len(s) > 0 {
 		fmt.Fprintf(&b, "状態\t%s\n", strings.Join(s, " "))
@@ -891,6 +997,10 @@ func (g *Game) DumpState() string {
 	}
 	for _, it := range g.Inventory {
 		fmt.Fprintf(&b, "持ち物\t%s\n", stateItemText(it))
+	}
+	if len(g.Inventory) == 0 {
+		// (Without the line, those of the game stay: the first gear.)
+		fmt.Fprintf(&b, "持ち物\t%s\n", stateNothing)
 	}
 	for _, it := range g.Items {
 		fmt.Fprintf(&b, "道具\t%d,%d %s\n", it.Pos.X, it.Pos.Y, stateItemText(it))
@@ -948,6 +1058,9 @@ func (g *Game) DumpState() string {
 		}
 	}
 	fmt.Fprintf(&b, "識別\t%s\n", strings.Join(ids, " "))
+	if s := g.Level.roomsText(); s != "" {
+		fmt.Fprintf(&b, "部屋\t%s\n", s)
+	}
 	b.WriteString("地形\n")
 	for y := range g.Level.H {
 		row := make([]byte, g.Level.W)
