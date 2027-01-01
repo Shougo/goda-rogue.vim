@@ -468,7 +468,9 @@ func (g *Game) offer(it *Item) {
 func (g *Game) sell() {
 	it := g.selling
 	g.selling = nil
-	if it == nil || !slices.Contains(g.Items, it) {
+	if it == nil || !slices.Contains(g.Items, it) || g.Shop == nil || g.Shop.Robbed {
+		// (Stolen, or the shopkeeper angry: the monsters acted since it
+		// asked, one of them sent the player out of the shop.)
 		return
 	}
 	it.ForSale = true
@@ -483,6 +485,10 @@ func (g *Game) sell() {
 func (g *Game) steal() {
 	g.say(sayThief)
 	g.Shop.Robbed = true
+	if p := g.Prompt; p != nil && (p.kind == promptSell || p.kind == promptPay) {
+		// (It asked before the monsters acted.)
+		g.Prompt, g.selling = nil, nil
+	}
 	for _, k := range g.Shop.Keepers {
 		k.Angry, k.Hunter, k.Dozing = true, true, false
 	}

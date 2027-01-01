@@ -56,7 +56,9 @@ func (g *Game) rot(it *Item, rotten *ItemDef) {
 	}
 	name := g.Name(it)
 	g.suffers(TrapRot, it.Glyph, rotten.Glyph)
-	*it = Item{Def: rotten, Glyph: rotten.Glyph, ForSale: it.ForSale}
+	sale := it.ForSale
+	*it = *g.plainItem(rotten)
+	it.ForSale = sale
 	g.sayf("%sが腐ってしまった！", name)
 }
 
@@ -77,6 +79,7 @@ func (g *Game) rotOnigiri(n int) int {
 			done++
 		}
 	}
+	g.sortInventory()
 	return done
 }
 
@@ -105,6 +108,7 @@ func (g *Game) spoil(m *Monster, a Ability) bool {
 		return false
 	}
 	g.rot(can[g.rng.IntN(len(can))], rotten)
+	g.sortInventory()
 	return true
 }
 

@@ -193,6 +193,7 @@ func (g *Game) ruin(m *Monster, a Ability) bool {
 			g.sayf("%sは%sをついばんだ！　%sはなくなった。", m.called(), name, name)
 		case ruinPot:
 			g.plainPot(it)
+			g.sortInventory()
 			g.sayf("%sは%sをつついた！　%sは%sになった。", m.called(), name, name, g.Name(it))
 		}
 		return true

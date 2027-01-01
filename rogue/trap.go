@@ -543,7 +543,7 @@ func (g *Game) monsterSprings(m *Monster, t *Trap) {
 			p := m.Pos
 			g.remove(m)
 			g.showOnigiri(m, o)
-			g.land(&Item{Def: o, Glyph: o.Glyph}, p)
+			g.land(g.plainItem(o), p)
 			g.dropHeld(m)
 		}
 		g.mayBreak(t)

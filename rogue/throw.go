@@ -22,7 +22,8 @@ func (g *Game) throwItem(it *Item) {
 	thrown := it
 	if it.Def.Category == CategoryArrow && it.Count > 1 {
 		it.Count--
-		thrown = &Item{Def: it.Def, Glyph: it.Glyph, Count: 1, ForSale: it.ForSale}
+		thrown = g.arrowOf(it.Def)
+		thrown.ForSale = it.ForSale
 		// (Of arrows for sale, only the one shot is owed.)
 		g.owe(thrown)
 		g.sayf("%sを撃った。", g.Name(it))

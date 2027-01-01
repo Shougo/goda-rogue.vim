@@ -502,7 +502,7 @@ func (g *Game) allyShoot(m *Monster, a Ability, foes []*Monster) bool {
 		}
 		g.showTrace(kind, m, last, p)
 		if !ar.pierce {
-			g.land(&Item{Def: def, Glyph: def.Glyph, Count: 1}, p)
+			g.land(g.arrowOf(def), p)
 		}
 		return true
 	}

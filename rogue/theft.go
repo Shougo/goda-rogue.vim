@@ -74,7 +74,9 @@ func (g *Game) thieve(m *Monster, a Ability) bool {
 func (g *Game) money(n int) *Item {
 	for _, def := range g.Dungeon.Items {
 		if def.Category == CategoryMoney {
-			return &Item{Def: def, Glyph: def.Glyph, Amount: n}
+			it := g.plainItem(def)
+			it.Amount = n
+			return it
 		}
 	}
 	return nil

@@ -306,6 +306,8 @@ func (g *Game) resupply() int {
 			}
 		}
 		g.Inventory = nil
+		// (With the bracelet of 胃拡張 gone.)
+		g.Fullness = min(g.Fullness, g.fullnessCap())
 	}
 	gold := g.Gold
 	g.supply(true)

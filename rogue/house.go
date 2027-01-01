@@ -68,9 +68,23 @@ func (g *Game) newItemAt(rng *rand.Rand, def *ItemDef, pos Point, relic int) *It
 	}
 	g.rollCurse(rng, it)
 	g.rollBless(rng, it)
-	if g.Dungeon.Rules.AllKnown || def.Known {
-		it.Known = true
-	}
+	it.Known = g.bornKnown(def)
+	return it
+}
+
+// bornKnown says whether an item of the kind def is known from the first.
+func (g *Game) bornKnown(def *ItemDef) bool { return g.Dungeon.Rules.AllKnown || def.Known }
+
+// plainItem makes an item of the kind def with nothing rolled: what
+// something turned into, or what an enemy shot.
+func (g *Game) plainItem(def *ItemDef) *Item {
+	return &Item{Def: def, Glyph: def.Glyph, Known: g.bornKnown(def)}
+}
+
+// arrowOf makes one arrow of the kind def.
+func (g *Game) arrowOf(def *ItemDef) *Item {
+	it := g.plainItem(def)
+	it.Count = 1
 	return it
 }
 

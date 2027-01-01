@@ -29,7 +29,9 @@ func (d *Dungeon) grilledDef() *ItemDef {
 // grill makes it a grilled onigiri, keeping its blessing or curse.
 func (g *Game) grill(it *Item) {
 	def := g.Dungeon.grilledDef()
-	*it = Item{Def: def, Glyph: def.Glyph, Pos: it.Pos, Blessed: it.Blessed, Cursed: it.Cursed, CurseTold: it.CurseTold, ForSale: it.ForSale}
+	was := *it
+	*it = *g.plainItem(def)
+	it.Pos, it.Blessed, it.Cursed, it.CurseTold, it.ForSale = was.Pos, was.Blessed, was.Cursed, was.CurseTold, was.ForSale
 }
 
 // grillCarried is a blast on the player: the onigiri it carries are
@@ -46,6 +48,7 @@ func (g *Game) grillCarried() {
 		}
 	}
 	if n > 0 {
+		g.sortInventory()
 		g.say("持っていたおにぎりが焼きおにぎりになった。")
 	}
 }

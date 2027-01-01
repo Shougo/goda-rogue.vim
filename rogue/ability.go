@@ -826,7 +826,7 @@ func (g *Game) shootAt(m *Monster, a Ability) bool {
 	}
 	g.showTrace(kind, m, last, p)
 	if !ar.pierce {
-		g.land(&Item{Def: def, Glyph: def.Glyph, Count: 1}, p)
+		g.land(g.arrowOf(def), p)
 	}
 	return true
 }
@@ -849,7 +849,7 @@ func (g *Game) arrowAtPlayer(ar arrow) bool {
 		g.sayf("%sは当たらなかった。", ar.def.Name)
 		return false
 	}
-	if !ar.pierce && g.dodgeThrown(&Item{Def: ar.def, Glyph: ar.def.Glyph, Count: 1}) {
+	if !ar.pierce && g.dodgeThrown(g.arrowOf(ar.def)) {
 		return true
 	}
 	n := damage(g.rng, ar.attack, g.Defense(), r)

@@ -469,7 +469,8 @@ func (g *Game) changedIn(pot, it *Item) *Item {
 		if money == nil || it.Def.Category == CategoryMoney {
 			break
 		}
-		cash := &Item{Def: money, Glyph: money.Glyph, Amount: max(sellPrice(it), 1)}
+		cash := g.plainItem(money)
+		cash.Amount = max(sellPrice(it), 1)
 		g.sayf("%sは%dGになった。", g.Name(it), cash.Amount)
 		return cash
 	case EffectBlessPot:

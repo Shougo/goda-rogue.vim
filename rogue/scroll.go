@@ -348,7 +348,8 @@ func (g *Game) toOnigiri(it *Item) {
 	o := g.Dungeon.plainOnigiri()
 	name := g.Name(it)
 	g.suffers(TrapOnigiri, it.Glyph, o.Glyph)
-	*it = Item{Def: o, Glyph: o.Glyph}
+	*it = *g.plainItem(o)
+	g.sortInventory()
 	g.sayf("%sがおにぎりになった。", name)
 }
 
