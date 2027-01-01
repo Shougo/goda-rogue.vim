@@ -1,6 +1,7 @@
 package rogue
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -222,5 +223,31 @@ func TestChangedItemsSorted(t *testing.T) {
 	g.sortInventory()
 	if !slices.Equal(got, g.Inventory) {
 		t.Error("out of order")
+	}
+}
+
+// The color of a terminal is the nearest of all it has (termColor works it
+// out from the cube and the grays apart).
+func TestTermColorNearest(t *testing.T) {
+	var colors [256][3]int
+	for c := 16; c < 232; c++ {
+		n := c - 16
+		colors[c] = [3]int{cubeLevels[n/36], cubeLevels[n/6%6], cubeLevels[n%6]}
+	}
+	for c := 232; c < 256; c++ {
+		v := 8 + 10*(c-232)
+		colors[c] = [3]int{v, v, v}
+	}
+	for n := 0; n < 1<<24; n += 4099 {
+		color := fmt.Sprintf("%06x", n)
+		want := 16
+		for c := 17; c < 256; c++ {
+			if distance(colors[c], rgb(color)) < distance(colors[want], rgb(color)) {
+				want = c
+			}
+		}
+		if got := termColor(color); got != want {
+			t.Errorf("termColor(%s) = %d, want %d", color, got, want)
+		}
 	}
 }

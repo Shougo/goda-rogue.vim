@@ -1690,9 +1690,8 @@ function! s:set_menu_lines() abort
 endfunction
 
 " The lines of the choices of the menu {menu}, with their places among the
-" marked if several can be,
-" of {width} cells at most, and the choice, from 0, that each is from. What
-" goes on under a choice is indented.
+" marked if several can be, of {width} cells at most, and the choice, from 0,
+" that each is from. What goes on under a choice is indented.
 function! s:menu_lines(menu, width) abort
   let lines = []
   let from = []

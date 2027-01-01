@@ -865,12 +865,9 @@ type botWays struct {
 	// next is the index in order of the next tile to search from; the
 	// search is over when it reaches its end.
 	next int
-	b    *Bot
 	g    *Game
 	// avoid are the tiles avoided.
 	avoid map[Point]bool
-	// zone is what the search keeps out of by the keepers (keptOut).
-	zone map[Point]bool
 	// steps and offsets are those of the level (Level.steps,
 	// aroundOffsets).
 	steps   []uint8
@@ -910,16 +907,38 @@ func (b *Bot) ways(g *Game, avoid map[Point]bool) *botWays {
 	w.blocked = w.blocked[:len(l.Tiles)]
 	clear(w.blocked)
 	w.order, w.next = w.order[:0], 0
-	w.b, w.g, w.avoid, w.zone = b, g, avoid, b.keptOut(g)
-	for p, no := range avoid {
-		if i, ok := g.index(p); ok && no {
+	w.g, w.avoid = g, avoid
+	block := func(p Point) {
+		if i, ok := g.index(p); ok {
 			w.blocked[i] = 2
 		}
 	}
-	// (The few monsters now, not looked for on every tile.)
+	for p, no := range avoid {
+		if no {
+			block(p)
+		}
+	}
+	// (What is on few tiles now, not looked for on every tile.)
+	for p, no := range b.keptOut(g) {
+		if no {
+			block(p)
+		}
+	}
+	for p := range b.shut {
+		if b.shutNow(g, p) {
+			block(p)
+		}
+	}
+	if !safeOnTraps(g) {
+		for _, t := range g.Traps {
+			if t.Found {
+				block(t.Pos)
+			}
+		}
+	}
 	for _, m := range g.Monsters {
-		if i, ok := g.index(m.Pos); ok && !b.stepsBy(g, m.Pos) {
-			w.blocked[i] = 2
+		if !b.stepsBy(g, m.Pos) {
+			block(m.Pos)
 		}
 	}
 	w.steps, w.offsets = l.steps(), aroundOffsets(l.W)
@@ -958,7 +977,7 @@ func (w *botWays) searchFrom(pi int) {
 		if w.blocked[qi] == 0 {
 			w.blocked[qi] = 1
 			q := Point{qi % l.W, qi / l.W}
-			if !w.b.passableTile(g, q, w.zone) {
+			if !standable(g, q) {
 				w.blocked[qi] = 2
 			}
 		}
@@ -1014,7 +1033,7 @@ func (b *Bot) routeAvoiding(g *Game, goal func(Point) bool, avoid map[Point]bool
 // calm shopkeeper; over the water with a bracelet for it (Shougo
 // 2026-12-13: to lose enemies, to take a short cut).
 func (b *Bot) passable(g *Game, p Point) bool {
-	return b.passableTile(g, p, b.keptOut(g)) && b.stepsBy(g, p)
+	return standable(g, p) && (safeOnTraps(g) || g.foundTrapAt(p) == nil) && !b.shutNow(g, p) && !b.keptOut(g)[p] && b.stepsBy(g, p)
 }
 
 // keptOut is the tiles by the keepers the bot does not walk through
@@ -1031,23 +1050,24 @@ func (b *Bot) keptOut(g *Game) map[Point]bool {
 	return zone
 }
 
-// passableTile is passable but for who is on p (stepsBy), the tiles kept
-// out of (keptOut) worked out: a search asks it of every tile.
-func (b *Bot) passableTile(g *Game, p Point, zone map[Point]bool) bool {
+// standable says whether p is known to be a tile the player can stand on,
+// whatever is there (passable).
+func standable(g *Game, p Point) bool {
 	if !g.Knows(p) {
 		return false
 	}
-	if t := g.Level.At(p); !t.Walkable() && !(t == TileWater && g.standsOn(t, p)) {
-		return false
-	}
-	if g.foundTrapAt(p) != nil && !g.Dungeon.Rules.FoundTrapsSafe && !g.wears(EffectTrapper) && !g.floats() {
-		return false
-	}
-	// (The maps are empty but for a few floors: not looked into.)
-	if len(b.shut) > 0 && g.Turn < b.shut[p] {
-		return false
-	}
-	return len(zone) == 0 || !zone[p]
+	t := g.Level.At(p)
+	return t.Walkable() || t == TileWater && g.standsOn(t, p)
+}
+
+// safeOnTraps says whether the traps found do nothing to the player.
+func safeOnTraps(g *Game) bool {
+	return g.Dungeon.Rules.FoundTrapsSafe || g.wears(EffectTrapper) || g.floats()
+}
+
+// shutNow says whether the bot keeps off p for now (shut).
+func (b *Bot) shutNow(g *Game, p Point) bool {
+	return g.Turn < b.shut[p]
 }
 
 // stepsBy says whether the bot walks through p for all of the monster on

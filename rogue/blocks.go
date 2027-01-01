@@ -273,25 +273,32 @@ func blockCommand(group string) string {
 // cube or its grays, the first 16 being whatever the user made them.
 func termColor(color string) int {
 	want := rgb(color)
-	best, least := 0, 1<<30
-	for c := 16; c < 256; c++ {
-		var got [3]int
-		if c >= 232 {
-			v := 8 + 10*(c-232)
-			got = [3]int{v, v, v}
-		} else {
-			for i, d := range [3]int{36, 6, 1} {
-				if v := (c - 16) / d % 6; v > 0 {
-					got[i] = 55 + 40*v
-				}
+	// Of the cube, the nearest level of each of red, green and blue.
+	best := 16
+	var got [3]int
+	for i, d := range [3]int{36, 6, 1} {
+		near := 0
+		for n, v := range cubeLevels {
+			if abs(v-want[i]) < abs(cubeLevels[near]-want[i]) {
+				near = n
 			}
 		}
-		if d := distance(got, want); d < least {
+		best += d * near
+		got[i] = cubeLevels[near]
+	}
+	least := distance(got, want)
+	for c := 232; c < 256; c++ {
+		v := 8 + 10*(c-232)
+		if d := distance([3]int{v, v, v}, want); d < least {
 			best, least = c, d
 		}
 	}
 	return best
 }
+
+// cubeLevels are how much red, green or blue the colors of the cube of a
+// terminal have.
+var cubeLevels = [6]int{0, 95, 135, 175, 215, 255}
 
 // addBeside adds lines, width cells wide, and their highlights to the right
 // of the lines of s from the line first (from 0) on, if a window of window

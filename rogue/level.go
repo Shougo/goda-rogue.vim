@@ -177,7 +177,7 @@ func (l *Level) RoomAt(p Point) int {
 	if p.X < 0 || p.Y < 0 || p.X >= l.W || p.Y >= l.H || len(l.Rooms) == 0 || len(l.Rooms) > 127 {
 		return l.roomAt(p)
 	}
-	if l.roomsAt.n != len(l.Rooms) || l.roomsAt.first != &l.Rooms[0] || len(l.roomOf) != l.W*l.H {
+	if !l.hasRoomOf() {
 		of := make([]int8, l.W*l.H)
 		for y := range l.H {
 			for x := range l.W {
@@ -188,6 +188,11 @@ func (l *Level) RoomAt(p Point) int {
 		l.roomsAt.first, l.roomsAt.n = &l.Rooms[0], len(l.Rooms)
 	}
 	return int(l.roomOf[p.Y*l.W+p.X]) - 1
+}
+
+// hasRoomOf says whether roomOf is made for the rooms of now.
+func (l *Level) hasRoomOf() bool {
+	return len(l.Rooms) > 0 && l.roomsAt.n == len(l.Rooms) && l.roomsAt.first == &l.Rooms[0] && len(l.roomOf) == l.W*l.H
 }
 
 // roomAt is RoomAt, by looking through the rooms (the first that has p).

@@ -17,6 +17,10 @@ func (g *Game) Clone() *Game {
 	lv := *g.Level
 	lv.Tiles = slices.Clone(g.Level.Tiles)
 	lv.Rooms = slices.Clone(g.Level.Rooms)
+	if g.Level.hasRoomOf() {
+		// (The same rooms: the table of RoomAt is theirs too.)
+		lv.roomsAt.first = &lv.Rooms[0]
+	}
 	lv.Made = maps.Clone(g.Level.Made)
 	lv.Bridged = maps.Clone(g.Level.Bridged)
 	// (Breaking a pillar takes it out of the map and puts its item on
