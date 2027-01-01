@@ -176,8 +176,9 @@ func dotGrid(lines []string) [dotsHigh][dotsWide]bool {
 	return grid
 }
 
-// bayer is the order the dots of a 4 x 4 square light up in, of 16.
-var bayer = [4][4]float64{{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}}
+// dither is the order the dots of a 4 x 4 square light up in, of 16 (the
+// matrix of Bayer): the pattern in which a color passes into the next.
+var dither = [4][4]float64{{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}}
 
 // lightOn is how much light falls on each dot of a body, 0 to 1: the body
 // is a rounded thing lit from the top left.
@@ -262,7 +263,7 @@ func glossDots(lines []string, body [][pictureWidth]bool, light *[dotsHigh][dots
 			for y, row := range dotBits {
 				for x, bit := range row {
 					X, Y := cx*2+x, cy*4+y
-					if min((light[Y][X]-.38)*1.1, .6) > bayer[Y%4][X%4]/16+.03 {
+					if min((light[Y][X]-.38)*1.1, .6) > dither[Y%4][X%4]/16+.03 {
 						dots[cy][cx] |= bit
 						n++
 					}

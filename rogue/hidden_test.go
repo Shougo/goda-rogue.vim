@@ -12,7 +12,7 @@ import (
 func TestHidden(t *testing.T) {
 	for seed := range uint64(100) {
 		rng := rand.New(rand.NewPCG(seed, 2))
-		l := Generate(rng)
+		l := generateGrid(rng, Layouts[LayoutNormal])
 		l.raisePillars(rng, 100)
 		l.sparkle(rng, 3)
 		// Every floor tile reached from any other (orthogonally).
@@ -86,7 +86,7 @@ func TestHidden(t *testing.T) {
 // rooms and corridors keep their walls, and stay joined.
 func TestFloodAll(t *testing.T) {
 	for seed := range uint64(50) {
-		l := Generate(rand.New(rand.NewPCG(seed, 3)))
+		l := generateGrid(rand.New(rand.NewPCG(seed, 3)), Layouts[LayoutNormal])
 		walkable := 0
 		for _, tt := range l.Tiles {
 			if tt.Walkable() {

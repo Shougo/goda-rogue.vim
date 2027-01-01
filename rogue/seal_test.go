@@ -146,7 +146,7 @@ func TestSealSure(t *testing.T) {
 		hit := 0
 		for range 400 {
 			m.HP, m.MaxHP = 9999, 9999
-			g.strike(m, 1)
+			g.blow(m, 1, true)
 			if m.HP < 9999 {
 				hit++
 			}

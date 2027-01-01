@@ -10,7 +10,7 @@ import (
 // colors.
 func TestTitleScreen(t *testing.T) {
 	text := func(s Screen, sp Span) string { return s.Lines[sp.Line-1][sp.Col-1 : sp.End-1] }
-	wide := TitleScreen(Size{Width: 2 * titleWidth(), Height: 30})
+	wide := titleScreen(Size{Width: 2 * titleWidth(), Height: 30}, titleStill)
 	walls := wide.Highlights[hlWall]
 	if len(walls) == 0 {
 		t.Fatal("no walls")
@@ -38,7 +38,7 @@ func TestTitleScreen(t *testing.T) {
 		}
 	}
 
-	narrow := TitleScreen(Size{Width: 40, Height: 10})
+	narrow := titleScreen(Size{Width: 40, Height: 10}, titleStill)
 	if len(narrow.Highlights[hlWall]) != 0 || !strings.Contains(strings.Join(narrow.Lines, "\n"), "goda-rogue\n") {
 		t.Errorf("narrow: %q", narrow.Lines)
 	}

@@ -52,10 +52,7 @@ func resultPicture(name string, step int) *blockPicture {
 	if !ok || step < 0 {
 		return still
 	}
-	c := make(canvas, len(still.rows))
-	for y, row := range still.rows {
-		c[y] = slices.Clone(row)
-	}
+	c := canvas(still.rows).clone()
 	t, u := min(step, scene.intro), 0
 	if step > scene.intro {
 		u = (step - scene.intro) % scene.loop
@@ -69,26 +66,24 @@ func resultPicture(name string, step int) *blockPicture {
 // resultChanges is what changes on the screen of the result of the run g,
 // for a window of size, from the step from (resultStill too) to the step to.
 func (g *Game) resultChanges(size Size, from, to int) screenChange {
-	change := newScreenChange()
 	if g.Over == "" {
-		return change
+		return newScreenChange()
 	}
-	old, now := g.render(size, from), g.render(size, to)
-	was, is := old.byLine(), now.byLine()
-	for i := range now.PictureEnd {
-		if i < len(old.Lines) && old.Lines[i] == now.Lines[i] && slices.Equal(was[i+1], is[i+1]) {
-			continue
-		}
-		change.Lines = append(change.Lines, changedLine{i + 1, now.Lines[i]})
-		for _, h := range is[i+1] {
-			change.Highlights[h.group] = append(change.Highlights[h.group], h.Span)
-		}
-	}
-	return change
+	now := g.render(size, to)
+	return now.changesFrom(g.render(size, from), now.PictureEnd)
 }
 
 // canvas is rows of pixels: rrggbb, "" for none.
 type canvas [][]string
+
+// clone is a copy of c.
+func (c canvas) clone() canvas {
+	of := make(canvas, len(c))
+	for y, row := range c {
+		of[y] = slices.Clone(row)
+	}
+	return of
+}
 
 // at is the pixel x, y; "" out of c.
 func (c canvas) at(x, y int) string {
@@ -173,7 +168,7 @@ func (c canvas) shake(dx int) {
 
 // passes says whether the dither of the pixel x, y lets k (0 to 1) through.
 func passes(k float64, x, y int) bool {
-	return k > (titleDither[(y%4+4)%4][(x%4+4)%4]+0.5)/16
+	return k > (dither[(y%4+4)%4][(x%4+4)%4]+0.5)/16
 }
 
 // progress is how far t is from the step from to the step to, 0 to 1.
@@ -260,10 +255,7 @@ func sceneSunrise(c canvas, t, u int) {
 	if walked == 1 {
 		name = pose("stand", (u+3)/4, 1)
 	}
-	was := make(canvas, len(c))
-	for y, row := range c {
-		was[y] = slices.Clone(row)
-	}
+	was := c.clone()
 	c.part(name, along(walked, 3, 14), 14)
 	// (Behind the edge of the cave.)
 	for y, row := range was {
@@ -347,10 +339,7 @@ func sceneStairs(c canvas, t, u int) {
 	const top = 19
 	climbed := min(t/3, 6)
 	light := 0.35 + 0.65*progress(t, 0, 24)
-	still := make(canvas, len(c))
-	for y, row := range c {
-		still[y] = slices.Clone(row)
-	}
+	still := c.clone()
 	c.ground("stairs")
 	glows := []string{"fffbe6", "fff0b0", "ffd976"}
 	for y := range c {
@@ -572,15 +561,9 @@ func sceneFallen(c canvas, t, u int) {
 // sceneHunger: the player lying by the empty bowl is bones in the end; a fly
 // is over the bowl, and a rat comes by.
 func sceneHunger(c canvas, t, u int) {
-	still := make(canvas, len(c))
-	for y, row := range c {
-		still[y] = slices.Clone(row)
-	}
+	still := c.clone()
 	c.ground("hunger")
-	lying := make(canvas, len(c))
-	for y, row := range c {
-		lying[y] = slices.Clone(row)
-	}
+	lying := c.clone()
 	name := "lie 1"
 	if t == 3 || t == 5 {
 		name = "lie 2"
@@ -728,7 +711,7 @@ func sceneGrave(c canvas, t, u int) {
 				if (x*3+int(float64(y)-moonY+30)*5)%7 == 0 {
 					c[y][x] = "c9c2a4"
 				}
-			case d < 6+0.4*swing(u, 30) && titleDither[y%4][x%4] < 6:
+			case d < 6+0.4*swing(u, 30) && dither[y%4][x%4] < 6:
 				c[y][x] = "4a4a72"
 			}
 		}

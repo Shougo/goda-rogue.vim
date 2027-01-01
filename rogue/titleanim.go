@@ -181,15 +181,12 @@ var titleLetters = func() map[Point]bool {
 	return letters
 }()
 
-// titleDither is the pattern in which a color passes into the next.
-var titleDither = [4][4]float64{{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}}
-
 // titleShade is the color of colors for the light l, from 0 to 1, on the
 // pixel x, y.
 func titleShade(colors []string, l float64, x, y int) string {
 	l = min(max(l, 0), 0.9999) * float64(len(colors)-1)
 	i := int(l)
-	if l-float64(i) > (titleDither[y%4][x%4]+0.5)/16 {
+	if l-float64(i) > (dither[y%4][x%4]+0.5)/16 {
 		i++
 	}
 	return colors[min(i, len(colors)-1)]
@@ -384,10 +381,15 @@ func newScreenChange() screenChange {
 // titleChanges is what changes on the title screen for a window of size from
 // the step from (titleStill too) to the step to.
 func titleChanges(size Size, from, to int) screenChange {
-	old, now := titleScreen(size, from), titleScreen(size, to)
-	was, is := old.byLine(), now.byLine()
+	now := titleScreen(size, to)
+	return now.changesFrom(titleScreen(size, from), len(now.Lines))
+}
+
+// changesFrom is what changes in the first n lines of s from those of old.
+func (s Screen) changesFrom(old Screen, n int) screenChange {
+	was, is := old.byLine(), s.byLine()
 	change := newScreenChange()
-	for i, l := range now.Lines {
+	for i, l := range s.Lines[:n] {
 		if i < len(old.Lines) && old.Lines[i] == l && slices.Equal(was[i+1], is[i+1]) {
 			continue
 		}

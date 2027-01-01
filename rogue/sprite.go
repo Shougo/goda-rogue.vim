@@ -140,14 +140,7 @@ func spriteLine(top, bottom []string, line int) pictureRow {
 	for x, a := range top {
 		b := bottom[x]
 		start := text.Len() + 1
-		switch {
-		case a == b:
-			text.WriteString(pictureBlank)
-		case a == "":
-			text.WriteString("▄")
-		default:
-			text.WriteString("▀")
-		}
+		text.WriteString(halfBlock(a, b, pictureBlank))
 		if a == "" && b == "" {
 			continue
 		}

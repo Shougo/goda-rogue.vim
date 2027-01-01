@@ -99,7 +99,7 @@ func TestFlood(t *testing.T) {
 	islands := 0
 	for seed := range 300 {
 		rng := rand.New(rand.NewPCG(uint64(seed), 1))
-		l := Generate(rng)
+		l := generateGrid(rng, Layouts[LayoutNormal])
 		l.flood(rng)
 		// Every floor tile reaches every other, the islands left out.
 		var start Point

@@ -126,14 +126,7 @@ func (p *blockPicture) draw(rows [][]string, flat bool) {
 				bottom = top
 			}
 			start := b.Len() + 1
-			switch {
-			case top == bottom:
-				b.WriteString(" ")
-			case top == "":
-				b.WriteString("▄")
-			default:
-				b.WriteString("▀")
-			}
+			b.WriteString(halfBlock(top, bottom, " "))
 			if top != "" || bottom != "" {
 				addSpan(p.highlights, blockGroup(top, bottom), Span{y/2 + 1, start, b.Len() + 1})
 			}
@@ -141,6 +134,18 @@ func (p *blockPicture) draw(rows [][]string, flat bool) {
 		p.lines = append(p.lines, b.String())
 		p.width = max(p.width, len(rows[y]))
 	}
+}
+
+// halfBlock is the character of the pixels top and bottom in the colors of
+// blockGroup: blank where they are one.
+func halfBlock(top, bottom, blank string) string {
+	switch {
+	case top == bottom:
+		return blank
+	case top == "":
+		return "▄"
+	}
+	return "▀"
 }
 
 // flatAlike is how far apart (colorDistance) two colors may be to be mixed.

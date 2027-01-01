@@ -1285,13 +1285,10 @@ func (g *Game) attack() bool {
 	return true
 }
 
-// strike is a blow of the player on the monster m, with the share of its
-// damage (the side blows of 三方向 deal less): it may miss; a hit may be
-// a critical one.
-func (g *Game) strike(m *Monster, share float64) { g.blow(m, share, share >= 1) }
-
-// blow is strike, with the states of the seals of the weapon (sealBolts)
-// when ahead says so: the blow ahead, once a turn.
+// blow is a blow of the player on the monster m, with the share of its
+// damage (the side blows of 三方向 deal less): it may miss; a hit may be a
+// critical one. With the states of the seals of the weapon (sealBolts) when
+// ahead says so: the blow ahead, once a turn.
 func (g *Game) blow(m *Monster, share float64, ahead bool) {
 	asleep := m.asleep()
 	m.Dozing = false

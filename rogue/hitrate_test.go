@@ -81,7 +81,7 @@ func TestEvadeAndMiss(t *testing.T) {
 	m := place(g, &def, Point{r.X + 1, r.Y})
 	m.HP = 1000
 	for range 30 {
-		g.strike(m, 1)
+		g.blow(m, 1, true)
 	}
 	if m.HP != 1000 {
 		t.Errorf("hit awake: HP %d", m.HP)
@@ -89,7 +89,7 @@ func TestEvadeAndMiss(t *testing.T) {
 	// (Asleep, at the player's rate of hits: not every blow, so a few.)
 	m.Dozing = true
 	for range 10 {
-		g.strike(m, 1)
+		g.blow(m, 1, true)
 		m.Dozing = true
 	}
 	if m.HP == 1000 {

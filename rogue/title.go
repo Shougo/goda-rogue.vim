@@ -40,12 +40,10 @@ var titleCorridor = []struct{ glyph, group string }{
 // line (Shougo 2026-12-06: the menu covered the title).
 const titleMenuRoom = 16
 
-// TitleScreen is the title screen for a window of size: in the middle of
-// it, the title in a picture or in letters of walls where it fits, else in
-// a line; as high as leaves room for the menus under it.
-func TitleScreen(size Size) Screen { return titleScreen(size, titleStill) }
-
-// titleScreen is the title screen at the step tick (titleanim.go).
+// titleScreen is the title screen for a window of size at the step tick
+// (titleanim.go): in the middle of it, the title in a picture or in letters
+// of walls where it fits, else in a line; as high as leaves room for the
+// menus under it.
 func titleScreen(size Size, tick int) Screen {
 	var step titleStep
 	if tick != titleStill {
@@ -108,26 +106,15 @@ func titleScreen(size Size, tick int) Screen {
 		b.WriteString(strings.Repeat(" ", max((size.Width-width)/2, 0)))
 		lnum := len(s.Lines) + 1
 		text := 0 // the end of what is not blank, or has a color
-		var last *Span
-		lastGroup := ""
 		for _, c := range row {
 			start := b.Len() + 1
 			b.WriteString(c.text)
 			if c.group != "" || strings.Trim(c.text, " 　") != "" {
 				text = b.Len()
 			}
-			if c.group == "" {
-				last = nil
-				continue
+			if c.group != "" {
+				addSpan(s.Highlights, c.group, Span{lnum, start, b.Len() + 1})
 			}
-			// (A span joined to the one before it of the same group.)
-			if last != nil && lastGroup == c.group && last.End == start {
-				last.End = start + len(c.text)
-				continue
-			}
-			s.Highlights[c.group] = append(s.Highlights[c.group], Span{lnum, start, start + len(c.text)})
-			spans := s.Highlights[c.group]
-			last, lastGroup = &spans[len(spans)-1], c.group
 		}
 		s.Lines = append(s.Lines, b.String()[:text])
 	}

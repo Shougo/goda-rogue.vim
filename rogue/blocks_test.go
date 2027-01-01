@@ -175,7 +175,7 @@ func TestTitlePicture(t *testing.T) {
 		if got := titlePicture(c.size); got != blocks()[c.want] {
 			t.Errorf("%v: not %q", c.size, c.want)
 		}
-		s := TitleScreen(c.size)
+		s := titleScreen(c.size, titleStill)
 		for group, spans := range s.Highlights {
 			for _, sp := range spans {
 				if sp.End > len(s.Lines[sp.Line-1])+1 {

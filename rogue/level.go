@@ -200,11 +200,6 @@ func (l *Level) roomAt(p Point) int {
 	return -1
 }
 
-// Generate makes the layout of a floor from rng: a room or a dummy in each
-// of the 3x3 sections, connected by corridors along a random spanning tree
-// of the sections plus a few loops.
-func Generate(rng *rand.Rand) *Level { return generateGrid(rng, Layouts[LayoutNormal]) }
-
 // Layout is a kind of floor of rooms (floor_types.txt, Shougo
 // 2026-12-01: more kinds of floors): its sections, a room or a dummy
 // each, and up to how many dummies.

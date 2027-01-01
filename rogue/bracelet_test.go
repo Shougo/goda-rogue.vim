@@ -68,7 +68,7 @@ func TestHungryBracelet(t *testing.T) {
 		total := 0
 		for range 300 {
 			before := m.HP
-			g.strike(m, 1)
+			g.blow(m, 1, true)
 			total += before - m.HP
 		}
 		return total
