@@ -33,12 +33,11 @@ func (g *Game) Clone() *Game {
 	c.distCache = distCache{}
 	c.stage = nil
 	c.deaths = deathCache{}
-	c.sights = nil
-	c.kinds = nil
 
 	c.Items = cl.itemList(g.Items)
 	c.Inventory = cl.itemList(g.Inventory)
 	c.selling = cl.item(g.selling)
+	c.blanking = cl.item(g.blanking)
 	c.Monsters = make([]*Monster, len(g.Monsters))
 	for i, m := range g.Monsters {
 		c.Monsters[i] = cl.monster(m)
@@ -87,6 +86,11 @@ func (g *Game) Clone() *Game {
 	pcg := *g.pcg
 	c.pcg = &pcg
 	c.rng = rand.New(c.pcg)
+	// (Those of the clone: its monsters and items, not the game's.)
+	c.sights = nil
+	if c.Prompt != nil && c.Prompt.kind == promptLook {
+		c.sights = c.seen()
+	}
 	return &c
 }
 
