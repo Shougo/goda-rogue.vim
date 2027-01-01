@@ -10,11 +10,11 @@ const (
 	stealItems = 1
 )
 
-// thieve is the thief m next to the player taking from it, by its ability
-// a, if it may: money (as much as a pile on the floor, at most the purse),
-// or items (not equipped ones,
-// unless it takes those too). Then it warps away and flees. It says
-// whether it stole: with nothing to take, it attacks instead.
+// thieve is the thief m next to the player taking from it, by its ability a,
+// if it may: money (as much as a pile on the floor, at most the purse), or
+// items (not equipped ones, unless it takes those too). Then it warps away
+// and flees. It says whether it stole: with nothing to take, it attacks
+// instead.
 func (g *Game) thieve(m *Monster, a Ability) bool {
 	if m.Fled || g.unstealable() || g.rng.IntN(100) >= a.Values[0] {
 		return false

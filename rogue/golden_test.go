@@ -81,9 +81,9 @@ func TestGolden(t *testing.T) {
 	}
 }
 
-// screenText is the screen as text: its lines, then where the cursor is,
-// the highlights, the mini-map and the items. The lines end with "|", for the spaces
-// at their ends.
+// screenText is the screen as text: its lines, then where the cursor is, the
+// highlights, the mini-map and the items. The lines end with "|", for the
+// spaces at their ends.
 func screenText(s Screen) string {
 	var b strings.Builder
 	for _, l := range s.Lines {

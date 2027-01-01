@@ -2,16 +2,17 @@ package rogue
 
 import "slices"
 
-// The monsters of rust (AbilityRust) never attack: next to the player
-// they rust the weapon or the shield it wears (an upgrade off, or a
-// seal). A player takes the gear off when one comes alone, and fights
-// it bare-handed; met next to it, an item stops it (Shougo 2026-12-17;
-// taking gear off next to it gave it a turn to rust: more rusts). The careful bot had its gear
-// rusted ~3.5 times a run on far 99F, mostly at 41-60F: the shield's
-// upgrade fell from +1.5 at 40F to ~0.1 at 60F. Careful 400 runs
-// (rl..rl4) on far 99F: rusts 1439 -> 1262, mean floor 50.3 -> 48.9
-// (cleared 6 -> 2); 1200 runs: 49.8 -> 48.8 (cleared 16 -> 15). A first try fought on bare-handed when another enemy
-// came: it lost 14 HP a run so; now the gear goes on again at once.
+// The monsters of rust (AbilityRust) never attack: next to the player they
+// rust the weapon or the shield it wears (an upgrade off, or a seal). A
+// player takes the gear off when one comes alone, and fights it bare-handed;
+// met next to it, an item stops it (Shougo 2026-12-17; taking gear off next
+// to it gave it a turn to rust: more rusts). The careful bot had its gear
+// rusted ~3.5 times a run on far 99F, mostly at 41-60F: the shield's upgrade
+// fell from +1.5 at 40F to ~0.1 at 60F. Careful 400 runs (rl..rl4) on far
+// 99F: rusts 1439 -> 1262, mean floor 50.3 -> 48.9 (cleared 6 -> 2); 1200
+// runs: 49.8 -> 48.8 (cleared 16 -> 15). A first try fought on bare-handed
+// when another enemy came: it lost 14 HP a run so; now the gear goes on again
+// at once.
 
 // rustReach is how near a monster of rust makes the bot take its gear
 // off.

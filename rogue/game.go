@@ -738,9 +738,8 @@ func (g *Game) IsSafe(p Point) bool {
 }
 
 // Visible says whether the player sees what is on p now: in the same room
-// (walls and doorways included, not the corners: Room.Faces), or next to
-// it, or anywhere on a lit
-// floor; only next to it on a dark one.
+// (walls and doorways included, not the corners: Room.Faces), or next to it,
+// or anywhere on a lit floor; only next to it on a dark one.
 func (g *Game) Visible(p Point) bool {
 	switch {
 	case g.Lit && g.Blind == 0 && !g.fogged():
@@ -1914,7 +1913,8 @@ func (g *Game) sayLying(it *Item) {
 
 // dash moves the player by d until something stops it: rock or a monster
 // ahead, the stairs under it or an item, entering or leaving a room, an
-// entrance of the room at its side, a fork of a corridor, an enemy coming into sight, or getting hurt.
+// entrance of the room at its side, a fork of a corridor, an enemy coming
+// into sight, or getting hurt.
 func (g *Game) dash(d Point) {
 	for range g.Level.W * g.Level.H {
 		room := g.Level.RoomAt(g.Player)

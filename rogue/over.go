@@ -6,14 +6,14 @@ import (
 	"strings"
 )
 
-// Over-rank monsters (Shougo, 2026-11-19 and 2026-11-24): a monster of
-// rank 4 that ranks up (by the second wind, by a prayer (AbilityCheer),
-// or by defeating another, a rabbit say) goes beyond its rank: each time, its attack and its
-// defense grow by a share (rules.txt 超過攻撃 and 超過防御, 130 and 120
-// percent by default), its max HP stays, as in Shiren (レベル4超過:
-// attack nearly doubles, HP does not change; here less, x2 being too
-// much). It keeps its kind, its color and its EXP; its name gets the
-// level, from 2: 玉兎2, 玉兎3, ...
+// Over-rank monsters (Shougo, 2026-11-19 and 2026-11-24): a monster of rank 4
+// that ranks up (by the second wind, by a prayer (AbilityCheer), or by
+// defeating another, a rabbit say) goes beyond its rank: each time, its
+// attack and its defense grow by a share (rules.txt 超過攻撃 and 超過防御,
+// 130 and 120 percent by default), its max HP stays, as in Shiren
+// (レベル4超過: attack nearly doubles, HP does not change; here less, x2
+// being too much). It keeps its kind, its color and its EXP; its name gets
+// the level, from 2: 玉兎2, 玉兎3, ...
 
 // The percents of the attack and the defense a level beyond rank 4, when
 // rules.txt has none.

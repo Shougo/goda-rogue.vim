@@ -8,9 +8,10 @@ import (
 
 // The body of a picture (picture.go), filled with a background: the color of
 // the monster's element, or a gray, in three shades, the lightest at its top
-// or where the light falls (litShade; Shougo 2026-12-30). It is worked out from the dots alone: the pictures
-// say nothing of it. The element is read from what monsters.txt says of the
-// monster, its abilities before its attributes.
+// or where the light falls (litShade; Shougo 2026-12-30). It is worked out
+// from the dots alone: the pictures say nothing of it. The element is read
+// from what monsters.txt says of the monster, its abilities before its
+// attributes.
 
 // hlGlow is the start of the highlight groups: an element and a shade
 // follow, 1 (the darkest on a dark background, at the bottom) to 3, or

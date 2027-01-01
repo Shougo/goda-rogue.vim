@@ -12,18 +12,17 @@
 //	{"cmd":"resume","path":"runs/llm-0.replay"}
 //	{"cmd":"resume","path":"positions/rl-1.replay","reseed":"2"}
 //
-// reset starts the run index of the seed prefix: the run index of the
-// analyze command with -seed prefix plays the same floors (to compare
-// with the bots). act does the actions in turn (rogue.TextEnv.Act), and
-// stops early when something happens the player should see. Both answer
-// the observation (obs, the text the model reads) and the state of the
-// run (the dungeon's name and floors, depth, deepest, HP, turn, over,
-// cleared). replay writes the
-// replay of the run so far: goda_rogue#replay() plays it in Vim. resume
-// goes on with the run of a replay that llmenv wrote (one not over), as
-// reset starts one; replay then writes both parts. With reseed, the
-// randomness from there on is drawn anew from it (a position of analyze
-// -positions played over other dice).
+// reset starts the run index of the seed prefix: the run index of the analyze
+// command with -seed prefix plays the same floors (to compare with the bots).
+// act does the actions in turn (rogue.TextEnv.Act), and stops early when
+// something happens the player should see. Both answer the observation (obs,
+// the text the model reads) and the state of the run (the dungeon's name and
+// floors, depth, deepest, HP, turn, over, cleared). replay writes the replay
+// of the run so far: goda_rogue#replay() plays it in Vim. resume goes on with
+// the run of a replay that llmenv wrote (one not over), as reset starts one;
+// replay then writes both parts. With reseed, the randomness from there on is
+// drawn anew from it (a position of analyze -positions played over other
+// dice).
 package main
 
 import (

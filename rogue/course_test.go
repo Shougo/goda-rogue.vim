@@ -490,13 +490,12 @@ func TestBuiltinCourses(t *testing.T) {
 	}
 }
 
-// TestBotUsesUp: on the stairs of a course whose items are gone on the
-// floor below, the bot uses what raises what stays: it eats (full too),
-// drinks a known grass of HP (hurt or not) and one that does no harm,
-// puts the rest in a known pot of 換金 (not drinking a grass of
-// confusion); then it goes down,
-// and the money in the pot goes to the purse. On a dungeon that keeps
-// them, it goes down.
+// TestBotUsesUp: on the stairs of a course whose items are gone on the floor
+// below, the bot uses what raises what stays: it eats (full too), drinks a
+// known grass of HP (hurt or not) and one that does no harm, puts the rest in
+// a known pot of 換金 (not drinking a grass of confusion); then it goes down,
+// and the money in the pot goes to the purse. On a dungeon that keeps them,
+// it goes down.
 func TestBotUsesUp(t *testing.T) {
 	d := cave()
 	c, err := ParseCourse(d, "y", "コース\tx\n支給\t毎階\t床\t1\n")

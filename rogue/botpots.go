@@ -136,13 +136,13 @@ func spareBag(g *Game, it *Item) bool {
 	return true
 }
 
-// usePot is a step of using a pot tried (ProbePots), with no enemy in
-// sight and half the HP or more: it puts in the weapon, shield or
-// bracelet taken off for a pot of 強化, 印 or 修理; an item it is unsure
-// of (識別), a cursed one (解呪), the grass, scroll, staff or food a
-// blessing is worth most on now (祝福: toBless), what it has no use for
-// (変化: another item at random; 換金: money); takes off the weapon, then the shield, for a pot of 強化 or 印,
-// a cracked bracelet for one of 修理; and empties a pot with something
+// usePot is a step of using a pot tried (ProbePots), with no enemy in sight
+// and half the HP or more: it puts in the weapon, shield or bracelet taken
+// off for a pot of 強化, 印 or 修理; an item it is unsure of (識別), a cursed
+// one (解呪), the grass, scroll, staff or food a blessing is worth most on
+// now (祝福: toBless), what it has no use for (変化: another item at random;
+// 換金: money); takes off the weapon, then the shield, for a pot of 強化 or
+// 印, a cracked bracelet for one of 修理; and empties a pot with something
 // put in to use and nothing more to put in (emptyPot).
 func (b *Bot) usePot(g *Game) (string, []string) {
 	if !b.ProbePots || len(g.visibleEnemies()) > 0 || keeperInSight(g) || g.HP*2 < g.MaxHP {

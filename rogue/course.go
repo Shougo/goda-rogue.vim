@@ -41,15 +41,15 @@ import (
 //	支給	毎階	やりくり	12	識別 呪いなし
 //
 // 最初 gives them as the run starts; 毎階 on each floor, where the items
-// carried from the floor before are gone, but money (carried, or in a
-// pot) to the purse (on the first, it gives them
-// over what the player starts with). 識別: their kinds and numbers known;
-// 呪いなし: none cursed; 装備: a weapon, a shield or a bracelet worn where
-// none of its kind is (for a start with gear drawn); 強ければ装備: a weapon
-// or a shield worn, with 識別 and 呪いなし, also in place of a weaker one
-// (Shougo 2026-12-24: the bag of やりくり often had a stronger one than what
-// was worn); 種類=武器: only the items of that category of the table. What does not fit in the inventory is not
-// given; money adds to the gold.
+// carried from the floor before are gone, but money (carried, or in a pot) to
+// the purse (on the first, it gives them over what the player starts with).
+// 識別: their kinds and numbers known; 呪いなし: none cursed; 装備: a weapon,
+// a shield or a bracelet worn where none of its kind is (for a start with
+// gear drawn); 強ければ装備: a weapon or a shield worn, with 識別 and
+// 呪いなし, also in place of a weaker one (Shougo 2026-12-24: the bag of
+// やりくり often had a stronger one than what was worn); 種類=武器: only the
+// items of that category of the table. What does not fit in the inventory is
+// not given; money adds to the gold.
 //
 // Items may be left out of what it gives (支給なし), and traps of its
 // floors (罠なし), wherever they would be: those of a monster house, of a
@@ -336,9 +336,9 @@ func (g *Game) tellSupply(gold int) {
 // courseDir is the directory of the courses of a dungeon.
 const courseDir = "courses"
 
-// coursePlayerKeys are the lines of a state file a course may have, but
-// its own (コース, 説明, 難しさ, 突破, 階, 支給, 支給なし, 罠なし, 敵なし, 仲間, 組, 組の数): of the player, read as a state file
-// reads them (stateReaders).
+// coursePlayerKeys are the lines of a state file a course may have, but its
+// own (コース, 説明, 難しさ, 突破, 階, 支給, 支給なし, 罠なし, 敵なし, 仲間,
+// 組, 組の数): of the player, read as a state file reads them (stateReaders).
 var coursePlayerKeys = []string{"レベル", "経験値", "HP", "ちから", "満腹度", "お金", "識別", "持ち物", "状態"}
 
 // ParseCourse reads the course id of the dungeon d, its file text.
@@ -476,8 +476,9 @@ func ParseCourse(d *Dungeon, id, text string) (*Course, error) {
 	return c, nil
 }
 
-// checkLeftOut checks a line 支給なし, 罠なし or 敵なし of c, a course of d with all
-// its lines read: what it leaves out was there, and something is left.
+// checkLeftOut checks a line 支給なし, 罠なし or 敵なし of c, a course of d
+// with all its lines read: what it leaves out was there, and something is
+// left.
 func (c *Course) checkLeftOut(d *Dungeon, l stateLine) error {
 	switch l.key {
 	case "支給なし":
@@ -646,10 +647,10 @@ func (d *Dungeon) PlayCourse(id string) (*Dungeon, error) {
 	return d.WithCourse(c), nil
 }
 
-// WithCourse is d as the course c plays it (NewGame starts its runs so):
-// its name with c's ("奈落・30F まで"), its last floor c's, its hash with
-// c's text but its stars (other floors than the dungeon's for the same seed: a course is
-// another game).
+// WithCourse is d as the course c plays it (NewGame starts its runs so): its
+// name with c's ("奈落・30F まで"), its last floor c's, its hash with c's
+// text but its stars (other floors than the dungeon's for the same seed: a
+// course is another game).
 func (d *Dungeon) WithCourse(c *Course) *Dungeon {
 	dc := *d
 	hash := d.Hash

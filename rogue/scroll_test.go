@@ -158,10 +158,9 @@ func TestItemScrolls(t *testing.T) {
 }
 
 // TestPlateScroll: メッキ asks for any item, and puts 錆 on a weapon or a
-// shield with room and no サビよけ yet (with it, nothing rusts), or mends
-// a bracelet cracked. Unknown,
-// it asks "どれに使う？" and is identified once an item is chosen, working
-// on it or not.
+// shield with room and no サビよけ yet (with it, nothing rusts), or mends a
+// bracelet cracked. Unknown, it asks "どれに使う？" and is identified once an
+// item is chosen, working on it or not.
 func TestPlateScroll(t *testing.T) {
 	g, _ := trapGame(t)
 	sword := carry(g, "doutanuki", 0)

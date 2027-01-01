@@ -752,10 +752,10 @@ func crow(a, b Point) int {
 
 // distances returns the number of steps from every tile to to (-1 where it
 // cannot be reached), by the walkable tiles (and the water, for one that
-// swims), diagonals around corners left out; creatures are not obstacles. The tiles alone decide it, so it is
-// kept while they stay the same (the monsters going for the player, or
-// wandering to the same tile, ask again and again): not to be changed by
-// the caller.
+// swims), diagonals around corners left out; creatures are not obstacles. The
+// tiles alone decide it, so it is kept while they stay the same (the monsters
+// going for the player, or wandering to the same tile, ask again and again):
+// not to be changed by the caller.
 func (g *Game) distances(to Point, swim bool) []int {
 	c := &g.distCache
 	if c.level != g.Level || c.version != g.Level.version || len(c.dist) >= maxDistances {
@@ -998,9 +998,8 @@ func (g *Game) kill(m, by *Monster, byPlayer, shown bool) {
 		g.sayf("%sを倒した。", m.called())
 		if m.barren() && !m.Keeper && m.EXP > 0 {
 			// (Claude's playtests, 2026-12-24: 110 HP fought down for
-			// nothing, without a word.)
-			// (Once a floor in full: half of the enemies defeated came
-			// later, 250 times the same line.)
+			// nothing, without a word.) (Once a floor in full: half of the
+			// enemies defeated came later, 250 times the same line.)
 			first := g.noEXPDepth != g.Depth
 			g.noEXPDepth = g.Depth
 			if !first {
@@ -1086,8 +1085,9 @@ func (g *Game) canRankUp(m *Monster) bool {
 	return m.Rank >= maxRank || g.Dungeon.nextRank(m.Def) != nil
 }
 
-// rankUp makes m the kind of its family one rank above, if there is one,
-// its HP in proportion; one of the last rank goes beyond it (overRank). Its EXP stays what it was worth.
+// rankUp makes m the kind of its family one rank above, if there is one, its
+// HP in proportion; one of the last rank goes beyond it (overRank). Its EXP
+// stays what it was worth.
 func (g *Game) rankUp(m *Monster) {
 	next := g.Dungeon.nextRank(m.Def)
 	if next == nil {

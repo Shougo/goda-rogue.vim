@@ -334,18 +334,17 @@ func strength(it *Item) int {
 // they buy: for what the floors ahead have.
 const buyRoom = 2
 
-// buy walks to the goods of the shop worth most to the bot (worth: what
-// it would pick up on the floor, as wanted), that it can pay for with its
-// gold, the goods it carries too, and picks them up from under it. Not in
-// danger (dangerous), the shopkeepers angry, a
-// bracelet of 爆発 on (keepersNear), the mouth sealed (no paying), nothing
-// to be picked up on the floor (手ぶら: a bot stepped on and off the
-// goods 434 times, 2026-12-16). With less than buyRoom places left, only
-// what is worth the room (worthRoom) and more than the least it carries by
-// tradeMargin (as trade), which it sells first when the bag is full
-// (sellFor). A weapon or a shield much stronger than the one worn comes
-// before all, on the first floors (gearToBuy).
-// The gold has no other use to the bots (but to be stolen).
+// buy walks to the goods of the shop worth most to the bot (worth: what it
+// would pick up on the floor, as wanted), that it can pay for with its gold,
+// the goods it carries too, and picks them up from under it. Not in danger
+// (dangerous), the shopkeepers angry, a bracelet of 爆発 on (keepersNear),
+// the mouth sealed (no paying), nothing to be picked up on the floor (手ぶら:
+// a bot stepped on and off the goods 434 times, 2026-12-16). With less than
+// buyRoom places left, only what is worth the room (worthRoom) and more than
+// the least it carries by tradeMargin (as trade), which it sells first when
+// the bag is full (sellFor). A weapon or a shield much stronger than the one
+// worn comes before all, on the first floors (gearToBuy). The gold has no
+// other use to the bots (but to be stolen).
 func (b *Bot) buy(g *Game) (string, []string) {
 	if g.Shop == nil || !g.keepersCalm() || b.dangerous(g, b.threats(g)) || b.blasting(g) || g.Sealed || g.NoPickup {
 		return "", nil
@@ -739,14 +738,14 @@ func firstOnLine(g *Game, d Point, m *Monster) bool {
 // (a blow, a trap, a shop).
 const tryTurns = 300
 
-// tryOn puts on the bracelets of kinds the bot does not know, one at a
-// time, with a way to lift a curse, to learn them, as a player does (Shougo 2026-12-14: the unknown
-// first; the player of issue #6 put on each one found at once, the one
-// worn taken off for it, and threw away the bad ones once known): one
-// not tried yet, with no known one worn worth the most; the one worn
-// with the least worth comes off first when the slots are full. One
-// tried stays on tryTurns turns or until known. ok says whether the
-// choice is made here (action "" to keep what is worn).
+// tryOn puts on the bracelets of kinds the bot does not know, one at a time,
+// with a way to lift a curse, to learn them, as a player does (Shougo
+// 2026-12-14: the unknown first; the player of issue #6 put on each one found
+// at once, the one worn taken off for it, and threw away the bad ones once
+// known): one not tried yet, with no known one worn worth the most; the one
+// worn with the least worth comes off first when the slots are full. One
+// tried stays on tryTurns turns or until known. ok says whether the choice is
+// made here (action "" to keep what is worn).
 func (b *Bot) tryOn(g *Game, bs []*Item, worth map[*Item]int) (string, []string, bool) {
 	if b.triedOn == nil {
 		b.triedOn = map[*Item]int{}

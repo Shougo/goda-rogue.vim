@@ -200,9 +200,9 @@ func (b *Bot) light(g *Game) (string, []string) {
 }
 
 // tidy drops an item it has no use for, when the inventory is full and
-// something to pick up is in sight: a weapon or a shield not stronger
-// than the one equipped, a bracelet not worn, an empty pot of no use. Not in a shop (putting down is selling), nor on an item or the
-// stairs.
+// something to pick up is in sight: a weapon or a shield not stronger than
+// the one equipped, a bracelet not worn, an empty pot of no use. Not in a
+// shop (putting down is selling), nor on an item or the stairs.
 func (b *Bot) tidy(g *Game) (string, []string) {
 	if len(g.Inventory) < g.Dungeon.Rules.Capacity || g.inShop(g.Player) || g.stairsAt(g.Player) {
 		return "", nil
@@ -236,13 +236,14 @@ func (b *Bot) tidy(g *Game) (string, []string) {
 // floor must be worth to the bot to be swapped for it.
 const tradeMargin = 1.25
 
-// worth returns what it is worth to the bot: what giving it up costs.
-// Food is worth several times its price while the bot holds little of it
-// (foodWorth: hunger ends runs), a rotten onigiri little; equipment in use, or better than that in use, is never
-// given up; what it has no use for is worth nothing; the rest, what using
-// it costs (itemCost: the less the more of the kind it carries), and a card
-// for many enemies more than all of these (manyWorth). extra
-// counts it as one more of its kind (an item on the floor).
+// worth returns what it is worth to the bot: what giving it up costs. Food is
+// worth several times its price while the bot holds little of it (foodWorth:
+// hunger ends runs), a rotten onigiri little; equipment in use, or better
+// than that in use, is never given up; what it has no use for is worth
+// nothing; the rest, what using it costs (itemCost: the less the more of the
+// kind it carries), and a card for many enemies more than all of these
+// (manyWorth). extra counts it as one more of its kind (an item on the
+// floor).
 func (b *Bot) worth(g *Game, it *Item, extra bool) float64 {
 	if it.Equipped {
 		return math.Inf(1)

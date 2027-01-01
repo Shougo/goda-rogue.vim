@@ -85,11 +85,10 @@ type overChoice struct {
 	set   func(s *Screen)
 }
 
-// overChoices are the choices at the end of the run: a new run of the
-// same dungeon (its course and its challenge too), or the problem again,
-// the floor lost played again by the other
-// (a bot where the player played it, Shougo 2026-12-07), the same floors
-// again, another dungeon, the result.
+// overChoices are the choices at the end of the run: a new run of the same
+// dungeon (its course and its challenge too), or the problem again, the floor
+// lost played again by the other (a bot where the player played it, Shougo
+// 2026-12-07), the same floors again, another dungeon, the result.
 func (p *Plugin) overChoices() []overChoice {
 	g := p.game
 	retry := func(s *Screen) {

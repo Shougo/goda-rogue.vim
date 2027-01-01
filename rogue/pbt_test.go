@@ -7,10 +7,10 @@ import (
 	"go.ymotongpoo.com/pbt"
 )
 
-// A run played by any sequence of the player's actions, from any floor,
-// keeps the player on the floor (inside the map, never on rock) and its HP
-// between 0 and its maximum (Shougo 2026-12-16: a first property-based test, with pbt;
-// the library is before 1.0, so it stays in the tests).
+// A run played by any sequence of the player's actions, from any floor, keeps
+// the player on the floor (inside the map, never on rock) and its HP between
+// 0 and its maximum (Shougo 2026-12-16: a first property-based test, with
+// pbt; the library is before 1.0, so it stays in the tests).
 func TestPBTPlayerStaysInBounds(t *testing.T) {
 	dungeons := map[string]*Dungeon{}
 	floors := map[string][]int{}

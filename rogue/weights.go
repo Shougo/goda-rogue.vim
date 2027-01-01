@@ -19,11 +19,12 @@ import (
 //
 // 表 is an item table (category_tables.txt), 敵 (monster_table.txt), 罠
 // (trap_table.txt; Shougo 2026-12-20: ひび割れの罠 in 果て only, as 砕) or
-// 必ず (guaranteed_items.txt: an item left out with 0, the only rate).
-// 対象 is, of an item table, a kind of items (the weight of the kind) or
-// an item (its weight among those of its kind); of 敵, a monster or ランク
-// N (the monsters of the rank); of 罠, a trap. 倍率 is N, N/M or a decimal: the weights
-// times it, rounded, 1 at least where it was more than 0 (0 to leave out).
+// 必ず (guaranteed_items.txt: an item left out with 0, the only rate). 対象
+// is, of an item table, a kind of items (the weight of the kind) or an item
+// (its weight among those of its kind); of 敵, a monster or ランク N (the
+// monsters of the rank); of 罠, a trap. 倍率 is N, N/M or a decimal: the
+// weights times it, rounded, 1 at least where it was more than 0 (0 to leave
+// out).
 
 // trapTable is the 表 of weights.txt for trap_table.txt.
 const trapTable = "罠"

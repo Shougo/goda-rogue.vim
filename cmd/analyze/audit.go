@@ -12,8 +12,8 @@ import (
 )
 
 // The audit of the design (Shougo 2026-12-13,
-// claude/design-principles-audit-2026-12-13.md): the shapes of what the
-// runs did, with no line drawn; nothing of the game changed.
+// claude/design-principles-audit-2026-12-13.md): the shapes of what the runs
+// did, with no line drawn; nothing of the game changed.
 //
 //   - grinding: by floor left, the turns stayed, the kills, the levels
 //     and the items gained, and how the score of the deck grew in the

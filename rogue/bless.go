@@ -11,11 +11,10 @@ import "math/rand/v2"
 // monster of synthesis).
 //
 // A blessed grass, scroll or food is not used up: used, or thrown at a
-// monster, it has its effect and loses its blessing; but a scroll of
-// 吸い出し (spares). A blessed staff
-// keeps its charges when waved, and loses its blessing half of the time
-// (blessedStaff). A weapon, a shield, a bracelet or a pot only has the
-// protection.
+// monster, it has its effect and loses its blessing; but a scroll of 吸い出し
+// (spares). A blessed staff keeps its charges when waved, and loses its
+// blessing half of the time (blessedStaff). A weapon, a shield, a bracelet or
+// a pot only has the protection.
 //
 // The player knows a blessing as it knows a curse (curseTold). A shop
 // sells and buys a blessed item at twice its price (blessRate).

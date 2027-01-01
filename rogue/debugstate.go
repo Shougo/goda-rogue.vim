@@ -43,46 +43,48 @@ import (
 // floor is that, with only what the file lists; without it, the floor 階
 // is made as usual (by the seed), and what the file lists is added.
 //
-// The attributes of an item: +N or -N (upgrade value), 印=会,錆 (seals),
-// 枠+N (more slots), 装備, 祝福, 呪い, 識別 (its kind, upgrade and
-// charges known), 回数=N or 容量=N (charges), 数=N (arrows), 金額=N (money),
-// 中身=id;id (in a pot; the attributes of each after a /, as
-// id/+3/印=会, and what is in a pot there in
-// parentheses), 分かる分=N (the part known of an upgrade value not known), ひび=N (the cracks of a bracelet), 売り物, 貼りつき,
-// ミミック=id (a mimic hidden as it). Of a monster: 眠り, 仲間, HP=N,
-// 最大HP=N, 攻撃=N, 防御=N (other than its kind's), レベル=N and 経験=N (an
-// ally's), 超過=N (its levels beyond rank 4), 深さ補正=N (the percent it was
-// corrected by, as told), 盗品=id;id (what a thief stole), 腹=id;id (what a
-// monster of synthesis holds), 飲み込み=N (how many it swallowed),
-// 飲み込み攻撃=N (its attack risen by them), 化けた物=id (what a mimic looked
-// like), 毒=N (the attack lost to poison), its states (below), 速さ=鈍足,
-// 通常, 倍速 or 移動倍速 (other than its kind's, as look names them), 怒り (enraged), 逃げ
-// (fled), 導火 (about to explode), ハウス (of the monster house), 店主
-// with 家=x,y and 戸=x,y (its place and its door), 敵対 (an angry
-// shopkeeper). Of a trap: 見える, 敵用 (set by an
-// ally: only the enemies set it off).
+// The attributes of an item: +N or -N (upgrade value), 印=会,錆 (seals), 枠+N
+// (more slots), 装備, 祝福, 呪い, 識別 (its kind, upgrade and charges known),
+// 回数=N or 容量=N (charges), 数=N (arrows), 金額=N (money), 中身=id;id (in a
+// pot; the attributes of each after a /, as id/+3/印=会, and what is in a pot
+// there in parentheses), 分かる分=N (the part known of an upgrade value not
+// known), ひび=N (the cracks of a bracelet), 売り物, 貼りつき, ミミック=id (a
+// mimic hidden as it). Of a monster: 眠り, 仲間, HP=N, 最大HP=N, 攻撃=N,
+// 防御=N (other than its kind's), レベル=N and 経験=N (an ally's), 超過=N
+// (its levels beyond rank 4), 深さ補正=N (the percent it was corrected by, as
+// told), 盗品=id;id (what a thief stole), 腹=id;id (what a monster of
+// synthesis holds), 飲み込み=N (how many it swallowed), 飲み込み攻撃=N (its
+// attack risen by them), 化けた物=id (what a mimic looked like), 毒=N (the
+// attack lost to poison), its states (below), 速さ=鈍足, 通常, 倍速 or
+// 移動倍速 (other than its kind's, as look names them), 怒り (enraged), 逃げ
+// (fled), 導火 (about to explode), ハウス (of the monster house), 店主 with
+// 家=x,y and 戸=x,y (its place and its door), 敵対 (an angry shopkeeper). Of
+// a trap: 見える, 敵用 (set by an ally: only the enemies set it off).
 //
-// The states, of a monster or of the player (the line 状態): 混乱=N,
-// 鈍足=N, 倍速=N, 睡眠=N, 封印, 目つぶし=N, かなしばり=N, 同士討ち=N, 空振り=N, 糸=N
+// The states, of a monster or of the player (the line 状態): 混乱=N, 鈍足=N,
+// 倍速=N, 睡眠=N, 封印, 目つぶし=N, かなしばり=N, 同士討ち=N, 空振り=N, 糸=N
 // (the turns left); of the player only: 攻撃ダウン=N, 防御ダウン=N,
 // パワーアップ=N, 予防, 手ぶら, 千里眼, あかり, 停止, 不死身.
 //
-// Some marks are of what happened already, or is about to (statemarks.go).
-// Of an item: 判明 (known to be blessed or plain), 未判明 (cursed, not known
-// to be), 見破り (a mimic known for one), 後から, 効いた and 二つで効いた (a bracelet
-// that had its effect on the floor), 振った数=N. Of a monster: 後から (it came
-// after the floor began), 呼ばれた, 追手, 追跡, 復活済み, 祈られた, 落とし済み, 剥がれた,
-// 呪われた, さび, 転倒, 待ち, 化け姿, 分身; 召喚=N, 物忘れ=N, 荒らし=N, 息待ち=N,
-// 回復の端数=N, 組=N, 祈り=N, 振った無敵=N, 振ったレベル=N, 振った透明=N, 仕掛けた罠=N, 盗ませた=N;
-// 命令= (an ally's order), 写し=a,d (what a double copied), 目的=x,y (where it
-// heads), 捕まり=N with 捕まえ手=x,y (held, by the monster there). Of the player
-// (状態): 目薬, 寝起き, 二歩目, 捕まり=N (with 捕まえ手, else in a snare), 腹の端数=N,
-// 回復の端数=N, and an incense by its name (守りの香=N). The lines 経過 (the
-// turns on the floor, and the winds on it) and 足跡 (the footprints).
+// Some marks are of what happened already, or is about to (statemarks.go). Of
+// an item: 判明 (known to be blessed or plain), 未判明 (cursed, not known to
+// be), 見破り (a mimic known for one), 後から, 効いた and 二つで効いた (a
+// bracelet that had its effect on the floor), 振った数=N. Of a monster:
+// 後から (it came after the floor began), 呼ばれた, 追手, 追跡, 復活済み,
+// 祈られた, 落とし済み, 剥がれた, 呪われた, さび, 転倒, 待ち, 化け姿, 分身;
+// 召喚=N, 物忘れ=N, 荒らし=N, 息待ち=N, 回復の端数=N, 組=N, 祈り=N,
+// 振った無敵=N, 振ったレベル=N, 振った透明=N, 仕掛けた罠=N, 盗ませた=N; 命令=
+// (an ally's order), 写し=a,d (what a double copied), 目的=x,y (where it
+// heads), 捕まり=N with 捕まえ手=x,y (held, by the monster there). Of the
+// player (状態): 目薬, 寝起き, 二歩目, 捕まり=N (with 捕まえ手, else in a
+// snare), 腹の端数=N, 回復の端数=N, and an incense by its name (守りの香=N).
+// The lines 経過 (the turns on the floor, and the winds on it) and 足跡 (the
+// footprints).
 //
-// The shop: 店 its ID (shops.txt) and its area x,y,w,h, 泥棒 once the
-// player stole from it, and つけ=N what the player owes for goods used; its shopkeepers are the monsters with 店主. The monster house: モンスターハウス x,y (a
-// tile of its room), and 見つけた once the player entered it.
+// The shop: 店 its ID (shops.txt) and its area x,y,w,h, 泥棒 once the player
+// stole from it, and つけ=N what the player owes for goods used; its
+// shopkeepers are the monsters with 店主. The monster house: モンスターハウス
+// x,y (a tile of its room), and 見つけた once the player entered it.
 //
 // 部屋 x,y,w,h ... are the rooms, where they are not the rectangles around
 // the floor (a room in another).

@@ -1,11 +1,10 @@
 // Command i18n lists the messages of goda-rogue not translated yet into a
-// language (rogue/lang/<language>.txt): the Japanese of each string
-// literal said (say, sayf) or translated (tr, and s:tr() in the Vim
-// script), and of each description
-// (説明) of the built-in data (Shougo 2026-12-01: in the same catalog,
-// not in the data, whose hash then stays), a line each, ready to be
-// filled in after a tab. With -stale, the lines of the file the code and
-// the data no longer say.
+// language (rogue/lang/<language>.txt): the Japanese of each string literal
+// said (say, sayf) or translated (tr, and s:tr() in the Vim script), and of
+// each description (説明) of the built-in data (Shougo 2026-12-01: in the
+// same catalog, not in the data, whose hash then stays), a line each, ready
+// to be filled in after a tab. With -stale, the lines of the file the code
+// and the data no longer say.
 //
 //	go run ./cmd/i18n [-lang en] [-stale]
 package main

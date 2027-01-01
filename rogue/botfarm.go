@@ -56,10 +56,10 @@ func synthesisAhead(g *Game) bool {
 
 // farmedKept is keptMaterial for the bot that farms: what the careful bot
 // keeps with no pot, the stronger base to merge the gear worn into
-// (higherBase; a relic first, relicBase), and, for the monsters of synthesis ahead, the best with
-// seals (farmedMaterials). The gear it took off, with the seals merged into
-// it, comes before new materials (materialWorth): the next merge brings
-// them all to the gear worn (Shougo 2026-12-28).
+// (higherBase; a relic first, relicBase), and, for the monsters of synthesis
+// ahead, the best with seals (farmedMaterials). The gear it took off, with
+// the seals merged into it, comes before new materials (materialWorth): the
+// next merge brings them all to the gear worn (Shougo 2026-12-28).
 func farmedKept(g *Game, it *Item) bool {
 	if it.curseKnown() {
 		return false

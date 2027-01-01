@@ -2,10 +2,10 @@ package rogue
 
 import "testing"
 
-// TestStrengths: strengths.txt changes the numbers of the monsters by
-// rates, by rank or by ID (ゴーゴー果て: HP and attack 1.5 times at rank 2, 1.75
-// times at rank 3 and 4, 1.2 times on its course 10F; ゴーゴー果て・極 its own, which keeps rank 2 as
-// 果て's).
+// TestStrengths: strengths.txt changes the numbers of the monsters by rates,
+// by rank or by ID (ゴーゴー果て: HP and attack 1.5 times at rank 2, 1.75
+// times at rank 3 and 4, 1.2 times on its course 10F; ゴーゴー果て・極 its
+// own, which keeps rank 2 as 果て's).
 func TestStrengths(t *testing.T) {
 	far, _ := LoadBuiltin("far")
 	d, err := LoadBuiltin("gogofar")

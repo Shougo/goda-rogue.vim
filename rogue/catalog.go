@@ -12,12 +12,11 @@ import (
 // of that price once seen in a shop), and the kinds not identified yet.
 // The bots reason on the same: the kinds an unknown item may be.
 
-// meet is the player carrying what it carries now: it has met their
-// fake names, and in a shop that would buy, it sees their prices (of the
-// goods it holds too: Claude's playtest, 2026-12-24, forgot the price of
-// one put back); a price
-// tells a curse (87%) or a blessing (twice) too (Shougo 2026-12-14), and
-// the upgrade value or the charges (priceTells).
+// meet is the player carrying what it carries now: it has met their fake
+// names, and in a shop that would buy, it sees their prices (of the goods it
+// holds too: Claude's playtest, 2026-12-24, forgot the price of one put
+// back); a price tells a curse (87%) or a blessing (twice) too (Shougo
+// 2026-12-14), and the upgrade value or the charges (priceTells).
 func (g *Game) meet() {
 	shop := g.shopOpen()
 	if shop {

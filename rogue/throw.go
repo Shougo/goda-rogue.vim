@@ -273,9 +273,9 @@ func (g *Game) dodges(m *Monster) bool {
 // staffHits is the staff it thrown hitting m: it does to m what its bolt
 // does, with charges or none, and is used up (as in Shiren: Shougo
 // 2026-12-07). A staff whose bolt does nothing to a monster (トンネル,
-// 壁作り, 導き) does not: false, and it hurts m a little, as any other
-// item; nor a cursed one. A monster that magic does not touch takes nothing, the staff used
-// up still.
+// 壁作り, 導き) does not: false, and it hurts m a little, as any other item;
+// nor a cursed one. A monster that magic does not touch takes nothing, the
+// staff used up still.
 func (g *Game) staffHits(it *Item, m *Monster) bool {
 	e := it.Def.Effect
 	if it.Cursed {

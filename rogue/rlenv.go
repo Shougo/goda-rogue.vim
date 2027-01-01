@@ -365,21 +365,20 @@ func (e *RLEnv) Step(a int) (r RLReward, done, truncated bool, err error) {
 // Deepest is the deepest floor of the run.
 func (e *RLEnv) Deepest() int { return e.deepest }
 
-// Mask says which actions of RLActions do something now (a bit for each),
-// so that a learner does not spend its steps on those that take no turn
-// (Shougo 2026-12-08: without it, three actions of four did nothing):
-// a step where the player can step, not into a monster but an ally (into
-// one, it says it is there; into a shopkeeper, it talks); an attack with
-// an enemy next to the player (as the attack faces one: an attack into
-// the air takes a turn for nothing); going down where the stairs are;
-// picking up where an item lies, not one of a shop (Shougo 2026-12-09:
-// with no action to pay, the learners took the shop's items and put them
-// back again and again, and starved in the shop, 9 runs of 100 in the
-// cave); eating with a food; putting back with an item of a shop not
-// paid for and nothing under the player; healing
-// with a grass that heals; reading with a scroll for the room; eating,
-// healing and reading not with the mouth sealed (it says so, no turn: a
-// learner tried 185 times); waiting always.
+// Mask says which actions of RLActions do something now (a bit for each), so
+// that a learner does not spend its steps on those that take no turn (Shougo
+// 2026-12-08: without it, three actions of four did nothing): a step where
+// the player can step, not into a monster but an ally (into one, it says it
+// is there; into a shopkeeper, it talks); an attack with an enemy next to the
+// player (as the attack faces one: an attack into the air takes a turn for
+// nothing); going down where the stairs are; picking up where an item lies,
+// not one of a shop (Shougo 2026-12-09: with no action to pay, the learners
+// took the shop's items and put them back again and again, and starved in the
+// shop, 9 runs of 100 in the cave); eating with a food; putting back with an
+// item of a shop not paid for and nothing under the player; healing with a
+// grass that heals; reading with a scroll for the room; eating, healing and
+// reading not with the mouth sealed (it says so, no turn: a learner tried 185
+// times); waiting always.
 //
 // The monsters are as they are, seen or not: right with all the floor
 // shown, not with Visible, where a step into an invisible monster or an

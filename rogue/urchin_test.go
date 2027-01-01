@@ -138,10 +138,10 @@ func TestRuin(t *testing.T) {
 	}
 }
 
-// TestRustBy: a rust bug never attacks; it rusts the weapon or the
-// shield, both at rank 2, or takes a seal away at ranks 3 and 4, a seal of
-// サビよけ first (below, the seal wards it off); one born with サビよけ makes it fail, a blessing takes
-// the rust.
+// TestRustBy: a rust bug never attacks; it rusts the weapon or the shield,
+// both at rank 2, or takes a seal away at ranks 3 and 4, a seal of サビよけ
+// first (below, the seal wards it off); one born with サビよけ makes it fail,
+// a blessing takes the rust.
 func TestRustBy(t *testing.T) {
 	g, _ := sealGame(t, nil, nil)
 	m := place(g, kind("sabimushi2"), g.Player.Add(Point{1, 0}))

@@ -5,9 +5,10 @@ import (
 	"testing"
 )
 
-// planned plays the bot's next action against a dragon next to the
-// player (a fight it would likely lose, and an item can turn), with the item of the kind id carried and known, and returns
-// the command it plans with it ("" if it does something else).
+// planned plays the bot's next action against a dragon next to the player (a
+// fight it would likely lose, and an item can turn), with the item of the
+// kind id carried and known, and returns the command it plans with it ("" if
+// it does something else).
 func planned(t *testing.T, id string) string {
 	t.Helper()
 	g, r := roomGame(t, 8, 3)

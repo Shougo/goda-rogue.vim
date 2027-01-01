@@ -193,9 +193,9 @@ const (
 	// AbilityAfflict: by a chance (a percent), it brings a state to the
 	// player (what: 0 blind, 1 asleep, 2 confused, 3 its attack or its
 	// defense down, 4 its mouth sealed, 5 a bracelet cracked) for so many
-	// turns: next to it, instead of a blow, or
-	// with sight from afar: 1 from anywhere it sees the player, 2 or more
-	// that many tiles at most (afflict.go).
+	// turns: next to it, instead of a blow, or with sight from afar: 1 from
+	// anywhere it sees the player, 2 or more that many tiles at most
+	// (afflict.go).
 	AbilityAfflict AbilityName = "状態"
 	// AbilityBreath: by a chance (a percent), it breathes fire on the
 	// player for so much damage, defense aside (龍, Shougo 2026-11-21):

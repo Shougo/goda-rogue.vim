@@ -26,9 +26,9 @@ func TestGoldWalkedOn(t *testing.T) {
 	}
 }
 
-// TestGoldCarried: a dash from next to money stops on it without taking it; picked up (or
-// swapped) from under the player, it is carried, and put in the purse with
-// no turn.
+// TestGoldCarried: a dash from next to money stops on it without taking it;
+// picked up (or swapped) from under the player, it is carried, and put in the
+// purse with no turn.
 func TestGoldCarried(t *testing.T) {
 	g, r := roomGame(t, 6, 3)
 	it := gold(g, 30, Point{r.X + 1, r.Y})

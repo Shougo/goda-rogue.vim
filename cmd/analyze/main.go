@@ -730,11 +730,11 @@ func printBlows(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotR
 	}
 }
 
-// printHands prints, for each item a bot may use in a fight, of the
-// fights with a danger of the runs rs: those it would have answered (left
-// a chance of dying below what the bot accepts) had the bot held it
-// known, the deaths it would have saved so, how much it lowered the
-// chance of dying (a mean over the fights), and how often the bot held it (known or not) at the
+// printHands prints, for each item a bot may use in a fight, of the fights
+// with a danger of the runs rs: those it would have answered (left a chance
+// of dying below what the bot accepts) had the bot held it known, the deaths
+// it would have saved so, how much it lowered the chance of dying (a mean
+// over the fights), and how often the bot held it (known or not) at the
 // fights it died in. The items that answer the most deaths first.
 func printHands(w io.Writer, d *rogue.Dungeon, s rogue.BotStyle, rs []rogue.BotRun) {
 	type row struct {

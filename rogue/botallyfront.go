@@ -1,19 +1,19 @@
 package rogue
 
 // allyFront steps the bot onto an ally next to it while enemies press it:
-// they change places (walking into an ally does it), and the ally, not
-// the player, stands next to those enemies (Shougo 2026-12-21: the bots
-// use their allies better). In a corridor the ally behind sees none of
-// them and cannot pass: in 仲間の洞窟 50F, of the turns the player was
-// struck with an ally within two tiles, the ally fought too in 18%; in a
-// room its straight step to them was taken. The allies are about three
-// times the enemies of their floor. Only an ally of half its HP or more,
-// more than allyFrontTurns of the blows of those enemies, following, not
-// fighting already, on a tile the player can stand on (not a ghost in
-// the rock), and with no enemy next to it; not confused, nor in a shop, nor under 仲間を失わない. Then the bot
+// they change places (walking into an ally does it), and the ally, not the
+// player, stands next to those enemies (Shougo 2026-12-21: the bots use their
+// allies better). In a corridor the ally behind sees none of them and cannot
+// pass: in 仲間の洞窟 50F, of the turns the player was struck with an ally
+// within two tiles, the ally fought too in 18%; in a room its straight step
+// to them was taken. The allies are about three times the enemies of their
+// floor. Only an ally of half its HP or more, more than allyFrontTurns of the
+// blows of those enemies, following, not fighting already, on a tile the
+// player can stand on (not a ghost in the rock), and with no enemy next to
+// it; not confused, nor in a shop, nor under 仲間を失わない. Then the bot
 // waits behind the ally while it fights, for allyFrontHold turns at most,
-// unless another enemy comes near. Careful bot, 仲間の洞窟 50F, 400 runs: 72 cleared, 135
-// with it before the answers to a danger (122 just before 戦う).
+// unless another enemy comes near. Careful bot, 仲間の洞窟 50F, 400 runs: 72
+// cleared, 135 with it before the answers to a danger (122 just before 戦う).
 func (b *Bot) allyFront(g *Game) (string, []string) {
 	if g.Confused > 0 || g.inShop(g.Player) || len(g.allies()) == 0 {
 		return "", nil

@@ -36,8 +36,8 @@ type MenuOptions struct {
 // MenuReply is what the Vim script does after a step of the menus: shows
 // Prompt, or calls Call with Options ("start", "resume", "continue",
 // "watch_bot"; "save_replay" saves the replay of the last run, "zukan" shows
-// the book of the monsters until it is left, then answers true to go on), with Message in the messages first. An empty
-// one: the menus are left.
+// the book of the monsters until it is left, then answers true to go on),
+// with Message in the messages first. An empty one: the menus are left.
 type MenuReply struct {
 	Prompt  *Prompt        `json:"prompt,omitempty"`
 	Call    string         `json:"call,omitempty"`
@@ -297,9 +297,8 @@ func (m *menu) takeShared(text string, back func() (MenuReply, error)) MenuReply
 }
 
 // dungeons asks which dungeon, or to solve problems, or to play on from a
-// replay; with a dungeon in
-// the options, it starts at once. (A seed typed is for one dungeon: it is
-// forgotten here.)
+// replay; with a dungeon in the options, it starts at once. (A seed typed is
+// for one dungeon: it is forgotten here.)
 func (m *menu) dungeons() (MenuReply, error) {
 	if _, ok := m.opts.Options["dungeon"]; ok {
 		// (Its seed as it was given: start reads a shared one.)
@@ -346,13 +345,13 @@ func (m *menu) dungeons() (MenuReply, error) {
 		}), nil
 }
 
-// dungeonMenu asks what to do with the dungeon e: play it, with a
-// challenge or not, on the floors of a seed, read its description, or watch a bot play it; or go
-// back to the dungeons (the menus are left from there: Shougo 2026-12-06,
-// やめる here left them). A dungeon with courses is played on one of them
-// (Shougo 2026-12-06: a run of ゴーゴー果て・極 begun without its course
-// had none of the gear it gives), or as it is too if it says so (コースなし):
-// asked first, if there is more than one way (courses).
+// dungeonMenu asks what to do with the dungeon e: play it, with a challenge
+// or not, on the floors of a seed, read its description, or watch a bot play
+// it; or go back to the dungeons (the menus are left from there: Shougo
+// 2026-12-06, やめる here left them). A dungeon with courses is played on one
+// of them (Shougo 2026-12-06: a run of ゴーゴー果て・極 begun without its
+// course had none of the gear it gives), or as it is too if it says so
+// (コースなし): asked first, if there is more than one way (courses).
 func (m *menu) dungeonMenu(e menuDungeon) MenuReply {
 	type entry struct {
 		label string

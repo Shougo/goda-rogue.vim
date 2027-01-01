@@ -148,9 +148,9 @@ func (g *Game) weakenPlayer() {
 type fxDot func(f int, ex, ey, noise float64) bool
 
 // playerFrames adds the frames of dot around the player, in the color group,
-// backward if so asked; stands gives the group the player shows in in each, "" for
-// not at all. (Past
-// maxFrames too: whatever flew before, it is seen where the player goes.)
+// backward if so asked; stands gives the group the player shows in in each,
+// "" for not at all. (Past maxFrames too: whatever flew before, it is seen
+// where the player goes.)
 func (g *Game) playerFrames(dot fxDot, group string, stands func(f int) string, backward bool) {
 	if g.stage == nil || g.Blind > 0 || g.Over != "" {
 		return
@@ -247,10 +247,9 @@ func weakDot(f int, ex, ey, noise float64) bool {
 // crumble adds the frames of the monsters gone from their tiles, and come to
 // others, since the last frame: one defeated falls to pieces, in dots of the
 // color of its rank (Shougo 2026-12-30), one warped goes and comes in a
-// column of light, one down a pit shrinks away, one poisoned turns to the color
-// of venom. All at once, so that many of
-// them take no longer than one: it is called as another trace begins, and at
-// the end of the action.
+// column of light, one down a pit shrinks away, one poisoned turns to the
+// color of venom. All at once, so that many of them take no longer than one:
+// it is called as another trace begins, and at the end of the action.
 func (g *Game) crumble() {
 	if g.stage == nil {
 		return

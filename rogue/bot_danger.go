@@ -153,12 +153,12 @@ func unreached(g *Game) []*Monster {
 	return ms
 }
 
-// outOfReach says whether m, one of 壁抜け on the floor, is where the
-// blows of the player do not reach it: in the rock (reachesRock), or
-// next to it around a corner of rock, with no free tile of the floor
-// next to both to step out to. It strikes from there, and stays there: it
-// is not killed in the fight reckoned. The bots fought the others next to them in the doorway of a
-// monster house, a 冥使 striking on round the corner, at a chance of
+// outOfReach says whether m, one of 壁抜け on the floor, is where the blows
+// of the player do not reach it: in the rock (reachesRock), or next to it
+// around a corner of rock, with no free tile of the floor next to both to
+// step out to. It strikes from there, and stays there: it is not killed in
+// the fight reckoned. The bots fought the others next to them in the doorway
+// of a monster house, a 冥使 striking on round the corner, at a chance of
 // dying reckoned 0 (158 of the 1556 deaths in deep and far, 2400 runs,
 // 2026-12-05).
 func outOfReach(g *Game, m *Monster) bool {
@@ -956,16 +956,16 @@ func anyAbility(m *Monster) AbilityName {
 	return m.Def.Abilities[0].Name
 }
 
-// danger answers enemies next to the player that would kill it at the
-// chance the bot accepts or more, by the cheapest answer that is enough
-// (the article "シレン5で上達するための思考法": the cheapest move that is
-// enough, not always the best one): the stairs under it, a grass drunk
-// or thrown, a scroll, a staff (an unknown one, for what it may be: what
-// each does to the fight, botitems.go), walking away to the stairs. The cost of an item is its price (the
-// mean of the kinds it may be); a wave, a quarter of a staff's price;
-// leaving the floor, flatly costly for the careful bot. With no answer
-// enough, the one that leaves the least chance of dying, if it beats
-// fighting on.
+// danger answers enemies next to the player that would kill it at the chance
+// the bot accepts or more, by the cheapest answer that is enough (the article
+// "シレン5で上達するための思考法": the cheapest move that is enough, not
+// always the best one): the stairs under it, a grass drunk or thrown, a
+// scroll, a staff (an unknown one, for what it may be: what each does to the
+// fight, botitems.go), walking away to the stairs. The cost of an item is its
+// price (the mean of the kinds it may be); a wave, a quarter of a staff's
+// price; leaving the floor, flatly costly for the careful bot. With no answer
+// enough, the one that leaves the least chance of dying, if it beats fighting
+// on.
 func (b *Bot) danger(g *Game) (string, []string) {
 	near := b.adjacent(g)
 	ms := b.threats(g)

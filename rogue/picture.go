@@ -10,10 +10,10 @@ import (
 
 // The pictures of the monsters in braille, shown where those in color
 // (sprite.go) are not: 'ambiwidth' "double" (Shougo 2026-12-23, after the
-// faces of a mahjong game drawn so): one a family, and one of its rank 4, where the player reads
-// rather than moves, the monster looked up (lookUp) and the result of a run
-// it ended. They are no data of the dungeons: the floors do not change
-// with them.
+// faces of a mahjong game drawn so): one a family, and one of its rank 4,
+// where the player reads rather than moves, the monster looked up (lookUp)
+// and the result of a run it ended. They are no data of the dungeons: the
+// floors do not change with them.
 
 //go:embed pictures.txt
 var picturesText string

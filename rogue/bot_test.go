@@ -2652,10 +2652,9 @@ func TestBraceletWorthSense(t *testing.T) {
 	}
 }
 
-// TestBotTryOn: the bot tries on a bracelet of a kind it does not know,
-// with a scroll of おはらい,
-// the one worn off first with both slots full, keeps it on tryTurns
-// turns, and not with one worn worth the most.
+// TestBotTryOn: the bot tries on a bracelet of a kind it does not know, with
+// a scroll of おはらい, the one worn off first with both slots full, keeps it
+// on tryTurns turns, and not with one worn worth the most.
 func TestBotTryOn(t *testing.T) {
 	g, _ := roomGame(t, 6, 3)
 	g.Depth = g.Dungeon.Floors / 2

@@ -632,10 +632,10 @@ func (b *Bot) wantsWorn(g *Game, m *Monster, base *Item, fed bool) bool {
 	return m.swallowed == 0 && synthBase(g, true) != synthBase(g, false)
 }
 
-// synthTarget is the monster feedSynth throws at: the first enemy (dozing
-// and asleep too: seekSynth walks to them) with room the player throws at along a line, else
-// an ally with room so, with nothing in the way; nil with another enemy
-// near (no time for it).
+// synthTarget is the monster feedSynth throws at: the first enemy (dozing and
+// asleep too: seekSynth walks to them) with room the player throws at along a
+// line, else an ally with room so, with nothing in the way; nil with another
+// enemy near (no time for it).
 func synthTarget(g *Game) *Monster {
 	var m *Monster
 	for _, e := range g.visibleEnemies() {

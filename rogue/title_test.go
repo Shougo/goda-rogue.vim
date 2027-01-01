@@ -5,8 +5,9 @@ import (
 	"testing"
 )
 
-// TestTitleScreen: the title in letters of walls where they fit and those in color do
-// not, in a line where they do not either; each highlight on what it colors.
+// TestTitleScreen: the title in letters of walls where they fit and those in
+// color do not, in a line where they do not either; each highlight on what it
+// colors.
 func TestTitleScreen(t *testing.T) {
 	text := func(s Screen, sp Span) string { return s.Lines[sp.Line-1][sp.Col-1 : sp.End-1] }
 	wide := TitleScreen(Size{Width: 2 * titleWidth(), Height: 30})

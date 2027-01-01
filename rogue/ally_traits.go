@@ -219,9 +219,9 @@ func (m *Monster) poses() {
 	m.posing = mimic || unseen
 }
 
-// allyStep is the ally m stepping toward to: through rock for one of
-// ふらふら or one in rock (out of it when it may), else as any monster. It says whether
-// it moved.
+// allyStep is the ally m stepping toward to: through rock for one of ふらふら
+// or one in rock (out of it when it may), else as any monster. It says
+// whether it moved.
 func (g *Game) allyStep(m *Monster, to Point) bool {
 	if m.wallAlly() || g.inRock(m) {
 		return g.wallStep(m, to)
