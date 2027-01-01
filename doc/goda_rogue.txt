@@ -2646,13 +2646,13 @@ falls to pieces on its tile, in dots of the color of its rank; several at once
 do so together.  Who warps, the player, a monster or an ally, goes up in a
 column of light, and comes down in another; who falls down a pit (落とし穴)
 shrinks away in it, and the player drops onto the floor below.  The arrow of a
-trap of 毒矢 is seen to fly, as a 毒矢 shot or a 毒草 known is; the player losing
-strength (ちから) to any poison, and a monster poisoned, turn to the color of
-venom, in falling drops.  Every other trap shows too, whoever steps on it, and
-what a monster does to the player as a trap would shows the same.  What is
-taken or changed comes up beside the player and turns into what it is now:
-gear rusts (サビ) and comes off (装備外し), onigiri rot (腐り), an item is
-cursed (呪い) or becomes an onigiri (おにぎり), a bracelet cracks (ひび), a
+trap of 毒矢 is seen to fly, as a 毒矢 shot or a 毒草 known is; the player
+losing strength (ちから) to any poison, and a monster poisoned, turn to the
+color of venom, in falling drops.  Every other trap shows too, whoever steps
+on it, and what a monster does to the player as a trap would shows the same.
+What is taken or changed comes up beside the player and turns into what it is
+now: gear rusts (サビ) and comes off (装備外し), onigiri rot (腐り), an item
+is cursed (呪い) or becomes an onigiri (おにぎり), a bracelet cracks (ひび), a
 kind is forgotten (物忘れ), and the fullness lost (腹減り) is onigiri falling
 to pieces.  Jaws close on who cannot step away (トラばさみ, or a monster
 holding it), threads spread around who is in a web (糸), gas around who falls
